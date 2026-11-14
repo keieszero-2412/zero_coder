@@ -151,3 +151,87 @@ test('TC-26: expired lock takeover rejects stale worker commit and prevents stal
   assert.equal(store.get('database_lectures/lec-stale').data.lockToken, 'fresh-lock');
 });
 
+
+test('concurrent POST same lectureId + same sha256 (different operationId) returns 409 without deleting winner R2 object', async () => {
+  const shaA = await sha256Hex(PDF_A);
+  const { store, repo } = createTransactionalFirestoreSimulator();
+  const objects = new Map();
+  let deletedWinner = false;
+  const bucket = {
+    head: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata } : null; },
+    put: async (k, data, opts) => {
+      if (opts?.onlyIf?.get('If-None-Match') === '*' && objects.has(k)) return null;
+      await new Promise((r) => setTimeout(r, 20));
+      if (objects.has(k)) return null;
+      objects.set(k, { bytes: new Uint8Array(data), customMetadata: opts.customMetadata });
+      return { size: data.byteLength };
+    },
+    delete: async (k) => {
+      if (objects.get(k)?.customMetadata?.operationId === 'op-win') deletedWinner = true;
+      return objects.delete(k);
+    },
+  };
+  const worker = createImageWorker({
+    verifyToken: async () => ({ sub: SOLE_ADMIN_UID, admin: true, auth_time: 100 }),
+    makeRepository: () => repo,
+  });
+  const env = { IMAGES_ENABLED: 'true', FIREBASE_PROJECT_ID: 'demo-zerocoder-r2', ALLOWED_ORIGINS: 'http://localhost:5173', PRIVATE_R2: bucket };
+  const meta = btoa(JSON.stringify({ lectureId: 'same-id', title: 'Same', term: 'mid-term', status: 'published' })).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+  const p1 = worker.fetch(new Request('https://worker.example/v1/pdfs', { method: 'POST', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaA, 'X-PDF-Metadata': meta, 'X-Operation-Id': 'op-win-001' }, body: PDF_A }), env);
+  const p2 = worker.fetch(new Request('https://worker.example/v1/pdfs', { method: 'POST', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaA, 'X-PDF-Metadata': meta, 'X-Operation-Id': 'op-lose-002' }, body: PDF_A }), env);
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.deepEqual([r1.status, r2.status].sort(), [201, 409]);
+  assert.equal(deletedWinner, false);
+  assert.equal(objects.size, 1);
+  assert.equal(store.get('database_lectures/same-id').data.version, 1);
+});
+
+test('stale PUT waking up after lock takeover and v2 commit with same sha256 never deletes winner v2 object', async () => {
+  const shaA = await sha256Hex(PDF_A);
+  const shaB = await sha256Hex(PDF_B);
+  const { store, repo } = createTransactionalFirestoreSimulator({
+    'database_lectures/lec-takeover': {
+      lectureId: 'lec-takeover', title: 'Takeover', term: 'mid-term', chapter: 'Ch1', order: 1,
+      status: 'published', r2Key: 'pdfs/v1/database-lectures/lec-takeover/v1-init.pdf',
+      previousR2Key: null, version: 1, sha256: shaA, byteSize: PDF_A.byteLength,
+      mimeType: 'application/pdf', lockToken: null, lockExpiresAt: null,
+      reconcileRequired: false, orphanR2Keys: [], updatedBy: SOLE_ADMIN_UID, createdAt: 1, updatedAt: 1,
+    },
+  });
+  const v2Key = `pdfs/v1/database-lectures/lec-takeover/v2-${shaB.slice(0, 16)}.pdf`;
+  const objects = new Map([['pdfs/v1/database-lectures/lec-takeover/v1-init.pdf', { bytes: PDF_A, customMetadata: { sha256: shaA } }]]);
+  let pauseFirstPut = true;
+  let resumeFirstPut;
+  const firstPutGate = new Promise((r) => { resumeFirstPut = r; });
+
+  const bucket = {
+    head: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata } : null; },
+    put: async (k, data, opts) => {
+      objects.set(k, { bytes: new Uint8Array(data), customMetadata: opts.customMetadata });
+      if (pauseFirstPut) {
+        pauseFirstPut = false;
+        // Simulate lock expiry while Worker A is stalled after R2 put
+        const cur = store.get('database_lectures/lec-takeover');
+        cur.data.lockExpiresAt = Date.now() - 1000;
+        await firstPutGate;
+      }
+      return { size: data.byteLength };
+    },
+    delete: async (k) => objects.delete(k),
+  };
+  const worker = createImageWorker({
+    verifyToken: async () => ({ sub: SOLE_ADMIN_UID, admin: true, auth_time: 100 }),
+    makeRepository: () => repo,
+  });
+  const env = { IMAGES_ENABLED: 'true', FIREBASE_PROJECT_ID: 'demo-zerocoder-r2', ALLOWED_ORIGINS: 'http://localhost:5173', PRIVATE_R2: bucket };
+
+  const staleReq = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-takeover', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
+  await new Promise((r) => setTimeout(r, 20));
+  const winnerRes = await worker.fetch(new Request('https://worker.example/v1/pdfs/lec-takeover', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
+  assert.equal(winnerRes.status, 200);
+  resumeFirstPut();
+  const staleRes = await staleReq;
+  assert.equal(staleRes.status, 409);
+  assert.ok(objects.has(v2Key), 'Stale worker must NEVER delete winner v2 object');
+});

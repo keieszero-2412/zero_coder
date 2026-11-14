@@ -185,7 +185,9 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
         if(doc.version!==expectedVersion)throw fail(409,'PDF lecture version conflict.');
         const oldKey=doc.r2Key,now=Date.now();
         const orphanR2Keys=Array.from(new Set([...(doc.orphanR2Keys||[]),oldKey].filter(Boolean)));
-        const next={...doc,...metadataPatch,lectureId,version:expectedVersion+1,r2Key:newR2Key,previousR2Key:oldKey,sha256,byteSize,mimeType:'application/pdf',lockToken:null,lockExpiresAt:null,orphanR2Keys,reconcileRequired:orphanR2Keys.length>0,lastOperationId:operationId,updatedBy:SOLE_ADMIN_UID,updatedAt:now};
+        const safePatch={};
+        for(const k of ['title','description','term','chapter','order','status'])if(metadataPatch[k]!==undefined)safePatch[k]=metadataPatch[k];
+        const next={...doc,...safePatch,lectureId,version:expectedVersion+1,r2Key:newR2Key,previousR2Key:oldKey,sha256,byteSize,mimeType:'application/pdf',lockToken:null,lockExpiresAt:null,orphanR2Keys,reconcileRequired:orphanR2Keys.length>0,lastOperationId:operationId,updatedBy:SOLE_ADMIN_UID,updatedAt:now};
         tx.set(pdfPath(lectureId),next,{updateTime:existing.updateTime});
         return next;
       });

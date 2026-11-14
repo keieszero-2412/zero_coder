@@ -79,3 +79,38 @@ test('TC-22: R2 deletion failure keeps status=deleting + reconcileRequired=true 
   assert.equal(f.docs.size, 0);
 });
 
+
+test('compensation failure 503 never leaks internal R2 key and replace oldKey failure tracks orphanR2Keys', async () => {
+  const f = createPdfWorkerFixture();
+  f.repository.createPdf = async () => { throw Object.assign(new Error('Simulated Firestore 503'), { status: 503 }); };
+  const originalDelete = f.bucket.delete;
+  f.bucket.delete = async () => { throw new Error('Simulated R2 outage'); };
+  const sha = await sha256Hex(VALID_PDF);
+
+  const res = await f.call('', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/pdf', 'X-PDF-SHA256': sha, 'X-PDF-Metadata': encodeMeta({ lectureId: 'leak-01', title: 'NoLeak', term: 'mid-term' }) },
+    body: VALID_PDF,
+  });
+  assert.equal(res.status, 503);
+  const body = await res.json();
+  assert.equal(body.error.includes('pdfs/v1/'), false, 'Internal R2 key must not leak to client');
+
+  // Restore createPdf & test PUT oldKey delete failure keeps v2 active + reconcileRequired=true
+  const f2 = createPdfWorkerFixture();
+  await f2.call('', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/pdf', 'X-PDF-SHA256': sha, 'X-PDF-Metadata': encodeMeta({ lectureId: 'rep-01', title: 'Rep', term: 'mid-term', status: 'published' }) },
+    body: VALID_PDF,
+  });
+  f2.bucket.delete = async () => { throw new Error('R2 delete failed'); };
+  const pdf2 = new TextEncoder().encode('%PDF-1.4\n2 0 obj\n<<>>\nendobj\n%%EOF\n');
+  const sha2 = await sha256Hex(pdf2);
+  const repRes = await f2.call('/rep-01', { method: 'PUT', headers: { 'Content-Type': 'application/pdf', 'X-PDF-SHA256': sha2 }, body: pdf2 });
+  assert.equal(repRes.status, 200);
+  const updated = await repRes.json();
+  assert.equal(updated.version, 2);
+  assert.equal(updated.reconcileRequired, true);
+  assert.equal(updated.orphanR2Keys.length, 1);
+  f2.bucket.delete = originalDelete;
+});

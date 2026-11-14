@@ -118,3 +118,32 @@ test('TC-27 & TC-28: draft access blocked and ID enumeration returns identical 4
   assert.equal(adminDeleting.status, 404);
 });
 
+
+test('HTTP security headers, OPTIONS preflight, disallowed Origin, invalid method, and archived enumeration protection', async () => {
+  const { call } = makeAuthHarness({
+    docsData: {
+      'arch-lec': { lectureId: 'arch-lec', status: 'archived', r2Key: 'pdfs/draft.pdf', byteSize: VALID_PDF.byteLength, sha256: await sha256Hex(VALID_PDF) },
+      'pub-lec': { lectureId: 'pub-lec', status: 'published', r2Key: 'pdfs/draft.pdf', byteSize: VALID_PDF.byteLength, sha256: await sha256Hex(VALID_PDF) },
+    },
+    accountsByUid: {
+      'member-uid': { localId: 'member-uid', validSince: '0', disabled: false, customAttributes: '{}' },
+    },
+  });
+
+  // Disallowed Origin -> 403
+  assert.equal((await call('/pub-lec', { headers: { Origin: 'https://evil.example', Authorization: 'Bearer member' } })).status, 403);
+  // OPTIONS preflight -> 204
+  const pre = await call('/pub-lec', { method: 'OPTIONS' });
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get('access-control-allow-methods') || '', /POST/);
+  // Invalid method on /v1/pdfs -> 405
+  assert.equal((await call('', { method: 'PATCH', headers: { Authorization: 'Bearer member' } })).status, 405);
+  // Archived lecture returns identical 404 for member
+  assert.equal((await call('/arch-lec', { headers: { Authorization: 'Bearer member' } })).status, 404);
+  // Published lecture returns full security headers
+  const pub = await call('/pub-lec', { headers: { Authorization: 'Bearer member' } });
+  assert.equal(pub.status, 200);
+  assert.equal(pub.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(pub.headers.get('cache-control'), 'private, no-store');
+  assert.equal(pub.headers.get('content-security-policy'), "default-src 'none'; sandbox");
+});
