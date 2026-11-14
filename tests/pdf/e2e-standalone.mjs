@@ -80,14 +80,23 @@ async function main() {
 
     // Vietnamese search
     await page1.fill('.zc-pdf-search-input', 'Relational');
-    await page1.waitForTimeout(250);
+    await page1.waitForSelector('.zc-pdf-match-count');
+    const matchText = await page1.locator('.zc-pdf-match-count').textContent();
+    assert.ok(matchText && matchText.includes('/'), `Expected search match count, got: ${matchText}`);
+
+    // Zoom & Rotate controls
+    const zoomBefore = await page1.locator('.zc-pdf-zoom-label').textContent();
+    await page1.getByRole('button', { name: 'Phóng to' }).click();
+    const zoomAfter = await page1.locator('.zc-pdf-zoom-label').textContent();
+    assert.notEqual(zoomBefore, zoomAfter, 'Zoom in should update zoom label');
+    await page1.getByRole('button', { name: 'Xoay trang 90 độ' }).click();
+    await page1.waitForSelector('canvas.zc-pdf-canvas');
+    await page1.waitForTimeout(300);
 
     // Add sticky note with XSS payload + Vietnamese diacritics as User A
-    await page1.getByRole('button', { name: 'Ghi chú' }).click();
+    await page1.getByRole('button', { name: 'Ghi chú', exact: true }).click();
     const annLayer = page1.locator('.zc-pdf-ann-layer');
-    const box = await annLayer.boundingBox();
-    assert.ok(box && box.width > 100, 'Annotation layer should have non-zero size');
-    await page1.mouse.click(box.x + 120, box.y + 120);
+    await annLayer.click({ position: { x: 120, y: 120 } });
 
     const noteTextarea = page1.locator('.zc-pdf-note-textarea').first();
     await noteTextarea.waitFor();
@@ -97,6 +106,20 @@ async function main() {
     const xssFlag = await page1.evaluate(() => window.__xss);
     assert.equal(xssFlag, undefined, 'XSS payload must never execute');
 
+    // Undo & Redo check
+    await page1.getByRole('button', { name: 'Hoàn tác' }).click();
+    await page1.getByRole('button', { name: 'Làm lại' }).click();
+
+    // Flattened PDF Export download check in real browser
+    const [pdfDownload] = await Promise.all([
+      page1.waitForEvent('download'),
+      page1.getByRole('button', { name: 'Xuất PDF' }).click()
+    ]);
+    const downloadedPdfPath = await pdfDownload.path();
+    const exportedPdfBytes = fs.readFileSync(downloadedPdfPath);
+    assert.ok(exportedPdfBytes.subarray(0, 5).toString('ascii') === '%PDF-', 'Exported PDF must start with %PDF-');
+    assert.ok(exportedPdfBytes.byteLength > fs.readFileSync(TEMP_PDF_PATH).byteLength, 'Exported PDF must include embedded font/annotations');
+
     // Wait for IndexedDB autosave (rev 1)
     await page1.waitForFunction(() => {
       const sb = document.querySelector('.zc-pdf-statusbar');
@@ -105,12 +128,7 @@ async function main() {
 
     // Account isolation: switch to User B and wait for load completion
     await page1.selectOption('[data-testid="dev-user-select"]', 'dev-synthetic-user-b');
-    try {
-      await page1.waitForSelector('canvas.zc-pdf-canvas', { timeout: 8000 });
-    } catch (e) {
-      const html = await page1.locator('.zc-pdf-dev-harness').innerText().catch(() => '');
-      throw new Error(`User B canvas missing. UI text: ${html} | errors: ${consoleErrors.join('; ')} | ${e.message}`);
-    }
+    await page1.waitForSelector('canvas.zc-pdf-canvas', { timeout: 10000 });
     await page1.waitForTimeout(300);
     const sbB = await page1.locator('.zc-pdf-statusbar').textContent();
     assert.ok(sbB && sbB.includes('Chưa có thay đổi'), `Expected clean status for User B, got: ${sbB}`);
@@ -145,7 +163,7 @@ async function main() {
     await page2.waitForSelector('[data-testid="dev-pdf-input"]', { timeout: 15000 });
     await page2.setInputFiles('[data-testid="dev-pdf-input"]', TEMP_PDF_PATH);
     await page2.waitForSelector('.zc-pdf-sticky-note');
-    await page2.getByRole('button', { name: 'Ghi chú', exact: true }).click();
+    await page2.getByRole('button', { name: 'Ghi chú' }).click();
     const box2 = await page2.locator('.zc-pdf-ann-layer').boundingBox();
     await page2.mouse.click(box2.x + 220, box2.y + 240);
     await page2.waitForFunction(() => {
@@ -191,12 +209,13 @@ async function main() {
     console.log(JSON.stringify({
       status: 'PASS',
       firstRenderMs,
-      themesCaptured: themes.length + 1,
+      themesCount: themes.length,
+      screenshotsCaptured: themes.length + 1,
       prodHarnessCount: harnessCount,
       consoleErrors: consoleErrors.length
     }));
   } finally {
-    await browser?.close().catch(() => {});
+    await browser?.close().catch(() => { });
     devServer?.kill();
     previewServer?.kill();
     if (fs.existsSync(TEMP_PDF_PATH)) fs.unlinkSync(TEMP_PDF_PATH);

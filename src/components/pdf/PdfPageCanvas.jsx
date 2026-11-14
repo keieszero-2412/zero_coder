@@ -34,15 +34,15 @@ export function PdfPageCanvas({
         const page = await pdfDoc.getPage(pageNumber);
         if (cancelled) return;
 
-        const baseViewport = page.getViewport({ scale: 1, rotation });
+        const unrotatedViewport = page.getViewport({ scale: 1, rotation: 0 });
         const viewport = page.getViewport({ scale, rotation });
 
         setViewportSize({ width: viewport.width, height: viewport.height });
         if (onPageDimensions) {
           onPageDimensions({
             pageNumber,
-            pdfWidth: baseViewport.width,
-            pdfHeight: baseViewport.height,
+            pdfWidth: unrotatedViewport.width,
+            pdfHeight: unrotatedViewport.height,
             viewportWidth: viewport.width,
             viewportHeight: viewport.height
           });
