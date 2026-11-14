@@ -238,7 +238,7 @@ test('validateWorkspaceImport rejects cross-account, cross-document, baseline mi
     schemaVersion: 2,
     userId: 'user-a',
     documentId: 'doc-1',
-    annotations: [{ id: 'bad', type: 'highlight', pageNumber: 1, rect: { x: 1.5, y: 0.1, width: 0.2, height: 0.1 } }]
+    annotations: [{ id: 'bad', type: 'highlight', pageNumber: 1, rect: { x: -5, y: 0.1, width: 200000, height: 10 } }]
   });
   assert.throws(() => validateWorkspaceImport(badCoords, {
     expectedUserId: 'user-a',

@@ -215,8 +215,8 @@ export function exportWorkspaceJson({ userId, documentId, baselineFingerprint, r
   );
 }
 
-function isFiniteUnit(val) {
-  return typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 1;
+function isFinitePdfCoord(val) {
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 100000;
 }
 
 /**
@@ -279,7 +279,7 @@ export function validateWorkspaceImport(rawJson, { expectedUserId, expectedDocum
 
     if (ann.type === 'highlight' || ann.type === 'note') {
       const r = ann.rect;
-      if (!r || !isFiniteUnit(r.x) || !isFiniteUnit(r.y) || !isFiniteUnit(r.width) || !isFiniteUnit(r.height)) {
+      if (!r || !isFinitePdfCoord(r.x) || !isFinitePdfCoord(r.y) || !isFinitePdfCoord(r.width) || !isFinitePdfCoord(r.height)) {
         throw new Error(`Annotation #${idx + 1} có tọa độ rect không hợp lệ.`);
       }
       if (ann.type === 'note') {
@@ -307,7 +307,7 @@ export function validateWorkspaceImport(rawJson, { expectedUserId, expectedDocum
       throw new Error(`Nét vẽ #${idx + 1} có danh sách điểm không hợp lệ.`);
     }
     const pts = ann.points.map((pt) => {
-      if (!pt || !isFiniteUnit(pt.x) || !isFiniteUnit(pt.y)) {
+      if (!pt || !isFinitePdfCoord(pt.x) || !isFinitePdfCoord(pt.y)) {
         throw new Error(`Nét vẽ #${idx + 1} chứa tọa độ không hữu hạn.`);
       }
       return { x: pt.x, y: pt.y };

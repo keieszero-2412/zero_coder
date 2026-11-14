@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import vnFontUrl from '@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff?url';
+import latinFontUrl from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?url';
 import { openSafePdfDocument, PDF_LIMITS } from '../../utils/pdf/pdfConfig';
+import { exportFlattenedPdf } from '../../utils/pdf/pdfExport';
 import {
   computePdfSha256,
   exportWorkspaceJson,
@@ -41,6 +44,8 @@ export function PdfWorkspace({
   const revisionRef = useRef(0);
   const hydratedRef = useRef(false);
   const saveTimerRef = useRef(null);
+  const undoStackRef = useRef([]);
+  const redoStackRef = useRef([]);
 
   const [pdfState, setPdfState] = useState({ pdfDoc: null, pdfjsLib: null, numPages: 0 });
   const [loadingPdf, setLoadingPdf] = useState(false);
@@ -51,6 +56,10 @@ export function PdfWorkspace({
   const [conflictState, setConflictState] = useState(null);
   const [storageNotice, setStorageNotice] = useState(null);
   const [ioError, setIoError] = useState(null);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  const [hasInProgressStroke, setHasInProgressStroke] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [scale, setScale] = useState(1.1);
@@ -69,16 +78,67 @@ export function PdfWorkspace({
 
   const annotations = controlledAnnotations !== null ? controlledAnnotations : internalAnnotations;
 
-  const updateAnnotations = useCallback((updater, { markDirty = true } = {}) => {
+  const updateAnnotations = useCallback((updater, { markDirty = true, recordHistory = true } = {}) => {
     if (markDirty && hydratedRef.current) {
       setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Chưa lưu' }));
     }
+    const applyUpdater = (prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      if (recordHistory && hydratedRef.current && next !== prev) {
+        undoStackRef.current = [...undoStackRef.current.slice(-49), prev];
+        redoStackRef.current = [];
+        setCanUndo(undoStackRef.current.length > 0);
+        setCanRedo(false);
+      }
+      return next;
+    };
     if (onAnnotationsChange) {
-      onAnnotationsChange(updater);
+      onAnnotationsChange(applyUpdater);
     } else {
-      setInternalAnnotations(updater);
+      setInternalAnnotations(applyUpdater);
     }
   }, [onAnnotationsChange]);
+
+  const handleUndo = useCallback(() => {
+    if (undoStackRef.current.length === 0) return;
+    const previous = undoStackRef.current[undoStackRef.current.length - 1];
+    undoStackRef.current = undoStackRef.current.slice(0, -1);
+    setCanUndo(undoStackRef.current.length > 0);
+    const applyUndo = (current) => {
+      redoStackRef.current = [...redoStackRef.current.slice(-49), current];
+      setCanRedo(true);
+      return previous;
+    };
+    setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Chưa lưu' }));
+    if (onAnnotationsChange) {
+      onAnnotationsChange(applyUndo);
+    } else {
+      setInternalAnnotations(applyUndo);
+    }
+  }, [onAnnotationsChange]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStackRef.current.length === 0) return;
+    const nextState = redoStackRef.current[redoStackRef.current.length - 1];
+    redoStackRef.current = redoStackRef.current.slice(0, -1);
+    setCanRedo(redoStackRef.current.length > 0);
+    const applyRedo = (current) => {
+      undoStackRef.current = [...undoStackRef.current.slice(-49), current];
+      setCanUndo(true);
+      return nextState;
+    };
+    setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Chưa lưu' }));
+    if (onAnnotationsChange) {
+      onAnnotationsChange(applyRedo);
+    } else {
+      setInternalAnnotations(applyRedo);
+    }
+  }, [onAnnotationsChange]);
+
+  const handleStrokeStateChange = useCallback((inProgress) => {
+    setHasInProgressStroke(Boolean(inProgress));
+    onStrokeStateChange?.(inProgress);
+  }, [onStrokeStateChange]);
 
   const handleAddAnnotation = useCallback((ann) => {
     updateAnnotations((prev) => {
@@ -104,6 +164,11 @@ export function PdfWorkspace({
       clearTimeout(saveTimerRef.current);
       hydratedRef.current = false;
       revisionRef.current = 0;
+      undoStackRef.current = [];
+      redoStackRef.current = [];
+      setCanUndo(false);
+      setCanRedo(false);
+      setHasInProgressStroke(false);
       setInternalAnnotations([]);
       setSelectedId(null);
       setConflictState(null);
@@ -442,8 +507,12 @@ export function PdfWorkspace({
       }
       if (sessionEpochRef.current !== capturedEpoch) return;
       revisionRef.current = nextRecord.revision;
+      undoStackRef.current = [];
+      redoStackRef.current = [];
+      setCanUndo(false);
+      setCanRedo(false);
       setConflictState(null);
-      updateAnnotations(() => nextRecord.annotations, { markDirty: false });
+      updateAnnotations(() => nextRecord.annotations, { markDirty: false, recordHistory: false });
       setSaveStatus({
         state: 'saved',
         revision: nextRecord.revision,
@@ -468,8 +537,12 @@ export function PdfWorkspace({
       if (sessionEpochRef.current !== capturedEpoch) return;
       const nextAnns = Array.isArray(loaded.record?.annotations) ? loaded.record.annotations : [];
       revisionRef.current = loaded.record?.revision || 0;
+      undoStackRef.current = [];
+      redoStackRef.current = [];
+      setCanUndo(false);
+      setCanRedo(false);
       setConflictState(null);
-      updateAnnotations(() => nextAnns, { markDirty: false });
+      updateAnnotations(() => nextAnns, { markDirty: false, recordHistory: false });
       setSaveStatus({
         state: 'saved',
         revision: revisionRef.current,
@@ -489,6 +562,63 @@ export function PdfWorkspace({
     setSelectedId(null);
     updateAnnotations(() => [], { markDirty: true });
   }, [annotations.length, updateAnnotations]);
+
+  // Undo / Redo keyboard shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const target = e.target;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  const handleExportPdf = useCallback(async () => {
+    if (!pdfBytes || !userId || hasInProgressStroke || exportingPdf) return;
+    setExportingPdf(true);
+    setIoError(null);
+    try {
+      const [vnRes, latinRes] = await Promise.all([
+        fetch(vnFontUrl),
+        fetch(latinFontUrl)
+      ]);
+      const vnFontBytes = vnRes.ok ? new Uint8Array(await vnRes.arrayBuffer()) : null;
+      const latinFontBytes = latinRes.ok ? new Uint8Array(await latinRes.arrayBuffer()) : null;
+      const outBytes = await exportFlattenedPdf({
+        pdfBytes,
+        annotations,
+        vnFontBytes,
+        latinFontBytes
+      });
+      const blob = new Blob([outBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${documentId || 'document'}-annotated.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setIoError(err?.message || 'Không thể xuất tệp PDF.');
+    } finally {
+      setExportingPdf(false);
+    }
+  }, [pdfBytes, userId, documentId, annotations, hasInProgressStroke, exportingPdf]);
 
   if (authLoading) {
     return <div className="zc-pdf-empty-state" role="status">Đang xác thực tài khoản...</div>;
@@ -527,6 +657,33 @@ export function PdfWorkspace({
           Xóa
         </button>
       )}
+      <button
+        type="button"
+        className="zc-pdf-btn"
+        disabled={!canUndo}
+        onClick={handleUndo}
+        title="Hoàn tác (Ctrl+Z)"
+      >
+        Hoàn tác
+      </button>
+      <button
+        type="button"
+        className="zc-pdf-btn"
+        disabled={!canRedo}
+        onClick={handleRedo}
+        title="Làm lại (Ctrl+Y)"
+      >
+        Làm lại
+      </button>
+      <button
+        type="button"
+        className="zc-pdf-btn"
+        disabled={!pdfBytes || hasInProgressStroke || exportingPdf}
+        onClick={handleExportPdf}
+        title="Xuất bản PDF đã gộp chú thích"
+      >
+        {exportingPdf ? 'Đang xuất...' : 'Xuất PDF'}
+      </button>
       <button type="button" className="zc-pdf-btn" onClick={handleExportJson} title="Xuất chú thích ra JSON">
         Xuất JSON
       </button>
@@ -639,7 +796,7 @@ export function PdfWorkspace({
                   onAddAnnotation={handleAddAnnotation}
                   onUpdateAnnotation={handleUpdateAnnotation}
                   onDeleteAnnotation={handleDeleteAnnotation}
-                  onStrokeStateChange={onStrokeStateChange}
+                  onStrokeStateChange={handleStrokeStateChange}
                 />
               )}
             </PdfPageCanvas>
