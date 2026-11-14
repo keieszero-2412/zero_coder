@@ -158,8 +158,9 @@ export function parsePdfMetadata(request, { requireAll = false } = {}) {
   return out;
 }
 
-function buildR2Key(lectureId, version, sha256) {
-  return `pdfs/v1/database-lectures/${lectureId}/v${version}-${sha256.slice(0, 16)}.pdf`;
+function buildR2Key(lectureId, version, sha256, opToken) {
+  const safeToken = String(opToken).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 36);
+  return `pdfs/v1/database-lectures/${lectureId}/v${version}-${sha256.slice(0, 16)}-${safeToken}.pdf`;
 }
 
 function sanitizeOperationId(request) {
@@ -197,12 +198,12 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
 
     const bytes = await readBoundedPdfBytes(request);
     const sha256 = await validatePdfPayload(request, bytes);
-    const r2Key = buildR2Key(lectureId, 1, sha256);
+    const opOwnerId = operationId || crypto.randomUUID();
+    const r2Key = buildR2Key(lectureId, 1, sha256, opOwnerId);
 
     const existingBeforePut = await repository.getPdf(lectureId);
     if (existingBeforePut) throw fail(409, 'PDF lecture already exists.');
 
-    const opOwnerId = operationId || crypto.randomUUID();
     const putResult = await env.PRIVATE_R2.put(r2Key, bytes, {
       onlyIf: new Headers({ 'If-None-Match': '*' }),
       httpMetadata: { contentType: 'application/pdf' },
@@ -212,9 +213,7 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
 
     const head = await env.PRIVATE_R2.head(r2Key);
     if (!head || head.size !== bytes.byteLength || head.customMetadata?.sha256 !== sha256 || head.customMetadata?.operationId !== opOwnerId) {
-      if (head?.customMetadata?.operationId === opOwnerId) {
-        await env.PRIVATE_R2.delete(r2Key).catch(() => {});
-      }
+      await env.PRIVATE_R2.delete(r2Key).catch(() => {});
       throw fail(503, 'R2 verification failed after upload.');
     }
 
@@ -246,13 +245,10 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
     try {
       await repository.createPdf(record);
     } catch (error) {
-      const currentHead = await env.PRIVATE_R2.head(r2Key).catch(() => null);
-      if (currentHead?.customMetadata?.operationId === opOwnerId) {
-        try {
-          await env.PRIVATE_R2.delete(r2Key);
-        } catch {
-          throw fail(503, 'PDF upload failed during compensation; reconciliation required.');
-        }
+      try {
+        await env.PRIVATE_R2.delete(r2Key);
+      } catch {
+        throw fail(503, 'PDF upload failed during compensation; reconciliation required.');
       }
       throw error;
     }
@@ -299,14 +295,19 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
 
     const locked = await repository.acquirePdfLock(lectureId, { lockToken });
     const nextVersion = locked.version + 1;
-    const newR2Key = buildR2Key(lectureId, nextVersion, sha256);
+    const newR2Key = buildR2Key(lectureId, nextVersion, sha256, lockToken);
     let committed = false;
+    let uploadedByThisOp = false;
 
     try {
-      await env.PRIVATE_R2.put(newR2Key, bytes, {
+      const putResult = await env.PRIVATE_R2.put(newR2Key, bytes, {
+        onlyIf: new Headers({ 'If-None-Match': '*' }),
         httpMetadata: { contentType: 'application/pdf' },
         customMetadata: { lectureId, version: String(nextVersion), sha256, operationId: lockToken, updatedBy: SOLE_ADMIN_UID },
       });
+      if (!putResult) throw fail(409, 'Replacement R2 object conflict; retry operation.');
+      uploadedByThisOp = true;
+
       const head = await env.PRIVATE_R2.head(newR2Key);
       if (!head || head.size !== bytes.byteLength || head.customMetadata?.sha256 !== sha256 || head.customMetadata?.operationId !== lockToken) {
         throw fail(409, 'Replacement R2 ownership conflict.');
@@ -337,8 +338,7 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
       return json(updated, 200);
     } catch (error) {
       if (!committed) {
-        const currentHead = await env.PRIVATE_R2.head(newR2Key).catch(() => null);
-        if (currentHead?.customMetadata?.operationId === lockToken) {
+        if (uploadedByThisOp) {
           await env.PRIVATE_R2.delete(newR2Key).catch(() => {});
         }
         await repository.releasePdfLock(lectureId, lockToken).catch(() => {});

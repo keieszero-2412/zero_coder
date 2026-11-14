@@ -98,6 +98,7 @@ test('TC-20 & TC-21: concurrent replace and concurrent delete/replace enforce lo
     put: async (k, data, opts) => {
       await new Promise((r) => setTimeout(r, 25));
       objects.set(k, { bytes: new Uint8Array(data), customMetadata: opts.customMetadata });
+      return { size: data.byteLength };
     },
     delete: async (k) => {
       await new Promise((r) => setTimeout(r, 10));
@@ -113,9 +114,15 @@ test('TC-20 & TC-21: concurrent replace and concurrent delete/replace enforce lo
   const req1 = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
   const req2 = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaA }, body: PDF_A }), env);
   const [res1, res2] = await Promise.all([req1, req2]);
-  const statuses = [res1.status, res2.status].sort();
-  assert.deepEqual(statuses, [200, 409]);
+  assert.deepEqual([res1.status, res2.status].sort(), [200, 409]);
   assert.equal(store.get('database_lectures/lec-conc').data.version, 2);
+
+  // Concurrent PUT with identical SHA-256
+  const same1 = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
+  const same2 = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
+  const [s1, s2] = await Promise.all([same1, same2]);
+  assert.deepEqual([s1.status, s2.status].sort(), [200, 409]);
+  assert.equal(store.get('database_lectures/lec-conc').data.version, 3);
 
   // Concurrent replace + delete
   const putReq = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaA }, body: PDF_A }), env);
@@ -199,7 +206,6 @@ test('stale PUT waking up after lock takeover and v2 commit with same sha256 nev
       reconcileRequired: false, orphanR2Keys: [], updatedBy: SOLE_ADMIN_UID, createdAt: 1, updatedAt: 1,
     },
   });
-  const v2Key = `pdfs/v1/database-lectures/lec-takeover/v2-${shaB.slice(0, 16)}.pdf`;
   const objects = new Map([['pdfs/v1/database-lectures/lec-takeover/v1-init.pdf', { bytes: PDF_A, customMetadata: { sha256: shaA } }]]);
   let pauseFirstPut = true;
   let resumeFirstPut;
@@ -208,6 +214,7 @@ test('stale PUT waking up after lock takeover and v2 commit with same sha256 nev
   const bucket = {
     head: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata } : null; },
     put: async (k, data, opts) => {
+      if (opts?.onlyIf?.get?.('If-None-Match') === '*' && objects.has(k)) return null;
       objects.set(k, { bytes: new Uint8Array(data), customMetadata: opts.customMetadata });
       if (pauseFirstPut) {
         pauseFirstPut = false;
@@ -230,8 +237,129 @@ test('stale PUT waking up after lock takeover and v2 commit with same sha256 nev
   await new Promise((r) => setTimeout(r, 20));
   const winnerRes = await worker.fetch(new Request('https://worker.example/v1/pdfs/lec-takeover', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
   assert.equal(winnerRes.status, 200);
+  const winnerBody = await winnerRes.json();
   resumeFirstPut();
   const staleRes = await staleReq;
   assert.equal(staleRes.status, 409);
-  assert.ok(objects.has(v2Key), 'Stale worker must NEVER delete winner v2 object');
+  assert.ok(objects.has(winnerBody.r2Key), 'Stale worker must NEVER delete winner v2 object');
+});
+
+test('PUT pre-put stall after lock expiry cannot overwrite or delete Worker B committed v2 object', async () => {
+  const shaA = await sha256Hex(PDF_A);
+  const shaB = await sha256Hex(PDF_B);
+  const { store, repo } = createTransactionalFirestoreSimulator({
+    'database_lectures/lec-preput': {
+      lectureId: 'lec-preput', title: 'PrePut', term: 'mid-term', chapter: 'Ch1', order: 1,
+      status: 'published', r2Key: 'pdfs/v1/database-lectures/lec-preput/v1-init.pdf',
+      previousR2Key: null, version: 1, sha256: shaA, byteSize: PDF_A.byteLength,
+      mimeType: 'application/pdf', lockToken: null, lockExpiresAt: null,
+      reconcileRequired: false, orphanR2Keys: [], updatedBy: SOLE_ADMIN_UID, createdAt: 1, updatedAt: 1,
+    },
+  });
+
+  const objects = new Map([['pdfs/v1/database-lectures/lec-preput/v1-init.pdf', { bytes: PDF_A, customMetadata: { sha256: shaA } }]]);
+  let releaseWorkerA;
+  const workerAGate = new Promise((r) => { releaseWorkerA = r; });
+  let pauseFirstPut = true;
+  const bucket = {
+    head: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata } : null; },
+    get: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata, body: new Blob([o.bytes]).stream() } : null; },
+    put: async (k, data, opts) => {
+      assert.equal(opts?.onlyIf?.get?.('If-None-Match'), '*', 'PUT must use conditional If-None-Match: *');
+      if (pauseFirstPut) {
+        pauseFirstPut = false;
+        // Worker A acquired lock and stalled BEFORE writing to R2; expire its lock
+        store.get('database_lectures/lec-preput').data.lockExpiresAt = Date.now() - 1000;
+        await workerAGate;
+      }
+      if (objects.has(k)) return null;
+      objects.set(k, { bytes: new Uint8Array(data), customMetadata: opts.customMetadata });
+      return { size: data.byteLength };
+    },
+    delete: async (k) => objects.delete(k),
+  };
+
+  const worker = createImageWorker({
+    verifyToken: async () => ({ sub: SOLE_ADMIN_UID, admin: true, auth_time: 100 }),
+    makeRepository: () => repo,
+  });
+  const env = { IMAGES_ENABLED: 'true', FIREBASE_PROJECT_ID: 'demo-zerocoder-r2', ALLOWED_ORIGINS: 'http://localhost:5173', PRIVATE_R2: bucket };
+
+  const workerAReq = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-preput', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
+  await new Promise((r) => setTimeout(r, 20));
+  const workerBRes = await worker.fetch(new Request('https://worker.example/v1/pdfs/lec-preput', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
+  assert.equal(workerBRes.status, 200);
+  const committed = await workerBRes.json();
+
+  releaseWorkerA();
+  const workerARes = await workerAReq;
+  assert.equal(workerARes.status, 409);
+
+  const doc = store.get('database_lectures/lec-preput').data;
+  assert.equal(doc.version, 2);
+  assert.equal(doc.r2Key, committed.r2Key);
+  assert.equal(doc.sha256, shaB);
+  assert.ok(objects.has(doc.r2Key), 'Committed R2 object must still exist');
+  const stored = objects.get(doc.r2Key);
+  assert.equal(stored.customMetadata.sha256, shaB);
+  assert.ok(doc.r2Key.includes(stored.customMetadata.operationId), 'Owner metadata must remain Worker B lockToken');
+
+  const getRes = await worker.fetch(new Request('https://worker.example/v1/pdfs/lec-preput', { method: 'GET', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin' } }), env);
+  assert.equal(getRes.status, 200);
+  assert.deepEqual(new Uint8Array(await getRes.arrayBuffer()), PDF_B);
+});
+
+test('PUT R2 conditional write null stops before Firestore commit; Firestore commit failure cleans orphan and releases lock', async () => {
+  const shaA = await sha256Hex(PDF_A);
+  const shaB = await sha256Hex(PDF_B);
+  const { store, repo } = createTransactionalFirestoreSimulator({
+    'database_lectures/lec-cond': {
+      lectureId: 'lec-cond', title: 'Cond', term: 'mid-term', chapter: 'Ch1', order: 1,
+      status: 'published', r2Key: 'pdfs/v1/database-lectures/lec-cond/v1-init.pdf',
+      previousR2Key: null, version: 1, sha256: shaA, byteSize: PDF_A.byteLength,
+      mimeType: 'application/pdf', lockToken: null, lockExpiresAt: null,
+      reconcileRequired: false, orphanR2Keys: [], updatedBy: SOLE_ADMIN_UID, createdAt: 1, updatedAt: 1,
+    },
+  });
+
+  const objects = new Map([['pdfs/v1/database-lectures/lec-cond/v1-init.pdf', { bytes: PDF_A, customMetadata: { sha256: shaA } }]]);
+  let commitCalled = false;
+  const origCommit = repo.commitPdfReplace.bind(repo);
+  repo.commitPdfReplace = async (...args) => { commitCalled = true; return origCommit(...args); };
+
+  const worker = createImageWorker({
+    verifyToken: async () => ({ sub: SOLE_ADMIN_UID, admin: true, auth_time: 100 }),
+    makeRepository: () => repo,
+  });
+
+  // Case 1: R2 conditional put returns null -> 409 without calling commitPdfReplace or deleting objects
+  const envNullPut = {
+    IMAGES_ENABLED: 'true', FIREBASE_PROJECT_ID: 'demo-zerocoder-r2', ALLOWED_ORIGINS: 'http://localhost:5173',
+    PRIVATE_R2: {
+      head: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata } : null; },
+      put: async () => null,
+      delete: async () => { throw new Error('Must not delete when put returned null'); },
+    },
+  };
+  const nullRes = await worker.fetch(new Request('https://worker.example/v1/pdfs/lec-cond', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), envNullPut);
+  assert.equal(nullRes.status, 409);
+  assert.equal(commitCalled, false);
+  assert.equal(store.get('database_lectures/lec-cond').data.lockToken, null);
+
+  // Case 2: R2 put succeeds, then commitPdfReplace fails 503 -> deletes newR2Key, preserves v1, releases lock
+  repo.commitPdfReplace = async () => { throw Object.assign(new Error('Firestore 503'), { status: 503 }); };
+  const envFailCommit = {
+    IMAGES_ENABLED: 'true', FIREBASE_PROJECT_ID: 'demo-zerocoder-r2', ALLOWED_ORIGINS: 'http://localhost:5173',
+    PRIVATE_R2: {
+      head: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata } : null; },
+      put: async (k, d, o) => { objects.set(k, { bytes: new Uint8Array(d), customMetadata: o.customMetadata }); return { size: d.byteLength }; },
+      delete: async (k) => objects.delete(k),
+    },
+  };
+  const failRes = await worker.fetch(new Request('https://worker.example/v1/pdfs/lec-cond', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), envFailCommit);
+  assert.equal(failRes.status, 503);
+  assert.equal(objects.size, 1);
+  assert.ok(objects.has('pdfs/v1/database-lectures/lec-cond/v1-init.pdf'));
+  assert.equal(store.get('database_lectures/lec-cond').data.version, 1);
+  assert.equal(store.get('database_lectures/lec-cond').data.lockToken, null);
 });
