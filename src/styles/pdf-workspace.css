@@ -39,7 +39,11 @@
   background: var(--bg-surface-elevated);
   color: var(--text-primary);
   font-size: 0.8rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .zc-pdf-btn:hover:not(:disabled) {
@@ -397,4 +401,62 @@
 
 .zc-pdf-conflict-banner {
   border-bottom-color: var(--error);
+}
+
+.zc-pdf-page-input:focus-visible,
+.zc-pdf-search-input:focus-visible,
+.zc-pdf-thumb-item:focus-visible,
+.zc-pdf-note-delete:focus-visible,
+.zc-pdf-viewport:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .zc-pdf-toolbar {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .zc-pdf-toolbar-group {
+    flex-wrap: wrap;
+  }
+
+  .zc-pdf-btn {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+
+  .zc-pdf-search-input {
+    width: 140px;
+    min-height: 36px;
+  }
+
+  .zc-pdf-body {
+    flex-direction: column;
+  }
+
+  .zc-pdf-thumbnails {
+    width: 100%;
+    max-height: 112px;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .zc-pdf-thumb-frame {
+    width: 72px;
+    min-height: 84px;
+  }
+
+  .zc-pdf-viewport {
+    padding: 10px;
+  }
+
+  .zc-pdf-statusbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 }
