@@ -163,7 +163,7 @@ async function main() {
     await page2.waitForSelector('[data-testid="dev-pdf-input"]', { timeout: 15000 });
     await page2.setInputFiles('[data-testid="dev-pdf-input"]', TEMP_PDF_PATH);
     await page2.waitForSelector('.zc-pdf-sticky-note');
-    await page2.getByRole('button', { name: 'Ghi chú' }).click();
+    await page2.getByRole('button', { name: 'Ghi chú', exact: true }).click();
     const box2 = await page2.locator('.zc-pdf-ann-layer').boundingBox();
     await page2.mouse.click(box2.x + 220, box2.y + 240);
     await page2.waitForFunction(() => {
