@@ -70,7 +70,9 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
         const blob = await boundedBody(request); let original;
         try { original = await prepareOriginal(blob, context); } catch (error) { throw failure(400,error.message); }
         if (original.id !== id || original.sha256 !== request.headers.get('x-image-sha256')) throw failure(400, 'Original image identity/hash mismatch.');
-        original.filename = String(url.searchParams.get('filename') || original.filename).replace(/[\r\n\x00-\x1f]/g,'').slice(0,160);
+        original.filename = Array.from(String(url.searchParams.get('filename') || original.filename))
+          .filter(ch => { const c = ch.charCodeAt(0); return c >= 32 && c !== 127; })
+          .join('').slice(0, 160);
         const { blob: omitted, ...metadata } = original; void omitted;
         await repository.reserve(metadata);
         const bucket = env.PRIVATE_R2, previous = await bucket.head(original.objectKey);

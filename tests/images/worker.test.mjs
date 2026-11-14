@@ -57,3 +57,11 @@ test('migrated R2 objects without customMetadata self-heal when bytes match and 
  f.objects.set(valid.objectKey,{size:corrupt.byteLength,customMetadata:{},body:new Blob([corrupt]).stream(),arrayBuffer:async()=>corrupt.buffer.slice(corrupt.byteOffset,corrupt.byteOffset+corrupt.byteLength)});
  assert.equal((await f.request(valid.id)).status,409);
 });
+test('filename parameter strips ASCII control characters to prevent header injection',async()=>{
+ const f=fixture(),image=await prepareOriginal(blob,{ownerUid:'alice',feature:'notes',parentId:'n1'});
+ const res=await f.request(`${image.id}?feature=notes&parentId=n1&filename=${encodeURIComponent('note\r\n\x00\x1f\x7f.png')}`,{method:'PUT',headers:{'Content-Type':'image/png','X-Image-SHA256':image.sha256},body:blob});
+ assert.equal(res.status,201);
+ assert.equal((await res.json()).filename,'note.png');
+ const dl=await f.request(image.id);
+ assert.equal(dl.headers.get('content-disposition'),"inline; filename*=UTF-8''note.png");
+});
