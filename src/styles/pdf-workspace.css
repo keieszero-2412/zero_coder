@@ -270,3 +270,113 @@
   min-height: 0;
 }
 
+
+.zc-pdf-ann-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.zc-pdf-btn-danger {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.zc-pdf-ann-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.zc-pdf-ann-layer.interactive {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.zc-pdf-pen-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.zc-pdf-pen-path.selected {
+  filter: drop-shadow(0 0 3px var(--accent-primary));
+}
+
+.zc-pdf-highlight {
+  position: absolute;
+  border-radius: 2px;
+  cursor: move;
+}
+
+.zc-pdf-highlight.selected {
+  outline: 2px solid var(--accent-primary);
+}
+
+.zc-pdf-sticky-note {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: #fef08a;
+  color: #1e293b;
+  border: 1px solid #eab308;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-size: 0.78rem;
+  overflow: hidden;
+}
+
+.zc-pdf-sticky-note.selected {
+  outline: 2px solid var(--accent-primary);
+}
+
+.zc-pdf-note-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 6px;
+  background: rgba(234, 179, 8, 0.35);
+  font-weight: 600;
+  cursor: move;
+}
+
+.zc-pdf-note-delete {
+  border: none;
+  background: transparent;
+  color: #1e293b;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zc-pdf-note-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  color: #1e293b;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  resize: none;
+  outline: none;
+}
+
+.zc-pdf-note-body {
+  padding: 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.zc-pdf-resize-handle {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--bg-base);
+  background: var(--accent-primary);
+  cursor: nwse-resize;
+}

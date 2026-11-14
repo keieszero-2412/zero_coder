@@ -3,6 +3,7 @@ import { openSafePdfDocument, PDF_LIMITS } from '../../utils/pdf/pdfConfig';
 import { PdfToolbar } from './PdfToolbar';
 import { PdfThumbnails } from './PdfThumbnails';
 import { PdfPageCanvas } from './PdfPageCanvas';
+import { PdfAnnotationLayer } from './PdfAnnotationLayer';
 import '../../styles/pdf-workspace.css';
 
 export function PdfWorkspace({
@@ -11,7 +12,9 @@ export function PdfWorkspace({
   documentTitle = 'Tài liệu PDF',
   userId,
   authLoading = false,
-  overlayRenderer = null,
+  annotations: controlledAnnotations = null,
+  onAnnotationsChange = null,
+  onStrokeStateChange = null,
   extraToolbarControls = null,
   statusBarContent = null,
   onDocumentLoaded = null,
@@ -35,6 +38,36 @@ export function PdfWorkspace({
   const [matchCount, setMatchCount] = useState(0);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [pageBaseSize, setPageBaseSize] = useState(null);
+
+  const [activeTool, setActiveTool] = useState('pan');
+  const [internalAnnotations, setInternalAnnotations] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+
+  const annotations = controlledAnnotations !== null ? controlledAnnotations : internalAnnotations;
+
+  const updateAnnotations = useCallback((updater) => {
+    if (onAnnotationsChange) {
+      onAnnotationsChange(updater);
+    } else {
+      setInternalAnnotations(updater);
+    }
+  }, [onAnnotationsChange]);
+
+  const handleAddAnnotation = useCallback((ann) => {
+    updateAnnotations((prev) => {
+      if (prev.length >= PDF_LIMITS.MAX_ANNOTATIONS) return prev;
+      return [...prev, ann];
+    });
+  }, [updateAnnotations]);
+
+  const handleUpdateAnnotation = useCallback((id, patch) => {
+    updateAnnotations((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
+  }, [updateAnnotations]);
+
+  const handleDeleteAnnotation = useCallback((id) => {
+    updateAnnotations((prev) => prev.filter((a) => a.id !== id));
+    setSelectedId((prev) => (prev === id ? null : prev));
+  }, [updateAnnotations]);
 
   // Increment session epoch immediately on logout or account switch
   useEffect(() => {
@@ -148,6 +181,39 @@ export function PdfWorkspace({
     return <div className="zc-pdf-empty-state" role="alert">Vui lòng đăng nhập để mở PDF Workspace.</div>;
   }
 
+  const annotationToolbar = (
+    <div className="zc-pdf-ann-tools" role="group" aria-label="Công cụ chú thích">
+      {[
+        { id: 'pan', label: 'Đọc' },
+        { id: 'select', label: 'Chọn' },
+        { id: 'highlight', label: 'Highlight' },
+        { id: 'note', label: 'Ghi chú' },
+        { id: 'pen', label: 'Bút vẽ' },
+        { id: 'eraser', label: 'Tẩy' }
+      ].map((tool) => (
+        <button
+          key={tool.id}
+          type="button"
+          className={`zc-pdf-btn ${activeTool === tool.id ? 'active' : ''}`}
+          aria-pressed={activeTool === tool.id}
+          onClick={() => setActiveTool(tool.id)}
+        >
+          {tool.label}
+        </button>
+      ))}
+      {selectedId && (
+        <button
+          type="button"
+          className="zc-pdf-btn zc-pdf-btn-danger"
+          onClick={() => handleDeleteAnnotation(selectedId)}
+        >
+          Xóa
+        </button>
+      )}
+      {extraToolbarControls}
+    </div>
+  );
+
   return (
     <section className="zc-pdf-workspace" aria-label={`PDF Workspace: ${documentTitle}`}>
       <PdfToolbar
@@ -169,7 +235,7 @@ export function PdfWorkspace({
         onToggleThumbnails={() => setShowThumbnails((prev) => !prev)}
         onSearchQueryChange={handleSearchQueryChange}
         onStepMatch={handleStepMatch}
-        extraControls={extraToolbarControls}
+        extraControls={annotationToolbar}
       />
 
       <div className="zc-pdf-body">
@@ -200,7 +266,23 @@ export function PdfWorkspace({
               onPageDimensions={handlePageDimensions}
               onSearchMatchesCount={setMatchCount}
             >
-              {overlayRenderer ? overlayRenderer({ pageNumber: currentPage, scale, rotation }) : null}
+              {pageBaseSize && (
+                <PdfAnnotationLayer
+                  pageNumber={currentPage}
+                  pdfWidth={pageBaseSize.pdfWidth}
+                  pdfHeight={pageBaseSize.pdfHeight}
+                  scale={scale}
+                  rotation={rotation}
+                  activeTool={activeTool}
+                  annotations={annotations}
+                  selectedId={selectedId}
+                  onSelectAnnotation={setSelectedId}
+                  onAddAnnotation={handleAddAnnotation}
+                  onUpdateAnnotation={handleUpdateAnnotation}
+                  onDeleteAnnotation={handleDeleteAnnotation}
+                  onStrokeStateChange={onStrokeStateChange}
+                />
+              )}
             </PdfPageCanvas>
           )}
         </div>
