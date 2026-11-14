@@ -41,7 +41,7 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
   async function call(url,body) {
     const response=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${await accessToken()}`,...(body?{'Content-Type':'application/json'}:{})},signal:AbortSignal.timeout(15000),...(body?{body:JSON.stringify(body)}:{})});
     if(response.status===404)return null;
-    const data=await response.json();if(!response.ok)throw Object.assign(fail(response.status===429?429:503,'Image metadata operation failed. Retry without discarding the original.'),{code:data.error?.status});return data;
+    const data=await response.json();if(!response.ok){const st=data.error?.status;const httpStatus=response.status===429?429:(st==='ALREADY_EXISTS'||st==='FAILED_PRECONDITION'||st==='ABORTED'||response.status===409)?409:503;throw Object.assign(fail(httpStatus,httpStatus===409?'Metadata conflict; retry operation.':'Image metadata operation failed. Retry without discarding the original.'),{code:st});}return data;
   }
   const get=async(path,transaction)=>{
     // batchGet reports missing documents without the Emulator's transactional GET hang.
@@ -49,11 +49,21 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
     const document=transaction?response?.find(item=>item.found)?.found:await call(`${base}/${path}`);
     return document?fromFields(document.fields||{}):null;
   };
+  const getWithMeta=async(path,transaction)=>{
+    const response=transaction?await call(`${base}:batchGet`,{documents:[`${resource}/${path}`],transaction}):null;
+    const document=transaction?response?.find(item=>item.found)?.found:await call(`${base}/${path}`);
+    return document?{data:fromFields(document.fields||{}),updateTime:document.updateTime}:null;
+  };
   async function transaction(work) {
     for(let attempt=0;attempt<5;attempt++){
       const started=await call(`${base}:beginTransaction`,{options:{readWrite:{}}}),writes=[];
       try {
-        const result=await work({get:path=>get(path,started.transaction),set:(path,data)=>writes.push({update:{name:`${resource}/${path}`,fields:fields(data)}})});
+        const result=await work({
+          get:path=>get(path,started.transaction),
+          getWithMeta:path=>getWithMeta(path,started.transaction),
+          set:(path,data,currentDocument)=>writes.push({update:{name:`${resource}/${path}`,fields:fields(data)},...(currentDocument?{currentDocument}:{})}),
+          remove:(path,currentDocument)=>writes.push({delete:`${resource}/${path}`,...(currentDocument?{currentDocument}:{})})
+        });
         await call(`${base}:commit`,{transaction:started.transaction,writes});return result;
       } catch(error) {
         await call(`${base}:rollback`,{transaction:started.transaction}).catch(()=>{});
@@ -63,6 +73,7 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
     }
   }
   const imagePath=(owner,id)=>`users/${owner}/images/${id}`;
+  const pdfPath=lectureId=>`database_lectures/${lectureId}`;
   const lockPath=owner=>`users/${owner}/maintenance/image_cleanup`;
   async function* documents(path) {
     let pageToken='';
@@ -143,6 +154,87 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
       } finally {
         if(!preserveLock)await transaction(async tx=>{const current=await tx.get(lock);if(current?.runId===runId)tx.set(lock,{...current,active:false,finishedAt:Date.now()});});
       }
+    },
+    getPdf:lectureId=>get(pdfPath(lectureId)),
+    async createPdf(record) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(record.lectureId));
+        if(existing)throw fail(409,'PDF lecture already exists.');
+        tx.set(pdfPath(record.lectureId),record,{exists:false});
+        return record;
+      });
+    },
+    async acquirePdfLock(lectureId,{lockToken,ttlMs=60000}={}) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing)throw fail(404,'PDF lecture is unavailable.');
+        const now=Date.now(),doc=existing.data;
+        if(doc.status==='deleting')throw fail(409,'PDF lecture is currently being deleted.');
+        if(doc.lockToken&&Number(doc.lockExpiresAt||0)>now)throw fail(409,'PDF lecture is locked by another operation.');
+        tx.set(pdfPath(lectureId),{...doc,lockToken,lockExpiresAt:now+ttlMs,updatedAt:now},{updateTime:existing.updateTime});
+        return doc;
+      });
+    },
+    async commitPdfReplace(lectureId,{lockToken,expectedVersion,newR2Key,sha256,byteSize,metadataPatch={},operationId=null}) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing)throw fail(404,'PDF lecture is unavailable.');
+        const doc=existing.data;
+        if(doc.status==='deleting')throw fail(409,'PDF lecture is currently being deleted.');
+        if(doc.lockToken!==lockToken)throw fail(409,'PDF lecture lock was lost or taken over.');
+        if(doc.version!==expectedVersion)throw fail(409,'PDF lecture version conflict.');
+        const oldKey=doc.r2Key,now=Date.now();
+        const orphanR2Keys=Array.from(new Set([...(doc.orphanR2Keys||[]),oldKey].filter(Boolean)));
+        const next={...doc,...metadataPatch,lectureId,version:expectedVersion+1,r2Key:newR2Key,previousR2Key:oldKey,sha256,byteSize,mimeType:'application/pdf',lockToken:null,lockExpiresAt:null,orphanR2Keys,reconcileRequired:orphanR2Keys.length>0,lastOperationId:operationId,updatedBy:SOLE_ADMIN_UID,updatedAt:now};
+        tx.set(pdfPath(lectureId),next,{updateTime:existing.updateTime});
+        return next;
+      });
+    },
+    async releasePdfLock(lectureId,lockToken) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing||existing.data.lockToken!==lockToken)return false;
+        tx.set(pdfPath(lectureId),{...existing.data,lockToken:null,lockExpiresAt:null},{updateTime:existing.updateTime});
+        return true;
+      });
+    },
+    async clearPdfOrphans(lectureId,cleanedKeys) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing)return false;
+        const cleaned=new Set(cleanedKeys);
+        const remaining=(existing.data.orphanR2Keys||[]).filter(k=>!cleaned.has(k));
+        tx.set(pdfPath(lectureId),{...existing.data,orphanR2Keys:remaining,reconcileRequired:remaining.length>0},{updateTime:existing.updateTime});
+        return true;
+      });
+    },
+    async startPdfDelete(lectureId,{lockToken,ttlMs=60000}) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing)throw fail(404,'PDF lecture is unavailable.');
+        const now=Date.now(),doc=existing.data;
+        if(doc.lockToken&&Number(doc.lockExpiresAt||0)>now)throw fail(409,'PDF lecture is locked by another operation.');
+        const keysToDelete=Array.from(new Set([doc.r2Key,doc.previousR2Key,...(doc.orphanR2Keys||[])].filter(Boolean)));
+        tx.set(pdfPath(lectureId),{...doc,status:'deleting',lockToken,lockExpiresAt:now+ttlMs,updatedAt:now},{updateTime:existing.updateTime});
+        return {doc,keysToDelete};
+      });
+    },
+    async markPdfDeleteReconcile(lectureId,{lockToken,failedKeys}) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing||existing.data.lockToken!==lockToken)return false;
+        tx.set(pdfPath(lectureId),{...existing.data,status:'deleting',orphanR2Keys:failedKeys,reconcileRequired:true,lockToken:null,lockExpiresAt:null,updatedAt:Date.now()},{updateTime:existing.updateTime});
+        return true;
+      });
+    },
+    async finishPdfDelete(lectureId,{lockToken}) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing)return true;
+        if(existing.data.lockToken!==lockToken)throw fail(409,'PDF lecture lock was lost during delete.');
+        tx.remove(pdfPath(lectureId),{updateTime:existing.updateTime});
+        return true;
+      });
     }
   };
 }

@@ -1,0 +1,153 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SOLE_ADMIN_UID } from '../../src/utils/accessPolicy.js';
+import { createFirestoreMetadata } from '../../workers/images/src/metadata.js';
+const { createImageWorker } = await import('../../workers/images/src/index.js');
+
+const PDF_A = new TextEncoder().encode('%PDF-1.4\n%A\n%%EOF\n');
+const PDF_B = new TextEncoder().encode('%PDF-1.4\n%B\n%%EOF\n');
+
+async function sha256Hex(bytes) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function createTransactionalFirestoreSimulator(initialDocs = {}) {
+  const store = new Map();
+  let seq = 1;
+  for (const [k, v] of Object.entries(initialDocs)) {
+    store.set(k, { data: structuredClone(v), updateTime: `2026-11-15T00:00:0${seq++}Z` });
+  }
+  const activeTx = new Map();
+
+  const encode = (v) => v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map(encode) } } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : { mapValue: { fields: encodeFields(v) } };
+  const encodeFields = (obj) => Object.fromEntries(Object.entries(obj).filter(([, val]) => val !== undefined).map(([k, val]) => [k, encode(val)]));
+  const decode = (v) => ('stringValue' in v) ? v.stringValue : ('integerValue' in v) ? Number(v.integerValue) : ('booleanValue' in v) ? v.booleanValue : ('arrayValue' in v) ? (v.arrayValue.values || []).map(decode) : ('mapValue' in v) ? decodeFields(v.mapValue.fields || {}) : null;
+  const decodeFields = (f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, decode(v)]));
+
+  const fetcher = async (url, options) => {
+    if (url.includes('accounts:lookup')) {
+      return Response.json({ users: [{ localId: SOLE_ADMIN_UID, validSince: '0', disabled: false, customAttributes: '{"admin":true}' }] });
+    }
+    if (url.endsWith(':beginTransaction')) {
+      const txId = `tx-${seq++}`;
+      activeTx.set(txId, new Map());
+      return Response.json({ transaction: txId });
+    }
+    if (url.endsWith(':batchGet')) {
+      const body = JSON.parse(options.body);
+      const docPath = body.documents[0].split('/documents/')[1];
+      const rec = store.get(docPath);
+      if (body.transaction && activeTx.has(body.transaction)) {
+        activeTx.get(body.transaction).set(docPath, rec?.updateTime || null);
+      }
+      if (!rec) return Response.json([{ missing: body.documents[0] }]);
+      return Response.json([{ found: { name: body.documents[0], fields: encodeFields(rec.data), updateTime: rec.updateTime } }]);
+    }
+    if (url.endsWith(':commit')) {
+      const body = JSON.parse(options.body);
+      const reads = activeTx.get(body.transaction);
+      activeTx.delete(body.transaction);
+      if (reads) {
+        for (const [docPath, seenTime] of reads.entries()) {
+          if ((store.get(docPath)?.updateTime || null) !== seenTime) {
+            return Response.json({ error: { status: 'ABORTED', message: 'Concurrent modification' } }, { status: 409 });
+          }
+        }
+      }
+      for (const w of body.writes || []) {
+        const target = (w.update?.name || w.delete).split('/documents/')[1];
+        const cur = store.get(target);
+        if (w.currentDocument?.exists === false && cur) return Response.json({ error: { status: 'ALREADY_EXISTS' } }, { status: 409 });
+        if (w.currentDocument?.updateTime && cur?.updateTime !== w.currentDocument.updateTime) return Response.json({ error: { status: 'FAILED_PRECONDITION' } }, { status: 409 });
+        if (w.delete) store.delete(target);
+        else store.set(target, { data: decodeFields(w.update.fields), updateTime: `2026-11-15T00:00:${String(seq++).padStart(2, '0')}Z` });
+      }
+      return Response.json({ writeResults: [] });
+    }
+    if (url.endsWith(':rollback')) {
+      activeTx.delete(JSON.parse(options.body).transaction);
+      return Response.json({});
+    }
+    if (url.includes('/documents/')) {
+      const docPath = url.split('/documents/')[1];
+      const rec = store.get(docPath);
+      return rec ? Response.json({ name: url, fields: encodeFields(rec.data), updateTime: rec.updateTime }) : new Response(null, { status: 404 });
+    }
+    return new Response(null, { status: 404 });
+  };
+
+  return { store, repo: createFirestoreMetadata({ FIREBASE_PROJECT_ID: 'demo-zerocoder-r2', FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080' }, fetcher) };
+}
+
+test('TC-20 & TC-21: concurrent replace and concurrent delete/replace enforce lockToken + precondition 409', async () => {
+  const shaA = await sha256Hex(PDF_A);
+  const shaB = await sha256Hex(PDF_B);
+  const { store, repo } = createTransactionalFirestoreSimulator({
+    'database_lectures/lec-conc': {
+      lectureId: 'lec-conc', title: 'Concurrency', term: 'mid-term', chapter: 'Ch1', order: 1,
+      status: 'published', r2Key: 'pdfs/v1/database-lectures/lec-conc/v1-init.pdf',
+      previousR2Key: null, version: 1, sha256: shaA, byteSize: PDF_A.byteLength,
+      mimeType: 'application/pdf', lockToken: null, lockExpiresAt: null,
+      reconcileRequired: false, orphanR2Keys: [], updatedBy: SOLE_ADMIN_UID, createdAt: 1, updatedAt: 1,
+    },
+  });
+  const objects = new Map([['pdfs/v1/database-lectures/lec-conc/v1-init.pdf', { bytes: PDF_A, customMetadata: { sha256: shaA } }]]);
+  const bucket = {
+    head: async (k) => { const o = objects.get(k); return o ? { size: o.bytes.byteLength, customMetadata: o.customMetadata } : null; },
+    put: async (k, data, opts) => {
+      await new Promise((r) => setTimeout(r, 25));
+      objects.set(k, { bytes: new Uint8Array(data), customMetadata: opts.customMetadata });
+    },
+    delete: async (k) => {
+      await new Promise((r) => setTimeout(r, 10));
+      return objects.delete(k);
+    },
+  };
+  const worker = createImageWorker({
+    verifyToken: async () => ({ sub: SOLE_ADMIN_UID, admin: true, auth_time: 100 }),
+    makeRepository: () => repo,
+  });
+  const env = { IMAGES_ENABLED: 'true', FIREBASE_PROJECT_ID: 'demo-zerocoder-r2', ALLOWED_ORIGINS: 'http://localhost:5173', PRIVATE_R2: bucket };
+
+  const req1 = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaB }, body: PDF_B }), env);
+  const req2 = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaA }, body: PDF_A }), env);
+  const [res1, res2] = await Promise.all([req1, req2]);
+  const statuses = [res1.status, res2.status].sort();
+  assert.deepEqual(statuses, [200, 409]);
+  assert.equal(store.get('database_lectures/lec-conc').data.version, 2);
+
+  // Concurrent replace + delete
+  const putReq = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'PUT', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin', 'Content-Type': 'application/pdf', 'X-PDF-SHA256': shaA }, body: PDF_A }), env);
+  const delReq = worker.fetch(new Request('https://worker.example/v1/pdfs/lec-conc', { method: 'DELETE', headers: { Origin: 'http://localhost:5173', Authorization: 'Bearer admin' } }), env);
+  const [pRes, dRes] = await Promise.all([putReq, delReq]);
+  assert.deepEqual([pRes.status, dRes.status].sort(), [200, 409]);
+});
+
+test('TC-26: expired lock takeover rejects stale worker commit and prevents stale lock release', async () => {
+  const { store, repo } = createTransactionalFirestoreSimulator({
+    'database_lectures/lec-stale': {
+      lectureId: 'lec-stale', title: 'Stale', term: 'mid-term', chapter: 'Ch1', order: 1,
+      status: 'published', r2Key: 'pdfs/v1.pdf', previousR2Key: null, version: 1,
+      sha256: 'a'.repeat(64), byteSize: 10, mimeType: 'application/pdf',
+      lockToken: 'stale-lock', lockExpiresAt: Date.now() - 5000,
+      reconcileRequired: false, orphanR2Keys: [], updatedBy: SOLE_ADMIN_UID, createdAt: 1, updatedAt: 1,
+    },
+  });
+
+  // Worker B takes over expired lock
+  await repo.acquirePdfLock('lec-stale', { lockToken: 'fresh-lock' });
+  assert.equal(store.get('database_lectures/lec-stale').data.lockToken, 'fresh-lock');
+
+  // Stale Worker A tries to commit -> 409
+  await assert.rejects(
+    () => repo.commitPdfReplace('lec-stale', { lockToken: 'stale-lock', expectedVersion: 1, newR2Key: 'pdfs/v2.pdf', sha256: 'b'.repeat(64), byteSize: 20 }),
+    (err) => err.status === 409,
+  );
+
+  // Stale Worker A tries to release lock -> returns false and preserves fresh-lock
+  const released = await repo.releasePdfLock('lec-stale', 'stale-lock');
+  assert.equal(released, false);
+  assert.equal(store.get('database_lectures/lec-stale').data.lockToken, 'fresh-lock');
+});
+
