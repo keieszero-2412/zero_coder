@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SettingsProvider } from './context/SettingsContext';
@@ -14,6 +14,10 @@ import { Auth } from './pages/Auth';
 import { Unauthorized } from './pages/Unauthorized';
 import { Learning } from './pages/Learning';
 import './index.css';
+
+const PdfDevHarnessLazy = import.meta.env.DEV
+  ? lazy(() => import('./components/pdf/PdfDevHarness').then((m) => ({ default: m.PdfDevHarness })))
+  : null;
 
 function TermRouteRedirect({ term, defaultTool }) {
   const { activeCourse, setActiveCourse, setActiveTerm, activeTool, setActiveTool } = useTerm();
@@ -70,6 +74,16 @@ function App() {
                           <Route path="/workspace/:id" element={<ProtectedRoute><Workspace /></ProtectedRoute>} />
                           <Route path="/learn/:lectureId/:notebookId" element={<ProtectedRoute><LearningWorkspace /></ProtectedRoute>} />
                           <Route path="/learning" element={<ProtectedRoute><Learning /></ProtectedRoute>} />
+                          {import.meta.env.DEV && PdfDevHarnessLazy && (
+                            <Route
+                              path="/__dev/pdf-workspace"
+                              element={
+                                <Suspense fallback={null}>
+                                  <PdfDevHarnessLazy />
+                                </Suspense>
+                              }
+                            />
+                          )}
                           <Route path="/notes" element={<Navigate to="/" replace />} />
                           <Route path="*" element={<Navigate to="/" replace />} />
                         </Routes>
