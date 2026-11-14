@@ -93,7 +93,7 @@ export async function openSafePdfDocument(bytes) {
 
   const pdfDoc = await loadingTask.promise;
   if (pdfDoc.numPages > PDF_LIMITS.MAX_PAGES) {
-    await pdfDoc.destroy();
+    await loadingTask.destroy();
     throw new Error(`Tài liệu có ${pdfDoc.numPages} trang, vượt quá giới hạn ${PDF_LIMITS.MAX_PAGES} trang.`);
   }
 

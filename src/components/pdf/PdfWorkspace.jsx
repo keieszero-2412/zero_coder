@@ -379,7 +379,7 @@ export function PdfWorkspace({
         const { pdfDoc, pdfjsLib, loadingTask } = await openSafePdfDocument(pdfBytes);
         activeLoadingTask = loadingTask;
         if (cancelled || sessionEpochRef.current !== capturedEpoch) {
-          await pdfDoc.destroy();
+          await loadingTask?.destroy?.();
           return;
         }
         activeDoc = pdfDoc;
@@ -399,9 +399,14 @@ export function PdfWorkspace({
 
     return () => {
       cancelled = true;
-      if (activeDoc) {
-        activeDoc.destroy().catch(() => {});
-      } else if (activeLoadingTask) {
+      if (typeof activeDoc?.cleanup === 'function') {
+        try {
+          activeDoc.cleanup();
+        } catch {
+          // ignore cleanup errors on unmount
+        }
+      }
+      if (typeof activeLoadingTask?.destroy === 'function') {
         activeLoadingTask.destroy().catch(() => {});
       }
     };
