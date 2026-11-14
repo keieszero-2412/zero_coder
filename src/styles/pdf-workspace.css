@@ -380,3 +380,21 @@
   background: var(--accent-primary);
   cursor: nwse-resize;
 }
+
+.zc-pdf-notice-banner,
+.zc-pdf-conflict-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.zc-pdf-conflict-banner {
+  border-bottom-color: var(--error);
+}
