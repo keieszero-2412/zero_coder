@@ -114,3 +114,23 @@ test('compensation failure 503 never leaks internal R2 key and replace oldKey fa
   assert.equal(updated.orphanR2Keys.length, 1);
   f2.bucket.delete = originalDelete;
 });
+
+test('POST ambiguous Firestore timeout after actual commit returns 201 and preserves R2 object', async () => {
+  const f = createPdfWorkerFixture();
+  const origCreate = f.repository.createPdf.bind(f.repository);
+  f.repository.createPdf = async (record) => {
+    await origCreate(record);
+    throw Object.assign(new Error('Simulated network timeout after server commit'), { status: 503 });
+  };
+  const sha = await sha256Hex(VALID_PDF);
+
+  const res = await f.call('', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/pdf', 'X-PDF-SHA256': sha, 'X-PDF-Metadata': encodeMeta({ lectureId: 'ambig-01', title: 'Ambiguous', term: 'mid-term' }) },
+    body: VALID_PDF,
+  });
+  assert.equal(res.status, 201);
+  const body = await res.json();
+  assert.equal(f.objects.size, 1, 'Committed R2 object must NOT be deleted on ambiguous timeout');
+  assert.ok(f.objects.has(body.r2Key));
+});

@@ -245,6 +245,10 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
     try {
       await repository.createPdf(record);
     } catch (error) {
+      const committedDoc = await repository.getPdf(lectureId).catch(() => null);
+      if (committedDoc?.r2Key === r2Key) {
+        return json(committedDoc, 201);
+      }
       try {
         await env.PRIVATE_R2.delete(r2Key);
       } catch {

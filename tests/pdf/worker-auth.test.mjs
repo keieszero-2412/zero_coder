@@ -52,6 +52,7 @@ function makeAuthHarness({ docsData = {}, accountsByUid = {} } = {}) {
       if (token === 'admin-no-claim') return { sub: SOLE_ADMIN_UID, admin: false, auth_time: 200 };
       if (token === 'admin-stale-claim') return { sub: SOLE_ADMIN_UID, admin: true, auth_time: 200 };
       if (token === 'spoof-admin') return { sub: 'member-uid', admin: true, role: 'Admin', isAdmin: true, auth_time: 200 };
+      if (token === 'stale-access-code') return { sub: 'stale-uid', admin: false, accessCode: 'Blue', auth_time: 200 };
       if (token === 'member') return { sub: 'member-uid', admin: false, auth_time: 200 };
       if (token === 'admin') return { sub: SOLE_ADMIN_UID, admin: true, auth_time: 200 };
       throw new Error('bad');
@@ -146,4 +147,11 @@ test('HTTP security headers, OPTIONS preflight, disallowed Origin, invalid metho
   assert.equal(pub.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(pub.headers.get('cache-control'), 'private, no-store');
   assert.equal(pub.headers.get('content-security-policy'), "default-src 'none'; sandbox");
+
+  // Stale accessCode in JWT is ignored when live accounts:lookup customAttributes has no accessCode
+  const { call: callStale } = makeAuthHarness({
+    docsData: { 'pub-lec': { lectureId: 'pub-lec', status: 'published', r2Key: 'pdfs/draft.pdf', byteSize: VALID_PDF.byteLength, sha256: await sha256Hex(VALID_PDF) } },
+    accountsByUid: { 'stale-uid': { localId: 'stale-uid', validSince: '0', disabled: false, customAttributes: '{}' } },
+  });
+  assert.equal((await callStale('/pub-lec', { headers: { Authorization: 'Bearer stale-access-code' } })).status, 403);
 });

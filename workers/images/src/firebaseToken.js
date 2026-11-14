@@ -1,5 +1,8 @@
 const publicKeys = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
-const decode = part => Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/')),char=>char.charCodeAt(0));
+const decode = part => {
+  const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '=')), char => char.charCodeAt(0));
+};
 export function createTokenVerifier({ fetcher = fetch, now = () => Date.now() } = {}) {
   let keys = [], expires = 0, lastRefresh = 0, inFlight;
   async function refresh() {
