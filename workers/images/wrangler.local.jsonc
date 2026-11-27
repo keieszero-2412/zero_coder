@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zerocoder-images-local",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "IMAGES_ENABLED": "true",
+    "FIREBASE_PROJECT_ID": "demo-zerocoder-r2",
+    "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
+    "FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099",
+    "ALLOWED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:4174,http://127.0.0.1:4174,http://localhost:4175,http://127.0.0.1:4175",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
+    "TURNSTILE_SITEVERIFY_URL": "local-stub",
+    "AUTH_STATUS_RATE_LIMIT": "40",
+    "AUTH_STATUS_DISTINCT_EMAIL_LIMIT": "25"
+  },
+  "r2_buckets": [
+    {
+      "binding": "PRIVATE_R2",
+      "bucket_name": "zerocoder-images-private-local"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 40, "period": 60 }
+    },
+    {
+      "name": "AUTH_PAIR_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ]
+}

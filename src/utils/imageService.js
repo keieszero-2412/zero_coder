@@ -1,4 +1,4 @@
-import { auth } from '../config/firebase.js';
+import { auth, envConfig } from '../config/firebase.js';
 import { createImageStorage } from './imageStorage.js';
 import { openImageDatabase } from './notesImages.js';
 
@@ -38,9 +38,9 @@ const imageCache = {
   }
 };
 
-const baseUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_IMAGES_WORKER_URL) || '';
+const baseUrl = envConfig.workerUrl || '';
 const enabled = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_IMAGES_ENABLED === 'true');
-const allowLoopback = (typeof import.meta !== 'undefined' && import.meta.env?.DEV === true);
+const allowLoopback = envConfig.useEmulator;
 
 export const imageStorage = createImageStorage({
   auth,

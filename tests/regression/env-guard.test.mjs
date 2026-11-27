@@ -1,0 +1,495 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  ENV_ALLOWLIST,
+  assertValidBuildEnv,
+  isLoopbackHostname,
+  isLoopbackOrRelativeUrl,
+  resolveEnvironmentConfig,
+} from '../../src/config/envGuard.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '../..');
+
+const PROD_PROJECT_ID = ENV_ALLOWLIST.production.projectId;
+const STAGING_PROJECT_ID = ENV_ALLOWLIST.staging.projectId;
+const PROD_WORKER_URL = ENV_ALLOWLIST.production.workerUrl;
+const STAGING_WORKER_URL = ENV_ALLOWLIST.staging.workerUrl;
+
+let passed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+    console.log(`PASS: ${name}`);
+  } catch (err) {
+    console.error(`FAIL: ${name}`);
+    throw err;
+  }
+}
+
+// 1. Missing or invalid VITE_APP_ENV
+test('throws when VITE_APP_ENV is missing', () => {
+  assert.throws(
+    () => resolveEnvironmentConfig({ env: {}, hostname: 'localhost' }),
+    /VITE_APP_ENV/
+  );
+});
+
+test('throws when VITE_APP_ENV is invalid', () => {
+  assert.throws(
+    () => resolveEnvironmentConfig({ env: { VITE_APP_ENV: 'dev' }, hostname: 'localhost' }),
+    /VITE_APP_ENV/
+  );
+});
+
+// 2. local-emulator mode matrix
+test('local-emulator succeeds with demo-* projectId, emulator=true, and loopback workerUrl', () => {
+  const cfg = resolveEnvironmentConfig({
+    env: {
+      VITE_APP_ENV: 'local-emulator',
+      VITE_USE_FIREBASE_EMULATOR: 'true',
+      VITE_FIREBASE_PROJECT_ID: 'demo-zerocoder-r2',
+      VITE_IMAGES_WORKER_URL: 'http://127.0.0.1:8787',
+    },
+    hostname: 'localhost',
+  });
+  assert.equal(cfg.appEnv, 'local-emulator');
+  assert.equal(cfg.projectId, 'demo-zerocoder-r2');
+  assert.equal(cfg.useEmulator, true);
+  assert.equal(cfg.workerUrl, 'http://127.0.0.1:8787');
+  assert.equal(cfg.isProduction, false);
+});
+
+test('local-emulator succeeds with relative workerUrl or empty workerUrl', () => {
+  const cfg = resolveEnvironmentConfig({
+    env: {
+      VITE_APP_ENV: 'local-emulator',
+      VITE_USE_FIREBASE_EMULATOR: 'true',
+      VITE_IMAGES_WORKER_URL: '/api/images',
+    },
+    hostname: '127.0.0.1',
+  });
+  assert.equal(cfg.projectId, 'demo-zerocoder-r2');
+  assert.equal(cfg.workerUrl, '/api/images');
+});
+
+test('local-emulator throws when VITE_USE_FIREBASE_EMULATOR is not true', () => {
+  assert.throws(
+    () => resolveEnvironmentConfig({
+      env: { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'false' },
+      hostname: 'localhost',
+    }),
+    /VITE_USE_FIREBASE_EMULATOR/
+  );
+});
+
+test('local-emulator throws when projectId is not demo-*', () => {
+  for (const badId of [PROD_PROJECT_ID, STAGING_PROJECT_ID, 'my-custom-project']) {
+    assert.throws(
+      () => resolveEnvironmentConfig({
+        env: {
+          VITE_APP_ENV: 'local-emulator',
+          VITE_USE_FIREBASE_EMULATOR: 'true',
+          VITE_FIREBASE_PROJECT_ID: badId,
+        },
+        hostname: 'localhost',
+      }),
+      /demo-\*/
+    );
+  }
+});
+
+test('local-emulator throws when workerUrl is non-loopback', () => {
+  for (const badUrl of [PROD_WORKER_URL, STAGING_WORKER_URL, 'https://evil.example.com']) {
+    assert.throws(
+      () => resolveEnvironmentConfig({
+        env: {
+          VITE_APP_ENV: 'local-emulator',
+          VITE_USE_FIREBASE_EMULATOR: 'true',
+          VITE_IMAGES_WORKER_URL: badUrl,
+        },
+        hostname: 'localhost',
+      }),
+      /non-loopback/
+    );
+  }
+});
+
+test('local-emulator throws when authEmulatorUrl or firestoreEmulatorHost is non-loopback', () => {
+  assert.throws(
+    () => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'local-emulator',
+        VITE_USE_FIREBASE_EMULATOR: 'true',
+        VITE_AUTH_EMULATOR_URL: 'https://auth.example.com',
+      },
+      hostname: 'localhost',
+    }),
+    /loopback/
+  );
+  assert.throws(
+    () => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'local-emulator',
+        VITE_USE_FIREBASE_EMULATOR: 'true',
+        VITE_FIRESTORE_EMULATOR_HOST: 'firestore.googleapis.com',
+      },
+      hostname: 'localhost',
+    }),
+    /loopback/
+  );
+});
+
+// 3. staging mode matrix
+test('staging succeeds with allowlisted projectId and staging workerUrl (even on localhost)', () => {
+  const cfg = resolveEnvironmentConfig({
+    env: {
+      VITE_APP_ENV: 'staging',
+      VITE_IMAGES_ENABLED: 'true',
+      VITE_IMAGES_WORKER_URL: STAGING_WORKER_URL,
+    },
+    hostname: 'localhost',
+  });
+  assert.equal(cfg.appEnv, 'staging');
+  assert.equal(cfg.projectId, STAGING_PROJECT_ID);
+  assert.equal(cfg.workerUrl, STAGING_WORKER_URL);
+  assert.equal(cfg.isProduction, false);
+});
+
+test('staging throws if emulator=true, prod projectId, or prod/other workerUrl', () => {
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'staging', VITE_USE_FIREBASE_EMULATOR: 'true' },
+    hostname: 'localhost',
+  }), /forbidden/);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'staging', VITE_FIREBASE_PROJECT_ID: PROD_PROJECT_ID },
+    hostname: 'localhost',
+  }), /only allows projectId/);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'staging', VITE_IMAGES_WORKER_URL: PROD_WORKER_URL },
+    hostname: 'localhost',
+  }), /only allows workerUrl/);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'staging', VITE_IMAGES_ENABLED: 'true', VITE_IMAGES_WORKER_URL: '' },
+    hostname: 'localhost',
+  }), /requires allowlisted/);
+});
+
+// 4. production mode matrix
+test('production succeeds on non-loopback host with allowlisted projectId and prod workerUrl', () => {
+  const cfg = resolveEnvironmentConfig({
+    env: {
+      VITE_APP_ENV: 'production',
+      VITE_IMAGES_ENABLED: 'true',
+      VITE_IMAGES_WORKER_URL: PROD_WORKER_URL,
+    },
+    hostname: 'zerocoder.example.com',
+  });
+  assert.equal(cfg.appEnv, 'production');
+  assert.equal(cfg.projectId, PROD_PROJECT_ID);
+  assert.equal(cfg.workerUrl, PROD_WORKER_URL);
+  assert.equal(cfg.isProduction, true);
+});
+
+test('production is blocked on localhost, 127.0.0.1, ::1, and [::1]', () => {
+  for (const host of ['localhost', '127.0.0.1', '127.0.1.1', '::1', '[::1]', '0.0.0.0', 'app.localhost']) {
+    assert.throws(
+      () => resolveEnvironmentConfig({
+        env: {
+          VITE_APP_ENV: 'production',
+          VITE_IMAGES_ENABLED: 'true',
+          VITE_IMAGES_WORKER_URL: PROD_WORKER_URL,
+        },
+        hostname: host,
+      }),
+      /blocked on loopback/
+    );
+  }
+});
+
+test('production throws on emulator=true, wrong projectId, or wrong workerUrl', () => {
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'production', VITE_USE_FIREBASE_EMULATOR: 'true' },
+    hostname: 'zerocoder.web.app',
+  }), /forbidden/);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'production', VITE_FIREBASE_PROJECT_ID: STAGING_PROJECT_ID },
+    hostname: 'zerocoder.web.app',
+  }), /only allows projectId/);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'production', VITE_IMAGES_WORKER_URL: STAGING_WORKER_URL },
+    hostname: 'zerocoder.web.app',
+  }), /only allows workerUrl/);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: {
+      VITE_APP_ENV: 'production',
+      DEV: true,
+      VITE_IMAGES_ENABLED: 'true',
+      VITE_IMAGES_WORKER_URL: PROD_WORKER_URL,
+    },
+    hostname: 'zerocoder.web.app',
+  }), /DEV=true/);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: {
+      VITE_APP_ENV: 'production',
+      DEV: 'true',
+      VITE_IMAGES_ENABLED: 'true',
+      VITE_IMAGES_WORKER_URL: PROD_WORKER_URL,
+    },
+    hostname: 'zerocoder.web.app',
+  }), /DEV=true/);
+});
+
+test('spoofed hostnames and Worker URLs are rejected across helpers and modes', () => {
+  const spoofedHosts = ['localhost.evil.com', '127.0.0.1.evil.com', 'localhost@evil.com'];
+  for (const host of spoofedHosts) {
+    assert.equal(isLoopbackHostname(host), false);
+    const spoofedUrl = `https://${host}/v1/images`;
+    assert.equal(isLoopbackOrRelativeUrl(spoofedUrl), false);
+
+    assert.throws(() => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'local-emulator',
+        VITE_USE_FIREBASE_EMULATOR: 'true',
+        VITE_IMAGES_WORKER_URL: spoofedUrl,
+      },
+      hostname: 'localhost',
+    }), /non-loopback/);
+
+    assert.throws(() => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'staging',
+        VITE_IMAGES_WORKER_URL: spoofedUrl,
+      },
+      hostname: 'localhost',
+    }), /only allows workerUrl/);
+
+    assert.throws(() => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'production',
+        VITE_IMAGES_WORKER_URL: spoofedUrl,
+      },
+      hostname: 'zerocoder.web.app',
+    }), /only allows workerUrl/);
+  }
+});
+
+// 5. assertValidBuildEnv
+test('assertValidBuildEnv fails if emulator=true, non-production VITE_APP_ENV, or wrong URL', () => {
+  assert.throws(() => assertValidBuildEnv({ VITE_APP_ENV: 'local-emulator' }), /VITE_APP_ENV/);
+  assert.throws(() => assertValidBuildEnv({ VITE_APP_ENV: 'staging' }), /VITE_APP_ENV/);
+  assert.throws(() => assertValidBuildEnv({}), /VITE_APP_ENV/);
+  assert.throws(() => assertValidBuildEnv({
+    VITE_APP_ENV: 'production',
+    VITE_USE_FIREBASE_EMULATOR: 'true',
+  }), /VITE_USE_FIREBASE_EMULATOR/);
+  assert.throws(() => assertValidBuildEnv({
+    VITE_APP_ENV: 'production',
+    VITE_USE_FIREBASE_EMULATOR: 'false',
+  }), /VITE_USE_FIREBASE_EMULATOR/);
+  assert.throws(() => assertValidBuildEnv({
+    VITE_APP_ENV: 'production',
+    VITE_USE_FIREBASE_EMULATOR: '',
+  }), /VITE_USE_FIREBASE_EMULATOR/);
+  assert.throws(() => assertValidBuildEnv({
+    VITE_APP_ENV: 'production',
+    VITE_IMAGES_WORKER_URL: STAGING_WORKER_URL,
+  }), /only allows workerUrl/);
+
+  const ok = assertValidBuildEnv({
+    VITE_APP_ENV: 'production',
+    VITE_IMAGES_ENABLED: 'true',
+    VITE_IMAGES_WORKER_URL: PROD_WORKER_URL,
+  });
+  assert.equal(ok.projectId, PROD_PROJECT_ID);
+});
+
+// 6. Anti-bypass edge cases (trailing dots, case, malformed IDs, schemes, ports, userinfo, IPv6)
+test('anti-bypass: trailing dots, case sensitivity, IPv6 loopback, and invalid IPv4 octets', () => {
+  for (const host of ['localhost.', 'LOCALHOST.', 'app.localhost.', '127.0.0.1.', '::1', '[::1]', '0:0:0:0:0:0:0:1', '::ffff:127.0.0.1']) {
+    assert.equal(isLoopbackHostname(host), true, `Expected loopback for ${host}`);
+    assert.throws(
+      () => resolveEnvironmentConfig({
+        env: { VITE_APP_ENV: 'production', VITE_IMAGES_WORKER_URL: PROD_WORKER_URL },
+        hostname: host,
+      }),
+      /blocked on loopback/
+    );
+  }
+  assert.equal(isLoopbackHostname('127.999.0.1'), false);
+
+  assert.throws(() => resolveEnvironmentConfig({
+    env: { VITE_APP_ENV: 'PRODUCTION' },
+    hostname: 'zerocoder.web.app',
+  }), /VITE_APP_ENV/);
+
+  for (const badDemoId of ['DEMO-app', 'demo', 'demo-', 'xdemo-r2', 'demo_r2']) {
+    assert.throws(() => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'local-emulator',
+        VITE_USE_FIREBASE_EMULATOR: 'true',
+        VITE_FIREBASE_PROJECT_ID: badDemoId,
+      },
+      hostname: 'localhost',
+    }), /demo-/);
+  }
+});
+
+test('anti-bypass: userinfo, weird schemes/ports, malformed URLs, and invalid emulator ports rejected', () => {
+  const badUrls = [
+    'http://localhost@evil.com',
+    'http://user@127.0.0.1:8787',
+    'http://user:pass@localhost:8787',
+    'ftp://127.0.0.1:8787',
+    'javascript:alert(1)',
+    'file:///etc/passwd',
+    'ws://127.0.0.1:8787',
+    'http://127.0.0.1:0',
+    'http://127.0.0.1:99999',
+    'not-a-valid-url',
+  ];
+  for (const badUrl of badUrls) {
+    assert.equal(isLoopbackOrRelativeUrl(badUrl), false, `Expected false for ${badUrl}`);
+    assert.throws(() => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'local-emulator',
+        VITE_USE_FIREBASE_EMULATOR: 'true',
+        VITE_IMAGES_WORKER_URL: badUrl,
+      },
+      hostname: 'localhost',
+    }), /non-loopback/);
+  }
+
+  for (const badPort of ['0', '70000', 'abc']) {
+    assert.throws(() => resolveEnvironmentConfig({
+      env: {
+        VITE_APP_ENV: 'local-emulator',
+        VITE_USE_FIREBASE_EMULATOR: 'true',
+        VITE_FIRESTORE_EMULATOR_PORT: badPort,
+      },
+      hostname: 'localhost',
+    }), /firestoreEmulatorPort/);
+  }
+});
+
+// 7. Helper sanity
+test('loopback helpers handle edge cases', () => {
+  assert.equal(isLoopbackHostname('localhost'), true);
+  assert.equal(isLoopbackHostname('127.0.0.1'), true);
+  assert.equal(isLoopbackHostname('zerocoder.web.app'), false);
+  assert.equal(isLoopbackOrRelativeUrl('http://127.0.0.1:8787'), true);
+  assert.equal(isLoopbackOrRelativeUrl('/v1/images'), true);
+  assert.equal(isLoopbackOrRelativeUrl('//evil.com'), false);
+  assert.equal(isLoopbackOrRelativeUrl(PROD_WORKER_URL), false);
+});
+
+// 8. Initialization order: guard throws BEFORE firebase initializeApp
+test('initialization order: guard throws before firebase initializeApp runs', () => {
+  const childEnv = { ...process.env };
+  delete childEnv.VITE_APP_ENV;
+  delete childEnv.VITE_USE_FIREBASE_EMULATOR;
+  const script = `
+    import { getApps } from 'firebase/app';
+    let caught = null;
+    try {
+      await import('./src/config/firebase.js');
+    } catch (err) {
+      caught = err;
+    }
+    if (!caught || !/\\[EnvGuard\\]/.test(caught.message)) {
+      console.error('Expected EnvGuard throw, got:', caught);
+      process.exit(2);
+    }
+    if (getApps().length !== 0) {
+      console.error('Expected 0 initialized Firebase apps, got:', getApps().length);
+      process.exit(3);
+    }
+    console.log('INIT_ORDER_OK');
+  `;
+  const res = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    cwd: ROOT_DIR,
+    env: childEnv,
+    encoding: 'utf8',
+  });
+  assert.equal(res.status, 0, `Init-order child failed (${res.status}): ${res.stderr || res.stdout}`);
+  assert.match(res.stdout, /INIT_ORDER_OK/);
+});
+
+// 9. Repo-wide static check: Production projectId & Worker URL single source of truth
+const IGNORED_DIRS = new Set(['node_modules', 'dist', '.git', '.wrangler', '.agents', 'docs', '.firebase', 'admin_backups']);
+const ALLOWED_NON_SRC_PROD_REFS = new Set([
+  // Worker config & server-side allowlist
+  'workers/images/wrangler.jsonc',
+  'workers/images/wrangler.jsonc.example',
+  'workers/images/.env.example',
+  'workers/images/src/metadata.js',
+  // Test fixtures explicitly exercising Worker/Staging isolation & 409 projectId mismatch
+  'tests/images/metadata.test.mjs',
+  'tests/images/worker.test.mjs',
+  'tests/integration/phase5-staging-smoke.test.mjs',
+  'tests/firebase/localhost-auth-e2e.mjs',
+  // Pre-existing legacy/scratch scripts deferred to G5 Cleanup
+  'scratch/upload_quizzes_to_firestore.mjs',
+  'test-auth.js',
+  'test-auth.mjs',
+  'test-fs.mjs',
+  'test-fs-write.mjs',
+]);
+
+function walkRepoFiles(dir) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (IGNORED_DIRS.has(entry.name)) continue;
+      results.push(...walkRepoFiles(path.join(dir, entry.name)));
+      continue;
+    }
+    if (entry.name === 'package-lock.json' || entry.name.endsWith('.md') || entry.name.startsWith('.env')) {
+      continue;
+    }
+    if (/\.(js|jsx|ts|tsx|mjs|cjs|json|jsonc)$/i.test(entry.name)) {
+      results.push(path.join(dir, entry.name));
+    }
+  }
+  return results;
+}
+
+test('static check: production projectId and worker URL appear in ONLY src/config/envGuard.js (and documented exceptions outside src/)', () => {
+  const files = walkRepoFiles(ROOT_DIR);
+  const srcProjectHits = [];
+  const srcWorkerHits = [];
+  const unexpectedExternalProjectHits = [];
+  const unexpectedExternalWorkerHits = [];
+
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(ROOT_DIR, file).replace(/\\/g, '/');
+    const inSrc = rel.startsWith('src/');
+    if (content.includes(PROD_PROJECT_ID)) {
+      if (inSrc) srcProjectHits.push(rel);
+      else if (!ALLOWED_NON_SRC_PROD_REFS.has(rel)) unexpectedExternalProjectHits.push(rel);
+    }
+    if (content.includes(PROD_WORKER_URL)) {
+      if (inSrc) srcWorkerHits.push(rel);
+      else if (!ALLOWED_NON_SRC_PROD_REFS.has(rel)) unexpectedExternalWorkerHits.push(rel);
+    }
+  }
+
+  assert.deepEqual(srcProjectHits, ['src/config/envGuard.js']);
+  assert.deepEqual(srcWorkerHits, ['src/config/envGuard.js']);
+  assert.deepEqual(unexpectedExternalProjectHits, []);
+  assert.deepEqual(unexpectedExternalWorkerHits, []);
+});
+
+console.log(`\nAll ${passed} env-guard tests passed.`);

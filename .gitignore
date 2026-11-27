@@ -42,3 +42,8 @@ __pycache__/
 workers/images/.dev.vars
 .wrangler/
 workers/images/.wrangler/
+
+# Explicit local runtime state & Playwright artifacts
+.local/
+playwright-report/
+test-results/
