@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import vnFontUrl from '@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff?url';
 import latinFontUrl from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?url';
 import { openSafePdfDocument, PDF_LIMITS } from '../../utils/pdf/pdfConfig';
@@ -117,16 +117,19 @@ export function PdfWorkspace({
   const deletedPages = useMemo(() => pages.filter((p) => p.hidden), [pages]);
 
   const annotationsRef = useRef(annotations);
-  annotationsRef.current = annotations;
   const pagesRef = useRef(pages);
-  pagesRef.current = pages;
   const currentPageRef = useRef(currentPage);
-  currentPageRef.current = currentPage;
   const showDeletedMenuRef = useRef(showDeletedMenu);
-  showDeletedMenuRef.current = showDeletedMenu;
   const selectedIdRef = useRef(selectedId);
-  selectedIdRef.current = selectedId;
-  fullscreenModeRef.current = fullscreenMode;
+
+  useLayoutEffect(() => {
+    annotationsRef.current = annotations;
+    pagesRef.current = pages;
+    currentPageRef.current = currentPage;
+    showDeletedMenuRef.current = showDeletedMenu;
+    selectedIdRef.current = selectedId;
+    fullscreenModeRef.current = fullscreenMode;
+  }, [annotations, pages, currentPage, showDeletedMenu, selectedId, fullscreenMode]);
 
   const isFullscreen = fullscreenMode !== 'none';
 

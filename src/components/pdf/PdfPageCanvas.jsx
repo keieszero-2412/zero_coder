@@ -75,6 +75,7 @@ export function PdfPageCanvas({
     let renderTask = null;
     let textLayerInstance = null;
     let timeoutId = null;
+    const canvasEl = canvasRef.current;
 
     setRenderError(null);
     setRenderState('rendering');
@@ -189,10 +190,9 @@ export function PdfPageCanvas({
           // ignore
         }
       }
-      const canvas = canvasRef.current;
-      if (canvas) {
-        canvas.width = 0;
-        canvas.height = 0;
+      if (canvasEl) {
+        canvasEl.width = 0;
+        canvasEl.height = 0;
       }
     };
   }, [
