@@ -27,6 +27,11 @@ conflicting instructions. Record the resolution in the active phase report.
   Load [custom architecture/UI history](.agents/rules/zerocoder-rules.md) only for
   relevant changes. Preserve six themes, responsive behavior and existing UI.
 
+- **Canonical Agent Contract:** Before every new session and before any task, read
+  [docs/agents/AGENT-EXECUTION-CONTRACT.md](docs/agents/AGENT-EXECUTION-CONTRACT.md),
+  identify the active task, inspect Git status/HEAD, and review prior decisions.
+  This is mandatory even when the contract was read in an earlier session.
+
 Do not routinely reread D:/PROJECT/Agent instructions. Consult a source only if
 missing context, changed guidance or a concrete unresolved conflict requires it.
 Use version-controlled rules and phase reports to recover across sessions.

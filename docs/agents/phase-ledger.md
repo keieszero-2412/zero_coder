@@ -1,5 +1,255 @@
 # ZeroCoder sequential phase ledger
 
+## Scoped Cleanup, `.gitignore` Hardening & 6 Atomic Local Commits (2026-11-27)
+
+- **Status:** **PASS** (Iteration `1/3`, Local-only — **NO `git push`**).
+- **Approved Cleanup & `.gitignore`:**
+  - Deleted strictly the 2 owner-approved files resolved under repo root: `tools/firebase/set-local-admin-claim.mjs` and `docs/agents/plans/2026-11-20-task1-authentication.md` (preserving `.local/seed-credentials.json`, `.local/dev-state/`, and tracked Gate G5 files in `scratch/`).
+  - Updated `.gitignore` to add explicit `.local/`, `playwright-report/`, and `test-results/`, verified via `git check-ignore -v`.
+- **Import-Order Adjustment:** Moved `src/components/AdminPanel.jsx` from Commit 2 (`24 -> 23` files) into Commit 3 (`21 -> 22` files) because it directly imports newly added `src/components/database/AdminPdfManager.jsx` (zero source code modified).
+- **Atomic Code Commits (`feature/database-activation`, baseline `9d01f9c`):**
+  - `0b32016` — `feat(env): update gitignore, fail-closed envGuard and staging config` (`10` files)
+  - `dc10d33` — `fix(auth): harden sole-admin access policy, rules and worker API` (`23` files)
+  - `01e9e22` — `feat(database): activate database lectures library, admin pdf lifecycle and local bootstrap` (`22` files)
+  - `bbd435f` — `fix(pdf): align TextLayer, add delete/restore, fullscreen and responsive toolbar` (`12` files)
+  - `cb2ddca` — `fix(notes): preserve focus/IME state and DIV line breaks during sync` (`6` files)
+  - Commit 6 (`4` governance files: `AGENTS.md`, `AGENT-EXECUTION-CONTRACT.md`, `MASTER-EXECUTION-PLAN.md`, `phase-ledger.md`) committed cleanly right after `check-config.mjs`.
+- **Post-Cleanup Verification (`PASS`; live Emulator/Playwright E2E `NOT RUN` — zero runtime code changed since prior verified run):**
+  - `node --test tests/firebase/dev-local-auth.test.mjs`: `8/8 PASS` (`0` fail, `0` skipped)
+  - Combined `node --test` (`28` files expanded): `130/130 PASS` (`0` fail, `0` skipped)
+  - `npm run test:offline`: `15/15 PASS` (`0` fail, `0` skipped)
+  - `npm run lint` (`oxlint`): `0` errors (`121` warnings across `128` files)
+  - `VITE_APP_ENV=production npm run build`: `PASS` (`2416` modules, `5.65s`)
+  - `node tools/agents/check-config.mjs`: `0` errors; dynamic source PDF SHA-256 check (`11/11`): `MISMATCHES=0`.
+
+## Phase A (Contract Sync) + Phase B (Read-Only Git Working Tree Audit & Cleanup Plan) (2026-11-27)
+
+- **Phase A Status:** **PASS** (Iteration `1/3`; Phase B blocked by Phase A: **No** — independent).
+  - Synced `docs/agents/AGENT-EXECUTION-CONTRACT.md` for items `2.2.1`–`2.2.8` (`Missing`/`Ambiguous` clauses tightened/clarified without weakening safety boundaries, `A1`–`A7` taxonomy, or hardcoding environment constants/counts): Git read-only allowlist (`Section 7`), Deletion Safety Guard resolving under repo root + `git check-ignore` + protecting `.local/seed-credentials.json` (`Section 11 A5`), Managed Process Teardown reconciled dynamically against `firebase.json`/runtime configs (`Section 2`), fail-closed env guard + secret/raw-diff redaction (`Section 2`, `Section 11 A3`), Lean Skill Loading (`Section 8`), independent phases/Cut Line/Scoped Approval Gate/iteration cap (`Section 6`, `Section 10`), PowerShell glob/unique-count/repro/`NOT VERIFIED` rules (`Section 3`, `Section 5`), and dynamic source-corpus counting (`Section 2`).
+  - Read-only contradiction check across `AGENTS.md`, `.agents/rules/`, and `docs/agents/MASTER-EXECUTION-PLAN.md` found zero direct safety conflicts (`MASTER-EXECUTION-PLAN.md` Session 1–5 historical scope remains superseded for newer bug-fix/maintenance tasks via task addendums).
+  - Verified via `node tools/agents/check-config.mjs` (`0` errors).
+- **Phase B Status:** **PASS** (Iteration `1/3`; strictly read-only — `0` files deleted, `0` Git writes).
+  - Inventoried all `78` entries in `git status --porcelain -uall` (`43` `[ M]`, `35` `[??]`): `76` `[KEEP / COMMIT]` across 6 proposed atomic commit units, `0` `[ADD TO .gitignore]` inside `-uall` (proactive `.gitignore` gaps noted for `playwright-report/`, `test-results/`, explicit `.local/`), `1` `[DELETE CANDIDATE]` (`tools/firebase/set-local-admin-claim.mjs`, `0` static refs via `Select-String`, manual CLI/dynamic-ref caveat noted), and `1` `[NEEDS OWNER DECISION]` (`docs/agents/plans/2026-11-20-task1-authentication.md`). Pre-existing tracked Gate G5 candidates (`scratch/`, root scripts/dumps) remain tracked under Gate G5.
+  - Hygiene & security scans: `0` CRITICAL secret findings (`5` checked literals confirmed as public Firebase Web client `apiKey`, dummy Turnstile test key, or local-only test passwords); `0` user-specific absolute paths in `src/` & `workers/`; `0` binaries `> 500 KB` in working tree; `package.json` `[ M]` (emulator-scoped dev scripts only), `package-lock.json` clean; `.local/` & `.local/dev-state/` verified ignored; `11` read-only source PDFs in `D:\FTU\3.1\DATABASE\Lectures` verified untouched (`11/11` SHA-256 unchanged).
+  - Next gates required: `[G5 CLEANUP APPROVAL]` and `[GIT WRITE APPROVAL]`.
+
+## Fix PDF `TextLayer` Alignment + `Delete Page` + Fullscreen Mode + Toolbar UX (2026-11-27)
+
+- **Status:** **PASS** (Iteration `1/3`, Local-only).
+- **Changes (within authorized scope):**
+  - **P0 (`src/components/pdf/PdfPageCanvas.jsx`, `src/styles/pdf-workspace.css`):** Ported scoped `pdfjs-dist@6.5.438` `.textLayer` CSS rules onto `.zc-pdf-text-layer` (including `[data-main-rotation="90"|"180"|"270"]` and Emerald-Teal `::selection`), passed `--scale-factor`, `--user-unit`, `--total-scale-factor`, `--scale-round-x/y` CSS vars on `.zc-pdf-page-stage` and `.zc-pdf-text-layer`, omitted `.zc-pdf-text-layer` on blank pages, and cleared inline `width`/`height`/`data-main-rotation` before re-rendering.
+  - **P1 (`src/components/pdf/PdfWorkspace.jsx`, `tests/pdf/phase3-workspace.test.mjs`):** Replaced `Hide Page`/`Hidden (N)` with `Add Page`, `Delete Page`, and conditional `Deleted (N)` (`N > 0` only, accessible `aria-haspopup="menu"`, `aria-expanded`, conditional `aria-controls`, `ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`/`Esc` focus management), unified session-only Undo/Redo stack (`{ annotations, pages, currentPage }`, including `Restore` actions), preserved `pageId` annotations across delete/restore (excluding hidden pages in `exportFlattenedPdf`), and extended `tests/pdf/phase3-workspace.test.mjs` (`pdfjs-dist` text extraction confirming hidden markers excluded).
+  - **P2 (`src/components/pdf/PdfWorkspace.jsx`, `src/styles/pdf-workspace.css`):** Added Native `requestFullscreen()` + CSS fallback (`.is-fullscreen-fallback`, `position: fixed; inset: 0; width: 100dvw; height: 100dvh; z-index: 10050`) with `document.body.style.overflow` snapshot/restore, `fullscreenchange` sync, fit-scale recomputation, and single-dispatcher `Escape` precedence (`window` `handleKeyDown` using refs).
+  - **P3 (`src/components/pdf/PdfToolbar.jsx`, `src/components/pdf/PdfAnnotationLayer.jsx`, `src/components/pdf/PdfWorkspace.jsx`, `src/styles/pdf-workspace.css`):** Reorganized two-row toolbar (`role="separator"`, clickable zoom `% -> 100%`, conditional inline color/pen-width controls, prominent primary `Export PDF`, top-level popover slot, and mobile `overflow-x: auto` with `Export PDF` in initial `390px` viewport).
+- **Verification:**
+  - Playwright E2E (`db-lecture-01`, `113%`/`100%`/`Rotate 90°`, `daylight`/`midnight`/`oceanic` × `1440x900`/`820x1180`/`390x844`): **PASS** (P0 `centerDeltaPx` improved from `-20.17px` / `-9.76px` pre-edit to `-1.27px` at `113%` p1, `-0.09px` at `113%` p2, `-0.31px` at `100%` p1, `-0.30px` at `100%` p2, `+1.80px` at `Rotate 90°` p2, `-1.20px` in fallback fullscreen p2; P1 reload + 46p export + keyboard restore + Gray 47p isolation PASS; P2 Native + Fallback Fullscreen + `Esc` 1/2/3 + `overflow='auto'` restore PASS; P3 `0` horizontal overflow, `0` clipped buttons, `9` PNG screenshots, `0` `pageErrors`, `Type B = 0`).
+  - `tests/firebase/dev-local-auth.test.mjs`: **8/8 PASS**; `dev-local-auth.mjs --verify` (`8788/4175`): **PASS** (`0` port leaks); Combined `node --test`: **130/130 PASS**; `tests/pdf/g3-e2e.mjs`: **PASS**; `npm run test:offline`: **15/15 PASS**; `tests/firebase/*.test.mjs`: **22/22 PASS** (emulator state + `11/11` PDFs restored afterward); `node tools/agents/check-config.mjs`: **0 errors**; `npm run lint`: **0 errors** (`121` warnings); `VITE_APP_ENV=production npm run build`: **PASS**; `impeccable detect`: `0` primary / `37` advisory findings; GitNexus `detect_changes(scope: "all")`: `282` changed symbols, `105` affected processes, `43` files, `partial: false`, `truncated: false`; `11/11` source PDF SHA-256 unchanged.
+- **Not Verified / Out of Scope:** Real OS browser fullscreen gestures & non-headless trackpad/touch; unrun themes `blush`, `carbon`, `amber`; cross-tab live merge sync (existing `BroadcastChannel` conflict banner only); `dev:local-auth` startup check not re-invoked directly (pre-existing stack on `9099, 8080, 8787, 5173` reused & restored).
+
+## Fix `dev:local-auth` Auto-Bootstrap `409 Conflict` & Vite Startup Timeout (2026-11-27)
+
+- **Status:** **PASS** (Iteration `1/3`, Local-only).
+- **Root Causes Fixed:**
+  1. `tools/import-local-database-lectures.mjs` queried raw Firestore Emulator REST (`database_lectures`), missed split-brain state where Wrangler `.local/dev-state/wrangler` persisted R2 objects (`pdfs/v1/database-lectures/...`) while `.local/dev-state/emulator` had `0` `database_lectures` docs, and retried deterministic `operationId` triggering `workers/images/src/pdfs.js` `If-None-Match: *` `409 Conflict`. Replaced existence lookup with authenticated `adminApi.listPdfMetadata()` (`GET /v1/pdfs?metadata=1`) and exported `reconcileSingleLecture` (handling split-brain `409` retry with fresh `operationId` when `getPdfMetadata` returns `404`, metadata publish repair, and missing-R2 `replacePdf`), keeping `workers/images/src/pdfs.js` unchanged.
+  2. `tools/dev-local-auth.mjs` spawned `npx vite --host 127.0.0.1` via `shell: true` with hardcoded `35000ms` timeout and HTTP-only `5173` check. Switched to direct `node_modules/vite/bin/vite.js` spawn with `--host` (dual-stack `127.0.0.1` + `localhost`) `--mode local-emulator`, raised timeout to `90000ms` (`LOCAL_VITE_TIMEOUT_MS`), added fast-fail TCP `checkPortAvailable` / `assertPortAvailable` (`127.0.0.1` + `::1`), and exported Emulator state immediately after Stage 2B uploads/updates plus safe `shouldExportEmulators` shutdown sync.
+- **Verification:** `dev-local-auth.test.mjs`: `8/8 PASS`; Warm Restart on `.local/dev-state`: `uploaded: 0, skipped: 11, failed: 0, verified: 11` (`0` 409s, `11/11` source PDFs including `9/9` original + `Lecture 10` & `Lecture 11`, Playwright `Blue` `11/11` + `Admin` `11/11` + `db-lecture-01` `<canvas>` Worker `200`, `localhost:5173` `200`, `pageErrors=0`, `workerHttpErrors=0`, `Type B=0`; `1` pre-existing unrelated `Notes` Firestore Emulator `409 ALREADY_EXISTS` log noted on warm run, `0` on second restart); Guarded Cold Start (only `.local/dev-state` removed, `.local/seed-credentials.json` preserved): `uploaded: 11, skipped: 0, failed: 0` -> Second Restart: `uploaded: 0, skipped: 11, failed: 0`; `dev-local-auth.mjs --verify`: `PASS`; `node --test` suites: `130/130 PASS`; `g3-e2e.mjs`: `PASS`; `test:offline`: `15/15 PASS`; `tools/firebase/run.mjs`: `22/22 PASS`; `check-config.mjs`: `0` errors; `oxlint`: `0` errors (`115` warnings); `VITE_APP_ENV=production npm run build`: `exit 0`; `9/9` original source PDF SHA-256 unchanged; all managed ports (`9099, 8080, 8787, 5173, 8788, 4175`) freed (`0` listening).
+
+## Notes Editor (Phase A) + PDF Workspace Fixes (Phase B1) & New Tools (Phase B2) (2026-11-27)
+
+- **Phase A (`PASS`, Iteration `1/3`):** Added `'DIV'` to `ALLOWED_TAGS` in `src/utils/notesStorage.js` so `contentEditable` line breaks (`<br>`, `<p>`, `<div>`) survive sanitization/autosave, and guarded `editor.innerHTML` hydration in `src/pages/Notes.jsx` against active focus (`document.activeElement === editor`) and IME composition (`onCompositionStart`/`onCompositionEnd`). TDD failing reproduction (`REPRO_EXIT: 1`, caret jumped `162/175`) -> passing (`tests/regression/notes-editor.test.mjs`: `1/1 PASS`; Playwright 7-line + IME + `Synced` + reload: `caretOffsetFromStart=208/208`, `lines=7/7`). Physical Telex/VNI keyboard IME remains `NOT VERIFIED` (manual check).
+- **Phase B1 (`PASS`, Iteration `1/3`):** Fixed Eraser PDF-space hit-testing, 100% English PDF Workspace UI, sliding-window virtualization (`visible ± 2`, max `<= 7` live `<canvas>` elements, solid `#ffffff` fill, `data-render-state="rendered"`), HiDPI clamping (`DPR <= 2.5`, `area <= 8,000,000` px in `src/utils/pdf/pdfConfig.js`), `TextLayer` pointer pass-through in `Select` mode, removed Export/Import JSON UI from `PdfWorkspace.jsx` (retaining `pdfWorkspaceDb.js` helpers/legacy compatibility), and compact sticky-note pin (`28x28px`) + popover (`240px` width).
+- **Phase B2 (`PASS`, Iteration `1/3`):** Bumped IndexedDB schema to v3 (`src/utils/pdf/pdfWorkspaceDb.js`, non-destructive `pageId`/`pages` migration), added Free-Text annotation tool (`type: 'text'`) with local `@fontsource/noto-sans` + `@pdf-lib/fontkit` flattening, and per-user `Add Blank Page` / `Hide Page` (last-page disabled guard `"Cannot hide the last remaining page"`) / `Hidden` restore popover (`src/components/pdf/PdfWorkspace.jsx`, `src/utils/pdf/pdfExport.js`). Verified on real `db-lecture-01` (47p) & `db-lecture-02` (65p) with `orig-10` annotation `pageId` stability after hiding `orig-5`, `47`-page flattened export, `Gray` user isolation (`47` pages untouched), `9/9` R2 + `9/9` source SHA-256 unchanged, and scoped `Impeccable` check (`daylight`, `midnight`, `oceanic` x `390x844`, `820x1180`, `0` overflow; `blush`, `carbon`, `amber` unrun).
+
+## Phase A (`dev:local-auth` Persistence & 9-PDF Auto-Bootstrap) + Phase B (B2.1 & B2.2 Closure) (2026-11-26)
+
+- **Phase A (`PASS`, Iteration `2/3`):** Consolidated Emulator (`--import` / `--export-on-exit` under `.local/dev-state/emulator`) and Wrangler R2 (`--persist-to` under `.local/dev-state/wrangler`) under git-ignored `.local/dev-state`, extended `assertLocalSeedSafe` + `assertVerifiedPersistPath` in `tools/dev-local-auth.mjs`, and exported `bootstrapLocalDatabaseLectures` + `waitForBootstrapDependencies` in `tools/import-local-database-lectures.mjs`. Verified Cold Start (`uploaded: 9, verified: 9`), Restart Persistence (`uploaded: 0, skipped: 9, verified: 9`, `4` unique Auth accounts), Missing Source fallback (`warningLogged: true`, `9/9` preserved), Readiness timeout (`300ms` expiry error), and clean-stop PID/port (`9099`/`8080`/`8787`/`5173`) teardown (`Emulator UI` disabled in `firebase.json`).
+- **Phase B — B2.1 (`PASS`, Iteration `1/3`):** Enforced required `expectedUpdateTime` (strict RFC3339 UTC string, opaque comparison + Firestore `currentDocument.updateTime` precondition in `acquirePdfLock`) on `PUT /v1/pdfs/:lectureId` (`workers/images/src/pdfs.js`, `workers/images/src/metadata.js`, `workers/images/src/index.js`), added admin-only `GET /v1/pdfs?metadata=1` and `GET /v1/pdfs/:lectureId?metadata=1` (checked after `isSoleAdmin`), and aligned `src/utils/pdfService.js` + `src/components/database/AdminPdfManager.jsx`. Verified via unit/concurrency/lock tests (`tests/pdf/*.test.mjs`: `65/65 PASS`) and 2-context Admin Playwright E2E on `db-lecture-01` (`Context B`: `200`, `Context A` stale: `409` `STALE_UPDATE_TIME`, `Context B` data preserved, `db-lecture-01` restored, `9/9` R2 + `9/9` source SHA-256 unchanged, `0` page errors, `Type B = 0`). Known limitation: Firestore Emulator only; live Firestore pending Staging gate.
+- **Phase B — B2.2 (`PASS`, Iteration `1/3`):** Verified existing `POST /v1/pdfs/:lectureId/reconcile` (`workers/images/src/pdfs.js:208-237`) deleted only scoped orphan `__b2-orphan-test/orphan-sample.pdf` and preserved `9/9` active `db-lecture-*` R2 SHA-256 hashes and `9/9` source PDFs in `D:\FTU\3.1\DATABASE\Lectures`.
+
+## Active Gap Register (2026-11-26)
+
+| ID | Scope | Status | Gate / Notes |
+|---|---|---|---|
+| **B1** | Artifact Audit & Gate-Bound Disposition (`verify-all-objectives-e2e.mjs`, `output.txt`, prior-run artifacts) | `PASS` (B1a/B1b session artifacts) / `BLOCKED` (pre-existing `scratch/` G5-pending) | `verify-all-objectives-e2e.mjs` & `output.txt` live outside repo; `scratch/verify_*.cjs` kept untouched pending G5 |
+| **B2** | Real Imported PDF Text-Layer Search & Scoped Admin Lifecycle (`db-lecture-01`..`db-lecture-09`) + 2-context concurrency + Cold Restore | `PASS` | Restore Rehearsal `PASS` (`immutableMatch: true`); text-layer `9/9` (`db-lecture-05` `"Foreign"`, `db-lecture-01` `"trong"`); Cold Restore `9/9` R2 + `9/9` source SHA-256 `PASS` |
+| **B3** | UI/UX Runtime Verification via Playwright (6 themes x 2 viewports `390x844`, `820x1180` x 4 modified views, ARIA + `getBoundingClientRect()`, `200%` zoom) | `PASS` | Fixed `.zc-notes-floating-trigger` mobile `42px->44px` (Iter 1); `12/12` matrix + `200%` zoom `0` overflow, `0` clipped menus, `0` unjustified findings |
+| **B4** | Remaining Auth & Routing Browser E2E (Gray registration, runtime `bypassGrayCode`, Programming Lectures `Mid-term` + `Final-term` zero-regression) | `PASS` | `bypassGrayCode` grants Gray only, never overrides Red; `15` Jupyter labs + `Topic 1` Mid-term verified; `0` leftover B4 accounts after restore |
+| **B5** | Data Honesty Classification (`Database Cheatsheet`, `Database Tests`, `Database Learning`) | `CONTENT PENDING` | Separated from unprovided domain datasets |
+
+## Local Remediation — Auth Access, Database Completion & Term-Independent Lectures (PASS, 2026-11-26)
+
+Status: **PASS** (Local & Isolated Emulator/Worker/Browser E2E PASS; Staging/Production live runtime & real Turnstile CDN remain `NOT VERIFIED`; zero commits, pushes, deploys, or G5 cleanup).
+
+Root Causes Fixed:
+- **Auth technical failures misclassified as Red Code:** `src/context/AuthContext.jsx` caught Firestore read errors in `syncUserState` and `checkEmailStatus` as `role: 'Unauthorized', colorCode: 'Red'` (and `src/components/GlobalHeader.jsx` defaulted falsy `colorCode` to `'Red'`). Updated `AuthContext.jsx` to emit `role: 'Unavailable', colorCode: null, authorizationStatus: 'AUTHORIZATION_UNAVAILABLE'` (and `Unverified` / `VERIFICATION_UNAVAILABLE` on pre-auth fallback errors), updated `GlobalHeader.jsx` to display `Status: Unavailable`, updated `src/components/ProtectedRoute.jsx` to fail-closed on missing/unavailable access, updated `src/pages/Unauthorized.jsx` to distinguish `Status: Unavailable` (with `Retry Verification`) from `Status: Red Code` and `Status: Invalid Grant`, and aligned `firestore.rules` `member()` bypass field from `bypassBlueCode` to `bypassGrayCode`.
+- **Database Scaffold & Term-coupled Lectures:** `src/utils/termRouting.js` marked Database as `SCAFFOLD` and placed `lectures` under `database:mid:lectures` and `database:final:lectures`; `src/pages/Dashboard.jsx` passed `term={currentTerm === 'final' ? 'final-term' : 'mid-term'}` to `<DatabaseLecturesView />` and keyed the workspace by `currentTerm`, hiding/remounting the 9 real lectures (`mid-term` metadata) whenever `final-term` was selected. Added shared `database:lectures` destination (`/?course=database&tool=lectures`), removed `term` filtering from `Dashboard.jsx` / `DatabaseLecturesView.jsx` (`term = null`) and `GlobalHeader.jsx` (`handleTermSwitch` preserves `Database -> Lectures` and open PDF), defaulted Home → Database entry to `lectures`, indexed `Database / Lectures` once in `src/context/TermContext.jsx`, and replaced `.gitkeep` scaffold text in `Dashboard.jsx` with honest unavailable-content copy for Cheatsheet/Tests/Learning (keeping `Tests` and `Learning` Term-dependent).
+
+Verification (after edits):
+- Unit/integration/PDF/auth/env-guard suites: **126/126 PASS** (`0` fail, `0` skipped); `npm run test:offline`: **15/15 PASS**; `node tools/firebase/run.mjs`: **20/20 PASS**.
+- `node tools/dev-local-auth.mjs --verify`: **PASS** (`Type B = 0`); `node tests/firebase/sole-admin-e2e.mjs`: **PASS** (`Type B = 0`); `node tests/pdf/g3-e2e.mjs`: **PASS** (`Type B = 0`).
+- Full objectives Playwright E2E (`verify-all-objectives-e2e.mjs` with all 9 real PDFs from `D:\FTU\3.1\DATABASE\Lectures`): **PASS** (Sole Admin `Green`, `blue1@ftu.edu.vn` `Blue`, `blue.emailonly@ftu.edu.vn` `Blue`, `gray@gmail.com` `Gray`, `red@gmail.com` & unlisted `Red`, Anonymous redirect, Firestore outage → `Status: Unavailable` + Retry recovery, Scenarios A & B Term-independent Lectures, real PDF Workspace annotation + reload persistence + User A/B isolation + flattened export `1,172,736 B`, source PDFs `9/9` untouched, `0` page errors, `Type B = 0`).
+- `npm run lint`: **0 errors** (`114` warnings); `VITE_APP_ENV=production npm run build`: **PASS**; `node tools/agents/check-config.mjs`: **0 errors**; `impeccable detect`: `0` primary findings.
+
+## Gate G5 — Pre-Cleanup Audit & Owner Approval Plan (Review PASS / Execution NOT STARTED, 2026-11-24)
+
+Status: **G5 Pre-cleanup Review: PASS** | **G5 Cleanup Execution: NOT STARTED** | **Owner Approval: PENDING** (zero files deleted, moved, merged, or refactored; all `59` working-tree lines preserved).
+
+Audit Summary (Reused G4 Inventory + Targeted Verification):
+- **Branch / HEAD:** `feature/database-activation` @ `9d01f9c56714ceca55da6e2838691f5d15fb0a33`.
+- **GitNexus Evidence (Indexed Commit vs Dirty Tree):** `zero_coder` graph was indexed `2026-11-20T09:30:23.964Z` at commit `9d01f9c5` (`295` files, `4108` nodes, `11767` edges, `290` processes) and does NOT include post-`9d01f9c5` dirty/untracked G0–G4 working-tree files (`NOT VERIFIED` by graph alone; paired with `git grep`/source scan). Targeted graph checks: `scratch/dashboard_old.jsx:Dashboard` (`impactedCount: 0, risk: UNKNOWN`), `scratch/clean_problems.js:problems` (`impactedCount: 0, risk: UNKNOWN`), `add-admin.mjs` (`incoming: {}`, `outgoing: src/utils/accessPolicy.js`). Untracked logs/dumps/non-JS artifacts are `NOT VERIFIED` in GitNexus and verified `0` runtime/test references via source scan.
+- **Protected `test:offline` Chain:** `package.json:13` (`npm run test:offline`) executes `scratch/run_offline_tests.cjs` -> preloads `scratch/offline_guard.cjs` -> runs `scratch/test_latexHelper.cjs`, `scratch/test_render.cjs`, `scratch/test_unified.cjs`, `scratch/test_markdown_offline.cjs` (`6` files = `KEEP`).
+- **Protected `env-guard` Allowlist:** `tests/regression/env-guard.test.mjs:443-447` lists `scratch/upload_quizzes_to_firestore.mjs`, `test-auth.js`, `test-auth.mjs`, `test-fs.mjs`, `test-fs-write.mjs`.
+- **Lint Accounting (`oxlint --format json`, `0` errors):** Total **`114`** warnings = **Behavioral: `73`** (`39` `react(set-state-in-effect)`, `22` `react(only-export-components)`, `7` `react-hooks(exhaustive-deps)`, `2` `react(purity)`, `1` `eslint(no-control-regex)`, `1` `react(preserve-manual-memoization)`, `1` `react(refs)`) + **Low-risk: `41`** (`25` `eslint(no-unused-vars)`, `16` `eslint(no-useless-escape)`).
+- **Standardized Classification (`107` inventoried files; `Owner Decision` tracked separately):**
+  - `KEEP`: `8` files (`6` `scratch/` `test:offline` core [`Owner Decision: APPROVED_DEFAULT`], plus `add-admin.mjs` and `scratch/upload_quizzes_to_firestore.mjs` [`Owner Decision: PENDING_APPROVAL`, excluded from all deletion batches]), plus `4` Vite `INEFFECTIVE_DYNAMIC_IMPORT` sites and `73` behavioral lint warnings.
+  - `DELETE` (`Owner Decision: PENDING_APPROVAL`): `99` files split into functional sub-batches (`Batch 1`: `5` root logs/dumps/regex; `Batch 2`: `4` root Firebase scripts + allowlist cleanup; `Batch 3A`: `scratch/dashboard_old.jsx` [`1`]; `Batch 3B`: scratch quiz/problem migration & audit scripts [`35`]; `Batch 3C`: scratch mock/hint update & cache scan scripts [`14`]; `Batch 3D`: scratch AI/KaTeX/CSS/UI/Python one-off test scripts [`31`]; `Batch 3E`: scratch static `.txt`/`.json`/`.png` artifacts [`9`]).
+  - `REFACTOR` (`Owner Decision: PENDING_APPROVAL`, optional `Batch 4`): `41` low-risk lint warnings (`25` `no-unused-vars`, `16` `no-useless-escape`).
+- **Batch-Scoped Rollback Policy:** Before executing any approved batch, capture exact per-batch file snapshots and `git diff` for only that batch's file list; never run broad `git checkout -- scratch/` or `git checkout -- src/` that could overwrite the `59` existing working-tree entries.
+
+## Gate G4 — Scope Reconciliation & Read-Only Inventory (2026-11-24)
+
+Status: **PASS (Preflight & Inventory Only — No Cleanup Execution)**; repository-wide cleanup/reorganization is strictly held for **G5** per owner decision.
+
+Scope Reconciliation:
+- `MASTER-EXECUTION-PLAN.md` Session 4 defines `Project cleanup and reorganization`, whereas the active Gate sequence (`G0 -> G1 [Phase 0C] -> G2 [Task 1] -> G3 [Task 2] -> G4 -> G5 -> G6`) places **G4** before **G5**. Per the authoritative owner decision, **repository-wide cleanup/reorganization is executed only in G5**; pre-G5 gates may only clean temporary artifacts created by the session itself.
+- **G4 Scope:** Read-only discovery, inventory, GitNexus impact reference preservation, and preparation/planning only. Zero deletions, moves, `scratch/` cleanup, root script/log removal, or lint/dynamic-import refactors were executed in G4.
+
+Preserved Read-Only Inventory (deferred to G5):
+- `scratch/` (`97` files, including `scratch/run_offline_tests.cjs` referenced by `package.json:13`, `scratch/upload_quizzes_to_firestore.mjs` in `tests/regression/env-guard.test.mjs:443`, and `scratch/dashboard_old.jsx`).
+- Root ad-hoc scripts/dumps/logs (`add-admin.mjs`, `test-auth.js`, `test-auth.mjs`, `test-fs-write.mjs`, `test-fs.mjs`, `test_regex.js`, `midterm_problems_dump.json`, `agy.log`, `firebase-debug.log`, `firestore-debug.log`).
+- `npm run lint` (`114` warnings, `0` errors), Vite `build` (`4` `INEFFECTIVE_DYNAMIC_IMPORT` warnings), and GitNexus `detect_changes(scope: "all")` baseline (`26` changed files, `40` affected, `risk_level: critical` driven by G0–G3 working tree).
+
+## Gate G3 — Task 2: Database PDF Editor + PDF Workspace (Acceptance Verified PASS, 2026-11-24)
+
+Status: **PASS** (Local & Isolated Emulator/Worker Browser E2E PASS + Independent G3 Acceptance Verification PASS; live Staging/Production deployment & `20 MiB` Cloudflare Worker isolate memory benchmark remain `NOT VERIFIED`).
+
+Audit Findings & Fixes Implemented:
+- **Admin lifecycle & metadata transition (`PUT /v1/pdfs/:lectureId` JSON):** Extracted `validatePdfMetadataFields` in `workers/images/src/pdfs.js`, added transactional `commitPdfMetadata` in `workers/images/src/metadata.js`, and added `updatePdfMetadata` in `src/utils/pdfService.js` so `draft <-> published <-> archived` and metadata edits never re-upload binary bytes or increment binary `version`.
+- **Orphan R2 reconciliation (`POST /v1/pdfs/:lectureId/reconcile`):** Added Sole Admin reconciliation endpoint in `workers/images/src/pdfs.js` (never deleting active `locked.r2Key`, while scrubbing `locked.r2Key` from `orphanR2Keys` if ever self-referenced), lock-aware `clearPdfOrphans(..., { releaseLockToken })` in `workers/images/src/metadata.js`, and `reconcilePdf` in `src/utils/pdfService.js`.
+- **Download integrity & version header:** Added `X-PDF-Version` in `workers/images/src/pdfs.js` and `Access-Control-Expose-Headers` in `workers/images/src/index.js`; `pdfService.downloadPdf` always computes actual SHA-256 over downloaded bytes and exposes `reportedVersion`, and `DatabaseLecturesView.jsx` rejects both `sha256` and `reportedVersion` mismatches against Firestore metadata.
+- **Scoped UI / Impeccable audit & fixes:** Added Publish/Unpublish, Archive, inline Edit metadata, Reconcile Orphans buttons, accessible `aria-label` attributes, and theme tokens in `src/components/database/AdminPdfManager.jsx`; added `touch-action: none` (`.zc-pdf-ann-layer.interactive-draw`) plus `onLostPointerCapture`/`onBlur` cleanup in `src/components/pdf/PdfAnnotationLayer.jsx` and `src/styles/pdf-workspace.css`. Untouched `firestore.rules`, Programming Lectures, Notes, and Pyodide flows.
+
+Verification (Local / Isolated Emulator & Worker):
+- Extracted shared `createPdfWorkerFixture` from `tests/pdf/worker-pdfs.test.mjs` into `tests/pdf/pdf-worker-fixture.mjs` and updated `tests/pdf/worker-compensation.test.mjs` and `tests/pdf/g3-admin-lifecycle.test.mjs` imports to eliminate duplicate top-level test execution.
+- `node --test tests/pdf/*.test.mjs`: **63 unique / 63 executed PASS** (`0` fail, `0` skipped, `0` duplicates).
+- `node --test tests/regression/env-guard.test.mjs tests/images/*.test.mjs tests/pdf/*.test.mjs tests/migration/*.test.mjs tests/regression/phase5-regression.test.mjs tests/integration/phase3-app.test.mjs`: **122 unique / 122 executed PASS** (`0` fail, `0` skipped, `0` duplicates).
+- `npm run test:offline`: **15 unique / 15 executed PASS** (`0` fail, `0` skipped, `0` duplicates).
+- `node tests/pdf/g3-e2e.mjs` (isolated Auth `19099`, Firestore `18080`, Worker bridge `18787`, Vite `4177` -> freed): **PASS** (`TC-09` & `TC-10` rules verified; Admin + User + Workspace + 6 themes + `390x844` mobile + Programming intact; `Type A=1821`, **`Type B=0`**, `Type C=2`).
+- `impeccable detect --json` on modified UI targets: exit `0` (`0` primary findings).
+- `npm run lint`: **0 errors**, `114` warnings (`126` files); `VITE_APP_ENV=production npm run build`: **PASS** (`5.34s`); `node tools/agents/check-config.mjs`: **0 errors** (`37` markdown files, `107` links, `12` skills).
+- **GitNexus Risk Provenance:** `detect_changes(scope: "all")` `critical` (`26` files, `40` affected) reflects `21` pre-existing G0–G2 dirty files (`34` flows); G3 touches `6` tracked + `2` untracked source files (`6` scoped flows) with backwards-compatible props/exports verified by direct caller search.
+
+## Gate G2 — Task 1: Authentication / Access Code & Sole Admin Audit (Finalized PASS, 2026-11-24)
+
+Status: **PASS** (Local & Isolated Emulator verification PASS; explicit `NOT VERIFIED` boundaries preserved below).
+
+Scope & Root Causes Fixed:
+- Resolved the 5 pre-existing Task 1 failures carried at the end of G1 (`115/120` end-of-G1 → `122/122 PASS` after G2 across `tests/images/*.test.mjs`, `tests/integration/phase3-app.test.mjs`, `tests/migration/phase4-migration.test.mjs`, `tests/regression/*.test.mjs`, and `tests/pdf/*.test.mjs`): `git diff` provenance confirmed `src/utils/accessPolicy.js` had been hardened prior to G0 (`INVALID_GRANT` for rogue `admin: true` or non-admin `Green`, explicit `adminClaimVerified`/`authorizationStatus` on Sole Admin, canonical `bypassGrayCode`); updated `phase3-app.test.mjs:104,:183`, `phase2-auth-hardening.test.mjs:15,:34`, and `phase8-access-migration-audit.test.mjs:21,:54` to match these stricter fail-closed assertions.
+- Replicated Worker HTTP `400` in browser and Worker traces (`bad..email@example.com`, malformed JSON, non-JSON `Content-Type`) and verified distinct `400`/`403`/`404`/`409`/`503` UI classification (`Access Code: Unverified`, never fake grants or `Red`).
+- Added deterministic offline local Turnstile stub across `src/pages/Auth.jsx` (`envConfig.useEmulator`), `workers/images/src/index.js`, `workers/images/wrangler.local.jsonc`, and `vite.config.js` (`TURNSTILE_SITEVERIFY_URL=local-stub`) covering success (`200`), rejection (`403`), replay (`403`), and timeout/unavailable (`503`) with `0` requests to `challenges.cloudflare.com`.
+- Strengthened stale-session guards in `src/context/AuthContext.jsx` (`syncSeqRef.current += 1` in `login`, `register`, and `logout`) and `src/pages/Auth.jsx` (`if (reqSeq !== lookupSeqRef.current) return;` before resetting `turnstileToken`).
+- Sole Admin / Access Audit (Local): compared immutable historical Production backup (`prod-auth-access-remediation-backup.json`: `17` Auth accounts, `1` Sole Admin `y2um...j4i2`, `9` post-remediation `user_access` [`6` Blue, `3` Gray], `7` deleted unsubstantiated) against Local Emulator (`demo-zerocoder-r2`) dry-run (`planUserAccessRepair`: `totalAccounts: 11`, `plannedWrites: 2` `CONFIRMED_BLUE` `create_user_access`, `0` writes executed); live Production/Staging reconciliation remains `chưa đối chiếu được`.
+- Sole Admin Isolated Browser E2E & UI Clarity Fix (`tests/firebase/sole-admin-e2e.mjs`, `src/components/GlobalHeader.jsx:925`): discovered `.zc-command-header .header-btn-label` has `display: none` in CSS so `"Admin Claim Missing"` was hidden visually while header only showed `Code: Green`; updated `statusLabel` to `Code: Green (Admin Unverified)` when `authorizationStatus === 'ADMIN_CLAIM_MISSING'`. Verified both branches in Chrome against isolated Emulators (`19099`/`18080`, Vite `4176`) without altering shared Emulator state (`9099`/`8080`):
+  - **Missing `admin: true` claim:** JWT `admin !== true`, `authorizationStatus === 'ADMIN_CLAIM_MISSING'`, `role === 'User'`, header displays `Code: Green (Admin Unverified)` (`textContent` includes `Admin Claim Missing`), `0` Admin buttons, `0` Admin dialogs.
+  - **Valid `admin: true` claim:** JWT `sub === SOLE_ADMIN_UID` & `admin === true`, `authorizationStatus === 'AUTHORIZED'`, `role === 'Admin'`, header displays `Code: Green` (no unverified warning), `Admin Dashboard` button (`count === 1`) opens `AdminPanel` dialog (`0` page errors), persists across `page.reload()`, signs out cleanly.
+
+Verification (Local / Offline):
+- `node --test tests/images/*.test.mjs tests/integration/phase3-app.test.mjs tests/migration/phase4-migration.test.mjs tests/regression/*.test.mjs tests/pdf/*.test.mjs`: **122/122 PASS**.
+- `node tests/regression/env-guard.test.mjs`: **20/20 PASS**; `npm run test:offline`: **15/15 PASS**; `node --test --test-concurrency=1 tests/firebase/*.test.mjs`: **14/14 PASS**.
+- `node tests/firebase/localhost-auth-e2e.mjs`: **PASS**; `LOCAL_WORKER_PORT=8788 LOCAL_VITE_PORT=4175 node tools/dev-local-auth.mjs --verify`: **PASS** (`Type A=182, Type B=0, Type C=2`); `node tests/firebase/sole-admin-e2e.mjs`: **PASS** (`Type A=407, Type B=0, Type C=2`, isolated ports `4176`/`18080`/`19099` freed).
+- `npm run lint`: **0 errors**, `114 warnings` (`123` files, matches baseline); `VITE_APP_ENV=production npm run build`: **PASS** (`18.68s`); `node tools/agents/check-config.mjs`: **0 errors**.
+
+Explicit `NOT VERIFIED` Limits (not promoted to PASS):
+- Historical pre-Session-1 HTTP 400 incident root cause (`NOT VERIFIED` — original request/response logs unavailable).
+- Real Cloudflare Turnstile CDN (`challenges.cloudflare.com`) integration (`NOT VERIFIED` — forbidden in Local/Offline mode).
+- Live Staging and Production runtime / Sole Admin state (`NOT VERIFIED` — Local-only boundary).
+
+## Gate G1 — Phase 0C: Environment Guard (2026-11-23)
+
+Status: **PASS** (Local-only Environment Guard hardened and verified; 5 pre-existing Task 1 `resolveAccess` test mismatches in `phase3-app.test.mjs`, `phase2-auth-hardening.test.mjs`, and `phase8-access-migration-audit.test.mjs` carried forward to Gate G2 with 0 G1 regressions).
+
+Scope: Added `### Phase 0C — Environment Guard (Gate G1)` to `MASTER-EXECUTION-PLAN.md`, hardened `src/config/envGuard.js`, `src/config/firebase.js`, `src/components/EnvironmentBanner.jsx` (Vanilla CSS + ARIA), `src/utils/imageService.js`, `src/utils/pdfService.js`, `src/context/AuthContext.jsx`, `vite.config.js`, `package.json`, `.env.staging.local.example`, `tools/dev-local-auth.mjs`, `tests/firebase/localhost-auth-e2e.mjs`, `tests/regression/env-guard.test.mjs`, and `tests/regression/auth-flow-red-green.test.mjs`.
+
+Verification (Local / Offline):
+- `node tests/regression/env-guard.test.mjs`: **20/20 PASS** (includes missing/invalid `VITE_APP_ENV`, anti-bypass URLs/hostnames/ports/IPv6/case/trailing dots, `production + DEV=true`, `assertValidBuildEnv`, init-order `getApps().length === 0`, repo-wide static check).
+- Mutation check on `isLoopbackHostname`: **MUTANT_EXIT=1 → RESTORE_EXIT=0** (`20/20 PASS`).
+- `npm run test:offline`: **15/15 PASS**.
+- G1 regression/unit/worker suites (`auth-flow-red-green`, `auth-bypass-graycode`, `phase5-regression`, `tests/images/*.test.mjs`, `tests/migration/phase4-migration.test.mjs`, `tests/pdf/worker-*.test.mjs`): **PASS** (0 failures after updating coupled `VITE_LOCAL_PREAUTH_URL` static check).
+- `node --test --test-concurrency=1 tests/firebase/*.test.mjs`: **14/14 PASS** against running Local Emulators (`127.0.0.1:8080`, `9099`).
+- Build gate: `npm run build` fails cleanly when `VITE_APP_ENV` unset (`exit 1`) and when `VITE_USE_FIREBASE_EMULATOR=false` is defined (`exit 1`); **PASS** (`exit 0`) with `VITE_APP_ENV=production` and emulator var unset.
+- `npm run lint`: **0 errors**, `114 warnings` (matches baseline `114`).
+- `node tools/agents/check-config.mjs`: **0 errors**; `git check-ignore -v .env.staging.local`: `.gitignore:13:*.local`.
+- Playwright Local E2E (`http://127.0.0.1:5175/auth`, `--mode local-emulator`): **PASS** (`PW_EXIT=0`, Type A = `116`, Type B = `0`, Type C = `2` static assets explicitly aborted, `PAGE_ERRORS: []`, ports `5173`/`5175` FREE).
+
+## Gate G0 — Continuation Session Init & Phase 0B Gate Verification (2026-11-23)
+
+Status: **PASS** (Phase 0B structural configuration check PASS with `0 errors`; historical Phase 0B host interactive smoke tests remain BLOCKED per checkpoint `763f0c1`).
+
+Baseline & environment verified before G1 edits:
+- **Branch / HEAD:** `feature/database-activation` @ `9d01f9c56714ceca55da6e2838691f5d15fb0a33` (`21` dirty tracked files, `27` untracked files preserved untouched; snapshot saved outside repo).
+- **Phase 0B verifier:** `node tools/agents/check-config.mjs` → `37` Markdown files, `107` local links, `12` skill entries, `0 errors`.
+- **Ports:** `5173` FREE; `5174`, `8080`, `8787`, `9099` occupied by pre-running `npm run dev:local-auth` (`demo-zerocoder-r2`).
+- **GitNexus:** `zero_coder` bound to `D:\PROJECT\ZEROCODER` (`lastCommit: 9d01f9c`, 0 commits behind HEAD); `detect_changes(scope: "all")`: `21` files, `181` symbols, `27` processes, `risk_level: "critical"`, no `partial`/`truncated`.
+- **Baseline Lint:** `npm run lint` → `0 errors`, `114 warnings` (`122` files).
+
+## Task 1 — Authentication / Access Code HTTP 400 Final Acceptance Audit (2026-11-23)
+
+Status: **PASS WITH LIMITATION (Local verification PASS; original pre-Session-1 HTTP 400 request evidence not recoverable)**.
+
+Scope: Local-only final acceptance audit of Task 1 (`src/context/AuthContext.jsx`, `src/pages/Auth.jsx`, `workers/images/src/index.js`, `tools/dev-local-auth.mjs`, `tests/regression/auth-flow-red-green.test.mjs`, `tests/images/worker.test.mjs`, `tests/firebase/localhost-auth-e2e.mjs`). No Staging/Production writes, no commits, no Task 2 edits, and no repository cleanup.
+
+Audit findings:
+- **Request contract & HTTP 200 browser flow:** Verified `Auth.jsx` → `AuthContext.checkEmailStatus()` sends `POST` with `Content-Type: application/json` and `{ email, projectId, turnstileToken? }` to `/v1/auth/email-status` (`http://127.0.0.1:8787/v1/auth/email-status` in `dev-local-auth.mjs --verify` and `/v1/auth/email-status` via Vite middleware in `localhost-auth-e2e.mjs`). Valid requests with `projectId: "demo-zerocoder-r2"` and Turnstile token returned HTTP `200` in real Chromium browser flows for `Green`, `Blue`, `Gray`, and `Red`.
+- **Fail-closed 400/403/503 handling:** Confirmed `AuthContext.jsx` classifies `400` (`INVALID_REQUEST`), `403` (`SECURITY_REJECTED`), `404` (`ENDPOINT_NOT_FOUND`), `409` (`CONFIGURATION_MISMATCH`), and `503`/network/timeout (`VERIFICATION_UNAVAILABLE`) with `colorCode: null`, `accessVerified: false`, `registrationEligible: false`, and `preAuthLookupRestricted: true` (never creating fake grants or converting technical errors into `Red`).
+- **Original HTTP 400 evidence limitation:** Search across `docs/agents/` and `D:\PROJECT\ZEROCODER-RESEARCH` found no preserved raw request/response log from the user's original pre-Session-1 HTTP 400 incident. Current Worker validation (`workers/images/src/index.js`) returns HTTP `400` only for non-JSON `Content-Type`, malformed JSON body, or invalid email syntax/characters, and returns HTTP `200` for valid Local frontend payloads.
+- **Verification (Local):**
+  - `node --test tests/regression/auth-flow-red-green.test.mjs tests/regression/auth-bypass-graycode.test.mjs tests/regression/phase5-regression.test.mjs tests/images/worker.test.mjs`: **20/20 PASS**
+  - `npm run test:offline`: **15/15 PASS**
+  - `node tools/firebase/run.mjs`: **14/14 PASS** (Local Emulators)
+  - `node tests/firebase/localhost-auth-e2e.mjs` (under `firebase emulators:exec`): **PASS**
+  - `node tools/dev-local-auth.mjs --verify` (fixed `firebase.js`/`wrangler.js` resolution + `--ip 127.0.0.1` + added real Worker 400/403 & Sole Admin sign-in checks): **PASS** (`DEV_LOCAL_AUTH_VERIFY: PASS`, `preAuthRequestCount: 6`)
+  - `npm run lint`: **0 errors** (`113` warnings); `npm run build`: **PASS** (`35.87s`); `node tools/agents/check-config.mjs`: **0 errors**
+
+Remaining work: Owner decision to commit Task 1 or proceed to Task 2 (Database PDF Editor); Staging/Production live verification remains out of scope for Local-only Task 1.
+
+## Session 1 / Phase 0 — Initial audit and canonical execution contract (2026-11-20)
+
+Status: **IN PROGRESS — governance deliverables created; no product implementation**.
+
+Scope: initial discovery, preservation audit, canonical Agent Contract, master plan,
+and mandatory entrypoint reference. Task 1 Authentication and Task 2 PDF Editor
+activation are explicitly deferred to later sessions. The user's five-session order
+supersedes conflicting older task sequencing; the repository's Phase 0B cleanup gate
+remains required before Task 1.
+
+Evidence recorded before edits:
+
+- Branch/HEAD: `feature/database-activation` at `9d01f9c`.
+- Working tree: 18 modified/untracked application, Worker, rules, config, and test
+  areas; all pre-existing changes are preserved.
+- Research inputs inventoried under `D:\PROJECT\ZEROCODER-RESEARCH`, including
+  `DATABASE-ACTIVATION-CONTRACT-v4.0.md`, the v4.0 audit/architecture/plan/progress
+  set, and the historical v3.5 PDF contract.
+- GitNexus bound repository: `zero_coder` at `D:\PROJECT\ZEROCODER`; index was
+  reported 26 commits behind HEAD. `detect-changes --scope all` reported 18 files,
+  43 symbols, 22 affected processes, and Critical risk. Results remain incomplete
+  until freshness is established and UNKNOWN findings are source-confirmed.
+- Source audit confirmed the current pre-auth chain and existing PDF/database
+  foundation code, but no HTTP 400 root cause or full functional E2E PASS was
+  claimed from source presence alone.
+
+Deliverables created in this Session 1:
+
+- [AGENT-EXECUTION-CONTRACT.md](AGENT-EXECUTION-CONTRACT.md) — canonical governance
+  contract with protocol, prompts, skills policy, reporting, and safety rules.
+- [MASTER-EXECUTION-PLAN.md](MASTER-EXECUTION-PLAN.md) — sequential Session 1–5
+  scope, gates, acceptance criteria, blockers, and owner approvals.
+- [AGENTS.md](../../AGENTS.md) — mandatory contract reference added to the entrypoint.
+
+Verification: documentation-only change; product tests/build were not run because
+Session 1 does not change product code. `node tools/agents/check-config.mjs` and
+final Git diff/status review remain required before reporting Session 1 complete.
+
 ## Current instructions
 
 - Entry point: [AGENTS.md](../../AGENTS.md).
