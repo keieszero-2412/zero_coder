@@ -18,15 +18,15 @@ import {
   Maximize2,
   X,
   Play,
-  ArrowRight,
-  FolderGit2
+  ArrowRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SOLE_ADMIN_UID } from '../utils/accessPolicy';
 import { SettingsModal } from '../components/SettingsModal';
 import { CheatsheetModal } from '../components/CheatsheetModal';
 import { highlightMatch } from '../components/GlobalHeader';
-import { CHEATSHEETS, MIDTERM_CHEATSHEETS, getAllCheatsheetItems } from '../data/cheatsheets';
+import { CHEATSHEETS, MIDTERM_CHEATSHEETS } from '../data/cheatsheets';
+import { getCheatsheetSource, flattenCheatsheetSource } from '../data/databaseCheatsheets';
 import '../index.css';
 import {
   useTerm,
@@ -41,8 +41,10 @@ import {
   recordRecentActivity
 } from '../context/TermContext';
 import { getLecturesManifest, getCachedLecturesManifest } from '../utils/lecturesCache';
+import { DatabaseLecturesView } from '../components/database/DatabaseLecturesView';
 
 const TOOL_ICONS = {
+  lectures: FileText,
   cheatsheet: FileText,
   tests: ListChecks,
   interactive: GraduationCap
@@ -74,7 +76,7 @@ export function Dashboard() {
   const isWorkspaceOpen = Boolean(rawCourseParam || rawToolParam);
   const currentCourse = normalizeCourse(rawCourseParam || activeCourse) || 'programming';
   const currentTerm = normalizeTerm(rawTermParam || activeTerm) || 'mid';
-  const currentTool = resolveValidTool(currentTerm, rawToolParam || activeTool || 'tests');
+  const currentTool = resolveValidTool(currentTerm, rawToolParam || activeTool || 'tests', currentCourse);
 
   // Synchronize URL query params and TermContext state when inside a course workspace
   useEffect(() => {
@@ -82,7 +84,8 @@ export function Dashboard() {
 
     const urlCourse = normalizeCourse(rawCourseParam);
     const urlTerm = normalizeTerm(rawTermParam);
-    const urlTool = rawToolParam ? resolveValidTool(urlTerm || currentTerm, rawToolParam) : null;
+    const targetCourse = urlCourse || currentCourse;
+    const urlTool = rawToolParam ? resolveValidTool(urlTerm || currentTerm, rawToolParam, targetCourse) : null;
 
     if (urlCourse && urlCourse !== activeCourse) {
       setActiveCourse(urlCourse);
@@ -91,10 +94,19 @@ export function Dashboard() {
       setActiveTerm(urlTerm);
     }
     if (urlTool && urlTool !== activeTool) {
-      setActiveTool(urlTool, urlTerm || currentTerm);
+      setActiveTool(urlTool, urlTerm || currentTerm, targetCourse);
     }
 
-    if (!urlCourse || !urlTerm || !urlTool || rawToolParam !== urlTool) {
+    const isSharedDbLectures = targetCourse === 'database' && (urlTool || currentTool) === 'lectures';
+    if (isSharedDbLectures) {
+      if (urlCourse !== 'database' || rawToolParam !== 'lectures' || rawTermParam) {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set('course', 'database');
+        nextParams.delete('term');
+        nextParams.set('tool', 'lectures');
+        setSearchParams(nextParams, { replace: true });
+      }
+    } else if (!urlCourse || !urlTerm || !urlTool || rawToolParam !== urlTool) {
       const nextParams = new URLSearchParams(searchParams);
       nextParams.set('course', currentCourse);
       nextParams.set('term', currentTerm);
@@ -200,7 +212,7 @@ export function Dashboard() {
 
   // Listen to user progress in Firestore
   useEffect(() => {
-    let unsubscribe = () => {};
+    let unsubscribe = () => { };
     if (currentUser) {
       import('firebase/firestore').then(({ doc, onSnapshot }) => {
         import('../config/firebase').then(({ db }) => {
@@ -303,11 +315,12 @@ export function Dashboard() {
   const handleEnterCourseFromHome = (courseId) => {
     const validCourse = normalizeCourse(courseId) || 'programming';
     const validTerm = normalizeTerm(activeTerm) || 'mid';
-    const validTool = resolveValidTool(validTerm, activeTool || 'tests');
+    const preferredTool = validCourse === 'database' ? 'lectures' : (activeTool || 'tests');
+    const validTool = resolveValidTool(validTerm, preferredTool, validCourse);
 
     setActiveCourse(validCourse);
     setActiveTerm(validTerm);
-    setActiveTool(validTool, validTerm);
+    setActiveTool(validTool, validTerm, validCourse);
 
     const courseLabel = validCourse === 'database' ? 'Database' : 'Programming';
     triggerLogoTransition(`${courseLabel} Workspace`);
@@ -684,10 +697,11 @@ export function Dashboard() {
   }, [flaggedProblems]);
 
   // --- 1. Render Programming Cheatsheet Workspace ---
-  const renderCheatsheetWorkspace = () => {
+  const renderCheatsheetWorkspace = (courseId = currentCourse) => {
     const isMid = currentTerm === 'mid';
-    const sourceObj = isMid ? MIDTERM_CHEATSHEETS : CHEATSHEETS;
-    const allItems = getAllCheatsheetItems(isMid ? 'mid' : 'final');
+    const sourceObj = getCheatsheetSource(courseId, isMid ? 'mid' : 'final');
+    const allItems = flattenCheatsheetSource(sourceObj);
+    const firstLectureId = Object.keys(sourceObj)[0] || '';
 
     const filteredItems = allItems.filter((item) => {
       if (csLectureFilter !== 'all' && item.lectureId !== csLectureFilter) {
@@ -716,9 +730,10 @@ export function Dashboard() {
                 type="text"
                 value={csSearchQuery}
                 onChange={(e) => setCsSearchQuery(e.target.value)}
-                placeholder={`Filter ${
-                  isMid ? 'Mid-term Python' : 'Final-term Data Science & SQL'
-                } commands...`}
+                placeholder={`Filter ${courseId === 'database'
+                  ? (isMid ? 'Mid-term Database' : 'Final-term Database')
+                  : (isMid ? 'Mid-term Python' : 'Final-term Data Science & SQL')
+                  } commands...`}
                 className="zc-cs-search-input"
                 aria-label="Filter cheatsheet commands"
               />
@@ -744,9 +759,7 @@ export function Dashboard() {
                   lectureId:
                     csLectureFilter !== 'all'
                       ? csLectureFilter
-                      : isMid
-                      ? 'Topic1'
-                      : 'Lecture5',
+                      : firstLectureId,
                   term: currentTerm
                 })
               }
@@ -966,9 +979,8 @@ export function Dashboard() {
                 type="text"
                 value={testSearchQuery}
                 onChange={(e) => setTestSearchQuery(e.target.value)}
-                placeholder={`Search ${
-                  currentTerm === 'mid' ? 'Mid-term' : 'Final-term'
-                } test problems...`}
+                placeholder={`Search ${currentTerm === 'mid' ? 'Mid-term' : 'Final-term'
+                  } test problems...`}
                 className="zc-cs-search-input"
                 aria-label="Filter test problems"
               />
@@ -1085,9 +1097,8 @@ export function Dashboard() {
                               id: `problem:${problem.id}`,
                               type: 'tests',
                               title: problem.title,
-                              subtitle: `${category}${
-                                problem.subCategory ? ` • ${problem.subCategory}` : ''
-                              }`,
+                              subtitle: `${category}${problem.subCategory ? ` • ${problem.subCategory}` : ''
+                                }`,
                               course: 'programming',
                               term: currentTerm,
                               tool: 'tests',
@@ -1141,9 +1152,10 @@ export function Dashboard() {
     );
   };
 
-  // --- 4. Render Database Empty-State Scaffold Workspace ---
+  // --- 4. Render Database Empty-State Workspace (Cheatsheet / Term-Scoped Tests & Learning) ---
   const renderDatabaseEmptyWorkspace = (meta) => {
     const ToolIcon = TOOL_ICONS[currentTool] || Database;
+    const isCheatsheet = currentTool === 'cheatsheet';
     return (
       <div className="zc-ws-section">
         <div
@@ -1151,19 +1163,35 @@ export function Dashboard() {
           data-testid={`database-empty-${currentTerm}-${currentTool}`}
         >
           <div className="zc-db-empty-icon-ring">
-            <Database size={26} />
+            <ToolIcon size={26} />
           </div>
           <div className="zc-db-empty-path">{meta.pathLabel}</div>
-          <h2 className="zc-db-empty-title">Database workspace is ready for future content.</h2>
-          <p className="zc-db-empty-status">{meta.emptyMessage}</p>
-          <div className="zc-db-scaffold-pill">
-            <FolderGit2 size={14} />
-            <code>{meta.scaffoldDir}</code>
-          </div>
+          <h2 className="zc-db-empty-title">
+            {isCheatsheet
+              ? 'No Database cheatsheet published yet.'
+              : `No ${meta.termLabel} Database ${meta.toolLabel.toLowerCase()} published yet.`}
+          </h2>
+          <p className="zc-db-empty-status">
+            {isCheatsheet
+              ? 'Database Cheatsheet content is not published yet. Shared Database PDF Lectures are active and ready to study.'
+              : `${meta.termLabel} Database ${meta.toolLabel} content is not published yet. Shared Database PDF Lectures remain available across both terms.`}
+          </p>
           <div className="zc-db-empty-actions">
             <button
               type="button"
               className="button-primary"
+              onClick={() => {
+                setActiveCourse('database');
+                setActiveTool('lectures', currentTerm, 'database');
+                navigate(getDestinationUrl('database', currentTerm, 'lectures'));
+              }}
+            >
+              <FileText size={15} />
+              <span>Open Database Lectures</span>
+            </button>
+            <button
+              type="button"
+              className="button-secondary"
               onClick={() => {
                 setActiveCourse('programming');
                 triggerLogoTransition('Programming Workspace');
@@ -1181,7 +1209,7 @@ export function Dashboard() {
                 navigate('/');
               }}
             >
-              <ToolIcon size={15} />
+              <Database size={15} />
               <span>Return to Home</span>
             </button>
           </div>
@@ -1298,11 +1326,10 @@ export function Dashboard() {
                                 </div>
                                 <div className="zc-cmd-item-badges">
                                   <span
-                                    className={`zc-cmd-badge ${
-                                      item.isEmptyScaffold
-                                        ? 'zc-cmd-badge-scaffold'
-                                        : 'zc-cmd-badge-tool'
-                                    }`}
+                                    className={`zc-cmd-badge ${item.isEmptyScaffold
+                                      ? 'zc-cmd-badge-scaffold'
+                                      : 'zc-cmd-badge-tool'
+                                      }`}
                                   >
                                     {item.badge || item.toolLabel}
                                   </span>
@@ -1385,9 +1412,9 @@ export function Dashboard() {
              MODE 2: COURSE LEARNING WORKSPACE (PROGRAMMING OR DATABASE)
              ============================================================ */
           <div
-            key={`${currentCourse}-${currentTerm}-${currentTool}`}
+            key={currentCourse === 'database' && currentTool === 'lectures' ? 'database-lectures' : `${currentCourse}-${currentTerm}-${currentTool}`}
             className="zc-adaptive-workspace zc-fast-content-transition"
-            data-testid={`workspace-${currentCourse}-${currentTerm}-${currentTool}`}
+            data-testid={currentCourse === 'database' && currentTool === 'lectures' ? 'workspace-database-lectures' : `workspace-${currentCourse}-${currentTerm}-${currentTool}`}
           >
             {/* Compact Cyber-Minimal Workspace Context Header */}
             <div className="zc-ws-header zc-ws-compact-header">
@@ -1395,8 +1422,9 @@ export function Dashboard() {
                 <div className="zc-ws-terminal-line">
                   <span className="zc-ws-prompt">$</span>
                   <span className="zc-ws-path">
-                    ~/zerocoder/{currentCourse}/{currentTerm === 'mid' ? 'mid-term' : 'final-term'}/
-                    {currentTool}
+                    {currentCourse === 'database' && currentTool === 'lectures'
+                      ? '~/zerocoder/database/lectures'
+                      : `~/zerocoder/${currentCourse}/${currentTerm === 'mid' ? 'mid-term' : 'final-term'}/${currentTool}`}
                   </span>
                   <span className="zc-ws-badge-pill">{currentMeta.badge}</span>
                 </div>
@@ -1425,7 +1453,13 @@ export function Dashboard() {
 
             {/* Active Tool Content */}
             {currentCourse === 'database' ? (
-              renderDatabaseEmptyWorkspace(currentMeta)
+              currentTool === 'lectures' ? (
+                <DatabaseLecturesView />
+              ) : currentTool === 'cheatsheet' && Object.keys(getCheatsheetSource('database', currentTerm)).length > 0 ? (
+                renderCheatsheetWorkspace('database')
+              ) : (
+                renderDatabaseEmptyWorkspace(currentMeta)
+              )
             ) : (
               <>
                 {currentTool === 'cheatsheet' && renderCheatsheetWorkspace()}
@@ -1443,6 +1477,7 @@ export function Dashboard() {
         mode={cheatsheetState.mode}
         initialLecture={cheatsheetState.lectureId}
         term={cheatsheetState.term}
+        course={currentCourse}
       />
     </div>
   );

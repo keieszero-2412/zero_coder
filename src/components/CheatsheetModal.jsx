@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { CHEATSHEETS, MIDTERM_CHEATSHEETS, getAllCheatsheetItems } from '../data/cheatsheets';
+import { getCheatsheetSource, flattenCheatsheetSource } from '../data/databaseCheatsheets';
 import { Copy, Check } from 'lucide-react';
 
 const LECTURE_COLORS = {
@@ -47,12 +47,17 @@ export function CheatsheetModal({
   onClose, 
   initialLectureId = null, 
   mode = 'single', // 'master' | 'single'
-  term = 'final' // 'mid' | 'final'
+  term = 'final', // 'mid' | 'final'
+  course = 'programming', // 'programming' | 'database'
+  cheatsheetSources = null
 }) {
   const [activeTerm, setActiveTerm] = useState((term === 'last' || term === 'final') ? 'final' : (term || 'final'));
   const isMidterm = activeTerm === 'mid';
-  const currentSource = isMidterm ? MIDTERM_CHEATSHEETS : CHEATSHEETS;
-  const defaultInitialId = isMidterm ? 'Topic1' : 'Lecture5';
+  const currentSource = useMemo(
+    () => getCheatsheetSource(course, activeTerm, cheatsheetSources),
+    [course, activeTerm, cheatsheetSources]
+  );
+  const defaultInitialId = Object.keys(currentSource)[0] || '';
   const effectiveInitialId = initialLectureId && currentSource[initialLectureId] ? initialLectureId : defaultInitialId;
 
   const [selectedLectureFilter, setSelectedLectureFilter] = useState('all');
@@ -89,8 +94,8 @@ export function CheatsheetModal({
     setSelectedCategory('all');
     setSearchQuery('');
     setSelectedLectureFilter('all');
-    const newDefaultId = newTerm === 'mid' ? 'Topic1' : 'Lecture5';
-    setSingleLectureId(newDefaultId);
+    const nextSource = getCheatsheetSource(course, newTerm, cheatsheetSources);
+    setSingleLectureId(Object.keys(nextSource)[0] || '');
   };
 
   useEffect(() => {
@@ -137,7 +142,7 @@ export function CheatsheetModal({
     let items = [];
 
     if (isMaster) {
-      items = getAllCheatsheetItems(activeTerm);
+      items = flattenCheatsheetSource(currentSource);
       if (selectedLectureFilter !== 'all') {
         items = items.filter(item => item.lectureId === selectedLectureFilter);
       }
@@ -171,7 +176,7 @@ export function CheatsheetModal({
     }
 
     return items;
-  }, [isMaster, activeTerm, selectedLectureFilter, currentSingleLecture, selectedCategory, searchQuery]);
+  }, [isMaster, currentSource, selectedLectureFilter, currentSingleLecture, selectedCategory, searchQuery]);
 
   const groupedByCategory = useMemo(() => {
     const groups = [];

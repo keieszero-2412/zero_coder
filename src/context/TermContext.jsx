@@ -1,287 +1,33 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import {
+  COURSES,
+  TOOLS_BY_TERM,
+  DATABASE_TOOLS_BY_TERM,
+  getToolsForTerm,
+  DESTINATION_METADATA,
+  normalizeCourse,
+  normalizeTerm,
+  resolveValidTool,
+  getDestinationMeta,
+  getDestinationUrl
+} from '../utils/termRouting.js';
+
+export {
+  COURSES,
+  TOOLS_BY_TERM,
+  DATABASE_TOOLS_BY_TERM,
+  getToolsForTerm,
+  DESTINATION_METADATA,
+  normalizeCourse,
+  normalizeTerm,
+  resolveValidTool,
+  getDestinationMeta,
+  getDestinationUrl
+};
 
 const TermContext = createContext();
 
 export const useTerm = () => useContext(TermContext);
-
-export const COURSES = [
-  {
-    id: 'programming',
-    label: 'Programming',
-    badge: 'ACTIVE',
-    description: 'Python fundamentals, algorithms, NumPy, Pandas, and interactive Jupyter labs.'
-  },
-  {
-    id: 'database',
-    label: 'Database',
-    badge: 'SCAFFOLD',
-    description: 'Relational schemas, SQL querying, indexing, and database systems workspace.'
-  }
-];
-
-/**
- * Per ZeroCoder 2.0 specification:
- * Neither Programming nor Database has a standalone Lectures navigation section.
- * Mid-term: Cheatsheet, Tests
- * Final-term: Cheatsheet, Tests, Interactive Learning
- */
-export const TOOLS_BY_TERM = {
-  mid: [
-    { id: 'cheatsheet', label: 'Cheatsheet', shortLabel: 'Cheatsheet' },
-    { id: 'tests', label: 'Tests', shortLabel: 'Tests' }
-  ],
-  final: [
-    { id: 'cheatsheet', label: 'Cheatsheet', shortLabel: 'Cheatsheet' },
-    { id: 'tests', label: 'Tests', shortLabel: 'Tests' },
-    { id: 'interactive', label: 'Learn', shortLabel: 'Learn' }
-  ]
-};
-
-export const DESTINATION_METADATA = {
-  'programming:mid:cheatsheet': {
-    course: 'programming',
-    courseLabel: 'Programming',
-    term: 'mid',
-    termLabel: 'Mid-term',
-    tool: 'cheatsheet',
-    toolLabel: 'Cheatsheet',
-    pathLabel: 'Programming / Mid-term / Cheatsheet',
-    title: 'Mid-term Programming Cheatsheet',
-    subtitle: 'Quick-reference syntax cards, runnable examples, and common pitfalls across Topics 1–7',
-    badge: '84 Cards',
-    isEmptyScaffold: false
-  },
-  'programming:mid:tests': {
-    course: 'programming',
-    courseLabel: 'Programming',
-    term: 'mid',
-    termLabel: 'Mid-term',
-    tool: 'tests',
-    toolLabel: 'Tests',
-    pathLabel: 'Programming / Mid-term / Tests',
-    title: 'Mid-term Programming Tests & Practice',
-    subtitle: 'Mock Tests 1–4 and core Python coding exercises with instant Pyodide grading',
-    badge: 'Mid-term',
-    isEmptyScaffold: false
-  },
-  'programming:final:cheatsheet': {
-    course: 'programming',
-    courseLabel: 'Programming',
-    term: 'final',
-    termLabel: 'Final-term',
-    tool: 'cheatsheet',
-    toolLabel: 'Cheatsheet',
-    pathLabel: 'Programming / Final-term / Cheatsheet',
-    title: 'Final-term Programming Cheatsheet',
-    subtitle: 'Comprehensive reference for Python OOP, Exceptions, File I/O, NumPy, Pandas & SQL',
-    badge: 'Reference',
-    isEmptyScaffold: false
-  },
-  'programming:final:tests': {
-    course: 'programming',
-    courseLabel: 'Programming',
-    term: 'final',
-    termLabel: 'Final-term',
-    tool: 'tests',
-    toolLabel: 'Tests',
-    pathLabel: 'Programming / Final-term / Tests',
-    title: 'Final-term Programming Tests & Quizzes',
-    subtitle: 'Final-term Test 1, Mock Tests, Summer Course Test, Lecture Quizzes & Coding Practice',
-    badge: 'Final-term',
-    isEmptyScaffold: false
-  },
-  'programming:final:interactive': {
-    course: 'programming',
-    courseLabel: 'Programming',
-    term: 'final',
-    termLabel: 'Final-term',
-    tool: 'interactive',
-    toolLabel: 'Learn',
-    pathLabel: 'Programming / Final-term / Learn',
-    title: 'Final-term Interactive Learning Notebooks',
-    subtitle: 'Hands-on runnable Jupyter Notebooks (.ipynb) with live Pyodide execution and AI tutor',
-    badge: '15 Labs',
-    isEmptyScaffold: false
-  },
-  'database:mid:cheatsheet': {
-    course: 'database',
-    courseLabel: 'Database',
-    term: 'mid',
-    termLabel: 'Mid-term',
-    tool: 'cheatsheet',
-    toolLabel: 'Cheatsheet',
-    pathLabel: 'Database / Mid-term / Cheatsheet',
-    title: 'Database Mid-term Cheatsheet',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No cheatsheet entries available yet.',
-    scaffoldDir: 'public/database/mid-term/cheatsheet',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
-  },
-  'database:mid:tests': {
-    course: 'database',
-    courseLabel: 'Database',
-    term: 'mid',
-    termLabel: 'Mid-term',
-    tool: 'tests',
-    toolLabel: 'Tests',
-    pathLabel: 'Database / Mid-term / Tests',
-    title: 'Database Mid-term Tests',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No tests available yet.',
-    scaffoldDir: 'public/database/mid-term/tests',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
-  },
-  'database:final:cheatsheet': {
-    course: 'database',
-    courseLabel: 'Database',
-    term: 'final',
-    termLabel: 'Final-term',
-    tool: 'cheatsheet',
-    toolLabel: 'Cheatsheet',
-    pathLabel: 'Database / Final-term / Cheatsheet',
-    title: 'Database Final-term Cheatsheet',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No cheatsheet entries available yet.',
-    scaffoldDir: 'public/database/final-term/cheatsheet',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
-  },
-  'database:final:tests': {
-    course: 'database',
-    courseLabel: 'Database',
-    term: 'final',
-    termLabel: 'Final-term',
-    tool: 'tests',
-    toolLabel: 'Tests',
-    pathLabel: 'Database / Final-term / Tests',
-    title: 'Database Final-term Tests',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No tests available yet.',
-    scaffoldDir: 'public/database/final-term/tests',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
-  },
-  'database:final:interactive': {
-    course: 'database',
-    courseLabel: 'Database',
-    term: 'final',
-    termLabel: 'Final-term',
-    tool: 'interactive',
-    toolLabel: 'Learn',
-    pathLabel: 'Database / Final-term / Learn',
-    title: 'Database Final-term Interactive Learning',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No interactive learning modules available yet.',
-    scaffoldDir: 'public/database/final-term/interactive-learning',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
-  }
-};
-
-export const normalizeCourse = (rawCourse) => {
-  if (!rawCourse) return null;
-  const cleaned = String(rawCourse).toLowerCase().trim();
-  if (cleaned === 'database' || cleaned === 'db') return 'database';
-  if (cleaned === 'programming' || cleaned === 'prog' || cleaned === 'python') return 'programming';
-  return null;
-};
-
-/**
- * Normalize legacy "last" / "last-term" / "final-term" values to canonical "mid" or "final".
- */
-export const normalizeTerm = (rawTerm) => {
-  if (!rawTerm) return null;
-  const cleaned = String(rawTerm).toLowerCase().trim();
-  if (cleaned === 'mid' || cleaned === 'mid-term' || cleaned === 'midterm') return 'mid';
-  if (
-    cleaned === 'final' ||
-    cleaned === 'final-term' ||
-    cleaned === 'finalterm' ||
-    cleaned === 'last' ||
-    cleaned === 'last-term' ||
-    cleaned === 'lastterm'
-  ) {
-    return 'final';
-  }
-  return null;
-};
-
-/**
- * Resolve a valid tool for the given term.
- * Mid-term supports: cheatsheet, tests
- * Final-term supports: cheatsheet, tests, interactive
- * Legacy "lectures" requests map safely to "cheatsheet" (or "interactive" in Final-term if appropriate).
- */
-export const resolveValidTool = (term, requestedTool) => {
-  const normalizedTerm = normalizeTerm(term) || 'mid';
-  const cleaned = String(requestedTool || '').toLowerCase().trim();
-  if (cleaned === 'cheatsheets' || cleaned === 'lecture' || cleaned === 'lectures') {
-    return 'cheatsheet';
-  }
-  if (cleaned === 'test' || cleaned === 'exams' || cleaned === 'practice') {
-    return 'tests';
-  }
-  if (cleaned === 'learning' || cleaned === 'notebooks' || cleaned === 'interactive-learning') {
-    return normalizedTerm === 'final' ? 'interactive' : 'tests';
-  }
-  const allowed = TOOLS_BY_TERM[normalizedTerm] || TOOLS_BY_TERM.mid;
-  if (allowed.some((t) => t.id === cleaned)) {
-    return cleaned;
-  }
-  return 'tests';
-};
-
-export const getDestinationMeta = (courseOrTerm, termOrTool, maybeTool) => {
-  let c = 'programming';
-  let t = 'mid';
-  let tl = 'tests';
-
-  if (maybeTool !== undefined) {
-    c = normalizeCourse(courseOrTerm) || 'programming';
-    t = normalizeTerm(termOrTool) || 'mid';
-    tl = resolveValidTool(t, maybeTool);
-  } else {
-    t = normalizeTerm(courseOrTerm) || 'mid';
-    tl = resolveValidTool(t, termOrTool);
-  }
-  return (
-    DESTINATION_METADATA[`${c}:${t}:${tl}`] ||
-    DESTINATION_METADATA[`programming:${t}:${tl}`] ||
-    DESTINATION_METADATA['programming:mid:tests']
-  );
-};
-
-export const getDestinationUrl = (courseOrTerm, termOrTool, maybeToolOrParams = {}, extraParams = {}) => {
-  let c = 'programming';
-  let t = 'mid';
-  let tl = 'tests';
-  let paramsObj = {};
-
-  if (typeof maybeToolOrParams === 'string') {
-    c = normalizeCourse(courseOrTerm) || 'programming';
-    t = normalizeTerm(termOrTool) || 'mid';
-    tl = resolveValidTool(t, maybeToolOrParams);
-    paramsObj = extraParams || {};
-  } else {
-    c = 'programming';
-    t = normalizeTerm(courseOrTerm) || 'mid';
-    tl = resolveValidTool(t, termOrTool);
-    paramsObj = maybeToolOrParams || {};
-  }
-
-  const params = new URLSearchParams();
-  params.set('course', c);
-  params.set('term', t);
-  params.set('tool', tl);
-  Object.entries(paramsObj).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && v !== '') {
-      params.set(k, String(v));
-    }
-  });
-  return `/?${params.toString()}`;
-};
 
 /**
  * Build path-grouped searchable items across Programming (real content) and Database (scaffold destinations only).
@@ -302,10 +48,13 @@ export const buildSearchIndex = ({
     items.push(entry);
   };
 
-  // 1. Course Workspace Destinations (Programming + Database Empty-State Scaffolds)
-  Object.values(DESTINATION_METADATA).forEach((meta) => {
+  // 1. Course Workspace Destinations (Programming + Database)
+  Object.entries(DESTINATION_METADATA).forEach(([key, meta]) => {
+    if (key === 'database:mid:lectures' || key === 'database:final:lectures') return;
     pushItem({
-      id: `dest:${meta.course}:${meta.term}:${meta.tool}`,
+      id: meta.course === 'database' && meta.tool === 'lectures'
+        ? 'dest:database:lectures'
+        : `dest:${meta.course}:${meta.term}:${meta.tool}`,
       course: meta.course,
       courseLabel: meta.courseLabel,
       term: meta.term,
@@ -562,14 +311,18 @@ export const TermProvider = ({ children }) => {
 
   const [activeTool, setActiveToolState] = useState(() => {
     const params = new URLSearchParams(window.location.search);
+    const initialCourse =
+      normalizeCourse(params.get('course')) ||
+      normalizeCourse(localStorage.getItem('active_course')) ||
+      'programming';
     const initialTerm =
       normalizeTerm(params.get('term')) ||
       normalizeTerm(localStorage.getItem('active_term')) ||
       'mid';
     const urlTool = params.get('tool');
-    if (urlTool) return resolveValidTool(initialTerm, urlTool);
+    if (urlTool) return resolveValidTool(initialTerm, urlTool, initialCourse);
     const savedTool = localStorage.getItem('active_tool');
-    return resolveValidTool(initialTerm, savedTool || 'tests');
+    return resolveValidTool(initialTerm, savedTool || 'tests', initialCourse);
   });
 
   // Animated ZeroCoder Logo Transition state
@@ -637,28 +390,29 @@ export const TermProvider = ({ children }) => {
     setActiveTermState(normalized);
     localStorage.setItem('active_term', normalized);
     setActiveToolState((prevTool) => {
-      const nextTool = resolveValidTool(normalized, prevTool);
+      const nextTool = resolveValidTool(normalized, prevTool, activeCourse);
       localStorage.setItem('active_tool', nextTool);
       return nextTool;
     });
-  }, []);
+  }, [activeCourse]);
 
-  const setActiveTool = useCallback((newTool, targetTerm) => {
+  const setActiveTool = useCallback((newTool, targetTerm, targetCourse) => {
     setActiveTermState((currentTerm) => {
       const termToUse = normalizeTerm(targetTerm) || currentTerm || 'mid';
-      const validTool = resolveValidTool(termToUse, newTool);
+      const courseToUse = normalizeCourse(targetCourse) || activeCourse || 'programming';
+      const validTool = resolveValidTool(termToUse, newTool, courseToUse);
       setActiveToolState(validTool);
       localStorage.setItem('active_tool', validTool);
       return currentTerm;
     });
-  }, []);
+  }, [activeCourse]);
 
   useEffect(() => {
     const normalizedCourse = normalizeCourse(activeCourse) || 'programming';
     localStorage.setItem('active_course', normalizedCourse);
     const normalizedTerm = normalizeTerm(activeTerm) || 'mid';
     localStorage.setItem('active_term', normalizedTerm);
-    const validTool = resolveValidTool(normalizedTerm, activeTool);
+    const validTool = resolveValidTool(normalizedTerm, activeTool, normalizedCourse);
     if (validTool !== activeTool) {
       setActiveToolState(validTool);
     }

@@ -13,6 +13,7 @@ import { LearningWorkspace } from './pages/LearningWorkspace';
 import { Auth } from './pages/Auth';
 import { Unauthorized } from './pages/Unauthorized';
 import { Learning } from './pages/Learning';
+import { EnvironmentBanner } from './components/EnvironmentBanner';
 import './index.css';
 
 const PdfDevHarnessLazy = import.meta.env.DEV
@@ -29,11 +30,11 @@ function TermRouteRedirect({ term, defaultTool }) {
     const params = new URLSearchParams(location.search);
     const targetCourse = normalizeCourse(params.get('course')) || activeCourse || 'programming';
     const requestedTool = params.get('tool') || defaultTool || activeTool || 'tests';
-    const validTool = resolveValidTool(targetTerm, requestedTool);
+    const validTool = resolveValidTool(targetTerm, requestedTool, targetCourse);
 
     setActiveCourse(targetCourse);
     setActiveTerm(targetTerm);
-    setActiveTool(validTool, targetTerm);
+    setActiveTool(validTool, targetTerm, targetCourse);
 
     const nextParams = new URLSearchParams();
     nextParams.set('course', targetCourse);
@@ -91,6 +92,7 @@ function App() {
                     }
                   />
                 </Routes>
+                <EnvironmentBanner />
               </Router>
             </TermProvider>
           </ProblemsProvider>

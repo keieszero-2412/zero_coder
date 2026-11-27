@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../config/firebase';
-import { collection, query, where, getDocs, doc, setDoc, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore';
-import { X, Check, Trash2, Mail, MessageSquare, ImageIcon, Settings, Shield, Database, Send, User } from 'lucide-react';
+import { collection, query, where, getDocs, doc, setDoc, deleteDoc, updateDoc, onSnapshot, writeBatch } from 'firebase/firestore';
+import { X, Check, Trash2, Mail, MessageSquare, ImageIcon, Settings, Shield, Database, Send, User, FileText } from 'lucide-react';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { imageStorage, isImagesConfigured } from '../utils/imageService';
-import { basicAccessEnabled, SOLE_ADMIN_UID } from '../utils/accessPolicy';
+import { basicAccessEnabled, SOLE_ADMIN_UID, SOLE_ADMIN_EMAIL } from '../utils/accessPolicy';
+import { AdminPdfManager } from './database/AdminPdfManager';
 import '../index.css';
 
 const TabButton = ({ label, icon: Icon, active, badge, onClick }) => (
@@ -56,6 +57,7 @@ const TabButton = ({ label, icon: Icon, active, badge, onClick }) => (
 export function AdminPanel({ onClose }) {
   const { currentUser } = useAuth();
   const isSoleAdmin = currentUser?.uid === SOLE_ADMIN_UID && currentUser?.role === 'Admin';
+  const isVerifiedSoleAdmin = isSoleAdmin && currentUser?.adminClaimVerified === true;
   const { showToast, showConfirm } = useNotification();
   const [activeTab, setActiveTab] = useState('requests');
   const [accessRequests, setAccessRequests] = useState([]);
@@ -311,6 +313,10 @@ export function AdminPanel({ onClose }) {
   const handleApprove = async (email, requestId, requestedCode = 'Gray', requestUid = null) => {
     try {
       const normalizedEmail = (email || '').trim().toLowerCase();
+      if (!['Gray', 'Blue'].includes(requestedCode) || normalizedEmail === SOLE_ADMIN_EMAIL || requestUid === SOLE_ADMIN_UID) {
+        showToast("Invalid access grant target or code.", "error");
+        return;
+      }
       // Authorize email globally with the requested code
       if (normalizedEmail) {
         await setDoc(doc(db, 'authorized_emails', normalizedEmail), {
@@ -327,10 +333,14 @@ export function AdminPanel({ onClose }) {
 
       if (normalizedEmail) {
         const usersRef = collection(db, 'users');
-        const q = query(usersRef, where('email', '==', email));
-        const querySnapshot = await getDocs(q);
-        for (const userDoc of querySnapshot.docs) {
-          targetUids.add(userDoc.id);
+        const emailCandidates = [...new Set([String(email || '').trim(), normalizedEmail].filter(Boolean))];
+        const snaps = await Promise.all(
+          emailCandidates.map((candidate) => getDocs(query(usersRef, where('email', '==', candidate))))
+        );
+        for (const querySnapshot of snaps) {
+          for (const userDoc of querySnapshot.docs) {
+            targetUids.add(userDoc.id);
+          }
         }
       }
 
@@ -344,6 +354,7 @@ export function AdminPanel({ onClose }) {
         }
         await setDoc(doc(db, 'user_access', uid), {
           code: requestedCode,
+          accessCode: requestedCode,
           updatedAt: new Date(),
           updatedBy: 'Admin (Request Approval)'
         }, { merge: true });
@@ -402,11 +413,20 @@ export function AdminPanel({ onClose }) {
   const toggleBypass = async () => {
     try {
       const nextValue = !bypassAuth;
-      await Promise.all([
-        setDoc(doc(db, 'settings', 'auth'), { schemaVersion: 2, bypassBlueCode: nextValue, updatedAt: new Date() }, { merge: true }),
-        setDoc(doc(db, 'authorized_emails', 'bypass@zerocoder.admin'), { bypassBlueCode: nextValue }, { merge: true })
-      ]);
-      showToast(bypassAuth ? "Bypass disabled." : "Bypass enabled.", "info");
+      // Atomic batch update so settings/auth and bypass@zerocoder.admin stay synced on canonical bypassGrayCode.
+      const batch = writeBatch(db);
+      batch.set(
+        doc(db, 'settings', 'auth'),
+        { schemaVersion: 2, bypassGrayCode: nextValue, updatedAt: new Date() },
+        { merge: true }
+      );
+      batch.set(
+        doc(db, 'authorized_emails', 'bypass@zerocoder.admin'),
+        { bypassGrayCode: nextValue },
+        { merge: true }
+      );
+      await batch.commit();
+      showToast(bypassAuth ? "GrayCode bypass disabled." : "GrayCode bypass enabled.", "info");
     } catch (err) {
       console.error("Failed to toggle bypass:", err);
       showToast("Error toggling bypass: " + err.message, "error");
@@ -418,7 +438,12 @@ export function AdminPanel({ onClose }) {
     if (!changeCodeEmail.trim()) return;
     setIsChangingCode(true);
     try {
-      const emailLower = changeCodeEmail.trim().toLowerCase();
+      const rawEmail = changeCodeEmail.trim();
+      const emailLower = rawEmail.toLowerCase();
+      if (!['Gray', 'Blue', 'Red'].includes(changeCodeValue) || emailLower === SOLE_ADMIN_EMAIL) {
+        showToast("Invalid access grant target or code.", "error");
+        return;
+      }
       
       // 1. Authorize email globally so they can log in if they are new
       await setDoc(doc(db, 'authorized_emails', emailLower), {
@@ -429,20 +454,27 @@ export function AdminPanel({ onClose }) {
 
       // 2. Update existing user in 'users' and authoritative 'user_access/{uid}' collection
       const usersRef = collection(db, 'users');
-      const q = query(usersRef, where('email', '==', emailLower));
-      const querySnapshot = await getDocs(q);
-
-      if (!querySnapshot.empty) {
-        for (const userDoc of querySnapshot.docs) {
-          await updateDoc(doc(db, 'users', userDoc.id), {
-            colorCode: changeCodeValue
-          });
-          await setDoc(doc(db, 'user_access', userDoc.id), {
-            code: changeCodeValue,
-            updatedAt: new Date(),
-            updatedBy: 'Admin (Code Change/Grant)'
-          }, { merge: true });
+      const emailCandidates = [...new Set([rawEmail, emailLower].filter(Boolean))];
+      const snaps = await Promise.all(
+        emailCandidates.map((candidate) => getDocs(query(usersRef, where('email', '==', candidate))))
+      );
+      const matchedUids = new Set();
+      for (const snap of snaps) {
+        for (const userDoc of snap.docs) {
+          matchedUids.add(userDoc.id);
         }
+      }
+
+      for (const uid of matchedUids) {
+        await updateDoc(doc(db, 'users', uid), {
+          colorCode: changeCodeValue
+        });
+        await setDoc(doc(db, 'user_access', uid), {
+          code: changeCodeValue,
+          accessCode: changeCodeValue,
+          updatedAt: new Date(),
+          updatedBy: 'Admin (Code Change/Grant)'
+        }, { merge: true });
       }
 
       showToast(`Granted access and set code to ${changeCodeValue} for ${emailLower}.`, "success");
@@ -537,6 +569,13 @@ export function AdminPanel({ onClose }) {
               active={activeTab === 'database'}
               onClick={() => setActiveTab('database')}
             />
+            {isVerifiedSoleAdmin && (
+              <TabButton 
+                label="Database PDFs" icon={FileText} 
+                active={activeTab === 'database-pdfs'}
+                onClick={() => setActiveTab('database-pdfs')}
+              />
+            )}
           </div>
         </div>
 
@@ -556,6 +595,7 @@ export function AdminPanel({ onClose }) {
               {activeTab === 'feedbacks' && 'User Feedbacks'}
               {activeTab === 'settings' && 'Global Settings'}
               {activeTab === 'database' && 'Database Migration'}
+              {activeTab === 'database-pdfs' && 'Database PDFs'}
             </h2>
             <button 
               onClick={onClose}
@@ -577,6 +617,11 @@ export function AdminPanel({ onClose }) {
             ) : (
               <div className="tab-content-anim" style={{ animation: 'fadeIn 0.3s ease-out' }}>
                 
+                {/* DATABASE PDFS TAB */}
+                {activeTab === 'database-pdfs' && isVerifiedSoleAdmin && (
+                  <AdminPdfManager />
+                )}
+
                 {/* DATABASE TAB */}
                 {activeTab === 'database' && (
                   <div style={{ padding: '1.5rem', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
@@ -611,8 +656,8 @@ export function AdminPanel({ onClose }) {
                       
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', backgroundColor: 'var(--bg-base)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
                         <div>
-                          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>Bypass Request Access</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: '0.25rem' }}>Auto accept all emails without requesting access</div>
+                          <div style={{ fontWeight: 500, color: 'var(--text-primary)' }}>Bypass Request Access (GrayCode)</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', marginTop: '0.25rem' }}>Auto accept ungranted emails at GrayCode level only (never grants BlueCode)</div>
                         </div>
                         <button 
                           onClick={toggleBypass}
