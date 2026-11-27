@@ -18,8 +18,8 @@ service cloud.firestore {
       let claim = request.auth.token.get('accessCode', '');
       let issued = exists(uidPath) ? get(uidPath).data.get('code', 'Red') : claim != '' ? claim
         : request.auth.token.get('email_verified', false) && exists(emailPath) ? get(emailPath).data.get('code', 'Blue') : '';
-      let bypass = exists(canonical) && get(canonical).data.get('schemaVersion', 1) == 2 ? get(canonical).data.get('bypassBlueCode', false)
-        : exists(legacy) && get(legacy).data.get('bypassBlueCode', false);
+      let bypass = exists(canonical) && get(canonical).data.get('schemaVersion', 1) == 2 ? get(canonical).data.get('bypassGrayCode', false)
+        : exists(legacy) && get(legacy).data.get('bypassGrayCode', false);
       return admin() || issued in ['Gray', 'Blue'] || (issued == '' && bypass == true);
     }
     match /users/{uid} {
@@ -118,6 +118,10 @@ service cloud.firestore {
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && ((resource.data.status == 'replied' && request.resource.data.status == 'read') || (resource.data.status == 'resolved' && request.resource.data.status == 'resolved_read')))
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies','status','updatedAt']) && validReply() && request.resource.data.status == 'user_replied' && request.resource.data.updatedAt == request.time)));
       allow delete: if false; // Preserve attachments/history until reference-aware cleanup is explicitly requested.
+    }
+    match /database_lectures/{lectureId} {
+      allow read: if admin() || (signedIn() && member() && resource.data.status == 'published');
+      allow create, update, delete: if false;
     }
     match /{document=**} { allow read, write: if false; }
   }

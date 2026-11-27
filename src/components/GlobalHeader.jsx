@@ -32,6 +32,7 @@ import {
   useTerm,
   COURSES,
   TOOLS_BY_TERM,
+  getToolsForTerm,
   DESTINATION_METADATA,
   normalizeCourse,
   normalizeTerm,
@@ -57,6 +58,7 @@ const TOOL_DESCRIPTIONS = {
 };
 
 const TOOL_ICONS = {
+  lectures: FileText,
   cheatsheet: FileText,
   tests: ListChecks,
   interactive: GraduationCap
@@ -203,9 +205,10 @@ export function GlobalHeader() {
       setActiveTerm(urlTerm);
     }
     if (urlTool) {
-      const validTool = resolveValidTool(targetTerm, urlTool);
+      const targetCourse = urlCourse || activeCourse || 'programming';
+      const validTool = resolveValidTool(targetTerm, urlTool, targetCourse);
       if (validTool !== activeTool) {
-        setActiveTool(validTool, targetTerm);
+        setActiveTool(validTool, targetTerm, targetCourse);
       }
     }
   }, [location.search]);
@@ -549,14 +552,14 @@ export function GlobalHeader() {
   const isOnNotebook = location.pathname.startsWith('/learn');
 
   const availableTools = useMemo(() => {
-    return TOOLS_BY_TERM[visualTerm] || TOOLS_BY_TERM.mid;
-  }, [visualTerm]);
+    return getToolsForTerm(visualTerm, visualCourse);
+  }, [visualTerm, visualCourse]);
 
   const effectiveActiveTool = useMemo(() => {
     if (isOnNotebook) return 'interactive';
     if (isOnCodingProblem) return 'tests';
-    return resolveValidTool(visualTerm, activeTool);
-  }, [isOnNotebook, isOnCodingProblem, visualTerm, activeTool]);
+    return resolveValidTool(visualTerm, activeTool, visualCourse);
+  }, [isOnNotebook, isOnCodingProblem, visualTerm, activeTool, visualCourse]);
 
   const handleGoHome = (e) => {
     if (e) e.preventDefault();
@@ -580,11 +583,11 @@ export function GlobalHeader() {
   ) => {
     const validCourse = normalizeCourse(nextCourse) || 'programming';
     const validTerm = normalizeTerm(nextTerm) || 'mid';
-    const validTool = resolveValidTool(validTerm, nextTool);
+    const validTool = resolveValidTool(validTerm, nextTool, validCourse);
 
     setActiveCourse(validCourse);
     setActiveTerm(validTerm);
-    setActiveTool(validTool, validTerm);
+    setActiveTool(validTool, validTerm, validCourse);
     setIsCourseDropdownOpen(false);
 
     if (playBootTransition) {
@@ -621,8 +624,16 @@ export function GlobalHeader() {
   };
 
   const handleTermSwitch = (nextTerm) => {
+    if (visualCourse === 'database' && effectiveActiveTool === 'lectures') {
+      setActiveTerm(nextTerm);
+      if (location.pathname !== '/' || location.search !== '?course=database&tool=lectures') {
+        navigate('/?course=database&tool=lectures');
+      }
+      return;
+    }
+
     const requestedTool = effectiveActiveTool;
-    const resolvedTool = resolveValidTool(nextTerm, requestedTool);
+    const resolvedTool = resolveValidTool(nextTerm, requestedTool, visualCourse);
     let fallbackNotice = null;
 
     if (requestedTool === 'interactive' && nextTerm === 'mid') {
@@ -777,7 +788,9 @@ export function GlobalHeader() {
       case 'Red':
         return 'var(--error, #ef4444)';
       default:
-        return '#10b981';
+        return currentUser.authorizationStatus === 'AUTHORIZATION_UNAVAILABLE' || !currentUser.colorCode
+          ? '#9ca3af'
+          : '#10b981';
     }
   }, [currentUser]);
 
@@ -919,7 +932,11 @@ export function GlobalHeader() {
     action();
   };
 
-  const statusLabel = `Code: ${currentUser?.colorCode || 'Red'}`;
+  const statusLabel = currentUser?.authorizationStatus === 'ADMIN_CLAIM_MISSING'
+    ? 'Code: Green (Admin Unverified)'
+    : currentUser?.authorizationStatus === 'AUTHORIZATION_UNAVAILABLE' || !currentUser?.colorCode
+      ? 'Status: Unavailable'
+      : `Code: ${currentUser.colorCode}`;
 
   return (
     <header ref={headerRef} className="header global-header zc-command-header" data-hstate="full">
@@ -1108,6 +1125,16 @@ export function GlobalHeader() {
                   </span>
                 )}
               </button>
+            ) : currentUser?.authorizationStatus === 'ADMIN_CLAIM_MISSING' ? (
+              <span
+                className="button-secondary header-btn zc-utility-btn"
+                title="Admin privileges are unavailable until the server-side admin claim is granted and your session is refreshed."
+                role="status"
+                style={{ cursor: 'default', opacity: 0.85 }}
+              >
+                <Shield size={14} />
+                <span className="header-btn-label">Admin Claim Missing</span>
+              </span>
             ) : (
               <button
                 type="button"

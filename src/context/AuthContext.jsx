@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 // import removed
-import { auth, db } from '../config/firebase';
+import { auth, db, envConfig } from '../config/firebase';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -17,6 +17,7 @@ import {
   setDoc,
   getDoc,
   updateDoc,
+  onSnapshot,
   collection,
   query,
   where,
@@ -31,6 +32,28 @@ import {
   resolveAccess
 } from '../utils/accessPolicy';
 
+const resolvePreAuthEndpoint = () => {
+  const env = typeof import.meta !== 'undefined' ? import.meta.env : undefined;
+  if (envConfig.localPreauthUrl) {
+    return `${envConfig.localPreauthUrl.replace(/\/$/, '')}/v1/auth/email-status`;
+  }
+  if (envConfig.useEmulator) {
+    return '/v1/auth/email-status';
+  }
+  if (env?.VITE_IMAGES_ENABLED === 'true' && envConfig.workerUrl) {
+    return `${envConfig.workerUrl.replace(/\/$/, '')}/v1/auth/email-status`;
+  }
+  return null;
+};
+
+const classifyPreAuthHttpFailure = (status) => {
+  if (status === 400) return 'INVALID_REQUEST';
+  if (status === 403) return 'SECURITY_REJECTED';
+  if (status === 404) return 'ENDPOINT_NOT_FOUND';
+  if (status === 409) return 'CONFIGURATION_MISMATCH';
+  return 'VERIFICATION_UNAVAILABLE';
+};
+
 const AuthContext = createContext();
 
 export const useAuth = () => useContext(AuthContext);
@@ -39,10 +62,11 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const pendingRegistrationRef = useRef(null);
+  const syncSeqRef = useRef(0);
 
   // Determine user role and code color from verified access grants (profile fields / username never grant access)
   const determineRole = async (email, _username = '', accessData = null, emailVerified = false, tokenClaims = {}) => {
-    const emailLower = (email || '').toLowerCase();
+    const emailLower = (email || '').trim().toLowerCase();
     let emailGrant = null;
     let bypass = false;
 
@@ -50,9 +74,7 @@ export const AuthProvider = ({ children }) => {
       try {
         const snap = await getDoc(doc(db, 'authorized_emails', emailLower));
         if (snap.exists()) {
-          const data = snap.data();
-          const code = data.code === 'Green' ? 'Blue' : data.code;
-          emailGrant = { ...data, code: code || 'Blue' };
+          emailGrant = snap.data();
         }
       } catch (e) {
         if (e?.code !== 'permission-denied') {
@@ -84,10 +106,15 @@ export const AuthProvider = ({ children }) => {
   };
 
   const syncUserState = async (user) => {
+    const seq = ++syncSeqRef.current;
     if (!user) {
       setCurrentUser(null);
       return null;
     }
+    const isStale = () => (
+      seq !== syncSeqRef.current ||
+      Boolean(auth.currentUser && auth.currentUser.uid !== user.uid)
+    );
 
     try {
       let tokenResult = typeof user.getIdTokenResult === 'function'
@@ -96,13 +123,15 @@ export const AuthProvider = ({ children }) => {
       if (user.uid === SOLE_ADMIN_UID && !tokenResult?.claims?.admin && typeof user.getIdTokenResult === 'function') {
         tokenResult = await user.getIdTokenResult(true).catch(() => tokenResult);
       }
+      if (isStale()) return null;
       const tokenClaims = tokenResult?.claims || {};
       const isAdmin = isTrustedSoleAdmin(user, tokenClaims);
 
       const [userDoc, userAccessDoc] = await Promise.all([
         getDoc(doc(db, 'users', user.uid)),
-        getDoc(doc(db, 'user_access', user.uid)).catch(() => null)
+        getDoc(doc(db, 'user_access', user.uid))
       ]);
+      if (isStale()) return null;
       const userData = userDoc.exists() ? userDoc.data() : null;
       const accessData = userAccessDoc?.exists() ? userAccessDoc.data() : null;
       const determined = await determineRole(
@@ -112,15 +141,18 @@ export const AuthProvider = ({ children }) => {
         Boolean(user.emailVerified),
         tokenClaims
       );
+      if (isStale()) return null;
 
-      if (isAdmin) {
+      if (user.uid === SOLE_ADMIN_UID) {
         const nextUser = {
           uid: user.uid,
           email: user.email,
           emailVerified: Boolean(user.emailVerified),
           username: userData?.username || user.email?.split('@')[0] || 'Zero',
-          role: 'Admin',
-          colorCode: 'Green'
+          role: isAdmin ? 'Admin' : 'User',
+          colorCode: 'Green',
+          adminClaimVerified: isAdmin,
+          authorizationStatus: isAdmin ? 'AUTHORIZED' : 'ADMIN_CLAIM_MISSING'
         };
         setCurrentUser(nextUser);
         return nextUser;
@@ -134,7 +166,8 @@ export const AuthProvider = ({ children }) => {
           emailVerified: Boolean(user.emailVerified),
           username: userData.username,
           role: determined.role,
-          colorCode: determined.colorCode
+          colorCode: determined.colorCode,
+          ...(determined.invalidGrant ? { invalidGrant: true, authorizationStatus: 'INVALID_GRANT' } : {})
         };
         setCurrentUser(nextUser);
         return nextUser;
@@ -158,6 +191,7 @@ export const AuthProvider = ({ children }) => {
           // Best-effort profile heal; continue with evaluated session role
         }
       }
+      if (isStale()) return null;
       const nextUser = {
         uid: user.uid,
         email: user.email,
@@ -176,28 +210,33 @@ export const AuthProvider = ({ children }) => {
       if (user.uid === SOLE_ADMIN_UID && !tokenResult?.claims?.admin && typeof user.getIdTokenResult === 'function') {
         tokenResult = await user.getIdTokenResult(true).catch(() => tokenResult);
       }
+      if (isStale()) return null;
       const tokenClaims = tokenResult?.claims || {};
       const isAdmin = isTrustedSoleAdmin(user, tokenClaims);
-      if (isAdmin) {
+      if (user.uid === SOLE_ADMIN_UID) {
+        const isClaimAdmin = tokenClaims?.admin === true;
         const nextUser = {
           uid: user.uid,
           email: user.email,
           emailVerified: Boolean(user.emailVerified),
           username: user.email?.split('@')[0] || 'Zero',
-          role: 'Admin',
-          colorCode: 'Green'
+          role: isClaimAdmin ? 'Admin' : 'User',
+          colorCode: 'Green',
+          adminClaimVerified: isClaimAdmin,
+          authorizationStatus: isClaimAdmin ? 'AUTHORIZED' : 'ADMIN_CLAIM_MISSING'
         };
         setCurrentUser(nextUser);
         return nextUser;
       }
-      const determined = await determineRole(user.email, '', null, Boolean(user.emailVerified), tokenClaims);
+      // Fail-closed on Firestore access read failure: distinguish Unavailable from confirmed Red
       const nextUser = {
         uid: user.uid,
         email: user.email,
         emailVerified: Boolean(user.emailVerified),
         username: user.email?.split('@')[0] || 'User',
-        role: determined.role,
-        colorCode: determined.colorCode
+        role: 'Unavailable',
+        colorCode: null,
+        authorizationStatus: 'AUTHORIZATION_UNAVAILABLE'
       };
       setCurrentUser(nextUser);
       return nextUser;
@@ -214,38 +253,168 @@ export const AuthProvider = ({ children }) => {
     return unsubscribe;
   }, []);
 
-  const checkEmailStatus = async (email) => {
+  useEffect(() => {
+    const activeUid = currentUser?.uid;
+    if (!activeUid || typeof onSnapshot !== 'function') return undefined;
+
+    let firstAccessSnap = true;
+    let firstSettingsSnap = true;
+    let firstLegacyBypassSnap = true;
+    const handleLiveGrantChange = () => {
+      const signedInUser = auth.currentUser;
+      if (signedInUser && signedInUser.uid === activeUid) {
+        syncUserState(signedInUser);
+      }
+    };
+
+    const unsubAccess = onSnapshot(doc(db, 'user_access', activeUid), () => {
+      if (firstAccessSnap) {
+        firstAccessSnap = false;
+        return;
+      }
+      handleLiveGrantChange();
+    }, () => { });
+
+    const unsubSettings = onSnapshot(doc(db, 'settings', 'auth'), () => {
+      if (firstSettingsSnap) {
+        firstSettingsSnap = false;
+        return;
+      }
+      handleLiveGrantChange();
+    }, () => { });
+
+    const unsubLegacyBypass = onSnapshot(doc(db, 'authorized_emails', 'bypass@zerocoder.admin'), () => {
+      if (firstLegacyBypassSnap) {
+        firstLegacyBypassSnap = false;
+        return;
+      }
+      handleLiveGrantChange();
+    }, () => { });
+
+    return () => {
+      unsubAccess();
+      unsubSettings();
+      unsubLegacyBypass();
+    };
+  }, [currentUser?.uid]);
+
+  const checkEmailStatus = async (email, options = {}) => {
     let accountExists = false;
     let userLookupDenied = false;
-    const normalizedEmail = (email || '').toLowerCase();
+    const rawEmail = (email || '').trim();
+    const normalizedEmail = rawEmail.toLowerCase();
+    const endpoint = resolvePreAuthEndpoint();
+
+    if (endpoint && normalizedEmail) {
+      // A configured Worker is the only pre-auth authority. Technical failures are VERIFICATION_UNAVAILABLE /
+      // INVALID_RESPONSE — never "no access" — and never fall through to unauthenticated Firestore reads (always denied).
+      const unverified = (verificationState, verificationDetail) => ({
+        role: 'Unverified',
+        colorCode: null,
+        accountExists: null,
+        registrationEligible: false,
+        allowedToContinue: true,
+        accessVerified: false,
+        preAuthLookupRestricted: true,
+        verificationState,
+        verificationDetail,
+        requestStatus: null
+      });
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: normalizedEmail,
+            projectId: auth.app?.options?.projectId,
+            ...(options?.turnstileToken ? { turnstileToken: options.turnstileToken } : {})
+          }),
+          signal: AbortSignal.timeout(8000)
+        });
+      } catch (err) {
+        if (err?.name === 'TimeoutError') {
+          return unverified('VERIFICATION_UNAVAILABLE', 'timeout');
+        }
+        const isLocalPage = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location?.hostname || '');
+        const isLocalEndpoint = endpoint.startsWith('/') || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\//i.test(endpoint);
+        return unverified('VERIFICATION_UNAVAILABLE', isLocalPage && !isLocalEndpoint ? 'origin_cors' : 'network');
+      }
+      if (!response.ok) {
+        return unverified(classifyPreAuthHttpFailure(response.status), `http_${response.status}`);
+      }
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        return unverified('INVALID_RESPONSE', 'json');
+      }
+      const STATE_CODES = {
+        VERIFIED_GREEN: 'Green',
+        VERIFIED_BLUE: 'Blue',
+        VERIFIED_GRAY: 'Gray',
+        VERIFIED_RED: 'Red',
+        INVALID_GRANT: 'Red'
+      };
+      const state = data?.verificationStatus;
+      const validResponse = Boolean(
+        data && typeof data === 'object' &&
+        Object.hasOwn(STATE_CODES, state) &&
+        data.accessCode === STATE_CODES[state] &&
+        typeof data.allowedToContinue === 'boolean' &&
+        typeof data.registrationEligible === 'boolean' &&
+        data.allowedToContinue === (state !== 'VERIFIED_RED' && state !== 'INVALID_GRANT')
+      );
+      if (!validResponse) {
+        return unverified('INVALID_RESPONSE', 'schema');
+      }
+      const colorCode = data.accessCode;
+      const registrationEligible = colorCode === 'Gray' && data.registrationEligible === true;
+      return {
+        role: colorCode === 'Green' ? 'Admin' : colorCode === 'Red' ? 'Unauthorized' : 'User',
+        colorCode,
+        accountExists: colorCode === 'Gray' ? !registrationEligible : true,
+        registrationEligible,
+        allowedToContinue: data.allowedToContinue,
+        accessVerified: true,
+        preAuthLookupRestricted: false,
+        verificationState: state,
+        requestStatus: null
+      };
+    }
 
     try {
       const usersRef = collection(db, 'users');
-      const q = query(usersRef, where('email', '==', email));
-      const isSignedInSelf = Boolean(auth.currentUser?.uid && auth.currentUser.email?.toLowerCase() === normalizedEmail);
+      const emailCandidates = [...new Set([rawEmail, normalizedEmail].filter(Boolean))];
+      const isSignedInSelf = Boolean(auth.currentUser?.uid && auth.currentUser.email?.trim().toLowerCase() === normalizedEmail);
       const reqIds = [];
       if (isSignedInSelf) {
         reqIds.push(auth.currentUser.uid);
       }
       if (normalizedEmail) reqIds.push(normalizedEmail);
-      if (email && email !== normalizedEmail) reqIds.push(email);
+      if (rawEmail && rawEmail !== normalizedEmail) reqIds.push(rawEmail);
       const uniqueReqIds = [...new Set(reqIds)];
 
-      const [selfAccessSnap, selfTokenResult, userSnap, ...reqSnaps] = await Promise.all([
+      const [selfAccessSnap, selfTokenResult, userSnaps, ...reqSnaps] = await Promise.all([
         isSignedInSelf ? getDoc(doc(db, 'user_access', auth.currentUser.uid)).catch(() => null) : Promise.resolve(null),
         isSignedInSelf && typeof auth.currentUser.getIdTokenResult === 'function'
           ? auth.currentUser.getIdTokenResult().catch(() => ({ claims: {} }))
           : Promise.resolve({ claims: {} }),
-        getDocs(q).catch(err => {
-          if (err?.code === 'permission-denied') {
-            userLookupDenied = true;
-          } else {
-            console.error("Users fetch error:", err);
-          }
-          return { empty: true, docs: [] };
-        }),
+        Promise.all(
+          emailCandidates.map((candidate) =>
+            getDocs(query(usersRef, where('email', '==', candidate))).catch(err => {
+              if (err?.code === 'permission-denied') {
+                userLookupDenied = true;
+              } else {
+                console.error("Users fetch error:", err);
+              }
+              return { empty: true, docs: [] };
+            })
+          )
+        ),
         ...uniqueReqIds.map(id => getDoc(doc(db, 'access_requests', id)).catch(() => null))
       ]);
+      const userSnap = userSnaps.find((snap) => !snap.empty) || { empty: true, docs: [] };
 
       const roleData = await determineRole(
         email,
@@ -261,11 +430,13 @@ export const AuthProvider = ({ children }) => {
         requestStatus = foundReq.data().status;
       }
 
-      if (normalizedEmail === SOLE_ADMIN_EMAIL) {
+      if (normalizedEmail === SOLE_ADMIN_EMAIL && ((isSignedInSelf && auth.currentUser?.uid === SOLE_ADMIN_UID) || (!endpoint && !userLookupDenied))) {
         return {
           role: 'Admin',
           colorCode: 'Green',
           accountExists: true,
+          accessVerified: true,
+          preAuthLookupRestricted: false,
           requestStatus
         };
       }
@@ -281,6 +452,8 @@ export const AuthProvider = ({ children }) => {
             role: 'Admin',
             colorCode: 'Green',
             accountExists,
+            accessVerified: true,
+            preAuthLookupRestricted: false,
             requestStatus
           };
         }
@@ -288,26 +461,62 @@ export const AuthProvider = ({ children }) => {
           role: roleData.role,
           colorCode: roleData.colorCode,
           accountExists,
+          accessVerified: true,
+          preAuthLookupRestricted: false,
           requestStatus
         };
       }
 
       // Unauthenticated Step-1 lookups cannot read users/authorized_emails/settings under hardened rules.
-      // Allow reaching Step 2 sign-in / registration; session access is still enforced on sign-in & /unauthorized.
+      // Never assume colorCode='Gray' or accountExists=false when pre-auth lookup is restricted.
       if (!auth.currentUser && userLookupDenied && roleData.colorCode === 'Red') {
         return {
-          role: 'User',
-          colorCode: 'Gray',
-          accountExists: false,
+          role: 'Unverified',
+          colorCode: null,
+          accountExists: null,
+          registrationEligible: false,
+          allowedToContinue: true,
+          accessVerified: false,
           requestStatus,
           preAuthLookupRestricted: true
         };
       }
+      if (!auth.currentUser && !selfAccessSnap && roleData.colorCode === 'Red') {
+        return {
+          role: 'Unverified',
+          colorCode: null,
+          accountExists: null,
+          registrationEligible: false,
+          allowedToContinue: true,
+          accessVerified: false,
+          requestStatus,
+          preAuthLookupRestricted: true,
+          verificationState: 'UNVERIFIED'
+        };
+      }
 
-      return { role: roleData.role, colorCode: roleData.colorCode, accountExists, requestStatus };
+      return {
+        role: roleData.role,
+        colorCode: roleData.colorCode,
+        accountExists,
+        accessVerified: true,
+        preAuthLookupRestricted: false,
+        requestStatus
+      };
     } catch (e) {
       console.error(e);
-      return { role: 'Unauthorized', colorCode: 'Red', accountExists: false };
+      return {
+        role: 'Unverified',
+        colorCode: null,
+        accountExists: null,
+        registrationEligible: false,
+        allowedToContinue: true,
+        accessVerified: false,
+        preAuthLookupRestricted: true,
+        verificationState: 'VERIFICATION_UNAVAILABLE',
+        verificationDetail: 'error',
+        requestStatus: null
+      };
     }
   };
 
@@ -329,6 +538,7 @@ export const AuthProvider = ({ children }) => {
 
     // Set persistence
     await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+    syncSeqRef.current += 1;
 
     pendingRegistrationRef.current = {
       email: (email || '').toLowerCase(),
@@ -370,13 +580,16 @@ export const AuthProvider = ({ children }) => {
   };
 
   const login = async (email, password, remember = true) => {
+    syncSeqRef.current += 1;
     await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     return userCredential.user;
   };
 
   const logout = async () => {
+    syncSeqRef.current += 1;
     await signOut(auth);
+    setCurrentUser(null);
   };
 
   const resetPassword = async (email) => {

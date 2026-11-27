@@ -65,3 +65,159 @@ test('filename parameter strips ASCII control characters to prevent header injec
  const dl=await f.request(image.id);
  assert.equal(dl.headers.get('content-disposition'),"inline; filename*=UTF-8''note.png");
 });
+test('POST /v1/auth/email-status returns minimal pre-auth access status, validates input/CORS/method, and enforces rate limit (429)',async()=>{
+ const preAuthMap={
+  'blue@ftu.edu.vn':{accessCode:'Blue',allowedToContinue:true,registrationEligible:false,verificationStatus:'VERIFIED_BLUE',uid:'secret-uid-leak'},
+  'admin@zerocoder.test':{accessCode:'Green',allowedToContinue:true,registrationEligible:false,verificationStatus:'VERIFIED_GREEN'},
+  'gray-new@virtual.local':{accessCode:'Gray',allowedToContinue:true,registrationEligible:true,verificationStatus:'VERIFIED_GRAY'},
+  'red@example.com':{accessCode:'Red',allowedToContinue:false,registrationEligible:false,verificationStatus:'VERIFIED_RED'}
+ };
+ const worker=createImageWorker({
+  verifyToken:async()=>({sub:'alice'}),
+  makeRepository:()=>({
+   authorize:async()=>({role:'User'}),
+   resolvePreAuthEmail:async email=>preAuthMap[email]||{accessCode:'Red',allowedToContinue:false,registrationEligible:false,verificationStatus:'VERIFIED_RED'}
+  })
+ });
+ const env={
+  IMAGES_ENABLED:'true',FIREBASE_PROJECT_ID:'demo-zerocoder',ALLOWED_ORIGINS:'https://app.example',PRIVATE_R2:{},
+  AUTH_STATUS_RATE_LIMIT:'4',AUTH_STATUS_DISTINCT_EMAIL_LIMIT:'3'
+ };
+ const postStatus=(body,headers={})=>worker.fetch(new Request('https://images.example/v1/auth/email-status',{
+  method:'POST',
+  headers:{Origin:'https://app.example','Content-Type':'application/json','CF-Connecting-IP':'203.0.113.10',...headers},
+  body:typeof body==='string'?body:JSON.stringify(body)
+ }),env);
+
+ assert.equal((await worker.fetch(new Request('https://images.example/v1/auth/email-status',{method:'GET',headers:{Origin:'https://app.example'}}),env)).status,405);
+ assert.equal((await postStatus({email:'blue@ftu.edu.vn'},{Origin:'https://evil.example'})).status,403);
+ assert.equal((await postStatus('{bad-json')).status,400);
+ assert.equal((await postStatus({email:'not-an-email'})).status,400);
+
+ const blueRes=await postStatus({email:'  BLUE@FTU.EDU.VN  '});
+ assert.equal(blueRes.status,200);
+ const blueJson=await blueRes.json();
+ assert.deepEqual(Object.keys(blueJson).sort(),['accessCode','allowedToContinue','registrationEligible','verificationStatus']);
+ assert.deepEqual(blueJson,{accessCode:'Blue',allowedToContinue:true,registrationEligible:false,verificationStatus:'VERIFIED_BLUE'});
+
+ const grayRes=await postStatus({email:'gray-new@virtual.local'});
+ assert.equal(grayRes.status,200);
+ assert.deepEqual(await grayRes.json(),{accessCode:'Gray',allowedToContinue:true,registrationEligible:true,verificationStatus:'VERIFIED_GRAY'});
+
+ const redRes=await postStatus({email:'red@example.com'});
+ assert.equal(redRes.status,200);
+ assert.deepEqual(await redRes.json(),{accessCode:'Red',allowedToContinue:false,registrationEligible:false,verificationStatus:'VERIFIED_RED'});
+
+ // 4th distinct email from same IP hits distinct-email limit (3) -> 429
+ const enumBlocked=await postStatus({email:'probe4@example.com'});
+ assert.equal(enumBlocked.status,429);
+
+ // Request count limit (4/min) from another IP -> 429 on 5th call
+ for(let i=0;i<4;i++){
+  const r=await postStatus({email:'blue@ftu.edu.vn'},{'CF-Connecting-IP':'203.0.113.20'});
+  assert.equal(r.status,200);
+ }
+ const burstBlocked=await postStatus({email:'blue@ftu.edu.vn'},{'CF-Connecting-IP':'203.0.113.20'});
+ assert.equal(burstBlocked.status,429);
+
+ // Ungranted email unifies cleanly to VERIFIED_RED
+ const noGrantRes=await postStatus({email:'nobody@example.com'},{'CF-Connecting-IP':'203.0.113.30'});
+ assert.equal(noGrantRes.status,200);
+ assert.deepEqual(await noGrantRes.json(),{accessCode:'Red',allowedToContinue:false,registrationEligible:false,verificationStatus:'VERIFIED_RED'});
+
+ // Client/Worker Firebase project mismatch must fail verification (409), never report Red from the wrong project
+ const mismatch=await postStatus({email:'blue@ftu.edu.vn',projectId:'other-project'},{'CF-Connecting-IP':'203.0.113.31'});
+ assert.equal(mismatch.status,409);
+ assert.match((await mismatch.json()).error,/project mismatch/i);
+ const matched=await postStatus({email:'blue@ftu.edu.vn',projectId:'demo-zerocoder'},{'CF-Connecting-IP':'203.0.113.31'});
+ assert.equal(matched.status,200);
+});
+test('POST /v1/auth/email-status fails closed with 503 when credentials are missing or Firebase lookup fails',async()=>{
+ const req=()=>new Request('https://images.example/v1/auth/email-status',{method:'POST',headers:{Origin:'https://app.example','Content-Type':'application/json'},body:JSON.stringify({email:'blue@ftu.edu.vn'})});
+ // Real createFirestoreMetadata with production project and no service-account secrets
+ const noCreds=createImageWorker({verifyToken:async()=>({sub:'alice'})});
+ const res=await noCreds.fetch(req(),{IMAGES_ENABLED:'true',FIREBASE_PROJECT_ID:'zerocoder-8cb6b',ALLOWED_ORIGINS:'https://app.example',PRIVATE_R2:{}});
+ assert.equal(res.status,503);
+ const body=await res.json();
+ assert.ok(!('accessCode' in body),'503 must not carry an access code');
+ const failing=createImageWorker({verifyToken:async()=>({sub:'alice'}),makeRepository:()=>({resolvePreAuthEmail:async()=>{throw new Error('identitytoolkit down');}})});
+ assert.equal((await failing.fetch(req(),{IMAGES_ENABLED:'true',FIREBASE_PROJECT_ID:'demo-zerocoder',ALLOWED_ORIGINS:'https://app.example',PRIVATE_R2:{}})).status,503);
+});
+test('POST /v1/auth/email-status enforces Turnstile siteverify (valid, missing, invalid, replay, timeout/503) and Rate Limiting API bindings',async()=>{
+ const spent=new Set();
+ const seenKeys=[];
+ const pairCounts=new Map();
+ const ipCounts=new Map();
+ const worker=createImageWorker({
+  verifyToken:async()=>({sub:'alice'}),
+  makeRepository:()=>({resolvePreAuthEmail:async()=>({accessCode:'Blue',allowedToContinue:true,registrationEligible:false,verificationStatus:'VERIFIED_BLUE'})}),
+  fetcher:async(url,options)=>{
+   assert.match(url,/challenges\.cloudflare\.com\/turnstile\/v0\/siteverify/);
+   const params=new URLSearchParams(options.body);
+   const token=params.get('response');
+   if(token==='timeout-err')throw new Error('network timeout');
+   if(token==='http-500')return new Response('err',{status:500});
+   if(token==='invalid-tok')return Response.json({success:false,'error-codes':['invalid-input-response']});
+   if(token==='expired-tok')return Response.json({success:false,'error-codes':['timeout-or-duplicate']});
+   if(spent.has(token))return Response.json({success:false,'error-codes':['timeout-or-duplicate']});
+   spent.add(token);
+   return Response.json({success:true});
+  }
+ });
+ const env={
+  IMAGES_ENABLED:'true',FIREBASE_PROJECT_ID:'demo-zerocoder',ALLOWED_ORIGINS:'https://app.example',PRIVATE_R2:{},
+  TURNSTILE_SECRET_KEY:'1x0000000000000000000000000000000AA',
+  AUTH_RATE_LIMITER:{limit:async({key})=>{seenKeys.push(key);const n=(ipCounts.get(key)||0)+1;ipCounts.set(key,n);return {success:n<=4};}},
+  AUTH_PAIR_LIMITER:{limit:async({key})=>{seenKeys.push(key);const n=(pairCounts.get(key)||0)+1;pairCounts.set(key,n);return {success:n<=2};}}
+ };
+ const send=(body,ip='198.51.100.50')=>worker.fetch(new Request('https://images.example/v1/auth/email-status',{
+  method:'POST',
+  headers:{Origin:'https://app.example','Content-Type':'application/json','CF-Connecting-IP':ip},
+  body:JSON.stringify(body)
+ }),env);
+
+ // Missing, invalid, expired, and siteverify failure never leak accessCode (use distinct IPs so pair rate-limit does not mask Turnstile status)
+ assert.equal((await send({email:'blue@ftu.edu.vn'},'198.51.100.51')).status,403);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'invalid-tok'},'198.51.100.52')).status,403);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'expired-tok'},'198.51.100.53')).status,403);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'timeout-err'},'198.51.100.54')).status,503);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'http-500'},'198.51.100.55')).status,503);
+
+ // Same-IP+email pair limiter triggers 429 on 3rd request (after 2 valid tokens from 198.51.100.60)
+ const ok1=await send({email:'blue@ftu.edu.vn',turnstileToken:'tok-1'},'198.51.100.60');
+ assert.equal(ok1.status,200);
+ // Replay of tok-1 is blocked (403) before reaching Firestore
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'tok-1'},'198.51.100.60')).status,403);
+ // 3rd request for same ip+email hits AUTH_PAIR_LIMITER -> 429
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'tok-2'},'198.51.100.60')).status,429);
+ // Different email from same IP still works until IP limiter (4/min) is exceeded
+ assert.equal((await send({email:'other@ftu.edu.vn',turnstileToken:'tok-3'},'198.51.100.60')).status,200);
+ assert.equal((await send({email:'third@ftu.edu.vn',turnstileToken:'tok-4'},'198.51.100.60')).status,429);
+ assert.ok(seenKeys.some(k=>k.startsWith('ip:198.51.100.60')));
+ assert.ok(seenKeys.some(k=>k==='pair:198.51.100.60:blue@ftu.edu.vn'));
+});
+test('POST /v1/auth/email-status local-stub mode enforces success, replay, reject (403) and timeout (503) without external network calls',async()=>{
+ let fetchCalls=0;
+ const worker=createImageWorker({
+  verifyToken:async()=>({sub:'alice'}),
+  makeRepository:()=>({resolvePreAuthEmail:async()=>({accessCode:'Blue',allowedToContinue:true,registrationEligible:false,verificationStatus:'VERIFIED_BLUE'})}),
+  fetcher:async()=>{fetchCalls++;throw new Error('Must not call external siteverify in local-stub mode');}
+ });
+ const env={
+  IMAGES_ENABLED:'true',FIREBASE_PROJECT_ID:'demo-zerocoder-r2',ALLOWED_ORIGINS:'http://127.0.0.1:4175',PRIVATE_R2:{},
+  TURNSTILE_SECRET_KEY:'1x0000000000000000000000000000000AA',
+  TURNSTILE_SITEVERIFY_URL:'local-stub'
+ };
+ const send=(body,ip='198.51.100.70')=>worker.fetch(new Request('http://127.0.0.1:8788/v1/auth/email-status',{
+  method:'POST',
+  headers:{Origin:'http://127.0.0.1:4175','Content-Type':'application/json','CF-Connecting-IP':ip},
+  body:JSON.stringify(body)
+ }),env);
+ assert.equal((await send({email:'blue@ftu.edu.vn'},'198.51.100.71')).status,403);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'TURNSTILE_STUB_REJECT'},'198.51.100.72')).status,403);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'TURNSTILE_STUB_TIMEOUT'},'198.51.100.73')).status,503);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'TURNSTILE_STUB_503'},'198.51.100.74')).status,503);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'local-tok-1'},'198.51.100.75')).status,200);
+ assert.equal((await send({email:'blue@ftu.edu.vn',turnstileToken:'local-tok-1'},'198.51.100.75')).status,403);
+ assert.equal(fetchCalls,0);
+});

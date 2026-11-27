@@ -7,8 +7,35 @@ export const PDF_TERMS = new Set(['mid-term', 'final-term']);
 const LECTURE_ID_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
 const SHA256_RE = /^[a-f0-9]{64}$/;
 const OPERATION_ID_RE = /^[A-Za-z0-9_-]{8,128}$/;
+const UPDATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/;
 
-const fail = (status, message) => Object.assign(new Error(message), { status });
+const fail = (status, message, extra = {}) => Object.assign(new Error(message), { status, ...extra });
+
+function validateExpectedUpdateTime(raw) {
+  if (typeof raw !== 'string' || !UPDATE_TIME_RE.test(raw) || Number.isNaN(Date.parse(raw))) {
+    throw fail(400, 'expectedUpdateTime must be a valid RFC3339 UTC timestamp string.', {
+      code: 'INVALID_EXPECTED_UPDATE_TIME',
+    });
+  }
+  const [datePart, timePart] = raw.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+  const [hh, mm, ssRaw] = timePart.slice(0, -1).split(':');
+  const ss = Number(ssRaw.split('.')[0]);
+  const check = new Date(Date.UTC(y, m - 1, d, Number(hh), Number(mm), ss));
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== m - 1 ||
+    check.getUTCDate() !== d ||
+    check.getUTCHours() !== Number(hh) ||
+    check.getUTCMinutes() !== Number(mm) ||
+    check.getUTCSeconds() !== ss
+  ) {
+    throw fail(400, 'expectedUpdateTime must be a valid RFC3339 UTC timestamp string.', {
+      code: 'INVALID_EXPECTED_UPDATE_TIME',
+    });
+  }
+  return raw;
+}
 
 /**
  * Reads a request stream into a single Uint8Array without Blob duplication.
@@ -74,34 +101,9 @@ export async function validatePdfPayload(request, bytes) {
   return actualSha;
 }
 
-/**
- * Parses UTF-8 JSON metadata from X-PDF-Metadata header (raw JSON or base64url/base64 UTF-8).
- * @param {Request} request
- * @param {{ requireAll?: boolean }} options
- */
-export function parsePdfMetadata(request, { requireAll = false } = {}) {
-  const raw = request.headers.get('x-pdf-metadata');
-  if (!raw) {
-    if (requireAll) throw fail(400, 'X-PDF-Metadata header is required.');
-    return {};
-  }
-  let parsed;
-  try {
-    const trimmed = raw.trim();
-    if (trimmed.startsWith('{')) {
-      parsed = JSON.parse(trimmed);
-    } else {
-      const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
-      const bin = atob(padded);
-      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-      parsed = JSON.parse(new TextDecoder().decode(bytes));
-    }
-  } catch {
-    throw fail(400, 'Invalid X-PDF-Metadata JSON.');
-  }
+export function validatePdfMetadataFields(parsed, { requireAll = false } = {}) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw fail(400, 'X-PDF-Metadata must be an object.');
+    throw fail(400, 'PDF metadata must be an object.');
   }
 
   const stripControl = (s, keepNewlines = false) => Array.from(String(s)).filter((ch) => {
@@ -158,6 +160,56 @@ export function parsePdfMetadata(request, { requireAll = false } = {}) {
   return out;
 }
 
+/**
+ * Parses UTF-8 JSON metadata from X-PDF-Metadata header (raw JSON or base64url/base64 UTF-8).
+ * @param {Request} request
+ * @param {{ requireAll?: boolean }} options
+ */
+export function parsePdfMetadata(request, { requireAll = false } = {}) {
+  const raw = request.headers.get('x-pdf-metadata');
+  if (!raw) {
+    if (requireAll) throw fail(400, 'X-PDF-Metadata header is required.');
+    return {};
+  }
+  let parsed;
+  try {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('{')) {
+      parsed = JSON.parse(trimmed);
+    } else {
+      const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+      const bin = atob(padded);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      parsed = JSON.parse(new TextDecoder().decode(bytes));
+    }
+  } catch {
+    throw fail(400, 'Invalid X-PDF-Metadata JSON.');
+  }
+  return validatePdfMetadataFields(parsed, { requireAll });
+}
+
+async function parseJsonMetadataPatch(request, lectureId) {
+  const text = await request.text();
+  if (!text || text.length > 65536) throw fail(400, 'Invalid JSON metadata body.');
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw fail(400, 'Malformed JSON metadata body.');
+  }
+  const expectedUpdateTime = validateExpectedUpdateTime(parsed?.expectedUpdateTime);
+  const patch = validatePdfMetadataFields(parsed, { requireAll: false });
+  if (patch.lectureId && patch.lectureId !== lectureId) {
+    throw fail(400, 'lectureId in body does not match route.');
+  }
+  delete patch.lectureId;
+  if (Object.keys(patch).length === 0) {
+    throw fail(400, 'At least one metadata field is required.');
+  }
+  return { patch, expectedUpdateTime };
+}
+
 function buildR2Key(lectureId, version, sha256, opToken) {
   const safeToken = String(opToken).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 36);
   return `pdfs/v1/database-lectures/${lectureId}/v${version}-${sha256.slice(0, 16)}-${safeToken}.pdf`;
@@ -175,12 +227,51 @@ function sanitizeOperationId(request) {
  */
 export async function handlePdfRequest({ request, url, env, headers, json, claims, identity, repository }) {
   const isRoot = url.pathname === '/v1/pdfs';
+  const reconcileMatch = url.pathname.match(/^\/v1\/pdfs\/([a-z0-9][a-z0-9-]{2,63})\/reconcile$/);
   const match = url.pathname.match(/^\/v1\/pdfs\/([a-z0-9][a-z0-9-]{2,63})$/);
-  if (!isRoot && !match) throw fail(400, 'Invalid PDF lecture identity.');
+  if (!isRoot && !match && !reconcileMatch) throw fail(400, 'Invalid PDF lecture identity.');
 
   const isSoleAdmin = identity.role === 'Admin' && claims.sub === SOLE_ADMIN_UID && identity.admin === true;
 
+  if (reconcileMatch) {
+    if (request.method !== 'POST') throw fail(405, 'Method is not supported.');
+    if (!isSoleAdmin) throw fail(403, 'Administrator access is restricted to the sole project owner.');
+    const lectureId = reconcileMatch[1];
+    const lockToken = crypto.randomUUID();
+    const locked = await repository.acquirePdfLock(lectureId, { lockToken });
+    const candidates = Array.from(new Set((locked.orphanR2Keys || []).filter((k) => k && k !== locked.r2Key)));
+    const cleanedKeys = [];
+    const failedKeys = [];
+    for (const key of candidates) {
+      try {
+        await env.PRIVATE_R2.delete(key);
+        cleanedKeys.push(key);
+      } catch {
+        failedKeys.push(key);
+      }
+    }
+    let updated = locked;
+    const keysToClearFromOrphans = locked.r2Key ? [...cleanedKeys, locked.r2Key] : cleanedKeys;
+    try {
+      updated = await repository.clearPdfOrphans(lectureId, keysToClearFromOrphans, { releaseLockToken: lockToken });
+    } catch (error) {
+      await repository.releasePdfLock(lectureId, lockToken).catch(() => {});
+      throw error;
+    }
+    if (failedKeys.length > 0) {
+      throw fail(503, 'Orphan R2 cleanup incomplete; reconciliation still required.');
+    }
+    return json(updated || locked, 200);
+  }
+
   if (isRoot) {
+    if (request.method === 'GET' && url.searchParams.get('metadata') === '1') {
+      if (!isSoleAdmin) throw fail(403, 'Administrator access is restricted to the sole project owner.');
+      const lectures = typeof repository.listPdfsWithMeta === 'function'
+        ? await repository.listPdfsWithMeta()
+        : [];
+      return json({ lectures }, 200);
+    }
     if (request.method !== 'POST') throw fail(405, 'Method is not supported.');
     if (!isSoleAdmin) throw fail(403, 'Administrator access is restricted to the sole project owner.');
 
@@ -243,7 +334,8 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
     };
 
     try {
-      await repository.createPdf(record);
+      const created = await repository.createPdf(record);
+      return json(created || record, 201);
     } catch (error) {
       const committedDoc = await repository.getPdf(lectureId).catch(() => null);
       if (committedDoc?.r2Key === r2Key) {
@@ -256,13 +348,22 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
       }
       throw error;
     }
-
-    return json(record, 201);
   }
 
   const lectureId = match[1];
 
   if (request.method === 'GET') {
+    if (url.searchParams.get('metadata') === '1') {
+      if (!isSoleAdmin) throw fail(403, 'Administrator access is restricted to the sole project owner.');
+      const withMeta = typeof repository.getPdfWithMeta === 'function'
+        ? await repository.getPdfWithMeta(lectureId)
+        : null;
+      const doc = withMeta ? { ...withMeta.data, updateTime: withMeta.updateTime } : await repository.getPdf(lectureId);
+      if (!doc || doc.status === 'deleting') {
+        throw fail(404, 'PDF lecture is unavailable.');
+      }
+      return json(doc, 200);
+    }
     const doc = await repository.getPdf(lectureId);
     if (!doc || doc.status === 'deleting' || (!isSoleAdmin && doc.status !== 'published')) {
       throw fail(404, 'PDF lecture is unavailable.');
@@ -277,6 +378,7 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
         'Content-Type': 'application/pdf',
         'Content-Length': String(doc.byteSize),
         'X-PDF-SHA256': doc.sha256,
+        'X-PDF-Version': String(doc.version || 1),
         'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(`${lectureId}-v${doc.version}.pdf`)}`,
       },
     });
@@ -289,6 +391,24 @@ export async function handlePdfRequest({ request, url, env, headers, json, claim
       const existing = await repository.getPdf(lectureId);
       if (existing && existing.lastOperationId === operationId) {
         return json(existing, 200);
+      }
+    }
+
+    const reqContentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (reqContentType === 'application/json') {
+      const { patch, expectedUpdateTime } = await parseJsonMetadataPatch(request, lectureId);
+      const lockToken = crypto.randomUUID();
+      await repository.acquirePdfLock(lectureId, { lockToken, expectedUpdateTime });
+      try {
+        const updated = await repository.commitPdfMetadata(lectureId, {
+          lockToken,
+          metadataPatch: patch,
+          operationId,
+        });
+        return json(updated, 200);
+      } catch (error) {
+        await repository.releasePdfLock(lectureId, lockToken).catch(() => {});
+        throw error;
       }
     }
 

@@ -26,11 +26,13 @@ function secureHeaders(origin) {
   return { ...(origin ? { 'Access-Control-Allow-Origin': origin } : {}), 'Vary':'Origin, Authorization',
     'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff',
     'Content-Security-Policy':"default-src 'none'; sandbox", 'Referrer-Policy':'no-referrer',
-    'Access-Control-Expose-Headers':'X-Image-SHA256, X-PDF-SHA256, X-Operation-Id, Content-Disposition, Content-Length' };
+    'Access-Control-Expose-Headers':'X-Image-SHA256, X-PDF-SHA256, X-PDF-Version, X-Operation-Id, Content-Disposition, Content-Length' };
 }
-export function createImageWorker({ verifyToken = createTokenVerifier(), makeRepository = createFirestoreMetadata } = {}) {
+export function createImageWorker({ verifyToken = createTokenVerifier(), makeRepository = createFirestoreMetadata, fetcher = fetch } = {}) {
   // Best-effort isolate/IP burst protection. Distributed per-user quotas live in Firestore.
   const bursts = new Map();
+  const authBursts = new Map();
+  const spentTurnstileTokens = new Map();
   return { async fetch(request, env) {
     const origin = request.headers.get('origin');
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean);
@@ -41,6 +43,129 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
       if (env.IMAGES_ENABLED !== 'true' || !env.PRIVATE_R2 || !env.FIREBASE_PROJECT_ID || !allowed.length) throw failure(503, 'Image storage is not configured. Keep the original and retry after activation.');
       if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:{ ...headers, 'Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers':'Authorization, Content-Type, X-Image-SHA256, X-PDF-SHA256, X-PDF-Metadata, X-Operation-Id', 'Access-Control-Max-Age':'600' } });
       const url = new URL(request.url);
+      if (url.pathname === '/v1/auth/email-status') {
+        if (request.method !== 'POST') throw failure(405, 'Method is not supported.');
+        const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (contentType !== 'application/json') throw failure(400, 'Content-Type must be application/json.');
+        const declaredLen = request.headers.get('content-length');
+        if (declaredLen && (!/^\d+$/.test(declaredLen) || Number(declaredLen) > 4096)) throw failure(413, 'Request payload is too large.');
+        const rawBody = await request.text();
+        if (rawBody.length > 4096) throw failure(413, 'Request payload is too large.');
+        let payload;
+        try {
+          payload = JSON.parse(rawBody);
+        } catch {
+          throw failure(400, 'Invalid JSON body.');
+        }
+        const email = typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
+        const hasControlChar = Array.from(email).some(ch => { const c = ch.charCodeAt(0); return c < 32 || c === 127; });
+        if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || hasControlChar || email.includes('/') || email.includes('\\') || email.includes('..')) {
+          throw failure(400, 'A valid email address is required.');
+        }
+        const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+        const minute = Math.floor(Date.now() / 60000);
+        const maxReqs = Number(env.AUTH_STATUS_RATE_LIMIT || 40);
+        const maxDistinct = Number(env.AUTH_STATUS_DISTINCT_EMAIL_LIMIT || 25);
+        if (authBursts.size > 1000) {
+          for (const [key, value] of authBursts) {
+            if (value.minute !== minute) authBursts.delete(key);
+          }
+        }
+        if (authBursts.size > 1000 && !authBursts.has(ip)) throw failure(429, 'Verification service busy. Retry later.');
+        const currentBurst = authBursts.get(ip);
+        const emailsSet = currentBurst?.minute === minute ? currentBurst.emails : new Set();
+        const nextCount = currentBurst?.minute === minute ? currentBurst.count + 1 : 1;
+        if (nextCount > maxReqs || (!emailsSet.has(email) && emailsSet.size >= maxDistinct)) {
+          throw failure(429, 'Too many verification requests. Retry later.');
+        }
+        emailsSet.add(email);
+        authBursts.set(ip, { minute, count: nextCount, emails: emailsSet });
+        if (env.AUTH_RATE_LIMITER && typeof env.AUTH_RATE_LIMITER.limit === 'function') {
+          const rl = await env.AUTH_RATE_LIMITER.limit({ key: `ip:${ip}` });
+          if (!rl?.success) throw failure(429, 'Too many verification requests. Retry later.');
+        }
+        if (env.AUTH_PAIR_LIMITER && typeof env.AUTH_PAIR_LIMITER.limit === 'function') {
+          const pairRl = await env.AUTH_PAIR_LIMITER.limit({ key: `pair:${ip}:${email}` });
+          if (!pairRl?.success) throw failure(429, 'Too many verification requests for this email. Retry later.');
+        }
+        // A client bound to another Firebase project would read the wrong grants; refuse instead of answering Red.
+        if (payload?.projectId !== undefined && payload.projectId !== env.FIREBASE_PROJECT_ID) {
+          throw failure(409, 'Firebase project mismatch.');
+        }
+        if (env.TURNSTILE_SECRET_KEY) {
+          const turnstileToken = typeof payload?.turnstileToken === 'string' ? payload.turnstileToken.trim() : '';
+          const tokenHasControl = Array.from(turnstileToken).some(ch => { const c = ch.charCodeAt(0); return c < 32 || c === 127; });
+          if (!turnstileToken || turnstileToken.length > 2048 || tokenHasControl) {
+            throw failure(403, 'Security verification token is required.');
+          }
+          const isDummyAlwaysPass = env.TURNSTILE_SECRET_KEY === '1x0000000000000000000000000000000AA' && turnstileToken === 'XXXX.DUMMY.TOKEN.XXXX';
+          const now = Date.now();
+          if (spentTurnstileTokens.size > 1000) {
+            for (const [tok, exp] of spentTurnstileTokens) {
+              if (exp <= now) spentTurnstileTokens.delete(tok);
+            }
+          }
+          const existingExp = !isDummyAlwaysPass ? spentTurnstileTokens.get(turnstileToken) : null;
+          if (existingExp && existingExp > now) {
+            throw failure(403, 'Security verification token expired or already used.');
+          }
+          const siteverifyUrl = env.TURNSTILE_SITEVERIFY_URL || 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+          const useLocalTurnstileStub = siteverifyUrl === 'local-stub' || (!env.TURNSTILE_SITEVERIFY_URL && Boolean(env.FIRESTORE_EMULATOR_HOST));
+          let verifyData;
+          if (useLocalTurnstileStub) {
+            if (['TURNSTILE_STUB_TIMEOUT', 'timeout-err', 'TURNSTILE_STUB_503', 'http-500'].includes(turnstileToken)) {
+              throw failure(503, 'Security verification service is unavailable.');
+            }
+            if (['TURNSTILE_STUB_REJECT', 'invalid-tok', 'expired-tok'].includes(turnstileToken)) {
+              throw failure(403, 'Security verification failed. Please retry.');
+            }
+            verifyData = { success: true };
+          } else {
+            let verifyRes;
+            try {
+              const form = new URLSearchParams({
+                secret: env.TURNSTILE_SECRET_KEY,
+                response: turnstileToken,
+                ...(ip !== 'unknown' ? { remoteip: ip } : {})
+              });
+              verifyRes = await fetcher(siteverifyUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: form,
+                signal: AbortSignal.timeout(5000)
+              });
+            } catch {
+              throw failure(503, 'Security verification service is unavailable.');
+            }
+            if (!verifyRes.ok) {
+              throw failure(503, 'Security verification service is unavailable.');
+            }
+            try {
+              verifyData = await verifyRes.json();
+            } catch {
+              throw failure(503, 'Security verification service is unavailable.');
+            }
+          }
+          if (verifyData?.success !== true) {
+            throw failure(403, 'Security verification failed. Please retry.');
+          }
+          if (!isDummyAlwaysPass) {
+            spentTurnstileTokens.set(turnstileToken, now + 300000);
+          }
+        }
+
+        const repository = makeRepository(env);
+        if (typeof repository.resolvePreAuthEmail !== 'function') {
+          throw failure(503, 'Pre-auth verification is unavailable.');
+        }
+        const status = await repository.resolvePreAuthEmail(email);
+        return json({
+          accessCode: status.accessCode,
+          allowedToContinue: Boolean(status.allowedToContinue),
+          registrationEligible: Boolean(status.registrationEligible),
+          verificationStatus: status.verificationStatus
+        }, 200);
+      }
       const isPdfRoute = url.pathname === '/v1/pdfs' || url.pathname.startsWith('/v1/pdfs/');
       const match = isPdfRoute ? null : url.pathname.match(/^\/v1\/images\/([a-f0-9]{64})$/);
       if (!isPdfRoute && !match) throw failure(400, 'Invalid image identity.');
@@ -54,7 +179,7 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
       const bearer = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
       if (!bearer) throw failure(401, 'Sign in to use image storage.');
       let claims;
-      try { claims = await verifyToken(bearer, env.FIREBASE_PROJECT_ID); } catch { throw failure(401, 'Firebase session is invalid or expired.'); }
+      try { claims = await verifyToken(bearer, env.FIREBASE_PROJECT_ID, env); } catch { throw failure(401, 'Firebase session is invalid or expired.'); }
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(claims.sub || '')) throw failure(400, 'Unsupported account identity.');
       const repository = makeRepository(env), identity = await repository.authorize(claims);
       if (identity.role === 'Admin' && claims.sub !== SOLE_ADMIN_UID) throw failure(403, 'Administrator access is restricted to the sole project owner.');
@@ -118,7 +243,11 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
         'Content-Disposition':`inline; filename*=UTF-8''${encodeURIComponent(metadata.filename || `original.${metadata.extension}`)}`}});
     } catch (error) {
       const status = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : 503;
-      return json({ error:status === 503 ? 'Image service unavailable. Original retained by the caller; retry later.' : error.message },status);
+      return json({
+        error: status === 503 ? 'Image service unavailable. Original retained by the caller; retry later.' : error.message,
+        ...(status !== 503 && error.code ? { code: error.code } : {}),
+        ...(status === 409 && error.currentUpdateTime ? { currentUpdateTime: error.currentUpdateTime } : {}),
+      }, status);
     }
   } };
 }

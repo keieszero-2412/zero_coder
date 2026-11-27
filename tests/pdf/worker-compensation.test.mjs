@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPdfWorkerFixture } from './worker-pdfs.test.mjs';
+import { createPdfWorkerFixture } from './pdf-worker-fixture.mjs';
 
 const VALID_PDF = new TextEncoder().encode('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n');
 

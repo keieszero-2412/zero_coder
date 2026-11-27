@@ -1,4 +1,4 @@
-import { resolveAccess, basicAccessEnabled, SOLE_ADMIN_UID } from '../../../src/utils/accessPolicy.js';
+import { resolveAccess, basicAccessEnabled, SOLE_ADMIN_UID, SOLE_ADMIN_EMAIL } from '../../../src/utils/accessPolicy.js';
 import { assertImageContext } from '../../../src/utils/imageOriginal.js';
 const tokens = new WeakMap();
 const fail = (status,message) => Object.assign(new Error(message),{status});
@@ -64,7 +64,11 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
           set:(path,data,currentDocument)=>writes.push({update:{name:`${resource}/${path}`,fields:fields(data)},...(currentDocument?{currentDocument}:{})}),
           remove:(path,currentDocument)=>writes.push({delete:`${resource}/${path}`,...(currentDocument?{currentDocument}:{})})
         });
-        await call(`${base}:commit`,{transaction:started.transaction,writes});return result;
+        const commitRes=await call(`${base}:commit`,{transaction:started.transaction,writes});
+        if(result&&typeof result==='object'&&!Array.isArray(result)&&commitRes?.writeResults?.[0]?.updateTime&&result.updateTime===undefined){
+          return {...result,updateTime:commitRes.writeResults[0].updateTime};
+        }
+        return result;
       } catch(error) {
         await call(`${base}:rollback`,{transaction:started.transaction}).catch(()=>{});
         if(error.code!=='ABORTED'||attempt===4)throw error;
@@ -103,9 +107,70 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
       const account=await call(`${host?`http://${authHost}/identitytoolkit.googleapis.com`:'https://identitytoolkit.googleapis.com'}/v1/projects/${project}/accounts:lookup`,{localId:[claims.sub]});
       const current=account?.users?.[0];if(!current||current.disabled||claims.auth_time<Number(current.validSince||0))throw fail(401,'Session was revoked or disabled.');
       let custom={};try{custom=JSON.parse(current.customAttributes||'{}');}catch{/* Invalid current claims never confer administrator rights. */}
+      if(claims.sub!==SOLE_ADMIN_UID&&(claims.admin===true||custom.admin===true))throw fail(403,'Invalid administrator claim.');
       const effective={...claims,accessCode:custom.accessCode,admin:claims.sub===SOLE_ADMIN_UID&&claims.admin===true&&custom.admin===true,email_verified:claims.email_verified===true&&current.emailVerified===true&&current.email?.toLowerCase()===claims.email?.toLowerCase()};
       const [uidGrant,emailGrant,canonical,legacy]=await Promise.all([get(`user_access/${claims.sub}`),effective.email_verified&&claims.email?get(`authorized_emails/${encodeURIComponent(claims.email.toLowerCase())}`):null,get('settings/auth'),get('authorized_emails/bypass@zerocoder.admin')]);
-      return {...effective,...resolveAccess(effective,uidGrant,emailGrant,basicAccessEnabled(canonical,legacy))};
+      const resolved=resolveAccess(effective,uidGrant,emailGrant,basicAccessEnabled(canonical,legacy));
+      if(resolved.invalidGrant)throw fail(403,'Invalid access grant.');
+      if(claims.sub===SOLE_ADMIN_UID&&!effective.admin)throw fail(403,'Administrator claim is missing.');
+      return {...effective,...resolved};
+    },
+    async resolvePreAuthEmail(rawEmail) {
+      const email=String(rawEmail||'').trim().toLowerCase();
+      const hasControlChar=Array.from(email).some(ch=>{const code=ch.charCodeAt(0);return code<32||code===127;});
+      if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||hasControlChar||email.includes('/')||email.includes('\\')||email.includes('..')){
+        throw fail(400,'A valid email address is required.');
+      }
+      const authHost=env.FIREBASE_AUTH_EMULATOR_HOST||'127.0.0.1:9099';
+      if(host&&!/^127\.0\.0\.1:\d+$/.test(authHost))throw fail(503,'Auth test endpoint must be loopback.');
+      const account=await call(`${host?`http://${authHost}/identitytoolkit.googleapis.com`:'https://identitytoolkit.googleapis.com'}/v1/projects/${project}/accounts:lookup`,{email:[email]});
+      const current=account?.users?.[0]||null;
+      if(current?.disabled){
+        return {accessCode:'Red',allowedToContinue:false,registrationEligible:false,verificationStatus:'VERIFIED_RED'};
+      }
+      const uid=current?.localId&&validOwner(current.localId)?current.localId:null;
+      if(email===SOLE_ADMIN_EMAIL&&(!uid||uid===SOLE_ADMIN_UID)){
+        return {accessCode:'Green',allowedToContinue:true,registrationEligible:false,verificationStatus:'VERIFIED_GREEN'};
+      }
+      const [uidGrant,emailGrantEncoded,canonical,legacy]=await Promise.all([
+        uid?get(`user_access/${uid}`):null,
+        email!=='bypass@zerocoder.admin'?get(`authorized_emails/${encodeURIComponent(email)}`):null,
+        get('settings/auth'),
+        get('authorized_emails/bypass@zerocoder.admin')
+      ]);
+      const emailGrantRaw=emailGrantEncoded??(
+        email!=='bypass@zerocoder.admin'&&encodeURIComponent(email)!==email
+          ?await get(`authorized_emails/${email}`)
+          :null
+      );
+      const emailGrant=emailGrantRaw||null;
+      let custom={};try{custom=JSON.parse(current?.customAttributes||'{}');}catch{/* ignore */}
+      const effectiveClaims={
+        sub:uid||'',
+        email,
+        admin:custom.admin===true,
+        accessCode:custom.accessCode,
+        email_verified:current?Boolean(current.emailVerified):true
+      };
+      const bypass=basicAccessEnabled(canonical,legacy);
+      const resolved=resolveAccess(effectiveClaims,uidGrant,emailGrant,bypass);
+      if(resolved.invalidGrant){
+        return {
+          accessCode:'Red',
+          allowedToContinue:false,
+          registrationEligible:false,
+          verificationStatus:'INVALID_GRANT'
+        };
+      }
+      const accessCode=resolved.colorCode;
+      const allowedToContinue=accessCode!=='Red'&&resolved.role!=='Unauthorized';
+      const registrationEligible=Boolean(allowedToContinue&&accessCode==='Gray'&&!current);
+      return {
+        accessCode,
+        allowedToContinue,
+        registrationEligible,
+        verificationStatus:`VERIFIED_${accessCode.toUpperCase()}`
+      };
     },
     async reserve(record) {
       if(!record||!validOwner(record.ownerUid)||!validId(record.id))throw fail(400,'Invalid image owner or identity.');
@@ -156,6 +221,20 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
       }
     },
     getPdf:lectureId=>get(pdfPath(lectureId)),
+    getPdfWithMeta:lectureId=>getWithMeta(pdfPath(lectureId)),
+    async listPdfsWithMeta() {
+      const items=[];
+      let pageToken='';
+      for(let page=0;page<100;page++){
+        const result=await call(`${base}/database_lectures?pageSize=100${pageToken?`&pageToken=${encodeURIComponent(pageToken)}`:''}`);
+        for(const doc of result?.documents||[]){
+          items.push({...fromFields(doc.fields||{}),updateTime:doc.updateTime});
+        }
+        pageToken=result?.nextPageToken;
+        if(!pageToken)return items;
+      }
+      return items;
+    },
     async createPdf(record) {
       return transaction(async tx=>{
         const existing=await tx.getWithMeta(pdfPath(record.lectureId));
@@ -164,14 +243,17 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
         return record;
       });
     },
-    async acquirePdfLock(lectureId,{lockToken,ttlMs=60000}={}) {
+    async acquirePdfLock(lectureId,{lockToken,ttlMs=60000,expectedUpdateTime}={}) {
       return transaction(async tx=>{
         const existing=await tx.getWithMeta(pdfPath(lectureId));
         if(!existing)throw fail(404,'PDF lecture is unavailable.');
         const now=Date.now(),doc=existing.data;
         if(doc.status==='deleting')throw fail(409,'PDF lecture is currently being deleted.');
         if(doc.lockToken&&Number(doc.lockExpiresAt||0)>now)throw fail(409,'PDF lecture is locked by another operation.');
-        tx.set(pdfPath(lectureId),{...doc,lockToken,lockExpiresAt:now+ttlMs,updatedAt:now},{updateTime:existing.updateTime});
+        if(expectedUpdateTime!==undefined&&existing.updateTime!==expectedUpdateTime){
+          throw Object.assign(fail(409,'PDF lecture metadata was modified by another session. Reload and retry.'),{code:'STALE_UPDATE_TIME',currentUpdateTime:existing.updateTime});
+        }
+        tx.set(pdfPath(lectureId),{...doc,lockToken,lockExpiresAt:now+ttlMs,updatedAt:now},{updateTime:expectedUpdateTime!==undefined?expectedUpdateTime:existing.updateTime});
         return doc;
       });
     },
@@ -192,6 +274,20 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
         return next;
       });
     },
+    async commitPdfMetadata(lectureId,{lockToken,metadataPatch={},operationId=null}) {
+      return transaction(async tx=>{
+        const existing=await tx.getWithMeta(pdfPath(lectureId));
+        if(!existing)throw fail(404,'PDF lecture is unavailable.');
+        const doc=existing.data;
+        if(doc.status==='deleting')throw fail(409,'PDF lecture is currently being deleted.');
+        if(doc.lockToken!==lockToken)throw fail(409,'PDF lecture lock was lost or taken over.');
+        const now=Date.now(),safePatch={};
+        for(const k of ['title','description','term','chapter','order','status'])if(metadataPatch[k]!==undefined)safePatch[k]=metadataPatch[k];
+        const next={...doc,...safePatch,lectureId,lockToken:null,lockExpiresAt:null,lastOperationId:operationId,updatedBy:SOLE_ADMIN_UID,updatedAt:now};
+        tx.set(pdfPath(lectureId),next,{updateTime:existing.updateTime});
+        return next;
+      });
+    },
     async releasePdfLock(lectureId,lockToken) {
       return transaction(async tx=>{
         const existing=await tx.getWithMeta(pdfPath(lectureId));
@@ -200,14 +296,17 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
         return true;
       });
     },
-    async clearPdfOrphans(lectureId,cleanedKeys) {
+    async clearPdfOrphans(lectureId,cleanedKeys,{releaseLockToken=null}={}) {
       return transaction(async tx=>{
         const existing=await tx.getWithMeta(pdfPath(lectureId));
-        if(!existing)return false;
+        if(!existing)return null;
+        const doc=existing.data;
+        if(releaseLockToken&&doc.lockToken!==releaseLockToken)throw fail(409,'PDF lecture lock was lost or taken over.');
         const cleaned=new Set(cleanedKeys);
-        const remaining=(existing.data.orphanR2Keys||[]).filter(k=>!cleaned.has(k));
-        tx.set(pdfPath(lectureId),{...existing.data,orphanR2Keys:remaining,reconcileRequired:remaining.length>0},{updateTime:existing.updateTime});
-        return true;
+        const remaining=(doc.orphanR2Keys||[]).filter(k=>!cleaned.has(k));
+        const next={...doc,orphanR2Keys:remaining,reconcileRequired:remaining.length>0,...(releaseLockToken?{lockToken:null,lockExpiresAt:null,updatedAt:Date.now()}:{})};
+        tx.set(pdfPath(lectureId),next,{updateTime:existing.updateTime});
+        return next;
       });
     },
     async startPdfDelete(lectureId,{lockToken,ttlMs=60000}) {

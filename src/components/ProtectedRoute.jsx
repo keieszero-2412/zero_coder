@@ -17,7 +17,11 @@ export function ProtectedRoute({ children }) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
-  if (currentUser.colorCode === 'Red') {
+  if (
+    currentUser.colorCode === 'Red' ||
+    !currentUser.colorCode ||
+    currentUser.authorizationStatus === 'AUTHORIZATION_UNAVAILABLE'
+  ) {
     return <Navigate to="/unauthorized" replace />;
   }
 
