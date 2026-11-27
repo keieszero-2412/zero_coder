@@ -9,7 +9,8 @@ export const PDF_LIMITS = {
   MAX_ANNOTATIONS: 5000,
   MAX_WORKSPACE_BYTES: 20 * 1024 * 1024, // 20 MiB
   MAX_IMPORT_BYTES: 10 * 1024 * 1024, // 10 MiB
-  MAX_CANVAS_PIXELS: 16_777_216, // 4096 x 4096
+  MAX_CANVAS_PIXELS: 8_000_000, // Clamped <= 8,000,000 px for iOS Safari canvas memory safety
+  MAX_DPR: 2.5,
   MAX_IMAGE_SIZE: 16_777_216,
   PAGE_RENDER_TIMEOUT_MS: 15_000,
   MIN_ZOOM: 0.5,
@@ -33,10 +34,10 @@ export function validatePdfBytes(input) {
       : null;
 
   if (!bytes || bytes.byteLength === 0) {
-    throw new Error('File PDF rỗng hoặc không hợp lệ.');
+    throw new Error('PDF file is empty or invalid.');
   }
   if (bytes.byteLength > PDF_LIMITS.MAX_FILE_BYTES) {
-    throw new Error(`File PDF vượt quá giới hạn ${Math.round(PDF_LIMITS.MAX_FILE_BYTES / (1024 * 1024))} MiB.`);
+    throw new Error(`PDF file exceeds the ${Math.round(PDF_LIMITS.MAX_FILE_BYTES / (1024 * 1024))} MiB limit.`);
   }
 
   const scanLimit = Math.min(bytes.byteLength - PDF_MAGIC.length, 1024);
@@ -48,7 +49,7 @@ export function validatePdfBytes(input) {
     }
   }
   if (!foundHeader) {
-    throw new Error('Nội dung file không có chữ ký PDF hợp lệ (%PDF-).');
+    throw new Error('File does not contain a valid %PDF- signature.');
   }
 
   return bytes;
@@ -94,17 +95,20 @@ export async function openSafePdfDocument(bytes) {
   const pdfDoc = await loadingTask.promise;
   if (pdfDoc.numPages > PDF_LIMITS.MAX_PAGES) {
     await loadingTask.destroy();
-    throw new Error(`Tài liệu có ${pdfDoc.numPages} trang, vượt quá giới hạn ${PDF_LIMITS.MAX_PAGES} trang.`);
+    throw new Error(`Document has ${pdfDoc.numPages} pages, exceeding the ${PDF_LIMITS.MAX_PAGES}-page limit.`);
   }
 
   return { pdfDoc, pdfjsLib, loadingTask };
 }
 
 /**
- * Computes a clamped pixel ratio so canvas dimensions never exceed MAX_CANVAS_PIXELS.
+ * Computes a clamped pixel ratio so DPR <= MAX_DPR and canvas area <= MAX_CANVAS_PIXELS.
  */
 export function computeSafeOutputScale(cssWidth, cssHeight, desiredDpr) {
-  const safeDpr = Number.isFinite(desiredDpr) && desiredDpr > 0 ? desiredDpr : 1;
+  const safeDpr = Math.min(
+    PDF_LIMITS.MAX_DPR || 2.5,
+    Number.isFinite(desiredDpr) && desiredDpr > 0 ? desiredDpr : 1
+  );
   const totalCssPixels = Math.max(1, cssWidth * cssHeight);
   const maxDpr = Math.sqrt(PDF_LIMITS.MAX_CANVAS_PIXELS / totalCssPixels);
   return Math.max(0.5, Math.min(safeDpr, maxDpr));

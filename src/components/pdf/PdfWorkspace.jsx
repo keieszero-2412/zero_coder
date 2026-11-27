@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import vnFontUrl from '@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff?url';
 import latinFontUrl from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?url';
 import { openSafePdfDocument, PDF_LIMITS } from '../../utils/pdf/pdfConfig';
 import { exportFlattenedPdf } from '../../utils/pdf/pdfExport';
 import {
+  backfillAnnotationsPageId,
   computePdfSha256,
-  exportWorkspaceJson,
-  importWorkspaceAtomic,
   loadWorkspaceRecord,
+  normalizeWorkspacePages,
   PDF_SYNC_CHANNEL,
   requestPersistentStorage,
   saveWorkspaceWithRevision
@@ -18,10 +18,27 @@ import { PdfPageCanvas } from './PdfPageCanvas';
 import { PdfAnnotationLayer } from './PdfAnnotationLayer';
 import '../../styles/pdf-workspace.css';
 
+const TOOL_COLORS = [
+  { value: '#facc15', label: 'Yellow' },
+  { value: '#14b8a6', label: 'Teal' },
+  { value: '#ef4444', label: 'Red' },
+  { value: '#3b82f6', label: 'Blue' },
+  { value: '#111827', label: 'Ink' }
+];
+
+const PEN_WIDTHS = [1, 2, 4];
+
+function makePageId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().slice(0, 12);
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export function PdfWorkspace({
   pdfBytes,
   documentId,
-  documentTitle = 'Tài liệu PDF',
+  documentTitle = 'PDF Document',
   userId,
   authLoading = false,
   annotations: controlledAnnotations = null,
@@ -32,8 +49,17 @@ export function PdfWorkspace({
   onDocumentLoaded = null,
   onPageDimensions = null
 }) {
+  const workspaceRef = useRef(null);
+  const toolbarWrapRef = useRef(null);
   const viewportRef = useRef(null);
-  const fileInputRef = useRef(null);
+  const fullscreenBtnRef = useRef(null);
+  const deletedTriggerRef = useRef(null);
+  const deletedMenuRef = useRef(null);
+  const deletePageBtnRef = useRef(null);
+  const deletedMenuId = useId();
+
+  const slotRefs = useRef(new Map());
+  const programScrollRef = useRef(false);
   const sessionEpochRef = useRef(0);
   const prevUserRef = useRef(userId);
   const tabIdRef = useRef(
@@ -43,16 +69,20 @@ export function PdfWorkspace({
   );
   const revisionRef = useRef(0);
   const hydratedRef = useRef(false);
+  const savedPagesRef = useRef(null);
   const saveTimerRef = useRef(null);
   const undoStackRef = useRef([]);
   const redoStackRef = useRef([]);
+  const prevBodyOverflowRef = useRef(null);
+  const bodyScrollLockedRef = useRef(false);
+  const fullscreenModeRef = useRef('none');
 
   const [pdfState, setPdfState] = useState({ pdfDoc: null, pdfjsLib: null, numPages: 0 });
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [loadError, setLoadError] = useState(null);
   const [baselineFingerprint, setBaselineFingerprint] = useState(null);
   const [baselineNotice, setBaselineNotice] = useState(null);
-  const [saveStatus, setSaveStatus] = useState({ state: 'idle', revision: 0, message: 'Chưa có thay đổi' });
+  const [saveStatus, setSaveStatus] = useState({ state: 'idle', revision: 0, message: 'No changes' });
   const [conflictState, setConflictState] = useState(null);
   const [storageNotice, setStorageNotice] = useState(null);
   const [ioError, setIoError] = useState(null);
@@ -66,74 +96,117 @@ export function PdfWorkspace({
   const [fitMode, setFitMode] = useState('width');
   const [rotation, setRotation] = useState(0);
   const [showThumbnails, setShowThumbnails] = useState(true);
+  const [showDeletedMenu, setShowDeletedMenu] = useState(false);
+  const [fullscreenMode, setFullscreenMode] = useState('none');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [matchCount, setMatchCount] = useState(0);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [pageBaseSize, setPageBaseSize] = useState(null);
+  const [pageDimsMap, setPageDimsMap] = useState({});
 
   const [activeTool, setActiveTool] = useState('pan');
+  const [activeColor, setActiveColor] = useState('#facc15');
+  const [activeStrokeWidth, setActiveStrokeWidth] = useState(2);
   const [internalAnnotations, setInternalAnnotations] = useState([]);
+  const [pages, setPages] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
 
   const annotations = controlledAnnotations !== null ? controlledAnnotations : internalAnnotations;
+  const visiblePages = useMemo(() => pages.filter((p) => !p.hidden), [pages]);
+  const deletedPages = useMemo(() => pages.filter((p) => p.hidden), [pages]);
 
-  const updateAnnotations = useCallback((updater, { markDirty = true, recordHistory = true } = {}) => {
-    if (markDirty && hydratedRef.current) {
-      setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Chưa lưu' }));
-    }
-    const applyUpdater = (prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      if (recordHistory && hydratedRef.current && next !== prev) {
-        undoStackRef.current = [...undoStackRef.current.slice(-49), prev];
-        redoStackRef.current = [];
-        setCanUndo(undoStackRef.current.length > 0);
-        setCanRedo(false);
-      }
-      return next;
-    };
+  const annotationsRef = useRef(annotations);
+  annotationsRef.current = annotations;
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const currentPageRef = useRef(currentPage);
+  currentPageRef.current = currentPage;
+  const showDeletedMenuRef = useRef(showDeletedMenu);
+  showDeletedMenuRef.current = showDeletedMenu;
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+  fullscreenModeRef.current = fullscreenMode;
+
+  const isFullscreen = fullscreenMode !== 'none';
+
+  const pushHistorySnapshot = useCallback((snapshot) => {
+    if (!hydratedRef.current) return;
+    undoStackRef.current = [...undoStackRef.current.slice(-49), snapshot];
+    redoStackRef.current = [];
+    setCanUndo(undoStackRef.current.length > 0);
+    setCanRedo(false);
+  }, []);
+
+  const applyControlledOrInternalAnnotations = useCallback((nextOrUpdater) => {
     if (onAnnotationsChange) {
-      onAnnotationsChange(applyUpdater);
+      onAnnotationsChange(nextOrUpdater);
     } else {
-      setInternalAnnotations(applyUpdater);
+      setInternalAnnotations(nextOrUpdater);
     }
   }, [onAnnotationsChange]);
+
+  const updateAnnotations = useCallback((updater, { markDirty = true, recordHistory = true } = {}) => {
+    const prev = annotationsRef.current;
+    const next = typeof updater === 'function' ? updater(prev) : updater;
+    if (recordHistory && hydratedRef.current && next !== prev) {
+      pushHistorySnapshot({
+        annotations: prev,
+        pages: pagesRef.current,
+        currentPage: currentPageRef.current
+      });
+    }
+    if (markDirty && hydratedRef.current) {
+      setSaveStatus((s) => ({ ...s, state: 'unsaved', message: 'Unsaved changes' }));
+    }
+    applyControlledOrInternalAnnotations(next);
+  }, [applyControlledOrInternalAnnotations, pushHistorySnapshot]);
 
   const handleUndo = useCallback(() => {
     if (undoStackRef.current.length === 0) return;
     const previous = undoStackRef.current[undoStackRef.current.length - 1];
     undoStackRef.current = undoStackRef.current.slice(0, -1);
     setCanUndo(undoStackRef.current.length > 0);
-    const applyUndo = (current) => {
-      redoStackRef.current = [...redoStackRef.current.slice(-49), current];
-      setCanRedo(true);
-      return previous;
+
+    const currentSnapshot = {
+      annotations: annotationsRef.current,
+      pages: pagesRef.current,
+      currentPage: currentPageRef.current
     };
-    setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Chưa lưu' }));
-    if (onAnnotationsChange) {
-      onAnnotationsChange(applyUndo);
-    } else {
-      setInternalAnnotations(applyUndo);
+    redoStackRef.current = [...redoStackRef.current.slice(-49), currentSnapshot];
+    setCanRedo(true);
+
+    applyControlledOrInternalAnnotations(() => previous.annotations);
+    if (Array.isArray(previous.pages)) {
+      setPages(previous.pages);
+      const nextVisible = previous.pages.filter((p) => !p.hidden);
+      setCurrentPage(Math.max(1, Math.min(previous.currentPage || 1, Math.max(1, nextVisible.length))));
     }
-  }, [onAnnotationsChange]);
+    setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Unsaved changes' }));
+  }, [applyControlledOrInternalAnnotations]);
 
   const handleRedo = useCallback(() => {
     if (redoStackRef.current.length === 0) return;
     const nextState = redoStackRef.current[redoStackRef.current.length - 1];
     redoStackRef.current = redoStackRef.current.slice(0, -1);
     setCanRedo(redoStackRef.current.length > 0);
-    const applyRedo = (current) => {
-      undoStackRef.current = [...undoStackRef.current.slice(-49), current];
-      setCanUndo(true);
-      return nextState;
+
+    const currentSnapshot = {
+      annotations: annotationsRef.current,
+      pages: pagesRef.current,
+      currentPage: currentPageRef.current
     };
-    setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Chưa lưu' }));
-    if (onAnnotationsChange) {
-      onAnnotationsChange(applyRedo);
-    } else {
-      setInternalAnnotations(applyRedo);
+    undoStackRef.current = [...undoStackRef.current.slice(-49), currentSnapshot];
+    setCanUndo(true);
+
+    applyControlledOrInternalAnnotations(() => nextState.annotations);
+    if (Array.isArray(nextState.pages)) {
+      setPages(nextState.pages);
+      const nextVisible = nextState.pages.filter((p) => !p.hidden);
+      setCurrentPage(Math.max(1, Math.min(nextState.currentPage || 1, Math.max(1, nextVisible.length))));
     }
-  }, [onAnnotationsChange]);
+    setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Unsaved changes' }));
+  }, [applyControlledOrInternalAnnotations]);
 
   const handleStrokeStateChange = useCallback((inProgress) => {
     setHasInProgressStroke(Boolean(inProgress));
@@ -156,6 +229,81 @@ export function PdfWorkspace({
     setSelectedId((prev) => (prev === id ? null : prev));
   }, [updateAnnotations]);
 
+  const lockBodyScroll = useCallback(() => {
+    if (typeof document === 'undefined' || bodyScrollLockedRef.current) return;
+    prevBodyOverflowRef.current = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    bodyScrollLockedRef.current = true;
+  }, []);
+
+  const unlockBodyScroll = useCallback(() => {
+    if (typeof document === 'undefined' || !bodyScrollLockedRef.current) return;
+    document.body.style.overflow = prevBodyOverflowRef.current ?? '';
+    prevBodyOverflowRef.current = null;
+    bodyScrollLockedRef.current = false;
+  }, []);
+
+  const enterFullscreen = useCallback(async () => {
+    const el = workspaceRef.current;
+    if (!el) return;
+    if (typeof el.requestFullscreen === 'function') {
+      try {
+        await el.requestFullscreen();
+        if (typeof document !== 'undefined' && document.fullscreenElement === el) {
+          setFullscreenMode('native');
+          return;
+        }
+      } catch {
+        // Fall through to CSS fallback when blocked/rejected
+      }
+    }
+    lockBodyScroll();
+    setFullscreenMode('fallback');
+  }, [lockBodyScroll]);
+
+  const exitFullscreen = useCallback(async () => {
+    const el = workspaceRef.current;
+    if (typeof document !== 'undefined' && el && document.fullscreenElement === el && typeof document.exitFullscreen === 'function') {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // Ignore native exit errors and finish state cleanup below
+      }
+    }
+    unlockBodyScroll();
+    setFullscreenMode('none');
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => fullscreenBtnRef.current?.focus?.());
+    }
+  }, [unlockBodyScroll]);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (fullscreenModeRef.current === 'none') {
+      enterFullscreen();
+    } else {
+      exitFullscreen();
+    }
+  }, [enterFullscreen, exitFullscreen]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const handleFsChange = () => {
+      const el = workspaceRef.current;
+      if (el && document.fullscreenElement === el) {
+        setFullscreenMode('native');
+      } else if (fullscreenModeRef.current === 'native') {
+        unlockBodyScroll();
+        setFullscreenMode('none');
+        requestAnimationFrame(() => fullscreenBtnRef.current?.focus?.());
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      unlockBodyScroll();
+    };
+  }, [unlockBodyScroll]);
+
   // Increment session epoch immediately on logout or account switch & clear in-memory state (never delete IndexedDB)
   useEffect(() => {
     if (prevUserRef.current !== userId) {
@@ -163,6 +311,7 @@ export function PdfWorkspace({
       prevUserRef.current = userId;
       clearTimeout(saveTimerRef.current);
       hydratedRef.current = false;
+      savedPagesRef.current = null;
       revisionRef.current = 0;
       undoStackRef.current = [];
       redoStackRef.current = [];
@@ -170,11 +319,13 @@ export function PdfWorkspace({
       setCanRedo(false);
       setHasInProgressStroke(false);
       setInternalAnnotations([]);
+      setPages([]);
       setSelectedId(null);
+      setShowDeletedMenu(false);
       setConflictState(null);
       setBaselineNotice(null);
       setIoError(null);
-      setSaveStatus({ state: 'idle', revision: 0, message: 'Chưa có thay đổi' });
+      setSaveStatus({ state: 'idle', revision: 0, message: 'No changes' });
       setSearchQuery('');
       setMatchCount(0);
       setActiveMatchIndex(0);
@@ -193,6 +344,12 @@ export function PdfWorkspace({
     let cancelled = false;
 
     hydratedRef.current = false;
+    savedPagesRef.current = null;
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    setCanUndo(false);
+    setCanRedo(false);
+    setShowDeletedMenu(false);
     setConflictState(null);
     setBaselineNotice(null);
     setIoError(null);
@@ -207,8 +364,8 @@ export function PdfWorkspace({
         setBaselineFingerprint(fp);
         setStorageNotice(
           persistRes.supported
-            ? (persistRes.persisted ? 'Lưu trữ bền vững: Đã bật' : 'Lưu trữ cục bộ: Tạm thời (best-effort)')
-            : 'Lưu trữ cục bộ: Best-effort'
+            ? (persistRes.persisted ? 'Persistent storage: Enabled' : 'Local storage: Temporary (best-effort)')
+            : 'Local storage: Best-effort'
         );
 
         const loaded = await loadWorkspaceRecord({
@@ -220,41 +377,39 @@ export function PdfWorkspace({
         if (loaded.status === 'baseline_mismatch') {
           setBaselineNotice({
             type: 'mismatch',
-            message: 'Cảnh báo: Tệp PDF gốc đã thay đổi so với bản đã lưu trước đây. Dữ liệu cũ được giữ nguyên để bạn kiểm tra hoặc xuất JSON.'
+            message: 'Warning: The source PDF has changed since your last save. Existing annotations are preserved for review.'
           });
         } else if (loaded.status === 'baseline_unverified') {
           setBaselineNotice({
             type: 'unverified',
-            message: 'Không thể xác minh SHA-256 của tệp PDF gốc trên trình duyệt này.'
+            message: 'Unable to verify source PDF SHA-256 in this browser.'
           });
         }
 
         if (loaded.record) {
           revisionRef.current = loaded.record.revision || 1;
-          const loadedAnns = Array.isArray(loaded.record.annotations) ? loaded.record.annotations : [];
-          if (onAnnotationsChange) {
-            onAnnotationsChange(() => loadedAnns);
-          } else {
-            setInternalAnnotations(loadedAnns);
-          }
+          savedPagesRef.current = Array.isArray(loaded.record.pages) ? loaded.record.pages : null;
+          const loadedAnns = backfillAnnotationsPageId(loaded.record.annotations);
+          applyControlledOrInternalAnnotations(() => loadedAnns);
+          setPages((prev) => {
+            const count = prev.filter((p) => p.kind === 'source').length;
+            return count > 0 ? normalizeWorkspacePages(savedPagesRef.current, count) : prev;
+          });
           setSaveStatus({
             state: 'saved',
             revision: revisionRef.current,
-            message: `Đã tải (rev ${revisionRef.current})`
+            message: `Loaded (rev ${revisionRef.current})`
           });
         } else {
           revisionRef.current = 0;
-          if (onAnnotationsChange) {
-            onAnnotationsChange(() => []);
-          } else {
-            setInternalAnnotations([]);
-          }
-          setSaveStatus({ state: 'idle', revision: 0, message: 'Chưa có thay đổi' });
+          savedPagesRef.current = null;
+          applyControlledOrInternalAnnotations(() => []);
+          setSaveStatus({ state: 'idle', revision: 0, message: 'No changes' });
         }
         hydratedRef.current = true;
       } catch (err) {
         if (!cancelled && sessionEpochRef.current === capturedEpoch) {
-          setSaveStatus({ state: 'error', revision: revisionRef.current, message: err?.message || 'Lỗi tải workspace.' });
+          setSaveStatus({ state: 'error', revision: revisionRef.current, message: err?.message || 'Failed to load workspace.' });
           hydratedRef.current = true;
         }
       }
@@ -263,7 +418,7 @@ export function PdfWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [authLoading, userId, documentId, pdfBytes, onAnnotationsChange]);
+  }, [authLoading, userId, documentId, pdfBytes, applyControlledOrInternalAnnotations]);
 
   // Debounced transactional autosave
   useEffect(() => {
@@ -273,15 +428,17 @@ export function PdfWorkspace({
     const capturedEpoch = sessionEpochRef.current;
     const context = { userId, documentId, sessionEpoch: capturedEpoch };
     const snapshot = annotations;
+    const pagesSnapshot = pages;
 
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {
       if (sessionEpochRef.current !== capturedEpoch) return;
-      setSaveStatus((prev) => ({ ...prev, state: 'saving', message: 'Đang lưu...' }));
+      setSaveStatus((prev) => ({ ...prev, state: 'saving', message: 'Saving...' }));
       try {
         const saved = await saveWorkspaceWithRevision({
           context,
           annotations: snapshot,
+          pages: pagesSnapshot,
           baselineFingerprint,
           expectedRevision: revisionRef.current,
           tabId: tabIdRef.current
@@ -291,7 +448,7 @@ export function PdfWorkspace({
         setSaveStatus({
           state: 'saved',
           revision: saved.revision,
-          message: `Đã lưu (rev ${saved.revision})`
+          message: `Saved (rev ${saved.revision})`
         });
       } catch (err) {
         if (sessionEpochRef.current !== capturedEpoch) return;
@@ -303,20 +460,20 @@ export function PdfWorkspace({
           setSaveStatus({
             state: 'conflict',
             revision: revisionRef.current,
-            message: `Xung đột phiên bản (tab khác đã lưu rev ${err.currentRevision})`
+            message: `Revision conflict (another tab saved rev ${err.currentRevision})`
           });
         } else {
           setSaveStatus({
             state: 'error',
             revision: revisionRef.current,
-            message: err?.message || 'Lưu thất bại.'
+            message: err?.message || 'Save failed.'
           });
         }
       }
     }, 550);
 
     return () => clearTimeout(saveTimerRef.current);
-  }, [annotations, authLoading, userId, documentId, baselineFingerprint, saveStatus.state]);
+  }, [annotations, pages, authLoading, userId, documentId, baselineFingerprint, saveStatus.state]);
 
   // Cross-tab BroadcastChannel listener
   useEffect(() => {
@@ -335,7 +492,7 @@ export function PdfWorkspace({
         setSaveStatus({
           state: 'conflict',
           revision: revisionRef.current,
-          message: `Tab khác vừa cập nhật lên rev ${msg.revision}`
+          message: `Another tab updated to rev ${msg.revision}`
         });
       }
     };
@@ -362,6 +519,7 @@ export function PdfWorkspace({
   useEffect(() => {
     if (authLoading || !userId || !pdfBytes || !documentId) {
       setPdfState({ pdfDoc: null, pdfjsLib: null, numPages: 0 });
+      setPages([]);
       return undefined;
     }
 
@@ -384,6 +542,7 @@ export function PdfWorkspace({
         }
         activeDoc = pdfDoc;
         setPdfState({ pdfDoc, pdfjsLib, numPages: pdfDoc.numPages });
+        setPages(normalizeWorkspacePages(savedPagesRef.current, pdfDoc.numPages));
         setLoadingPdf(false);
         if (onDocumentLoaded) {
           onDocumentLoaded({ numPages: pdfDoc.numPages, documentId, userId, sessionEpoch: capturedEpoch });
@@ -391,7 +550,7 @@ export function PdfWorkspace({
       } catch (err) {
         if (!cancelled && sessionEpochRef.current === capturedEpoch) {
           setPdfState({ pdfDoc: null, pdfjsLib: null, numPages: 0 });
-          setLoadError(err?.message || 'Không thể mở tài liệu PDF.');
+          setLoadError(err?.message || 'Unable to open PDF document.');
           setLoadingPdf(false);
         }
       }
@@ -407,19 +566,26 @@ export function PdfWorkspace({
         }
       }
       if (typeof activeLoadingTask?.destroy === 'function') {
-        activeLoadingTask.destroy().catch(() => {});
+        activeLoadingTask.destroy().catch(() => { });
       }
     };
   }, [authLoading, userId, documentId, pdfBytes, onDocumentLoaded]);
 
   const handlePageDimensions = useCallback((dims) => {
-    setPageBaseSize({ pdfWidth: dims.pdfWidth, pdfHeight: dims.pdfHeight });
+    setPageBaseSize((prev) => prev || { pdfWidth: dims.pdfWidth, pdfHeight: dims.pdfHeight });
+    if (dims?.pageId) {
+      setPageDimsMap((prev) => {
+        const cur = prev[dims.pageId];
+        if (cur && cur.pdfWidth === dims.pdfWidth && cur.pdfHeight === dims.pdfHeight) return prev;
+        return { ...prev, [dims.pageId]: { pdfWidth: dims.pdfWidth, pdfHeight: dims.pdfHeight } };
+      });
+    }
     if (onPageDimensions) {
       onPageDimensions(dims);
     }
   }, [onPageDimensions]);
 
-  // Auto-compute scale when fitMode is 'width' or 'page'
+  // Auto-compute scale when fitMode is 'width' or 'page' (re-runs on fullscreen changes too)
   useEffect(() => {
     if (fitMode === 'custom' || !pageBaseSize || !viewportRef.current) return undefined;
 
@@ -439,10 +605,64 @@ export function PdfWorkspace({
     };
 
     recomputeFit();
+    const rafId = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(recomputeFit) : null;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(recomputeFit) : null;
     if (ro && viewportRef.current) ro.observe(viewportRef.current);
-    return () => ro?.disconnect();
-  }, [fitMode, pageBaseSize]);
+    return () => {
+      if (rafId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
+  }, [fitMode, pageBaseSize, fullscreenMode]);
+
+  // Sliding-window IntersectionObserver to track visible page during scroll
+  useEffect(() => {
+    const root = viewportRef.current;
+    if (!root || visiblePages.length === 0 || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const ratios = new Map();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (programScrollRef.current) return;
+        for (const entry of entries) {
+          const disp = Number(entry.target.getAttribute('data-display-page'));
+          if (Number.isFinite(disp)) {
+            ratios.set(disp, entry.isIntersecting ? entry.intersectionRatio : 0);
+          }
+        }
+        let bestPage = null;
+        let bestRatio = 0;
+        for (const [disp, ratio] of ratios.entries()) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestPage = disp;
+          }
+        }
+        if (bestPage !== null && bestRatio > 0) {
+          setCurrentPage((prev) => (prev === bestPage ? prev : bestPage));
+        }
+      },
+      { root, threshold: [0, 0.25, 0.5, 0.75] }
+    );
+
+    for (const el of slotRefs.current.values()) {
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [visiblePages]);
+
+  const scrollToPage = useCallback((targetDisplayPage) => {
+    const clamped = Math.max(1, Math.min(Math.max(1, visiblePages.length), targetDisplayPage));
+    setCurrentPage(clamped);
+    const el = slotRefs.current.get(clamped);
+    const vp = viewportRef.current;
+    if (el && vp) {
+      programScrollRef.current = true;
+      vp.scrollTop = Math.max(0, el.offsetTop - vp.offsetTop - 12);
+      setTimeout(() => {
+        programScrollRef.current = false;
+      }, 150);
+    }
+  }, [visiblePages.length]);
 
   const handleSearchQueryChange = useCallback((q) => {
     setSearchQuery(q);
@@ -456,79 +676,70 @@ export function PdfWorkspace({
     });
   }, [matchCount]);
 
-  const handleExportJson = useCallback(() => {
-    if (!userId || !documentId) return;
-    const json = exportWorkspaceJson({
-      userId,
-      documentId,
-      baselineFingerprint,
-      revision: revisionRef.current,
-      annotations
-    });
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${documentId}-annotations.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, [userId, documentId, baselineFingerprint, annotations]);
+  const handleAddBlankPage = useCallback(() => {
+    if (!pdfState.pdfDoc) return;
+    const curPages = pagesRef.current;
+    const curVisible = curPages.filter((p) => !p.hidden);
+    const curPage = currentPageRef.current;
+    pushHistorySnapshot({ annotations: annotationsRef.current, pages: curPages, currentPage: curPage });
 
-  const handleImportJsonFile = useCallback(async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file || !userId || !documentId) return;
+    const insertAfterIdx = Math.max(0, Math.min(curVisible.length - 1, curPage - 1));
+    const anchor = curVisible[insertAfterIdx];
+    const newPage = { pageId: `blank-${makePageId()}`, kind: 'blank', hidden: false };
+    const idx = anchor ? curPages.findIndex((p) => p.pageId === anchor.pageId) : curPages.length - 1;
+    const nextPages = [...curPages];
+    nextPages.splice(idx + 1, 0, newPage);
+    setPages(nextPages);
 
-    const capturedEpoch = sessionEpochRef.current;
-    const context = { userId, documentId, sessionEpoch: capturedEpoch };
-    setIoError(null);
-
-    try {
-      const rawJson = await file.text();
-      if (sessionEpochRef.current !== capturedEpoch) return;
-      let nextRecord;
-      try {
-        nextRecord = await importWorkspaceAtomic({
-          context,
-          rawJson,
-          currentBaselineFingerprint: baselineFingerprint,
-          maxPageCount: pdfState.numPages || PDF_LIMITS.MAX_PAGES,
-          allowOverwrite: false
-        });
-      } catch (err) {
-        if (err?.code === 'CONFIRM_OVERWRITE_REQUIRED') {
-          const confirmed = window.confirm('Workspace hiện tại đang có chú thích. Bạn có chắc muốn ghi đè bằng tệp JSON này không?');
-          if (!confirmed || sessionEpochRef.current !== capturedEpoch) return;
-          nextRecord = await importWorkspaceAtomic({
-            context,
-            rawJson,
-            currentBaselineFingerprint: baselineFingerprint,
-            maxPageCount: pdfState.numPages || PDF_LIMITS.MAX_PAGES,
-            allowOverwrite: true
-          });
-        } else {
-          throw err;
-        }
-      }
-      if (sessionEpochRef.current !== capturedEpoch) return;
-      revisionRef.current = nextRecord.revision;
-      undoStackRef.current = [];
-      redoStackRef.current = [];
-      setCanUndo(false);
-      setCanRedo(false);
-      setConflictState(null);
-      updateAnnotations(() => nextRecord.annotations, { markDirty: false, recordHistory: false });
-      setSaveStatus({
-        state: 'saved',
-        revision: nextRecord.revision,
-        message: `Đã nhập JSON (rev ${nextRecord.revision})`
-      });
-    } catch (err) {
-      if (sessionEpochRef.current === capturedEpoch) {
-        setIoError(err?.message || 'Không thể nhập tệp JSON.');
-      }
+    if (hydratedRef.current) {
+      setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Unsaved changes' }));
     }
-  }, [userId, documentId, baselineFingerprint, pdfState.numPages, updateAnnotations]);
+    const nextDisplay = Math.min(curVisible.length + 1, curPage + 1);
+    setTimeout(() => scrollToPage(nextDisplay), 50);
+  }, [pdfState.pdfDoc, pushHistorySnapshot, scrollToPage]);
+
+  const handleDeleteCurrentPage = useCallback(() => {
+    const curPages = pagesRef.current;
+    const curVisible = curPages.filter((p) => !p.hidden);
+    if (curVisible.length <= 1) return;
+    const curPage = currentPageRef.current;
+    const target = curVisible[curPage - 1];
+    if (!target) return;
+
+    pushHistorySnapshot({ annotations: annotationsRef.current, pages: curPages, currentPage: curPage });
+
+    if (target.kind === 'blank') {
+      setPages(curPages.filter((p) => p.pageId !== target.pageId));
+      applyControlledOrInternalAnnotations((prev) => prev.filter((a) => a.pageId !== target.pageId));
+      setSelectedId(null);
+    } else {
+      setPages(curPages.map((p) => (p.pageId === target.pageId ? { ...p, hidden: true } : p)));
+    }
+
+    if (hydratedRef.current) {
+      setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Unsaved changes' }));
+    }
+    setCurrentPage((prev) => Math.max(1, Math.min(prev, curVisible.length - 1)));
+  }, [applyControlledOrInternalAnnotations, pushHistorySnapshot]);
+
+  const handleRestorePage = useCallback((pageId) => {
+    const curPages = pagesRef.current;
+    const target = curPages.find((p) => p.pageId === pageId);
+    if (!target || !target.hidden) return;
+
+    pushHistorySnapshot({ annotations: annotationsRef.current, pages: curPages, currentPage: currentPageRef.current });
+
+    const nextPages = curPages.map((p) => (p.pageId === pageId ? { ...p, hidden: false } : p));
+    setPages(nextPages);
+    const remainingHidden = nextPages.filter((p) => p.hidden);
+    if (remainingHidden.length === 0) {
+      setShowDeletedMenu(false);
+      requestAnimationFrame(() => deletePageBtnRef.current?.focus?.());
+    }
+    if (hydratedRef.current) {
+      setSaveStatus((prev) => ({ ...prev, state: 'unsaved', message: 'Unsaved changes' }));
+    }
+  }, [pushHistorySnapshot]);
 
   const handleReloadLatest = useCallback(async () => {
     if (!userId || !documentId) return;
@@ -540,7 +751,11 @@ export function PdfWorkspace({
         currentBaselineFingerprint: baselineFingerprint
       });
       if (sessionEpochRef.current !== capturedEpoch) return;
-      const nextAnns = Array.isArray(loaded.record?.annotations) ? loaded.record.annotations : [];
+      const nextAnns = backfillAnnotationsPageId(loaded.record?.annotations);
+      savedPagesRef.current = Array.isArray(loaded.record?.pages) ? loaded.record.pages : null;
+      if (pdfState.numPages > 0) {
+        setPages(normalizeWorkspacePages(savedPagesRef.current, pdfState.numPages));
+      }
       revisionRef.current = loaded.record?.revision || 0;
       undoStackRef.current = [];
       redoStackRef.current = [];
@@ -551,26 +766,77 @@ export function PdfWorkspace({
       setSaveStatus({
         state: 'saved',
         revision: revisionRef.current,
-        message: `Đã tải lại (rev ${revisionRef.current})`
+        message: `Reloaded (rev ${revisionRef.current})`
       });
     } catch (err) {
       if (sessionEpochRef.current === capturedEpoch) {
-        setIoError(err?.message || 'Không thể tải lại bản mới nhất.');
+        setIoError(err?.message || 'Unable to reload latest workspace.');
       }
     }
-  }, [userId, documentId, baselineFingerprint, updateAnnotations]);
+  }, [userId, documentId, baselineFingerprint, pdfState.numPages, updateAnnotations]);
 
   const handleRestoreOriginal = useCallback(() => {
     if (!annotations.length) return;
-    const confirmed = window.confirm('Xóa toàn bộ chú thích trong workspace để khôi phục tài liệu gốc? Tệp PDF gốc không bị thay đổi.');
+    const confirmed = window.confirm('Clear all annotations in this workspace to restore the original document view? The source PDF file is not modified.');
     if (!confirmed) return;
     setSelectedId(null);
     updateAnnotations(() => [], { markDirty: true });
   }, [annotations.length, updateAnnotations]);
 
-  // Undo / Redo keyboard shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z)
+  // Deleted menu focus & outside-click management
+  useEffect(() => {
+    if (!showDeletedMenu) return undefined;
+    const rafId = requestAnimationFrame(() => {
+      const firstItem = deletedMenuRef.current?.querySelector('[role="menuitem"]');
+      firstItem?.focus?.();
+    });
+    const handleOutside = (e) => {
+      if (deletedMenuRef.current?.contains(e.target) || deletedTriggerRef.current?.contains(e.target)) return;
+      setShowDeletedMenu(false);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.removeEventListener('pointerdown', handleOutside);
+    };
+  }, [showDeletedMenu]);
+
+  // Keyboard shortcuts: Esc precedence + Undo/Redo (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
+        const active = document.activeElement;
+        const insideWorkspace = Boolean(active && workspaceRef.current?.contains(active));
+        if (
+          insideWorkspace &&
+          (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)
+        ) {
+          e.preventDefault();
+          active.blur();
+          if (active.dataset?.annControl === 'true') {
+            setSelectedId(null);
+          }
+          return;
+        }
+        if (showDeletedMenuRef.current) {
+          e.preventDefault();
+          setShowDeletedMenu(false);
+          deletedTriggerRef.current?.focus?.();
+          return;
+        }
+        if (selectedIdRef.current) {
+          e.preventDefault();
+          setSelectedId(null);
+          return;
+        }
+        if (fullscreenModeRef.current === 'fallback') {
+          e.preventDefault();
+          exitFullscreen();
+        }
+        return;
+      }
+
       const target = e.target;
       if (
         target &&
@@ -592,7 +858,26 @@ export function PdfWorkspace({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, exitFullscreen]);
+
+  const handleDeletedMenuKeyDown = useCallback((e) => {
+    const items = Array.from(deletedMenuRef.current?.querySelectorAll('[role="menuitem"]') || []);
+    if (!items.length) return;
+    const curIdx = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[(curIdx + 1) % items.length].focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(curIdx - 1 + items.length) % items.length].focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    }
+  }, []);
 
   const handleExportPdf = useCallback(async () => {
     if (!pdfBytes || !userId || hasInProgressStroke || exportingPdf) return;
@@ -608,6 +893,7 @@ export function PdfWorkspace({
       const outBytes = await exportFlattenedPdf({
         pdfBytes,
         annotations,
+        pages,
         vnFontBytes,
         latinFontBytes
       });
@@ -619,122 +905,249 @@ export function PdfWorkspace({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      setIoError(err?.message || 'Không thể xuất tệp PDF.');
+      setIoError(err?.message || 'Unable to export PDF.');
     } finally {
       setExportingPdf(false);
     }
-  }, [pdfBytes, userId, documentId, annotations, hasInProgressStroke, exportingPdf]);
+  }, [pdfBytes, userId, documentId, annotations, pages, hasInProgressStroke, exportingPdf]);
 
   if (authLoading) {
-    return <div className="zc-pdf-empty-state" role="status">Đang xác thực tài khoản...</div>;
+    return <div className="zc-pdf-empty-state" role="status">Verifying account...</div>;
   }
 
   if (!userId) {
-    return <div className="zc-pdf-empty-state" role="alert">Vui lòng đăng nhập để mở PDF Workspace.</div>;
+    return <div className="zc-pdf-empty-state" role="alert">Please sign in to open PDF Workspace.</div>;
   }
 
+  const isLastPage = visiblePages.length <= 1;
+  const deletePageDesc = isLastPage
+    ? 'Cannot delete the last remaining page'
+    : 'Delete page from your workspace (hidden for you only; original PDF is unchanged)';
+  const showColorOptions = activeTool === 'highlight' || activeTool === 'pen' || activeTool === 'text';
+
   const annotationToolbar = (
-    <div className="zc-pdf-ann-tools" role="group" aria-label="Công cụ chú thích">
-      {[
-        { id: 'pan', label: 'Đọc' },
-        { id: 'select', label: 'Chọn' },
-        { id: 'highlight', label: 'Highlight' },
-        { id: 'note', label: 'Ghi chú' },
-        { id: 'pen', label: 'Bút vẽ' },
-        { id: 'eraser', label: 'Tẩy' }
-      ].map((tool) => (
+    <div className="zc-pdf-ann-tools">
+      <div className="zc-pdf-toolbar-group" role="group" aria-label="Interaction mode">
+        {[
+          { id: 'pan', label: 'Pan' },
+          { id: 'select', label: 'Select' }
+        ].map((tool) => (
+          <button
+            key={tool.id}
+            type="button"
+            className={`zc-pdf-btn ${activeTool === tool.id ? 'active' : ''}`}
+            aria-pressed={activeTool === tool.id}
+            onClick={() => setActiveTool(tool.id)}
+          >
+            {tool.label}
+          </button>
+        ))}
+      </div>
+
+      <span className="zc-pdf-toolbar-sep" role="separator" aria-orientation="vertical" />
+
+      <div className="zc-pdf-toolbar-group" role="group" aria-label="Annotation tools">
+        {[
+          { id: 'highlight', label: 'Highlight' },
+          { id: 'note', label: 'Note' },
+          { id: 'text', label: 'Text' },
+          { id: 'pen', label: 'Pen' },
+          { id: 'eraser', label: 'Eraser' }
+        ].map((tool) => (
+          <button
+            key={tool.id}
+            type="button"
+            className={`zc-pdf-btn ${activeTool === tool.id ? 'active' : ''}`}
+            aria-pressed={activeTool === tool.id}
+            onClick={() => setActiveTool(tool.id)}
+          >
+            {tool.label}
+          </button>
+        ))}
+
+        {showColorOptions && (
+          <span className="zc-pdf-inline-options" role="group" aria-label="Color options">
+            {TOOL_COLORS.map((swatch) => (
+              <button
+                key={swatch.value}
+                type="button"
+                className={`zc-pdf-swatch-btn ${activeColor === swatch.value ? 'active' : ''}`}
+                aria-label={`Color ${swatch.label}`}
+                aria-pressed={activeColor === swatch.value}
+                title={swatch.label}
+                style={{ '--swatch-color': swatch.value }}
+                onClick={() => setActiveColor(swatch.value)}
+              />
+            ))}
+          </span>
+        )}
+
+        {activeTool === 'pen' && (
+          <span className="zc-pdf-inline-options" role="group" aria-label="Stroke width">
+            {PEN_WIDTHS.map((w) => (
+              <button
+                key={w}
+                type="button"
+                className={`zc-pdf-btn zc-pdf-btn-compact ${activeStrokeWidth === w ? 'active' : ''}`}
+                aria-pressed={activeStrokeWidth === w}
+                onClick={() => setActiveStrokeWidth(w)}
+              >
+                {w}px
+              </button>
+            ))}
+          </span>
+        )}
+
+        {selectedId && (
+          <button
+            type="button"
+            className="zc-pdf-btn zc-pdf-btn-danger"
+            onClick={() => handleDeleteAnnotation(selectedId)}
+          >
+            Delete
+          </button>
+        )}
+      </div>
+
+      <span className="zc-pdf-toolbar-sep" role="separator" aria-orientation="vertical" />
+
+      <div className="zc-pdf-toolbar-group" role="group" aria-label="History controls">
         <button
-          key={tool.id}
           type="button"
-          className={`zc-pdf-btn ${activeTool === tool.id ? 'active' : ''}`}
-          aria-pressed={activeTool === tool.id}
-          onClick={() => setActiveTool(tool.id)}
+          className="zc-pdf-btn"
+          disabled={!canUndo}
+          onClick={handleUndo}
+          title="Undo (Ctrl+Z)"
         >
-          {tool.label}
+          Undo
         </button>
-      ))}
-      {selectedId && (
         <button
           type="button"
-          className="zc-pdf-btn zc-pdf-btn-danger"
-          onClick={() => handleDeleteAnnotation(selectedId)}
+          className="zc-pdf-btn"
+          disabled={!canRedo}
+          onClick={handleRedo}
+          title="Redo (Ctrl+Y)"
         >
-          Xóa
+          Redo
         </button>
-      )}
-      <button
-        type="button"
-        className="zc-pdf-btn"
-        disabled={!canUndo}
-        onClick={handleUndo}
-        title="Hoàn tác (Ctrl+Z)"
-      >
-        Hoàn tác
-      </button>
-      <button
-        type="button"
-        className="zc-pdf-btn"
-        disabled={!canRedo}
-        onClick={handleRedo}
-        title="Làm lại (Ctrl+Y)"
-      >
-        Làm lại
-      </button>
-      <button
-        type="button"
-        className="zc-pdf-btn"
-        disabled={!pdfBytes || hasInProgressStroke || exportingPdf}
-        onClick={handleExportPdf}
-        title="Xuất bản PDF đã gộp chú thích"
-      >
-        {exportingPdf ? 'Đang xuất...' : 'Xuất PDF'}
-      </button>
-      <button type="button" className="zc-pdf-btn" onClick={handleExportJson} title="Xuất chú thích ra JSON">
-        Xuất JSON
-      </button>
-      <button type="button" className="zc-pdf-btn" onClick={() => fileInputRef.current?.click()} title="Nhập chú thích từ JSON">
-        Nhập JSON
-      </button>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/json,.json"
-        onChange={handleImportJsonFile}
-        style={{ display: 'none' }}
-        aria-hidden="true"
-      />
-      {annotations.length > 0 && (
-        <button type="button" className="zc-pdf-btn" onClick={handleRestoreOriginal} title="Khôi phục bản gốc (xóa chú thích)">
-          Bản gốc
+        {annotations.length > 0 && (
+          <button type="button" className="zc-pdf-btn" onClick={handleRestoreOriginal} title="Clear all annotations">
+            Reset
+          </button>
+        )}
+      </div>
+
+      <div className="zc-pdf-toolbar-group zc-pdf-toolbar-actions-end" role="group" aria-label="Page and export actions">
+        <button
+          type="button"
+          className="zc-pdf-btn"
+          disabled={!pdfState.pdfDoc}
+          onClick={handleAddBlankPage}
+          title="Insert a blank note page after the current page"
+        >
+          Add Page
         </button>
-      )}
-      {extraToolbarControls}
+        <button
+          ref={deletePageBtnRef}
+          type="button"
+          className="zc-pdf-btn"
+          disabled={!pdfState.pdfDoc || isLastPage}
+          onClick={handleDeleteCurrentPage}
+          title={deletePageDesc}
+          aria-label={isLastPage ? 'Cannot delete the last remaining page' : 'Delete Page'}
+          aria-description={deletePageDesc}
+        >
+          Delete Page
+        </button>
+        {deletedPages.length > 0 && (
+          <button
+            ref={deletedTriggerRef}
+            type="button"
+            className={`zc-pdf-btn ${showDeletedMenu ? 'active' : ''}`}
+            aria-expanded={showDeletedMenu}
+            aria-haspopup="menu"
+            aria-controls={showDeletedMenu ? deletedMenuId : undefined}
+            onClick={() => setShowDeletedMenu((prev) => !prev)}
+          >
+            Deleted ({deletedPages.length})
+          </button>
+        )}
+        <button
+          type="button"
+          className="zc-pdf-btn zc-pdf-btn-primary"
+          disabled={!pdfBytes || hasInProgressStroke || exportingPdf}
+          onClick={handleExportPdf}
+          title="Export PDF with flattened annotations"
+        >
+          {exportingPdf ? 'Exporting...' : 'Export PDF'}
+        </button>
+        {extraToolbarControls}
+      </div>
     </div>
   );
 
+  const deletedMenuPopover = showDeletedMenu && deletedPages.length > 0 ? (
+    <div
+      ref={deletedMenuRef}
+      id={deletedMenuId}
+      className="zc-pdf-deleted-menu"
+      role="menu"
+      aria-label="Deleted pages"
+      onKeyDown={handleDeletedMenuKeyDown}
+    >
+      {deletedPages.map((hp) => {
+        const pageLabel = hp.kind === 'blank' ? 'Blank page' : `Source page ${hp.sourcePageIndex}`;
+        return (
+          <button
+            key={hp.pageId}
+            type="button"
+            role="menuitem"
+            className="zc-pdf-deleted-menuitem"
+            onClick={() => handleRestorePage(hp.pageId)}
+          >
+            <span>{pageLabel}</span>
+            <span className="zc-pdf-restore-tag">Restore</span>
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
+
+  const fallbackSize = pageBaseSize || { pdfWidth: 595, pdfHeight: 842 };
+
   return (
-    <section className="zc-pdf-workspace" aria-label={`PDF Workspace: ${documentTitle}`}>
-      <PdfToolbar
-        currentPage={currentPage}
-        numPages={pdfState.numPages}
-        scale={scale}
-        fitMode={fitMode}
-        showThumbnails={showThumbnails}
-        searchQuery={searchQuery}
-        matchCount={matchCount}
-        activeMatchIndex={activeMatchIndex}
-        onPageChange={setCurrentPage}
-        onZoomChange={(next) => {
-          setFitMode('custom');
-          setScale(next);
-        }}
-        onFitModeChange={setFitMode}
-        onRotate={() => setRotation((prev) => (prev + 90) % 360)}
-        onToggleThumbnails={() => setShowThumbnails((prev) => !prev)}
-        onSearchQueryChange={handleSearchQueryChange}
-        onStepMatch={handleStepMatch}
-        extraControls={annotationToolbar}
-      />
+    <section
+      ref={workspaceRef}
+      className={`zc-pdf-workspace ${fullscreenMode === 'fallback' ? 'is-fullscreen-fallback' : ''} ${isFullscreen ? 'is-fullscreen' : ''}`}
+      aria-label={`PDF Workspace: ${documentTitle}`}
+    >
+      <div ref={toolbarWrapRef} className="zc-pdf-toolbar-wrap">
+        <PdfToolbar
+          currentPage={currentPage}
+          numPages={visiblePages.length || pdfState.numPages}
+          scale={scale}
+          fitMode={fitMode}
+          showThumbnails={showThumbnails}
+          isFullscreen={isFullscreen}
+          fullscreenBtnRef={fullscreenBtnRef}
+          searchQuery={searchQuery}
+          matchCount={matchCount}
+          activeMatchIndex={activeMatchIndex}
+          onPageChange={scrollToPage}
+          onZoomChange={(next) => {
+            setFitMode('custom');
+            setScale(next);
+          }}
+          onFitModeChange={setFitMode}
+          onRotate={() => setRotation((prev) => (prev + 90) % 360)}
+          onToggleThumbnails={() => setShowThumbnails((prev) => !prev)}
+          onToggleFullscreen={handleToggleFullscreen}
+          onSearchQueryChange={handleSearchQueryChange}
+          onStepMatch={handleStepMatch}
+          extraControls={annotationToolbar}
+          toolbarPopover={deletedMenuPopover}
+        />
+      </div>
 
       {baselineNotice && (
         <div className="zc-pdf-notice-banner" role="status">
@@ -745,16 +1158,15 @@ export function PdfWorkspace({
       {ioError && (
         <div className="zc-pdf-error-banner" role="alert">
           <span>{ioError}</span>
-          <button type="button" className="zc-pdf-btn" onClick={() => setIoError(null)}>Đóng</button>
+          <button type="button" className="zc-pdf-btn" onClick={() => setIoError(null)}>Dismiss</button>
         </div>
       )}
 
       {conflictState && (
         <div className="zc-pdf-conflict-banner" role="alert">
-          <span>Phát hiện xung đột phiên bản (rev {conflictState.currentRevision}). Dữ liệu chưa lưu của bạn vẫn được giữ trong bộ nhớ tạm.</span>
+          <span>Revision conflict detected (rev {conflictState.currentRevision}). Unsaved changes remain in memory.</span>
           <div className="zc-pdf-toolbar-group">
-            <button type="button" className="zc-pdf-btn" onClick={handleExportJson}>Xuất JSON cứu dữ liệu</button>
-            <button type="button" className="zc-pdf-btn" onClick={handleReloadLatest}>Tải lại bản mới nhất</button>
+            <button type="button" className="zc-pdf-btn" onClick={handleReloadLatest}>Reload latest</button>
           </div>
         </div>
       )}
@@ -763,48 +1175,88 @@ export function PdfWorkspace({
         {showThumbnails && pdfState.pdfDoc && (
           <PdfThumbnails
             pdfDoc={pdfState.pdfDoc}
-            numPages={pdfState.numPages}
+            pages={visiblePages}
+            numPages={visiblePages.length}
             currentPage={currentPage}
-            onSelectPage={setCurrentPage}
+            onSelectPage={scrollToPage}
           />
         )}
 
         <div ref={viewportRef} className="zc-pdf-viewport" tabIndex={0}>
-          {loadingPdf && <div className="zc-pdf-empty-state" role="status">Đang tải PDF...</div>}
+          {loadingPdf && <div className="zc-pdf-empty-state" role="status">Loading PDF...</div>}
           {loadError && <div className="zc-pdf-error-banner" role="alert">{loadError}</div>}
           {!loadingPdf && !loadError && !pdfState.pdfDoc && (
-            <div className="zc-pdf-empty-state">Chưa chọn tài liệu PDF.</div>
+            <div className="zc-pdf-empty-state">No PDF document selected.</div>
           )}
           {!loadingPdf && !loadError && pdfState.pdfDoc && (
-            <PdfPageCanvas
-              pdfDoc={pdfState.pdfDoc}
-              pdfjsLib={pdfState.pdfjsLib}
-              pageNumber={currentPage}
-              scale={scale}
-              rotation={rotation}
-              searchQuery={searchQuery}
-              activeMatchIndex={activeMatchIndex}
-              onPageDimensions={handlePageDimensions}
-              onSearchMatchesCount={setMatchCount}
-            >
-              {pageBaseSize && (
-                <PdfAnnotationLayer
-                  pageNumber={currentPage}
-                  pdfWidth={pageBaseSize.pdfWidth}
-                  pdfHeight={pageBaseSize.pdfHeight}
-                  scale={scale}
-                  rotation={rotation}
-                  activeTool={activeTool}
-                  annotations={annotations}
-                  selectedId={selectedId}
-                  onSelectAnnotation={setSelectedId}
-                  onAddAnnotation={handleAddAnnotation}
-                  onUpdateAnnotation={handleUpdateAnnotation}
-                  onDeleteAnnotation={handleDeleteAnnotation}
-                  onStrokeStateChange={handleStrokeStateChange}
-                />
-              )}
-            </PdfPageCanvas>
+            <div className="zc-pdf-pages-stack">
+              {visiblePages.map((entry, idx) => {
+                const displayNumber = idx + 1;
+                const shouldRender = Math.abs(displayNumber - currentPage) <= 2;
+                const dims = pageDimsMap[entry.pageId] || fallbackSize;
+                const isQuarterTurn = rotation === 90 || rotation === 270;
+                const slotW = (isQuarterTurn ? dims.pdfHeight : dims.pdfWidth) * scale;
+                const slotH = (isQuarterTurn ? dims.pdfWidth : dims.pdfHeight) * scale;
+
+                return (
+                  <div
+                    key={entry.pageId}
+                    ref={(el) => {
+                      if (el) slotRefs.current.set(displayNumber, el);
+                      else slotRefs.current.delete(displayNumber);
+                    }}
+                    className="zc-pdf-page-slot"
+                    data-page-id={entry.pageId}
+                    data-display-page={displayNumber}
+                    style={{ minWidth: `${slotW}px`, minHeight: `${slotH}px` }}
+                  >
+                    {shouldRender ? (
+                      <PdfPageCanvas
+                        pdfDoc={pdfState.pdfDoc}
+                        pdfjsLib={pdfState.pdfjsLib}
+                        pageId={entry.pageId}
+                        kind={entry.kind}
+                        pageNumber={entry.sourcePageIndex || displayNumber}
+                        displayNumber={displayNumber}
+                        defaultPageSize={fallbackSize}
+                        scale={scale}
+                        rotation={rotation}
+                        searchQuery={displayNumber === currentPage ? searchQuery : ''}
+                        activeMatchIndex={activeMatchIndex}
+                        onPageDimensions={handlePageDimensions}
+                        onSearchMatchesCount={displayNumber === currentPage ? setMatchCount : undefined}
+                      >
+                        <PdfAnnotationLayer
+                          pageId={entry.pageId}
+                          pageNumber={entry.sourcePageIndex || displayNumber}
+                          pdfWidth={dims.pdfWidth}
+                          pdfHeight={dims.pdfHeight}
+                          scale={scale}
+                          rotation={rotation}
+                          activeTool={activeTool}
+                          activeColor={activeColor}
+                          activeStrokeWidth={activeStrokeWidth}
+                          annotations={annotations}
+                          selectedId={selectedId}
+                          onSelectAnnotation={setSelectedId}
+                          onAddAnnotation={handleAddAnnotation}
+                          onUpdateAnnotation={handleUpdateAnnotation}
+                          onDeleteAnnotation={handleDeleteAnnotation}
+                          onStrokeStateChange={handleStrokeStateChange}
+                        />
+                      </PdfPageCanvas>
+                    ) : (
+                      <div
+                        className="zc-pdf-page-placeholder"
+                        style={{ width: `${slotW}px`, height: `${slotH}px` }}
+                      >
+                        Page {displayNumber}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>
@@ -817,4 +1269,3 @@ export function PdfWorkspace({
     </section>
   );
 }
-

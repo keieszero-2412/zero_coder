@@ -133,9 +133,10 @@ test('migrateWorkspaceDb upgrades v1 records to v2 without deleting data', () =>
 
   return new Promise((resolve) => {
     setTimeout(() => {
-      assert.equal(records[0].schemaVersion, 2);
+      assert.equal(records[0].schemaVersion, 3);
       assert.equal(records[0].revision, 1);
       assert.equal(records[0].annotations.length, 1);
+      assert.equal(records[0].annotations[0].pageId, 'orig-1');
       resolve();
     }, 10);
   });
@@ -315,4 +316,95 @@ test('requestPersistentStorage returns safe result when navigator.storage is abs
   const res = await requestPersistentStorage();
   assert.equal(typeof res.supported, 'boolean');
   assert.equal(typeof res.persisted, 'boolean');
+});
+
+test('Phase B2: normalizeWorkspacePages & exportFlattenedPdf preserve pageId, include blank pages, exclude hidden pages, and flatten UTF-8 text', async () => {
+  const fs = await import('node:fs');
+  const { PDFDocument } = await import('pdf-lib');
+  const { normalizeWorkspacePages } = await import('../../src/utils/pdf/pdfWorkspaceDb.js');
+  const { exportFlattenedPdf } = await import('../../src/utils/pdf/pdfExport.js');
+
+  const srcDoc = await PDFDocument.create();
+  srcDoc.addPage([595, 842]);
+  srcDoc.addPage([595, 842]);
+  srcDoc.addPage([595, 842]);
+  const srcBytes = await srcDoc.save();
+
+  const pages = normalizeWorkspacePages([
+    { pageId: 'orig-1', kind: 'source', sourcePageIndex: 1, hidden: false },
+    { pageId: 'blank-1', kind: 'blank', hidden: false },
+    { pageId: 'orig-2', kind: 'source', sourcePageIndex: 2, hidden: true },
+    { pageId: 'orig-3', kind: 'source', sourcePageIndex: 3, hidden: false },
+  ], 3);
+  assert.equal(pages.length, 4);
+
+  const vnFontBytes = new Uint8Array(
+    fs.readFileSync('node_modules/@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff')
+  );
+  const latinFontBytes = new Uint8Array(
+    fs.readFileSync('node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff')
+  );
+
+  const outBytes = await exportFlattenedPdf({
+    pdfBytes: srcBytes,
+    pages,
+    annotations: [
+      {
+        id: 'txt-1',
+        type: 'text',
+        pageId: 'blank-1',
+        pageNumber: 2,
+        rect: { x: 50, y: 700, width: 220, height: 48 },
+        text: 'Tiếng Việt: Cơ sở dữ liệu',
+        fontSize: 12,
+        color: '#111827',
+      },
+      {
+        id: 'txt-hidden',
+        type: 'text',
+        pageId: 'orig-2',
+        pageNumber: 2,
+        rect: { x: 50, y: 650, width: 200, height: 40 },
+        text: 'HIDDEN_UNIQUE_MARKER_991',
+      },
+      {
+        id: 'note-hidden',
+        type: 'note',
+        pageId: 'orig-2',
+        pageNumber: 2,
+        rect: { x: 80, y: 500, width: 140, height: 90 },
+        text: 'HIDDEN_STICKY_992',
+      },
+      {
+        id: 'pen-hidden',
+        type: 'pen',
+        pageId: 'orig-2',
+        pageNumber: 2,
+        points: [{ x: 10, y: 10 }, { x: 90, y: 90 }],
+        color: '#ef4444',
+        strokeWidth: 3,
+      },
+    ],
+    vnFontBytes,
+    latinFontBytes,
+  });
+
+  const outDoc = await PDFDocument.load(outBytes);
+  assert.equal(outDoc.getPageCount(), 3, 'Exported PDF should have 3 visible pages (orig-1, blank-1, orig-3)');
+
+  const pdfjsLib = await import('../../node_modules/pdfjs-dist/legacy/build/pdf.mjs');
+  const task = pdfjsLib.getDocument({ data: new Uint8Array(outBytes), disableFontFace: true, useSystemFonts: true });
+  const loadedOut = await task.promise;
+  let allExtractedText = '';
+  let compactExtractedText = '';
+  for (let p = 1; p <= loadedOut.numPages; p += 1) {
+    const pg = await loadedOut.getPage(p);
+    const tc = await pg.getTextContent();
+    allExtractedText += ' ' + tc.items.map((i) => i.str).join(' ');
+    compactExtractedText += tc.items.map((i) => i.str).join('');
+  }
+  await task.destroy();
+  assert.doesNotMatch(allExtractedText, /HIDDEN_UNIQUE_MARKER_991|HIDDEN_STICKY_992/);
+  assert.doesNotMatch(compactExtractedText, /HIDDEN_UNIQUE_MARKER_991|HIDDEN_STICKY_992/);
+  assert.match(compactExtractedText.normalize('NFC'), /Tiếng Việt: Cơ sở dữ liệu/);
 });

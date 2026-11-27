@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { StickyNote } from 'lucide-react';
 import {
   pdfPointToViewport,
   pdfRectToViewportRect,
@@ -13,11 +14,47 @@ function makeId() {
   return `ann-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
+function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function hitTestAnnotation(ann, pt, scale) {
+  const hitPad = 8 / Math.max(0.5, scale);
+  if (ann.type === 'pen' && Array.isArray(ann.points) && ann.points.length >= 2) {
+    const threshold = Math.max(hitPad, (ann.strokeWidth || 2) * 2.5);
+    for (let i = 1; i < ann.points.length; i += 1) {
+      const a = ann.points[i - 1];
+      const b = ann.points[i];
+      if (pointToSegmentDistance(pt.x, pt.y, a.x, a.y, b.x, b.y) <= threshold) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (ann.rect) {
+    const { x, y, width, height } = ann.rect;
+    return (
+      pt.x >= x - hitPad &&
+      pt.x <= x + width + hitPad &&
+      pt.y >= y - hitPad &&
+      pt.y <= y + height + hitPad
+    );
+  }
+  return false;
+}
+
 /**
- * Overlay annotation layer rendered in PDF user-space coordinates.
+ * Overlay annotation layer rendered in PDF user-space coordinates, keyed by stable pageId.
  * All text is rendered strictly as plain text (no innerHTML / dangerouslySetInnerHTML).
  */
 export function PdfAnnotationLayer({
+  pageId,
   pageNumber,
   pdfWidth,
   pdfHeight,
@@ -25,6 +62,7 @@ export function PdfAnnotationLayer({
   rotation,
   activeTool,
   activeColor = '#facc15',
+  activeStrokeWidth = 2,
   annotations = [],
   selectedId,
   onSelectAnnotation,
@@ -37,11 +75,16 @@ export function PdfAnnotationLayer({
   const [draftRect, setDraftRect] = useState(null);
   const [draftPen, setDraftPen] = useState(null);
   const [dragState, setDragState] = useState(null);
+  const [erasing, setErasing] = useState(false);
 
   if (!pdfWidth || !pdfHeight) return null;
 
-  const pageAnnotations = annotations.filter((a) => a.pageNumber === pageNumber);
-  const isInteractive = activeTool && activeTool !== 'pan';
+  const pageAnnotations = annotations.filter((a) => (
+    a.pageId ? a.pageId === pageId : a.pageNumber === pageNumber
+  ));
+  // In 'select' and 'pan' modes, the background layer lets pointer events pass through to PDF.js TextLayer.
+  const isLayerInteractive = activeTool === 'highlight' || activeTool === 'pen' || activeTool === 'note' || activeTool === 'text' || activeTool === 'eraser';
+  const isDrawingSurface = activeTool === 'highlight' || activeTool === 'pen' || activeTool === 'eraser' || Boolean(dragState);
 
   const getLocalPoint = (e) => {
     const rect = layerRef.current.getBoundingClientRect();
@@ -51,38 +94,74 @@ export function PdfAnnotationLayer({
     };
   };
 
+  const eraseAtViewportPoint = (vx, vy) => {
+    const pt = viewportPointToPdf({ vx, vy, pdfWidth, pdfHeight, scale, rotation });
+    for (let i = pageAnnotations.length - 1; i >= 0; i -= 1) {
+      const ann = pageAnnotations[i];
+      if (hitTestAnnotation(ann, pt, scale)) {
+        onDeleteAnnotation?.(ann.id);
+        return true;
+      }
+    }
+    return false;
+  };
+
   const handlePointerDown = (e) => {
-    if (!isInteractive) return;
+    if (!isLayerInteractive) return;
     if (e.target.closest('[data-ann-control="true"]')) return;
 
     const { vx, vy } = getLocalPoint(e);
 
-    if (activeTool === 'select') {
-      if (e.target === layerRef.current) {
-        onSelectAnnotation?.(null);
-      }
+    if (activeTool === 'eraser') {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setErasing(true);
+      eraseAtViewportPoint(vx, vy);
       return;
     }
 
     if (activeTool === 'note') {
       const pt = viewportPointToPdf({ vx, vy, pdfWidth, pdfHeight, scale, rotation });
-      const width = Math.min(180, pdfWidth * 0.35);
-      const height = Math.min(90, pdfHeight * 0.2);
+      const pinSize = 24;
       const newNote = {
         id: makeId(),
         type: 'note',
+        pageId,
         pageNumber,
         rect: {
-          x: Math.max(0, Math.min(pdfWidth - width, pt.x)),
-          y: Math.max(0, Math.min(pdfHeight - height, pt.y - height)),
-          width,
-          height
+          x: Math.max(0, Math.min(pdfWidth - pinSize, pt.x - pinSize / 2)),
+          y: Math.max(0, Math.min(pdfHeight - pinSize, pt.y - pinSize / 2)),
+          width: pinSize,
+          height: pinSize
         },
         text: '',
         color: '#fef08a'
       };
       onAddAnnotation?.(newNote);
       onSelectAnnotation?.(newNote.id);
+      return;
+    }
+
+    if (activeTool === 'text') {
+      const pt = viewportPointToPdf({ vx, vy, pdfWidth, pdfHeight, scale, rotation });
+      const width = Math.min(200, Math.max(120, pdfWidth * 0.3));
+      const height = 42;
+        const newText = {
+        id: makeId(),
+        type: 'text',
+        pageId,
+        pageNumber,
+        rect: {
+          x: Math.max(0, Math.min(pdfWidth - width, pt.x)),
+          y: Math.max(0, Math.min(pdfHeight - height, pt.y - height / 2)),
+          width,
+          height
+        },
+        text: '',
+        fontSize: 12,
+        color: activeColor === '#facc15' ? '#111827' : activeColor
+      };
+      onAddAnnotation?.(newText);
+      onSelectAnnotation?.(newText.id);
       return;
     }
 
@@ -102,6 +181,11 @@ export function PdfAnnotationLayer({
 
   const handlePointerMove = (e) => {
     const { vx, vy } = getLocalPoint(e);
+
+    if (erasing && activeTool === 'eraser') {
+      eraseAtViewportPoint(vx, vy);
+      return;
+    }
 
     if (draftRect) {
       setDraftRect((prev) => (prev ? { ...prev, curVx: vx, curVy: vy } : null));
@@ -152,6 +236,10 @@ export function PdfAnnotationLayer({
   };
 
   const handlePointerUp = () => {
+    if (erasing) {
+      setErasing(false);
+    }
+
     if (draftRect) {
       const vx = Math.min(draftRect.startVx, draftRect.curVx);
       const vy = Math.min(draftRect.startVy, draftRect.curVy);
@@ -173,6 +261,7 @@ export function PdfAnnotationLayer({
         const newHighlight = {
           id: makeId(),
           type: 'highlight',
+          pageId,
           pageNumber,
           rect,
           color: activeColor,
@@ -191,10 +280,11 @@ export function PdfAnnotationLayer({
         const newStroke = {
           id: makeId(),
           type: 'pen',
+          pageId,
           pageNumber,
           points,
           color: activeColor === '#facc15' ? '#ef4444' : activeColor,
-          strokeWidth: 2
+          strokeWidth: activeStrokeWidth
         };
         onAddAnnotation?.(newStroke);
         onSelectAnnotation?.(newStroke.id);
@@ -209,11 +299,13 @@ export function PdfAnnotationLayer({
   return (
     <div
       ref={layerRef}
-      className={`zc-pdf-ann-layer ${isInteractive ? 'interactive' : ''}`}
+      className={`zc-pdf-ann-layer ${isLayerInteractive ? 'interactive' : ''} ${isDrawingSurface ? 'interactive-draw' : ''} ${activeTool === 'eraser' ? 'eraser-mode' : ''}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onLostPointerCapture={handlePointerUp}
+      onBlur={handlePointerUp}
       data-testid="pdf-annotation-layer"
     >
       <svg className="zc-pdf-pen-svg" width="100%" height="100%">
@@ -271,7 +363,7 @@ export function PdfAnnotationLayer({
               .join(' ')}
             fill="none"
             stroke={activeColor === '#facc15' ? '#ef4444' : activeColor}
-            strokeWidth={2 * scale}
+            strokeWidth={activeStrokeWidth * scale}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -279,7 +371,7 @@ export function PdfAnnotationLayer({
       </svg>
 
       {pageAnnotations
-        .filter((a) => (a.type === 'highlight' || a.type === 'note') && a.rect)
+        .filter((a) => (a.type === 'highlight' || a.type === 'note' || a.type === 'text') && a.rect)
         .map((ann) => {
           const vp = pdfRectToViewportRect({
             ...ann.rect,
@@ -289,6 +381,7 @@ export function PdfAnnotationLayer({
             rotation
           });
           const isSelected = ann.id === selectedId;
+          const itemPointerEvents = activeTool === 'pan' ? 'none' : 'auto';
 
           if (ann.type === 'highlight') {
             return (
@@ -301,7 +394,8 @@ export function PdfAnnotationLayer({
                   width: `${vp.vWidth}px`,
                   height: `${vp.vHeight}px`,
                   backgroundColor: ann.color || '#facc15',
-                  opacity: ann.opacity ?? 0.35
+                  opacity: ann.opacity ?? 0.35,
+                  pointerEvents: itemPointerEvents
                 }}
                 onPointerDown={(e) => {
                   if (activeTool === 'eraser') {
@@ -320,7 +414,7 @@ export function PdfAnnotationLayer({
                     type="button"
                     data-ann-control="true"
                     className="zc-pdf-resize-handle"
-                    aria-label="Thay đổi kích thước highlight"
+                    aria-label="Resize highlight"
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       const { vx, vy } = getLocalPoint(e);
@@ -332,66 +426,132 @@ export function PdfAnnotationLayer({
             );
           }
 
+          if (ann.type === 'text') {
+            return (
+              <div
+                key={ann.id}
+                data-testid="pdf-free-text"
+                className={`zc-pdf-free-text ${isSelected ? 'selected' : ''}`}
+                style={{
+                  left: `${vp.vx}px`,
+                  top: `${vp.vy}px`,
+                  width: `${Math.max(120, vp.vWidth)}px`,
+                  minHeight: `${Math.max(36, vp.vHeight)}px`,
+                  color: ann.color || '#111827',
+                  pointerEvents: itemPointerEvents
+                }}
+                onPointerDown={(e) => {
+                  if (activeTool === 'eraser') {
+                    e.stopPropagation();
+                    onDeleteAnnotation?.(ann.id);
+                  } else if (activeTool === 'select' || activeTool === 'text') {
+                    e.stopPropagation();
+                    onSelectAnnotation?.(ann.id);
+                    if (e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON' && activeTool === 'select') {
+                      const { vx, vy } = getLocalPoint(e);
+                      setDragState({ id: ann.id, mode: 'move', startVx: vx, startVy: vy, origRect: ann.rect });
+                    }
+                  }
+                }}
+              >
+                {isSelected ? (
+                  <div className="zc-pdf-free-text-edit" data-ann-control="true">
+                    <textarea
+                      data-ann-control="true"
+                      className="zc-pdf-free-text-input"
+                      value={ann.text || ''}
+                      maxLength={2000}
+                      autoFocus
+                      placeholder="Enter text..."
+                      aria-label="Free text annotation"
+                      onChange={(e) => onUpdateAnnotation?.(ann.id, { text: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      data-ann-control="true"
+                      className="zc-pdf-note-delete"
+                      aria-label="Delete text annotation"
+                      onClick={() => onDeleteAnnotation?.(ann.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : (
+                  <div className="zc-pdf-free-text-display">{ann.text || 'Text'}</div>
+                )}
+              </div>
+            );
+          }
+
+          // Compact sticky note: <= 32x32 pin badge + <= 280px popover when selected
+          const pagePixelWidth = pdfWidth * scale;
+          const popoverOnLeft = vp.vx + 280 > pagePixelWidth;
+
           return (
             <div
               key={ann.id}
-              className={`zc-pdf-sticky-note ${isSelected ? 'selected' : ''}`}
+              className="zc-pdf-sticky-anchor"
               style={{
                 left: `${vp.vx}px`,
                 top: `${vp.vy}px`,
-                width: `${Math.max(120, vp.vWidth)}px`,
-                minHeight: `${Math.max(64, vp.vHeight)}px`
-              }}
-              onPointerDown={(e) => {
-                if (activeTool === 'eraser') {
-                  e.stopPropagation();
-                  onDeleteAnnotation?.(ann.id);
-                } else if (activeTool === 'select') {
-                  e.stopPropagation();
-                  onSelectAnnotation?.(ann.id);
-                  if (e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') {
-                    const { vx, vy } = getLocalPoint(e);
-                    setDragState({ id: ann.id, mode: 'move', startVx: vx, startVy: vy, origRect: ann.rect });
-                  }
-                }
+                pointerEvents: 'auto'
               }}
             >
-              <div className="zc-pdf-note-header">
-                <span>Ghi chú</span>
-                <button
-                  type="button"
-                  data-ann-control="true"
-                  className="zc-pdf-note-delete"
-                  aria-label="Xóa ghi chú"
-                  onClick={() => onDeleteAnnotation?.(ann.id)}
-                >
-                  ×
-                </button>
-              </div>
-              {isSelected ? (
-                <textarea
-                  data-ann-control="true"
-                  className="zc-pdf-note-textarea"
-                  value={ann.text || ''}
-                  maxLength={4000}
-                  placeholder="Nhập ghi chú tiếng Việt..."
-                  onChange={(e) => onUpdateAnnotation?.(ann.id, { text: e.target.value })}
-                />
-              ) : (
-                <div className="zc-pdf-note-body">{ann.text || '(Trống)'}</div>
-              )}
-              {isSelected && activeTool === 'select' && (
-                <button
-                  type="button"
-                  data-ann-control="true"
-                  className="zc-pdf-resize-handle"
-                  aria-label="Thay đổi kích thước ghi chú"
-                  onPointerDown={(e) => {
+              <button
+                type="button"
+                data-testid="pdf-sticky-pin"
+                data-ann-control="true"
+                className={`zc-pdf-sticky-pin ${isSelected ? 'selected' : ''}`}
+                aria-label={ann.text ? `Sticky note: ${ann.text.slice(0, 40)}` : 'Sticky note'}
+                aria-expanded={isSelected}
+                onPointerDown={(e) => {
+                  if (activeTool === 'eraser') {
                     e.stopPropagation();
+                    onDeleteAnnotation?.(ann.id);
+                  } else if (activeTool === 'select') {
+                    e.stopPropagation();
+                    onSelectAnnotation?.(isSelected ? null : ann.id);
                     const { vx, vy } = getLocalPoint(e);
-                    setDragState({ id: ann.id, mode: 'resize', startVx: vx, startVy: vy, origRect: ann.rect });
-                  }}
-                />
+                    setDragState({ id: ann.id, mode: 'move', startVx: vx, startVy: vy, origRect: ann.rect });
+                  } else if (activeTool === 'note' || activeTool === 'pan') {
+                    e.stopPropagation();
+                    onSelectAnnotation?.(isSelected ? null : ann.id);
+                  }
+                }}
+              >
+                <StickyNote size={14} />
+              </button>
+
+              {isSelected && (
+                <div
+                  data-testid="pdf-sticky-popover"
+                  data-ann-control="true"
+                  className={`zc-pdf-sticky-popover ${popoverOnLeft ? 'align-right' : ''}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <div className="zc-pdf-note-header">
+                    <span>Note</span>
+                    <button
+                      type="button"
+                      data-ann-control="true"
+                      className="zc-pdf-note-delete"
+                      aria-label="Delete note"
+                      onClick={() => onDeleteAnnotation?.(ann.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <textarea
+                    data-ann-control="true"
+                    className="zc-pdf-note-textarea"
+                    value={ann.text || ''}
+                    maxLength={4000}
+                    autoFocus
+                    placeholder="Write a note..."
+                    aria-label="Sticky note text"
+                    onChange={(e) => onUpdateAnnotation?.(ann.id, { text: e.target.value })}
+                  />
+                </div>
               )}
             </div>
           );
@@ -413,4 +573,3 @@ export function PdfAnnotationLayer({
     </div>
   );
 }
-

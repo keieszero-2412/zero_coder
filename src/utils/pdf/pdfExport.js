@@ -8,7 +8,7 @@ async function inflateDeflate(bytes) {
     const buf = await new Response(stream).arrayBuffer();
     return new Uint8Array(buf);
   }
-  throw new Error('Trình duyệt không hỗ trợ giải nén font WOFF (DecompressionStream).');
+  throw new Error('Browser does not support WOFF font decompression (DecompressionStream).');
 }
 
 /**
@@ -180,14 +180,19 @@ function drawMixedTextLine(page, line, { x, y, fontSize, color, vnFont, latinFon
 export async function exportFlattenedPdf({
   pdfBytes,
   annotations = [],
+  pages = null,
   vnFontBytes = null,
   latinFontBytes = null
 }) {
   if (!pdfBytes || !pdfBytes.byteLength) {
-    throw new Error('Không có dữ liệu PDF gốc để xuất.');
+    throw new Error('No source PDF bytes available for export.');
   }
 
-  const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const srcCount = srcDoc.getPageCount();
+  const srcFirstSize = srcCount > 0 ? srcDoc.getPage(0).getSize() : { width: 595, height: 842 };
+
+  const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
 
   const vnSfnt = vnFontBytes ? await ensureSfntFontBytes(vnFontBytes) : null;
@@ -198,12 +203,31 @@ export async function exportFlattenedPdf({
     ? await pdfDoc.embedFont(latinSfnt)
     : await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-  const pages = pdfDoc.getPages();
+  const manifest = Array.isArray(pages) && pages.length > 0
+    ? pages.filter((p) => p && !p.hidden)
+    : Array.from({ length: srcCount }, (_, idx) => ({
+        pageId: `orig-${idx + 1}`,
+        kind: 'source',
+        sourcePageIndex: idx + 1,
+        hidden: false
+      }));
 
-  for (let i = 0; i < pages.length; i += 1) {
-    const pageNumber = i + 1;
-    const page = pages[i];
-    const pageAnns = annotations.filter((a) => a.pageNumber === pageNumber);
+  for (const entry of manifest) {
+    let page;
+    if (entry.kind === 'blank') {
+      page = pdfDoc.addPage([srcFirstSize.width, srcFirstSize.height]);
+    } else {
+      const srcIdx = Number(entry.sourcePageIndex) - 1;
+      if (!Number.isInteger(srcIdx) || srcIdx < 0 || srcIdx >= srcCount) continue;
+      const [copied] = await pdfDoc.copyPages(srcDoc, [srcIdx]);
+      page = pdfDoc.addPage(copied);
+    }
+
+    const pageAnns = annotations.filter((a) => (
+      a.pageId
+        ? a.pageId === entry.pageId
+        : (entry.kind === 'source' && a.pageNumber === entry.sourcePageIndex)
+    ));
 
     for (const ann of pageAnns) {
       if (ann.type === 'highlight' && ann.rect) {
@@ -226,6 +250,25 @@ export async function exportFlattenedPdf({
             color: strokeColor,
             opacity: 0.95
           });
+        }
+      } else if (ann.type === 'text' && ann.rect && ann.text) {
+        const { x, y, width, height } = ann.rect;
+        const fontSize = typeof ann.fontSize === 'number' ? ann.fontSize : 12;
+        const lineHeight = fontSize * 1.25;
+        const maxWidth = Math.max(20, width - 4);
+        const lines = wrapMixedLines(ann.text, maxWidth, fontSize, vnFont, latinFont);
+        let cursorY = y + height - fontSize - 2;
+        for (const line of lines) {
+          if (cursorY < y + 2) break;
+          drawMixedTextLine(page, line, {
+            x: x + 2,
+            y: cursorY,
+            fontSize,
+            color: hexToRgb(ann.color || '#111827', { r: 0.067, g: 0.094, b: 0.153 }),
+            vnFont,
+            latinFont
+          });
+          cursorY -= lineHeight;
         }
       } else if (ann.type === 'note' && ann.rect) {
         const { x, y, width, height } = ann.rect;

@@ -1,37 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
-function ThumbnailItem({ pdfDoc, pageNumber, isActive, onSelect }) {
-  const containerRef = useRef(null);
+function ThumbnailItem({ pdfDoc, pageEntry, displayNumber, isActive, shouldRenderCanvas, onSelect }) {
   const canvasRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setIsVisible(true);
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setIsVisible(entry.isIntersecting);
-      },
-      { rootMargin: '200px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!isVisible || !pdfDoc || !canvas) return undefined;
+    if (!shouldRenderCanvas || !pdfDoc || !canvas || pageEntry.kind === 'blank') return undefined;
 
     let cancelled = false;
     let renderTask = null;
 
     (async () => {
       try {
-        const page = await pdfDoc.getPage(pageNumber);
+        const page = await pdfDoc.getPage(pageEntry.sourcePageIndex);
         if (cancelled) return;
         const baseViewport = page.getViewport({ scale: 1 });
         const targetWidth = 128;
@@ -43,6 +24,9 @@ function ThumbnailItem({ pdfDoc, pageNumber, isActive, onSelect }) {
         canvas.height = Math.max(1, Math.floor(viewport.height));
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         renderTask = page.render({ canvasContext: ctx, viewport });
         await renderTask.promise;
@@ -65,38 +49,56 @@ function ThumbnailItem({ pdfDoc, pageNumber, isActive, onSelect }) {
       canvas.width = 0;
       canvas.height = 0;
     };
-  }, [isVisible, pdfDoc, pageNumber]);
+  }, [shouldRenderCanvas, pdfDoc, pageEntry.kind, pageEntry.sourcePageIndex]);
 
   return (
     <button
-      ref={containerRef}
       type="button"
       className={`zc-pdf-thumb-item ${isActive ? 'active' : ''}`}
-      onClick={() => onSelect(pageNumber)}
+      onClick={() => onSelect(displayNumber)}
       aria-current={isActive ? 'page' : undefined}
-      aria-label={`Trang ${pageNumber}`}
+      aria-label={`Page ${displayNumber}${pageEntry.kind === 'blank' ? ' (Blank)' : ''}`}
     >
       <div className="zc-pdf-thumb-frame">
-        {isVisible ? <canvas ref={canvasRef} className="zc-pdf-thumb-canvas" /> : <div className="zc-pdf-thumb-placeholder" />}
+        {pageEntry.kind === 'blank' ? (
+          <div className="zc-pdf-thumb-placeholder zc-pdf-thumb-blank">Blank</div>
+        ) : shouldRenderCanvas ? (
+          <canvas ref={canvasRef} className="zc-pdf-thumb-canvas" />
+        ) : (
+          <div className="zc-pdf-thumb-placeholder">{displayNumber}</div>
+        )}
       </div>
-      <span className="zc-pdf-thumb-label">{pageNumber}</span>
+      <span className="zc-pdf-thumb-label">{displayNumber}</span>
     </button>
   );
 }
 
-export function PdfThumbnails({ pdfDoc, numPages, currentPage, onSelectPage }) {
+export function PdfThumbnails({ pdfDoc, pages = [], numPages = 0, currentPage, onSelectPage }) {
+  const entries = pages.length > 0
+    ? pages
+    : Array.from({ length: numPages }, (_, idx) => ({
+        pageId: `orig-${idx + 1}`,
+        kind: 'source',
+        sourcePageIndex: idx + 1
+      }));
+
   return (
-    <aside className="zc-pdf-thumbnails" aria-label="Danh sách trang PDF">
-      {Array.from({ length: numPages }, (_, idx) => idx + 1).map((pageNumber) => (
-        <ThumbnailItem
-          key={pageNumber}
-          pdfDoc={pdfDoc}
-          pageNumber={pageNumber}
-          isActive={pageNumber === currentPage}
-          onSelect={onSelectPage}
-        />
-      ))}
+    <aside className="zc-pdf-thumbnails" aria-label="PDF pages list">
+      {entries.map((entry, idx) => {
+        const displayNumber = idx + 1;
+        const shouldRenderCanvas = displayNumber === currentPage;
+        return (
+          <ThumbnailItem
+            key={entry.pageId}
+            pdfDoc={pdfDoc}
+            pageEntry={entry}
+            displayNumber={displayNumber}
+            isActive={displayNumber === currentPage}
+            shouldRenderCanvas={shouldRenderCanvas}
+            onSelect={onSelectPage}
+          />
+        );
+      })}
     </aside>
   );
 }
-

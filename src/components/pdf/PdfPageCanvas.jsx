@@ -5,7 +5,11 @@ import { searchWithOffsetMapping } from '../../utils/pdf/pdfUnicodeSearch';
 export function PdfPageCanvas({
   pdfDoc,
   pdfjsLib,
+  pageId,
+  kind = 'source',
   pageNumber,
+  displayNumber,
+  defaultPageSize = { pdfWidth: 595, pdfHeight: 842 },
   scale,
   rotation,
   searchQuery,
@@ -17,9 +21,54 @@ export function PdfPageCanvas({
   const canvasRef = useRef(null);
   const textLayerRef = useRef(null);
   const [renderError, setRenderError] = useState(null);
+  const [renderState, setRenderState] = useState('idle');
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
+    if (kind === 'blank') {
+      let cancelled = false;
+      setRenderError(null);
+      setRenderState('rendering');
+
+      const isQuarterTurn = rotation === 90 || rotation === 270;
+      const cssW = (isQuarterTurn ? defaultPageSize.pdfHeight : defaultPageSize.pdfWidth) * scale;
+      const cssH = (isQuarterTurn ? defaultPageSize.pdfWidth : defaultPageSize.pdfHeight) * scale;
+      setViewportSize({ width: cssW, height: cssH });
+
+      const canvas = canvasRef.current;
+      if (canvas && !cancelled) {
+        const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+        const outputScale = computeSafeOutputScale(cssW, cssH, dpr);
+        canvas.width = Math.max(1, Math.floor(cssW * outputScale));
+        canvas.height = Math.max(1, Math.floor(cssH * outputScale));
+        canvas.style.width = `${cssW}px`;
+        canvas.style.height = `${cssH}px`;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        setRenderState('rendered');
+      }
+      if (onPageDimensions) {
+        onPageDimensions({
+          pageId,
+          pageNumber: displayNumber,
+          pdfWidth: defaultPageSize.pdfWidth,
+          pdfHeight: defaultPageSize.pdfHeight,
+          viewportWidth: cssW,
+          viewportHeight: cssH
+        });
+      }
+      return () => {
+        cancelled = true;
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      };
+    }
+
     if (!pdfDoc || !pdfjsLib || !pageNumber) return undefined;
 
     let cancelled = false;
@@ -28,6 +77,7 @@ export function PdfPageCanvas({
     let timeoutId = null;
 
     setRenderError(null);
+    setRenderState('rendering');
 
     (async () => {
       try {
@@ -40,6 +90,7 @@ export function PdfPageCanvas({
         setViewportSize({ width: viewport.width, height: viewport.height });
         if (onPageDimensions) {
           onPageDimensions({
+            pageId,
             pageNumber,
             pdfWidth: unrotatedViewport.width,
             pdfHeight: unrotatedViewport.height,
@@ -60,7 +111,14 @@ export function PdfPageCanvas({
         canvas.style.height = `${viewport.height}px`;
 
         const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Không khởi tạo được Canvas 2D context.');
+        if (!ctx) throw new Error('Unable to initialize Canvas 2D context.');
+
+        // Solid white surface fill before PDF.js rendering prevents black/transparent lower pages
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
 
         const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
         renderTask = page.render({ canvasContext: ctx, viewport, transform });
@@ -72,7 +130,7 @@ export function PdfPageCanvas({
             } catch {
               // ignore
             }
-            reject(new Error(`Render trang ${pageNumber} quá thời gian cho phép.`));
+            reject(new Error(`Page ${displayNumber || pageNumber} render timed out.`));
           }, PDF_LIMITS.PAGE_RENDER_TIMEOUT_MS);
         });
 
@@ -84,6 +142,9 @@ export function PdfPageCanvas({
         const textContainer = textLayerRef.current;
         if (textContainer) {
           textContainer.innerHTML = '';
+          textContainer.style.width = '';
+          textContainer.style.height = '';
+          textContainer.removeAttribute('data-main-rotation');
           const textContent = await page.getTextContent();
           if (cancelled) return;
 
@@ -100,9 +161,13 @@ export function PdfPageCanvas({
             onSearchMatchesCount(0);
           }
         }
+        if (!cancelled) {
+          setRenderState('rendered');
+        }
       } catch (err) {
         if (!cancelled && err?.name !== 'RenderingCancelledException') {
-          setRenderError(err?.message || `Lỗi khi render trang ${pageNumber}.`);
+          setRenderState('error');
+          setRenderError(err?.message || `Failed to render page ${displayNumber || pageNumber}.`);
         }
       }
     })();
@@ -124,20 +189,56 @@ export function PdfPageCanvas({
           // ignore
         }
       }
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
     };
-  }, [pdfDoc, pdfjsLib, pageNumber, scale, rotation, searchQuery, activeMatchIndex, onPageDimensions, onSearchMatchesCount]);
+  }, [
+    pdfDoc,
+    pdfjsLib,
+    pageId,
+    kind,
+    pageNumber,
+    displayNumber,
+    defaultPageSize.pdfWidth,
+    defaultPageSize.pdfHeight,
+    scale,
+    rotation,
+    searchQuery,
+    activeMatchIndex,
+    onPageDimensions,
+    onSearchMatchesCount
+  ]);
+
+  const scaleVars = {
+    '--scale-factor': scale,
+    '--user-unit': 1,
+    '--total-scale-factor': scale,
+    '--scale-round-x': '1px',
+    '--scale-round-y': '1px'
+  };
 
   return (
     <div
       className="zc-pdf-page-stage"
-      style={{ width: viewportSize.width || 'auto', height: viewportSize.height || 'auto' }}
+      data-page-id={pageId}
+      data-render-state={renderState}
+      style={{
+        ...scaleVars,
+        width: viewportSize.width || 'auto',
+        height: viewportSize.height || 'auto'
+      }}
     >
       <canvas ref={canvasRef} className="zc-pdf-canvas" />
-      <div
-        ref={textLayerRef}
-        className="zc-pdf-text-layer textLayer"
-        style={{ '--scale-factor': scale }}
-      />
+      {kind !== 'blank' && (
+        <div
+          ref={textLayerRef}
+          className="zc-pdf-text-layer"
+          style={scaleVars}
+        />
+      )}
       <div className="zc-pdf-overlay-layer">{children}</div>
       {renderError && (
         <div className="zc-pdf-page-error" role="alert">
@@ -185,4 +286,3 @@ function applySearchHighlights(container, query, activeMatchIndex, onSearchMatch
     onSearchMatchesCount(totalMatches);
   }
 }
-

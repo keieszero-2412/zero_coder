@@ -26,7 +26,7 @@ export function PdfDevHarness() {
       setDocId(`dev:${file.name}:${file.size}`);
       setDocTitle(file.name);
     } catch (err) {
-      setFileError(err?.message || 'Không đọc được file.');
+      setFileError(err?.message || 'Unable to read file.');
     }
   };
 
@@ -35,7 +35,7 @@ export function PdfDevHarness() {
       <div className="zc-pdf-dev-banner">
         <strong>DEV-ONLY HARNESS (Standalone PDF Workspace)</strong>
         <label>
-          Chọn PDF:
+          Select PDF:
           <input type="file" accept="application/pdf,.pdf" onChange={handleFileChange} data-testid="dev-pdf-input" />
         </label>
         <label>

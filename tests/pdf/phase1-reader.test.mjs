@@ -7,18 +7,19 @@ test('PDF input validation: accepts valid %PDF- header and rejects invalid/overs
   const valid = new TextEncoder().encode('%PDF-1.7\n1 0 obj\n<<>>\nendobj');
   assert.equal(validatePdfBytes(valid).byteLength, valid.byteLength);
 
-  assert.throws(() => validatePdfBytes(new Uint8Array(0)), /rỗng/i);
-  assert.throws(() => validatePdfBytes(new TextEncoder().encode('<html>not a pdf</html>')), /chữ ký PDF/i);
+  assert.throws(() => validatePdfBytes(new Uint8Array(0)), /empty or invalid/i);
+  assert.throws(() => validatePdfBytes(new TextEncoder().encode('<html>not a pdf</html>')), /%PDF-/i);
 
   const oversized = new Uint8Array(PDF_LIMITS.MAX_FILE_BYTES + 1);
   oversized.set([0x25, 0x50, 0x44, 0x46, 0x2d], 0);
-  assert.throws(() => validatePdfBytes(oversized), /vượt quá giới hạn/i);
+  assert.throws(() => validatePdfBytes(oversized), /exceeds/i);
 });
 
-test('Canvas pixel cap: clamps outputScale so total pixels never exceed MAX_CANVAS_PIXELS', () => {
+test('Canvas pixel cap: clamps outputScale so DPR <= 2.5 and total pixels <= 8,000,000', () => {
   assert.equal(computeSafeOutputScale(800, 1000, 2), 2);
+  assert.equal(computeSafeOutputScale(800, 1000, 4), 2.5);
   const clamped = computeSafeOutputScale(5000, 5000, 2);
-  assert.ok(5000 * clamped * 5000 * clamped <= PDF_LIMITS.MAX_CANVAS_PIXELS + 1);
+  assert.ok(5000 * clamped * 5000 * clamped <= 8_000_000 + 1);
 });
 
 test('Vietnamese Unicode search: maps NFC, NFD, and mixed text offsets back to original raw spans', () => {

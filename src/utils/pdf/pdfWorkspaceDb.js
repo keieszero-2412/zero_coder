@@ -1,19 +1,77 @@
 import { PDF_LIMITS } from './pdfConfig.js';
 
 export const PDF_WORKSPACE_DB_NAME = 'zerocoder-pdf-workspace';
-export const PDF_WORKSPACE_DB_VERSION = 2;
+export const PDF_WORKSPACE_DB_VERSION = 3;
 export const PDF_WORKSPACE_STORE = 'workspaces';
-export const PDF_WORKSPACE_SCHEMA_VERSION = 2;
+export const PDF_WORKSPACE_SCHEMA_VERSION = 3;
 export const PDF_SYNC_CHANNEL = 'zerocoder_pdf_sync';
 
 export function makeWorkspaceKey(userId, documentId) {
   if (typeof userId !== 'string' || !userId.trim()) {
-    throw new Error('userId không hợp lệ.');
+    throw new Error('Invalid userId.');
   }
   if (typeof documentId !== 'string' || !documentId.trim()) {
-    throw new Error('documentId không hợp lệ.');
+    throw new Error('Invalid documentId.');
   }
   return [userId, documentId];
+}
+
+export function normalizeWorkspacePages(savedPages, numPages = 0) {
+  const count = Number.isInteger(numPages) && numPages > 0 ? numPages : 0;
+  const result = [];
+  const seenSource = new Set();
+  const seenIds = new Set();
+
+  if (Array.isArray(savedPages)) {
+    for (const item of savedPages) {
+      if (!item || typeof item !== 'object' || typeof item.pageId !== 'string' || !item.pageId) continue;
+      if (seenIds.has(item.pageId)) continue;
+      if (item.kind === 'blank') {
+        seenIds.add(item.pageId);
+        result.push({
+          pageId: item.pageId,
+          kind: 'blank',
+          hidden: Boolean(item.hidden)
+        });
+      } else if (item.kind === 'source' && Number.isInteger(item.sourcePageIndex) && item.sourcePageIndex >= 1 && (count === 0 || item.sourcePageIndex <= count)) {
+        seenIds.add(item.pageId);
+        seenSource.add(item.sourcePageIndex);
+        result.push({
+          pageId: item.pageId,
+          kind: 'source',
+          sourcePageIndex: item.sourcePageIndex,
+          hidden: Boolean(item.hidden)
+        });
+      }
+    }
+  }
+
+  for (let i = 1; i <= count; i += 1) {
+    if (!seenSource.has(i)) {
+      const pageId = `orig-${i}`;
+      if (!seenIds.has(pageId)) {
+        seenIds.add(pageId);
+        result.push({
+          pageId,
+          kind: 'source',
+          sourcePageIndex: i,
+          hidden: false
+        });
+      }
+    }
+  }
+
+  return result;
+}
+
+export function backfillAnnotationsPageId(annotations = []) {
+  if (!Array.isArray(annotations)) return [];
+  return annotations.map((ann) => {
+    if (!ann || typeof ann !== 'object') return ann;
+    if (typeof ann.pageId === 'string' && ann.pageId) return ann;
+    const pageNum = Number.isInteger(ann.pageNumber) && ann.pageNumber >= 1 ? ann.pageNumber : 1;
+    return { ...ann, pageId: `orig-${pageNum}` };
+  });
 }
 
 export async function computePdfSha256(bytes) {
@@ -33,18 +91,20 @@ export function migrateWorkspaceDb(db, oldVersion, transaction) {
   if (!db.objectStoreNames.contains(PDF_WORKSPACE_STORE)) {
     db.createObjectStore(PDF_WORKSPACE_STORE, { keyPath: ['userId', 'documentId'] });
   }
-  if (oldVersion > 0 && oldVersion < 2 && transaction) {
+  if (oldVersion > 0 && oldVersion < 3 && transaction) {
     const store = transaction.objectStore(PDF_WORKSPACE_STORE);
     const req = store.openCursor();
     req.onsuccess = (event) => {
       const cursor = event.target.result;
       if (!cursor) return;
       const val = cursor.value;
-      if (val && typeof val === 'object' && (!val.schemaVersion || val.schemaVersion < 2)) {
+      if (val && typeof val === 'object' && (!val.schemaVersion || val.schemaVersion < 3)) {
         cursor.update({
           ...val,
-          schemaVersion: 2,
-          revision: Number.isInteger(val.revision) && val.revision >= 1 ? val.revision : 1
+          schemaVersion: PDF_WORKSPACE_SCHEMA_VERSION,
+          revision: Number.isInteger(val.revision) && val.revision >= 1 ? val.revision : 1,
+          annotations: backfillAnnotationsPageId(val.annotations),
+          pages: Array.isArray(val.pages) ? val.pages : null
         });
       }
       cursor.continue();
@@ -54,7 +114,7 @@ export function migrateWorkspaceDb(db, oldVersion, transaction) {
 
 export function openWorkspaceDb({ onBlocked, onVersionChange } = {}) {
   if (typeof indexedDB === 'undefined') {
-    return Promise.reject(new Error('Trình duyệt không hỗ trợ IndexedDB.'));
+    return Promise.reject(new Error('Browser does not support IndexedDB.'));
   }
 
   return new Promise((resolve, reject) => {
@@ -71,11 +131,11 @@ export function openWorkspaceDb({ onBlocked, onVersionChange } = {}) {
 
     req.onblocked = () => {
       onBlocked?.();
-      reject(new Error('IndexedDB đang bị chặn bởi tab khác.'));
+      reject(new Error('IndexedDB is blocked by another tab.'));
     };
 
     req.onerror = () => {
-      reject(req.error || new Error('Không thể mở IndexedDB cho PDF Workspace.'));
+      reject(req.error || new Error('Unable to open IndexedDB for PDF Workspace.'));
     };
 
     req.onsuccess = () => {
@@ -117,15 +177,16 @@ export async function loadWorkspaceRecord({ context, currentBaselineFingerprint,
 export async function saveWorkspaceWithRevision({
   context,
   annotations,
+  pages = null,
   baselineFingerprint,
   expectedRevision,
   tabId = 'tab',
   dbFactory = openWorkspaceDb
 }) {
   const key = makeWorkspaceKey(context.userId, context.documentId);
-  const serializedSize = new TextEncoder().encode(JSON.stringify(annotations || [])).byteLength;
+  const serializedSize = new TextEncoder().encode(JSON.stringify({ annotations: annotations || [], pages: pages || null })).byteLength;
   if (serializedSize > PDF_LIMITS.MAX_WORKSPACE_BYTES) {
-    throw Object.assign(new Error('Dung lượng workspace vượt quá giới hạn 20 MiB.'), { code: 'WORKSPACE_TOO_LARGE' });
+    throw Object.assign(new Error('Workspace size exceeds the 20 MiB limit.'), { code: 'WORKSPACE_TOO_LARGE' });
   }
 
   const db = await dbFactory();
@@ -135,7 +196,7 @@ export async function saveWorkspaceWithRevision({
       const store = tx.objectStore(PDF_WORKSPACE_STORE);
       const getReq = store.get(key);
 
-      getReq.onerror = () => reject(getReq.error || new Error('Không đọc được revision hiện tại.'));
+      getReq.onerror = () => reject(getReq.error || new Error('Unable to read current workspace revision.'));
       getReq.onsuccess = () => {
         const existing = getReq.result || null;
         const currentRevision = existing?.revision || 0;
@@ -143,7 +204,7 @@ export async function saveWorkspaceWithRevision({
         if (currentRevision !== expectedRevision) {
           tx.abort();
           reject(
-            Object.assign(new Error('Xung đột phiên bản giữa các tab (revision mismatch).'), {
+            Object.assign(new Error('Revision conflict across tabs (revision mismatch).'), {
               code: 'REVISION_CONFLICT',
               currentRevision,
               record: existing
@@ -159,18 +220,19 @@ export async function saveWorkspaceWithRevision({
           revision: currentRevision + 1,
           baselineFingerprint: baselineFingerprint ?? existing?.baselineFingerprint ?? null,
           annotations: Array.isArray(annotations) ? annotations : [],
+          pages: Array.isArray(pages) ? pages : (existing?.pages ?? null),
           updatedAt: Date.now()
         };
 
         const putReq = store.put(nextRecord);
-        putReq.onerror = () => reject(putReq.error || new Error('Lỗi ghi workspace vào IndexedDB.'));
+        putReq.onerror = () => reject(putReq.error || new Error('Failed to write workspace to IndexedDB.'));
         tx.oncomplete = () => resolve(nextRecord);
         tx.onabort = () => {
           const err = tx.error;
           if (err?.name === 'QuotaExceededError') {
-            reject(Object.assign(new Error('Bộ nhớ trình duyệt đã đầy (QuotaExceededError).'), { code: 'QUOTA_EXCEEDED' }));
+            reject(Object.assign(new Error('Browser storage quota exceeded (QuotaExceededError).'), { code: 'QUOTA_EXCEEDED' }));
           } else {
-            reject(err || new Error('Giao dịch IndexedDB bị hủy.'));
+            reject(err || new Error('IndexedDB transaction aborted.'));
           }
         };
       };
@@ -244,8 +306,8 @@ export function validateWorkspaceImport(rawJson, { expectedUserId, expectedDocum
   if (parsed.format !== 'zerocoder-pdf-workspace-backup') {
     throw new Error('Định dạng backup không phải zerocoder-pdf-workspace-backup.');
   }
-  if (![1, 2].includes(parsed.schemaVersion)) {
-    throw new Error(`Phiên bản schema (${String(parsed.schemaVersion)}) không được hỗ trợ.`);
+  if (![1, 2, 3].includes(parsed.schemaVersion)) {
+    throw new Error(`Unsupported schema version (${String(parsed.schemaVersion)}).`);
   }
   if (parsed.userId !== expectedUserId) {
     throw new Error('Backup thuộc tài khoản khác, bị từ chối để bảo vệ cô lập dữ liệu.');
