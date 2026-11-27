@@ -1,5 +1,19 @@
 # ZeroCoder sequential phase ledger
 
+## Phase A (GitNexus Re-Index) + Phase B (New `oxlint` Debt Reduction) + Phase C (Gate G5 Scoped Cleanup) (2026-11-28)
+
+- **Baseline HEAD:** `bf0e21eb4e0c141d56fa2a4103c81b3e23459be2` (`feature/database-activation`, `0` dirty entries).
+- **Phase A (Re-Index Only):** **PASS** — `run.cjs analyze --index-only` indexed `305` files (`4,714` nodes, `14,028` edges, `168` clusters, `360` flows) at `bf0e21eb4e0c141d56fa2a4103c81b3e23459be2` (`0` untracked artifacts; final sync executed right after Ledger commit).
+- **Phase B (`oxlint` New Warning Cleanup):** **PASS** (Iteration `1/3`, commit `b913135` / `b91313518b494e6c5bcd5b970d5dda459e28a96f`):
+  - Diff against parent commits (`01e9e22` for `bbd435f`, `bbd435f` for `cb2ddca`) isolated **7** newly introduced warnings (`20` HEAD scoped vs `13` parent scoped; `0` new in Notes). Fixed all `7`: `src/components/pdf/PdfWorkspace.jsx` (`6` × `react(refs)` moved into `useLayoutEffect`), `src/components/pdf/PdfPageCanvas.jsx` (`1` × `react-hooks(exhaustive-deps)` captured `canvasEl = canvasRef.current` in setup). Intentionally skipped all `13` pre-existing scoped warnings (`set-state-in-effect`, `purity`, `only-export-components`, `preserve-manual-memoization`, `refs` in `Notes.jsx`).
+  - `oxlint` delta: `121 -> 114` warnings (`0` errors; breakdown: `react(set-state-in-effect): 39`, `eslint(no-unused-vars): 25`, `react(only-export-components): 22`, `eslint(no-useless-escape): 16`, `react-hooks(exhaustive-deps): 7`, `react(purity): 2`, `eslint(no-control-regex): 1`, `react(preserve-manual-memoization): 1`, `react(refs): 1`).
+  - Checkpoint 1: combined `node --test` (`28` files: `130/130 PASS`), `g3-e2e.mjs` (`G3_E2E: PASS` on retry 1, isolated ports `0` listening), `check-config.mjs` (`0` errors), `vite build` (`PASS` in `20.93s`), GitNexus `detect_changes(scope: "all")` (`2` changed symbols, `8` affected, `high`, `partial: false`, `truncated: false`).
+- **Phase C (Gate G5 Tracked Audit & Scoped Cleanup):** **PASS** (Iteration `1/3`, commit `21fb59d` / `21fb59d105e800ae44eb559f033f6575debc99b7`):
+  - Tracked `*.log` (`agy.log`, `firebase-debug.log`, `firestore-debug.log`): `0` tracked (`0` `git rm --cached`, already untracked/ignored).
+  - Removed (`git rm --`): `1` file — `midterm_problems_dump.json` (`104,001 B`, SHA-256 `F142826409BF702A8C9013BB73CA72C30F177E5A136901024FFE22F238AFC42F`, `0` `git grep` hits; recovery: `git show b91313518b494e6c5bcd5b970d5dda459e28a96f:midterm_problems_dump.json`).
+  - Held (`[KEEP / NEEDS OWNER DECISION]`, `103` files): `add-admin.mjs` (`A6` + contract ref), `test-auth.*`/`test-fs*` (`4` files, `env-guard.test.mjs`), `test_regex.js` (`PENDING_APPROVAL`, not in §4.1 bullet 2), `scratch/upload_quizzes_to_firestore.mjs` (`A6` + `env-guard.test.mjs` + inventory), `scratch/` offline core & data (`14` files with script/doc refs), and `82` remaining `scratch/*` files referenced by `docs/agents/reports/2026-11-09-inventory.json`.
+  - Checkpoint 2: `dev-local-auth.test.mjs` (`8/8 PASS`), combined `node --test` (`130/130 PASS`), `test:offline` (`15/15 PASS`), `check-config.mjs` (`0` errors), `npm run lint` (`0` errors, `114` warnings), `vite build` (`PASS` in `12.41s`), GitNexus `detect_changes(scope: "all")` (`changed_files: 1`, `changed_count: 0`, `partial: false`, `truncated: false`).
+
 ## Scoped Cleanup, `.gitignore` Hardening & 6 Atomic Local Commits (2026-11-27)
 
 - **Status:** **PASS** (Iteration `1/3`, Local-only — **NO `git push`**).
