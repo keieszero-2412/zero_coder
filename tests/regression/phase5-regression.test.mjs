@@ -8,10 +8,10 @@ import { createImageWorker } from '../../workers/images/src/index.js';
 import { prepareOriginal } from '../../src/utils/imageOriginal.js';
 
 test('Access Code matrix: Green, Blue, Gray, Red, bypass, and revocation', () => {
-  // 1. Green (trusted Admin claim on pinned sole-admin UID only)
-  assert.deepEqual(resolveAccess({ sub: SOLE_ADMIN_UID, admin: true }, { code: 'Red' }, null, false), { role: 'Admin', colorCode: 'Green' });
-  assert.deepEqual(resolveAccess({ sub: 'support', admin: true }, { code: 'Red' }, null, false), { role: 'Unauthorized', colorCode: 'Red' });
-  assert.deepEqual(resolveAccess({ admin: true }, null, null, true), { role: 'User', colorCode: 'Gray' });
+  // 1. Green (trusted Admin claim on pinned sole-admin UID only; admin:true on other UIDs is INVALID_GRANT)
+  assert.deepEqual(resolveAccess({ sub: SOLE_ADMIN_UID, admin: true }, { code: 'Red' }, null, false), { role: 'Admin', colorCode: 'Green', adminClaimVerified: true, authorizationStatus: 'AUTHORIZED' });
+  assert.equal(resolveAccess({ sub: 'support', admin: true }, { code: 'Red' }, null, false).invalidGrant, true);
+  assert.equal(resolveAccess({ admin: true }, null, null, true).invalidGrant, true);
 
   // 2. Blue (UID grant or verified email grant)
   assert.deepEqual(resolveAccess({ admin: false }, { code: 'Blue' }, null, false), { role: 'User', colorCode: 'Blue' });
@@ -25,10 +25,22 @@ test('Access Code matrix: Green, Blue, Gray, Red, bypass, and revocation', () =>
   assert.deepEqual(resolveAccess({ admin: false, email_verified: true }, { code: 'Red' }, { code: 'Blue' }, true), { role: 'Unauthorized', colorCode: 'Red' });
   assert.deepEqual(resolveAccess({ admin: false, email_verified: false }, null, { code: 'Blue' }, false), { role: 'Unauthorized', colorCode: 'Red' });
 
-  // 5. Bypass helper checks canonical v2 first, falls back to legacy
+  // 5. Bypass helper checks canonical v2 first and strictly requires bypassGrayCode (ignores legacy bypassBlueCode)
+  assert.equal(basicAccessEnabled({ schemaVersion: 2, bypassGrayCode: false }, { bypassGrayCode: true }), false);
+  assert.equal(basicAccessEnabled({ schemaVersion: 2, bypassGrayCode: true }, { bypassGrayCode: false }), true);
+  assert.equal(basicAccessEnabled({ schemaVersion: 2, bypassGrayCode: false, bypassBlueCode: true }, null), false);
+  assert.equal(basicAccessEnabled({ schemaVersion: 2, bypassGrayCode: true, bypassBlueCode: false }, null), true);
   assert.equal(basicAccessEnabled({ schemaVersion: 2, bypassBlueCode: false }, { bypassBlueCode: true }), false);
-  assert.equal(basicAccessEnabled({ schemaVersion: 2, bypassBlueCode: true }, { bypassBlueCode: false }), true);
-  assert.equal(basicAccessEnabled(null, { bypassBlueCode: true }), true);
+  assert.equal(basicAccessEnabled({ schemaVersion: 2, bypassBlueCode: true }, { bypassBlueCode: false }), false);
+  assert.equal(basicAccessEnabled(null, { bypassGrayCode: true }), true);
+  assert.equal(basicAccessEnabled(null, { bypassBlueCode: true }), false);
+
+  // 6. Legacy accessCode on emailGrant & non-admin Green rejected as INVALID_GRANT
+  assert.deepEqual(resolveAccess({ admin: false, email_verified: true }, null, { accessCode: 'Gray' }, false), { role: 'User', colorCode: 'Gray' });
+  const nonAdminGreen = resolveAccess({ sub: 'other-uid', admin: false, accessCode: 'Green' }, null, null, false);
+  assert.equal(nonAdminGreen.role, 'Unauthorized');
+  assert.equal(nonAdminGreen.colorCode, 'Red');
+  assert.equal(nonAdminGreen.invalidGrant, true);
 });
 
 test('Reference-aware cleanup: prevents deletion of linked/recent originals and enforces owner-only delete', async () => {
@@ -149,7 +161,7 @@ test('Architecture & UI preservation: six themes intact and Firebase Storage rem
 test('Phase 6 local remediation regressions: Single-Admin pinning, feedback targetId consistency, and access_requests UID alignment', () => {
   // 1. Single-Admin enforcement across accessPolicy, AuthContext, GlobalHeader, AdminPanel & Worker
   assert.equal(isTrustedSoleAdmin({ uid: SOLE_ADMIN_UID, email: SOLE_ADMIN_EMAIL }, { admin: true }), true);
-  assert.equal(isTrustedSoleAdmin({ uid: SOLE_ADMIN_UID, email: SOLE_ADMIN_EMAIL }, {}), true);
+  assert.equal(isTrustedSoleAdmin({ uid: SOLE_ADMIN_UID, email: SOLE_ADMIN_EMAIL }, {}), false);
   assert.equal(isTrustedSoleAdmin({ uid: SOLE_ADMIN_UID, email: SOLE_ADMIN_EMAIL }, { admin: false }), false);
   assert.equal(isTrustedSoleAdmin({ uid: SOLE_ADMIN_UID, email: 'other@example.com' }, { admin: true }), true);
   assert.equal(isTrustedSoleAdmin({ uid: 'forged-uid', email: SOLE_ADMIN_EMAIL, role: 'Admin' }, { admin: true }), false);
@@ -215,7 +227,11 @@ test('Phase 6 local remediation regressions: Single-Admin pinning, feedback targ
   const authActionsSrc = fs.readFileSync(new URL('../../src/utils/authActions.js', import.meta.url), 'utf8');
   assert.equal(authActionsSrc.includes('.slice(0, 80)'), true);
 
-  assert.equal(globalHeaderSrc.includes("currentUser?.colorCode || 'Red'"), true);
+  assert.equal(
+    globalHeaderSrc.includes("currentUser?.authorizationStatus === 'AUTHORIZATION_UNAVAILABLE' || !currentUser?.colorCode") &&
+    globalHeaderSrc.includes("'Status: Unavailable'"),
+    true
+  );
   const dashboardSrc = fs.readFileSync(new URL('../../src/pages/Dashboard.jsx', import.meta.url), 'utf8');
   assert.equal(dashboardSrc.includes('currentUser?.uid === SOLE_ADMIN_UID'), true);
   const workspaceSrc = fs.readFileSync(new URL('../../src/pages/Workspace.jsx', import.meta.url), 'utf8');

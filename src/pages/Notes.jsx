@@ -135,6 +135,8 @@ export function Notes() {
   const editorRef = useRef(null);
   const editorWrapRef = useRef(null);
   const savedSelectionRef = useRef(null);
+  const isComposingRef = useRef(false);
+  const hydratedNoteKeyRef = useRef('');
   const imageResizeDragRef = useRef(null);
   const pendingImageRetryRef = useRef(new Set());
   const imageInputRef = useRef(null);
@@ -285,7 +287,16 @@ export function Notes() {
   useEffect(() => {
     if (!selectedNote) return;
     const editor = editorRef.current;
-    if (editor && sanitizeNoteHtml(editor.innerHTML) !== selectedNote.content) editor.innerHTML = sanitizeNoteHtml(selectedNote.content);
+    const noteKey = `${currentUser?.uid || 'guest'}:${selectedNote.id}`;
+    const noteChanged = hydratedNoteKeyRef.current !== noteKey;
+    const isEditorFocused = Boolean(editor && typeof document !== 'undefined' && document.activeElement === editor);
+    if (editor && (noteChanged || (!isEditorFocused && !isComposingRef.current))) {
+      const nextHtml = sanitizeNoteHtml(selectedNote.content);
+      if (noteChanged || sanitizeNoteHtml(editor.innerHTML) !== nextHtml) {
+        editor.innerHTML = nextHtml;
+      }
+      hydratedNoteKeyRef.current = noteKey;
+    }
     const activeImages = new Set([...editor.querySelectorAll('img[data-image-id]')].map((image) => image.dataset.imageId));
     imageUrlsRef.current.forEach((url, id) => {
       if (!activeImages.has(id)) { URL.revokeObjectURL(url); imageUrlsRef.current.delete(id); }
@@ -1269,7 +1280,7 @@ export function Notes() {
               <button type="button" className="zc-notes-text-button" onClick={() => { setSelectedImage(null); editorRef.current.focus(); }}>Done</button>
             </div>}
             <div ref={editorWrapRef} className="zc-notes-editor-wrap">
-              <div ref={editorRef} className="zc-notes-editor" contentEditable suppressContentEditableWarning role="textbox" aria-label="Note content" data-placeholder="Start writing…" onPaste={pasteContent} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }} onDrop={dropImages} onClick={handleEditorClick} onFocus={() => { saveEditorSelection(); refreshToolbarState(); }} onKeyUp={() => { saveEditorSelection(); refreshToolbarState(); }} onMouseUp={() => { saveEditorSelection(); refreshToolbarState(); }} onFocusCapture={selectImage} onLoadCapture={() => { if (selectedImage) measureSelectedImage(); }} onInput={(event) => { saveEditorSelection(); refreshToolbarState(); updateNote({ content: sanitizeNoteHtml(event.currentTarget.innerHTML) }); }} onKeyDown={(event) => { if (event.target.tagName === "IMG" && ["Delete", "Backspace"].includes(event.key)) { event.preventDefault(); editImage({ remove: true }); return; } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); clearTimeout(saveTimerRef.current); persist(notes, selectedNote?.id); } }} />
+              <div ref={editorRef} className="zc-notes-editor" contentEditable suppressContentEditableWarning role="textbox" aria-label="Note content" data-placeholder="Start writing…" onPaste={pasteContent} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }} onDrop={dropImages} onClick={handleEditorClick} onFocus={() => { saveEditorSelection(); refreshToolbarState(); }} onKeyUp={() => { saveEditorSelection(); refreshToolbarState(); }} onMouseUp={() => { saveEditorSelection(); refreshToolbarState(); }} onFocusCapture={selectImage} onLoadCapture={() => { if (selectedImage) measureSelectedImage(); }} onCompositionStart={() => { isComposingRef.current = true; }} onCompositionEnd={(event) => { isComposingRef.current = false; saveEditorSelection(); refreshToolbarState(); updateNote({ content: sanitizeNoteHtml(event.currentTarget.innerHTML) }); }} onInput={(event) => { if (isComposingRef.current || event.nativeEvent?.isComposing) return; saveEditorSelection(); refreshToolbarState(); updateNote({ content: sanitizeNoteHtml(event.currentTarget.innerHTML) }); }} onKeyDown={(event) => { if (event.target.tagName === "IMG" && ["Delete", "Backspace"].includes(event.key)) { event.preventDefault(); editImage({ remove: true }); return; } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); clearTimeout(saveTimerRef.current); persist(notes, selectedNote?.id); } }} />
               {selectedImage && resizerRect && (
                 <div
                   className="zc-notes-image-resizer"

@@ -107,10 +107,12 @@ test('Access Code evaluation: Green code preserved for Admin, Blue for users, Gr
   assert.equal(adminResult.role, 'Admin');
   assert.equal(adminResult.colorCode, 'Green');
 
-  // Admin claim on any other UID does not confer Admin
+  // Admin claim on any other UID is rejected as INVALID_GRANT (Unauthorized / Red)
   const rogueClaimResult = evaluateAccessPolicy({ claims: { sub: 'other-uid', admin: true }, userAccess: { code: 'Blue' } });
-  assert.equal(rogueClaimResult.role, 'User');
-  assert.equal(rogueClaimResult.colorCode, 'Blue');
+  assert.equal(rogueClaimResult.role, 'Unauthorized');
+  assert.equal(rogueClaimResult.colorCode, 'Red');
+  assert.equal(rogueClaimResult.invalidGrant, true);
+  assert.equal(rogueClaimResult.authorizationStatus, 'INVALID_GRANT');
 
   // User with Blue code
   const blueResult = evaluateAccessPolicy({ userAccess: { code: 'Blue' } });
@@ -184,7 +186,7 @@ test('Email/Password auth policy: Sole Admin with unverified email stays Green; 
   assert.equal(isTrustedSoleAdmin({ uid: SOLE_ADMIN_UID, email: SOLE_ADMIN_EMAIL, emailVerified: false }, { admin: true }), true);
   assert.deepEqual(
     resolveAccess({ sub: SOLE_ADMIN_UID, email: SOLE_ADMIN_EMAIL, email_verified: false, admin: true }, null, null, false),
-    { role: 'Admin', colorCode: 'Green' }
+    { role: 'Admin', colorCode: 'Green', adminClaimVerified: true, authorizationStatus: 'AUTHORIZED' }
   );
 
   // Non-admin email grant must stay Unauthorized when email_verified is false
