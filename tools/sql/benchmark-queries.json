@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden (T-SQL, SQLite) benchmark queries covering Lecture 08-11 constructs, all 3 DBs, and edge cases (no PII columns).",
+  "queries": [
+    {
+      "id": "Q01_AW_SELECT_TOP_ORDER",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["SELECT", "WHERE", "TOP", "ORDER BY"],
+      "tsql": "SELECT TOP 10 ProductID, Name, Color, ListPrice FROM SalesLT.Product WHERE ListPrice > 500 ORDER BY ListPrice DESC, ProductID ASC",
+      "sqlite": "SELECT ProductID, Name, Color, ListPrice FROM Product WHERE ListPrice > 500 ORDER BY ListPrice DESC, ProductID ASC LIMIT 10",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q02_AW_INNER_JOIN_AGG",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["INNER JOIN", "GROUP BY", "HAVING", "COUNT", "SUM"],
+      "tsql": "SELECT pc.Name AS CategoryName, COUNT(p.ProductID) AS ProductCount, SUM(p.ListPrice) AS TotalListPrice FROM SalesLT.Product p INNER JOIN SalesLT.ProductCategory pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.Name HAVING COUNT(p.ProductID) >= 5 ORDER BY ProductCount DESC, CategoryName ASC",
+      "sqlite": "SELECT pc.Name AS CategoryName, COUNT(p.ProductID) AS ProductCount, SUM(p.ListPrice) AS TotalListPrice FROM Product p INNER JOIN ProductCategory pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.Name HAVING COUNT(p.ProductID) >= 5 ORDER BY ProductCount DESC, CategoryName ASC",
+      "expectedDivergenceReason": "MONEY/NUMERIC float64 sum drift possible"
+    },
+    {
+      "id": "Q03_AW_LEFT_JOIN_ISNULL",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["LEFT JOIN", "ISNULL", "ORDER BY"],
+      "tsql": "SELECT p.ProductID, p.Name, ISNULL(pm.Name, 'NoModel') AS ModelName FROM SalesLT.Product p LEFT JOIN SalesLT.ProductModel pm ON p.ProductModelID = pm.ProductModelID WHERE p.ProductID <= 720 ORDER BY p.ProductID ASC",
+      "sqlite": "SELECT p.ProductID, p.Name, IFNULL(pm.Name, 'NoModel') AS ModelName FROM Product p LEFT JOIN ProductModel pm ON p.ProductModelID = pm.ProductModelID WHERE p.ProductID <= 720 ORDER BY p.ProductID ASC",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q04_AW_RIGHT_OUTER_JOIN",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["RIGHT OUTER JOIN", "GROUP BY"],
+      "tsql": "SELECT pc.ProductCategoryID, pc.Name, COUNT(p.ProductID) AS Cnt FROM SalesLT.Product p RIGHT OUTER JOIN SalesLT.ProductCategory pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.ProductCategoryID, pc.Name ORDER BY pc.ProductCategoryID ASC",
+      "sqlite": "SELECT pc.ProductCategoryID, pc.Name, COUNT(p.ProductID) AS Cnt FROM Product p RIGHT OUTER JOIN ProductCategory pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.ProductCategoryID, pc.Name ORDER BY pc.ProductCategoryID ASC",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q05_AW_FULL_OUTER_JOIN",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["FULL OUTER JOIN", "COUNT"],
+      "tsql": "SELECT COUNT(*) AS TotalPairs FROM SalesLT.ProductModel pm FULL OUTER JOIN SalesLT.Product p ON pm.ProductModelID = p.ProductModelID",
+      "sqlite": "SELECT COUNT(*) AS TotalPairs FROM ProductModel pm FULL OUTER JOIN Product p ON pm.ProductModelID = p.ProductModelID",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q06_AW_NULL_SORT_ORDER",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["ORDER BY", "NULL ordering"],
+      "tsql": "SELECT TOP 15 ProductID, Weight FROM SalesLT.Product ORDER BY Weight ASC, ProductID ASC",
+      "sqlite": "SELECT ProductID, Weight FROM Product ORDER BY Weight ASC, ProductID ASC LIMIT 15",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q07_AW_CASE_COLLATION_EDGE",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["WHERE", "Text Collation (CI vs CS)"],
+      "tsql": "SELECT COUNT(*) AS RedCount FROM SalesLT.Product WHERE Color = 'red'",
+      "sqlite": "SELECT COUNT(*) AS RedCount FROM Product WHERE Color = 'red'",
+      "expectedDivergenceReason": "SQL Server CI collation matches 'Red' for 'red'; bare SQLite = is case-sensitive unless NOCASE/transpiled"
+    },
+    {
+      "id": "Q08_AW_STRING_FUNCS_CAST",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["CHARINDEX", "SUBSTRING", "CONCAT", "CAST"],
+      "tsql": "SELECT TOP 10 ProductID, CHARINDEX('-', ProductNumber) AS DashPos, SUBSTRING(ProductNumber, 1, 2) AS Prefix, CONCAT(ProductNumber, ':', CAST(ProductID AS VARCHAR(10))) AS Tag FROM SalesLT.Product ORDER BY ProductID ASC",
+      "sqlite": "SELECT ProductID, INSTR(ProductNumber, '-') AS DashPos, SUBSTR(ProductNumber, 1, 2) AS Prefix, (COALESCE(ProductNumber, '') || ':' || CAST(ProductID AS TEXT)) AS Tag FROM Product ORDER BY ProductID ASC LIMIT 10",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q09_AW_DATE_FUNCS",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["DATEPART", "DATEDIFF", "DATEADD"],
+      "tsql": "SELECT TOP 10 SalesOrderID, DATEPART(year, OrderDate) AS OrderYear, DATEDIFF(day, OrderDate, ShipDate) AS ShipDays, CONVERT(varchar(10), DATEADD(day, 7, OrderDate), 23) AS Plus7Days FROM SalesLT.SalesOrderHeader ORDER BY SalesOrderID ASC",
+      "sqlite": "SELECT SalesOrderID, CAST(strftime('%Y', OrderDate) AS INTEGER) AS OrderYear, CAST(julianday(ShipDate) - julianday(OrderDate) AS INTEGER) AS ShipDays, date(OrderDate, '+7 days') AS Plus7Days FROM SalesOrderHeader ORDER BY SalesOrderID ASC LIMIT 10",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q10_AW_SET_OPS_SUBQUERY",
+      "dbId": "adventureworks",
+      "sqlServerDb": "adventureworks",
+      "sqliteFile": "adventureworks.sqlite",
+      "constructs": ["UNION", "EXCEPT", "EXISTS", "IN"],
+      "tsql": "SELECT ProductCategoryID FROM SalesLT.ProductCategory WHERE ParentProductCategoryID IS NOT NULL EXCEPT SELECT DISTINCT ProductCategoryID FROM SalesLT.Product WHERE ListPrice > 3000 ORDER BY ProductCategoryID ASC",
+      "sqlite": "SELECT ProductCategoryID FROM ProductCategory WHERE ParentProductCategoryID IS NOT NULL EXCEPT SELECT DISTINCT ProductCategoryID FROM Product WHERE ListPrice > 3000 ORDER BY ProductCategoryID ASC",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q11_DW19_CTE_SALES_BY_TERRITORY",
+      "dbId": "adventureworksdw2019",
+      "sqlServerDb": "AdventureWorksDW2019",
+      "sqliteFile": "AdventureWorksDW2019.sqlite",
+      "constructs": ["CTE", "INNER JOIN", "GROUP BY", "SUM", "AVG"],
+      "tsql": "WITH SalesCTE AS (SELECT SalesTerritoryKey, SalesAmount FROM dbo.FactInternetSales) SELECT t.SalesTerritoryRegion, COUNT(*) AS OrderLines, ROUND(SUM(s.SalesAmount), 2) AS TotalSales, ROUND(AVG(s.SalesAmount), 2) AS AvgSale FROM SalesCTE s INNER JOIN dbo.DimSalesTerritory t ON s.SalesTerritoryKey = t.SalesTerritoryKey GROUP BY t.SalesTerritoryRegion ORDER BY TotalSales DESC, t.SalesTerritoryRegion ASC",
+      "sqlite": "WITH SalesCTE AS (SELECT SalesTerritoryKey, SalesAmount FROM FactInternetSales) SELECT t.SalesTerritoryRegion, COUNT(*) AS OrderLines, ROUND(SUM(s.SalesAmount), 2) AS TotalSales, ROUND(AVG(s.SalesAmount), 2) AS AvgSale FROM SalesCTE s INNER JOIN DimSalesTerritory t ON s.SalesTerritoryKey = t.SalesTerritoryKey GROUP BY t.SalesTerritoryRegion ORDER BY TotalSales DESC, t.SalesTerritoryRegion ASC",
+      "expectedDivergenceReason": "MONEY/NUMERIC float64 aggregation drift possible"
+    },
+    {
+      "id": "Q12_DW19_CROSS_JOIN_COUNT",
+      "dbId": "adventureworksdw2019",
+      "sqlServerDb": "AdventureWorksDW2019",
+      "sqliteFile": "AdventureWorksDW2019.sqlite",
+      "constructs": ["CROSS JOIN", "COUNT"],
+      "tsql": "SELECT COUNT(*) AS ComboCount FROM dbo.DimSalesTerritory CROSS JOIN dbo.DimCurrency",
+      "sqlite": "SELECT COUNT(*) AS ComboCount FROM DimSalesTerritory CROSS JOIN DimCurrency",
+      "expectedDivergenceReason": null
+    },
+    {
+      "id": "Q13_DW20_DIM_PRODUCT_JOIN",
+      "dbId": "adventureworksdw2020",
+      "sqlServerDb": "AdventureWorksDW2020",
+      "sqliteFile": "AdventureWorksDW2020.sqlite",
+      "constructs": ["INNER JOIN", "GROUP BY", "SUM", "ORDER BY"],
+      "tsql": "SELECT TOP 10 p.ProductLine, COUNT(*) AS Lines, ROUND(SUM(f.SalesAmount), 2) AS Revenue FROM dbo.FactInternetSales f INNER JOIN dbo.DimProduct p ON f.ProductKey = p.ProductKey GROUP BY p.ProductLine ORDER BY Revenue DESC, p.ProductLine ASC",
+      "sqlite": "SELECT p.ProductLine, COUNT(*) AS Lines, ROUND(SUM(f.SalesAmount), 2) AS Revenue FROM FactInternetSales f INNER JOIN DimProduct p ON f.ProductKey = p.ProductKey GROUP BY p.ProductLine ORDER BY Revenue DESC, p.ProductLine ASC LIMIT 10",
+      "expectedDivergenceReason": "MONEY/NUMERIC float64 aggregation drift possible"
+    },
+    {
+      "id": "Q14_DW20_EXISTS_SUBQUERY",
+      "dbId": "adventureworksdw2020",
+      "sqlServerDb": "AdventureWorksDW2020",
+      "sqliteFile": "AdventureWorksDW2020.sqlite",
+      "constructs": ["EXISTS", "Subquery"],
+      "tsql": "SELECT COUNT(*) AS ActiveCurrencies FROM dbo.DimCurrency c WHERE EXISTS (SELECT 1 FROM dbo.FactInternetSales f WHERE f.CurrencyKey = c.CurrencyKey)",
+      "sqlite": "SELECT COUNT(*) AS ActiveCurrencies FROM DimCurrency c WHERE EXISTS (SELECT 1 FROM FactInternetSales f WHERE f.CurrencyKey = c.CurrencyKey)",
+      "expectedDivergenceReason": null
+    }
+  ]
+}

@@ -1,5 +1,34 @@
 # ZeroCoder sequential phase ledger
 
+## Stage 2a — Offline SQL Server -> `.sqlite` Extraction, Schema Manifest & Query Fidelity Benchmark (2026-11-28)
+
+- **Status:** **`PASS`** (Iteration `1/3`, Local-only — **NO `npm install`/`pip install`**, **NO Git writes**, **NO `RESTORE DATABASE`**).
+- **Baseline:** `feature/database-activation` @ `61ece8ecd04bdc040754b28491c73d15139f5718` (prior `M docs/agents/phase-ledger.md` preserved).
+- **Connectivity & Read-Only Separation:** `pymssql` (`2.4.1`) failed SSPI/TDS lookup for named instance `.\SQLEXPRESS`; used `.NET System.Data.SqlClient` via PowerShell C# bridge (`Integrated Security=True;Encrypt=True;TrustServerCertificate=True`, owner-approved local-only `-C` equivalent; zero SQL Server/OS TLS edits).
+- **Extraction (`tools/sql/extract-sqlite.py` -> `.local/sql-dbs/` gitignored):**
+  - `adventureworks.sqlite`: Tier 1 `0.96 MB` raw (`1,011,712 B`) / `0.38 MB` gzip-9 est (`394,297 B`) -> **`Green`** (`isSubset: false`, `13` tables, `3` views deferred T-SQL).
+  - `AdventureWorksDW2019.sqlite`: Tier 1 `80.36 MB` raw (`17.66 MB` gzip-9 est, Red) -> Tier 2 leaf subset on `dbo.FactProductInventory` (`0` incoming FKs, `DateKey >= 20140128`, `93,324 / 776,286` rows) -> **`44.09 MB` raw (`46,227,456 B`) / `7.92 MB` gzip-9 est (`8,301,327 B`)** -> **`Yellow`** (`31` tables, `5` views deferred T-SQL).
+  - `AdventureWorksDW2020.sqlite`: Tier 1 `65.42 MB` raw (`12.69 MB` gzip-9 est, Red) -> Tier 2 leaf subset on `dbo.FactProductInventory` (`0` incoming FKs, `Date >= '2020-08-16'`, `193,314 / 773,256` rows) -> **`34.07 MB` raw (`35,729,408 B`) / `6.84 MB` gzip-9 est (`7,170,144 B`)** -> **`Yellow`** (`25` tables, `0` views).
+  - All `3/3` DBs passed `PRAGMA integrity_check = ok` and `PRAGMA foreign_key_check = 0` (including SQL Server `UNIQUE` constraints mapped for FK parents like `DimDate`), with `varbinary`/`PasswordHash`/`PasswordSalt` nulled (`sanitizedColumns`).
+- **Fidelity Benchmark (`tools/sql/benchmark-queries.json`, `tools/sql/benchmark-fidelity.py`):** `14/14` queries executed (`13 EXACT_MATCH`, `1 KNOWN_DIVERGENCE` [`Q07_AW_CASE_COLLATION_EDGE` CI vs CS], `0 FAIL`); `1` slow query > `250 ms` (`Q14_DW20_EXISTS_SUBQUERY`: `1614.717 ms` without non-PK FK index).
+- **Routing Decision Logged for Stage 3:** `Database -> Learn` will be **term-independent** (same as `Database -> Lectures`).
+- **Open Pre-R2 Owner Gates (Pending before Stage 2b R2 upload):** (1) License clearance for `AdventureWorksDW2020.bak`; (2) Keep vs mask decision for synthetic contact PII columns (`DimCustomer`/`DimEmployee` `EmailAddress`, `Phone`, `AddressLine1/2`).
+- **Verification:** `unittest` (`5/5 PASS`), `extract-manifest.test.mjs` (`3/3 PASS`), `npm run test:offline` (`15/15 PASS`), `npm run lint` (`0` errors, `114` warnings across `129` files), `node tools/agents/check-config.mjs` (`0` errors); `3/3` `.bak` and `11/11` `Lectures` SHA-256 unchanged; `git status` shows zero `.local/` entries.
+
+## Stage 1 P0 Catch-Up — Local `.\SQLEXPRESS` Probe (Owner-Approved `-C`) & Supply-Chain Audit (2026-11-28)
+
+- **Status:** **`PASS`** (Local-only, Read-Only Audit + Ledger entry — **NO `npm install`**, **NO Git writes**, **NO `RESTORE DATABASE`**).
+- **Baseline:** `feature/database-activation` @ `61ece8ecd04bdc040754b28491c73d15139f5718` (with 3 pre-existing `dev:local-auth` uncommitted files preserved untouched; only `docs/agents/phase-ledger.md` modified by this task).
+- **Owner-Approved `-C` Usage (`P0-A`):** Connected read-only to `.\SQLEXPRESS` (`Microsoft SQL Server 2025 (RTM-GDR) 17.0.1155.3 Express Edition`) using `sqlcmd 17.0.1000.7` with `-E -C` (zero SQL Server/OS TLS config edits).
+  - `RESTORE HEADERONLY` & `FILELISTONLY` succeeded directly on all `3/3` `.bak` files in `D:\FTU\3.1\DATABASE\BAK` (`0` copy/restore needed; all 3 DBs already attached and matched by `DatabaseName` + `LogicalName`):
+    1. `adventureworks.bak` (`11.12 MB` file) -> `adventureworks` (compat `150`, `13` tables, `3` views, `12` FKs, `TotalDataMB: 1.86 MB`, `FILELISTONLY` Data `72.00 MB` / Log `72.00 MB`, non-`dbo` schema `SalesLT`, `9` SPs + `3` UDFs in `sys.sql_modules`; **Green** candidate).
+    2. `AdventureWorksDW2019.bak` (`97.12 MB` file) -> `AdventureWorksDW2019` (logical `AdventureWorksDW2017`, compat `140`, `31` tables, `5` views, `44` FKs, `TotalDataMB: 83.48 MB`, `FILELISTONLY` Data `136.00 MB` / Log `72.00 MB`, `3` UDFs; **Red** candidate — `FactProductInventory` `30.05 MB` / `776k` rows, `FactResellerSales` `13.07 MB`, `FactInternetSales` `9.68 MB` -> recommend subsetting in Stage 2a).
+    3. `AdventureWorksDW2020.bak` (`18.69 MB` file) -> `AdventureWorksDW2020` (compat `130`, `25` tables, `0` views, `37` FKs, `TotalDataMB: 63.15 MB`, `FILELISTONLY` Data `170.00 MB` / Log `338.00 MB`, `8` SPs + `2` UDFs; **Red** candidate — `FactProductInventory` `29.39 MB` / `773k` rows -> recommend subsetting in Stage 2a).
+- **Supply-Chain Audit (`P0-B`):** Both pinned candidates pass the `>= 14 days` maturity gate as of `2026-11-28`:
+  - `@sqlite.org/sqlite-wasm@3.54.1-build1` (`Apache-2.0`, published `2026-10-19`, age `39d`, `engines: >=22`, `peerDeps: {}`, `unpackedSize: 3,017,489 B`, `8` files, `.tgz`: `953.4 KB` containing single `.wasm`: `package/dist/sqlite3.wasm`).
+  - `@codemirror/lang-sql@6.10.0` (`MIT`, published `2025-09-16`, age `437d`, `peerDeps: {}` compatible with lockfile `@codemirror/*`, `unpackedSize: 146,145 B`, `9` files, `.tgz`: `39.6 KB`).
+- **Verification:** `node tools/agents/check-config.mjs` (`0` errors); `3/3` `.bak` and `11/11` `Lectures` PDF SHA-256 unchanged; `%TEMP%` artifacts cleaned (`Test-Path = False`).
+
 ## Clean Stray `firebase-export-*` Directory & Fix `dev:local-auth` Wrangler 45s Timeout (2026-11-28)
 
 - **Status:** **PASS** (Iteration `1/3`, Local-only — **NO `git commit`/`push`**).
