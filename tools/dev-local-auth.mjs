@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -12,9 +13,27 @@ const AUTH_HOST = '127.0.0.1:9099';
 const FIRESTORE_HOST = '127.0.0.1:8080';
 const AUTH_URL = `http://${AUTH_HOST}`;
 const FS_URL = `http://${FIRESTORE_HOST}`;
+export const WORKER_READY_TIMEOUT_MAX_MS = 120_000;
+
+export function resolveBoundedTimeoutMs(rawValue, { defaultMs = 90_000, maxMs = WORKER_READY_TIMEOUT_MAX_MS } = {}) {
+  const safeMax = Number.isFinite(Number(maxMs)) && Number(maxMs) > 0 ? Math.floor(Number(maxMs)) : WORKER_READY_TIMEOUT_MAX_MS;
+  const safeDefault = Math.min(
+    Number.isFinite(Number(defaultMs)) && Number(defaultMs) > 0 ? Math.floor(Number(defaultMs)) : safeMax,
+    safeMax
+  );
+  if (rawValue === undefined || rawValue === null || String(rawValue).trim() === '') return safeDefault;
+  const parsed = Number(rawValue);
+  if (!Number.isFinite(parsed) || parsed <= 0) return safeDefault;
+  return Math.min(Math.floor(parsed), safeMax);
+}
+
 const EMULATOR_READY_TIMEOUT_MS = Number(process.env.LOCAL_EMULATOR_TIMEOUT_MS || 120_000);
 const rawViteTimeout = Number(process.env.LOCAL_VITE_TIMEOUT_MS || 90_000);
 const VITE_READY_TIMEOUT_MS = Number.isFinite(rawViteTimeout) && rawViteTimeout > 0 ? rawViteTimeout : 90_000;
+const WORKER_READY_TIMEOUT_MS = resolveBoundedTimeoutMs(process.env.LOCAL_WORKER_TIMEOUT_MS, {
+  defaultMs: 90_000,
+  maxMs: WORKER_READY_TIMEOUT_MAX_MS,
+});
 const WORKER_PORT = Number(process.env.LOCAL_WORKER_PORT || 8787);
 let vitePort = Number(process.env.LOCAL_VITE_PORT || 5173);
 const WORKER_URL = `http://127.0.0.1:${WORKER_PORT}`;
@@ -47,6 +66,7 @@ function resolveWranglerCli() {
   const localCandidates = [
     join(process.cwd(), 'node_modules', 'wrangler', 'bin', 'wrangler.js'),
     join(process.cwd(), 'workers', 'images', 'node_modules', 'wrangler', 'bin', 'wrangler.js'),
+    join(process.env.APPDATA || '', 'npm', 'node_modules', 'wrangler', 'bin', 'wrangler.js'),
   ];
   const foundLocal = localCandidates.find((p) => existsSync(p));
   if (foundLocal) return foundLocal;
@@ -90,27 +110,74 @@ export async function checkPortAvailable(port, { hosts = ['127.0.0.1', '::1'] } 
 }
 
 export async function assertPortAvailable(port, label = 'service', opts = {}) {
-  const res = await checkPortAvailable(port, opts);
+  const { envVar = 'LOCAL_VITE_PORT', ...portOpts } = opts || {};
+  const res = await checkPortAvailable(port, portOpts);
   if (!res.available) {
     throw new Error(
       `Port ${port} for ${label} is already in use on ${res.host} (${res.code}). ` +
-      `Stop the external process occupying port ${port} or set LOCAL_VITE_PORT=<free-port>.`
+      `Stop the external process occupying port ${port} or set ${envVar}=<free-port>.`
     );
   }
   return res;
 }
 
-function exportEmulatorState(emuPersistDir) {
+export function buildEmulatorSpawnConfig({
+  rootDir = process.cwd(),
+  verifyMode = false,
+  persistRoot = null,
+  emuPersistDir = null,
+  projectId = PROJECT_ID,
+} = {}) {
+  const absRoot = resolve(rootDir);
+  const configPath = resolve(absRoot, 'firebase.json');
+  const workDir = !verifyMode && persistRoot ? resolve(persistRoot) : tmpdir();
+  const emuArgs = ['emulators:start', '--only', 'auth,firestore', '--project', projectId, '--config', configPath];
+  const hasPriorExport = Boolean(emuPersistDir && existsSync(join(emuPersistDir, 'firebase-export-metadata.json')));
+  if (!verifyMode && emuPersistDir) {
+    if (hasPriorExport) {
+      emuArgs.push('--import', emuPersistDir);
+    }
+    emuArgs.push('--export-on-exit', emuPersistDir);
+  }
+  return { emuArgs, workDir, configPath, hasPriorExport };
+}
+
+export function cleanupStrayEmulatorExports(workDir) {
+  if (!workDir || !existsSync(workDir)) return [];
+  const resolvedDir = resolve(workDir);
+  const removed = [];
+  for (const entry of readdirSync(resolvedDir, { withFileTypes: true })) {
+    if (entry.isDirectory() && /^firebase-export-\d+[A-Za-z0-9]+$/.test(entry.name)) {
+      const target = join(resolvedDir, entry.name);
+      try {
+        rmSync(target, { recursive: true, force: true });
+        removed.push(target);
+      } catch {
+        // ignore cleanup errors on locked temp export directories
+      }
+    }
+  }
+  return removed;
+}
+
+function exportEmulatorState(emuPersistDir, { rootDir = process.cwd(), workDir = null } = {}) {
   if (!emuPersistDir) return false;
+  const exportWorkDir = workDir ? resolve(workDir) : tmpdir();
   try {
     mkdirSync(emuPersistDir, { recursive: true });
     const fbCli = resolveFirebaseCli();
     if (!fbCli) return false;
-    execSync(`"${process.execPath}" "${fbCli}" emulators:export "${emuPersistDir}" --project ${PROJECT_ID} --force`, { stdio: 'ignore' });
+    const configPath = resolve(rootDir, 'firebase.json');
+    execSync(
+      `"${process.execPath}" "${fbCli}" emulators:export "${emuPersistDir}" --project ${PROJECT_ID} --config "${configPath}" --force`,
+      { cwd: exportWorkDir, stdio: 'ignore' }
+    );
     return true;
   } catch (err) {
     console.warn(`[dev:local-auth] WARNING: Failed to export Firebase Emulator state (${err?.message || err}).`);
     return false;
+  } finally {
+    cleanupStrayEmulatorExports(exportWorkDir);
   }
 }
 
@@ -213,17 +280,24 @@ export async function waitForCheck(label, fn, timeoutMs = 45000, logsOrOptions =
     pollIntervalMs = 400,
   } = opts;
   const start = Date.now();
+  const buildEarlyExitError = (exitInfo) => {
+    const detail = getDiagnostics();
+    const extra = getLogs();
+    return new Error(
+      `${label} exited before becoming ready (exitCode=${exitInfo.exitCode}, signal=${exitInfo.signal ?? 'none'})` +
+      `${detail ? `\nDiagnostics: ${detail}` : ''}` +
+      `${extra ? `\nLogs:\n${extra}` : ''}`
+    );
+  };
   while (Date.now() - start < timeoutMs) {
+    const preExitInfo = getExitInfo();
+    if (preExitInfo?.exited) {
+      throw buildEarlyExitError(preExitInfo);
+    }
     if (await fn()) return;
     const exitInfo = getExitInfo();
     if (exitInfo?.exited) {
-      const detail = getDiagnostics();
-      const extra = getLogs();
-      throw new Error(
-        `${label} exited before becoming ready (exitCode=${exitInfo.exitCode}, signal=${exitInfo.signal ?? 'none'})` +
-        `${detail ? `\nDiagnostics: ${detail}` : ''}` +
-        `${extra ? `\nLogs:\n${extra}` : ''}`
-      );
+      throw buildEarlyExitError(exitInfo);
     }
     await new Promise((r) => setTimeout(r, pollIntervalMs));
   }
@@ -553,40 +627,61 @@ function startWranglerWorker(forwardToConsole, { persistDir = '.wrangler/local-a
     '--persist-to',
     persistDir,
   ];
+  const wranglerEnv = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
   const proc = wranglerCli
     ? spawn(process.execPath, [wranglerCli, ...wranglerArgs], {
       cwd: join(process.cwd(), 'workers', 'images'),
       stdio: 'pipe',
+      env: wranglerEnv,
     })
     : spawn('npx', ['--yes', 'wrangler', ...wranglerArgs], {
       cwd: join(process.cwd(), 'workers', 'images'),
       shell: true,
       stdio: 'pipe',
+      env: wranglerEnv,
     });
   const capture = attachProcessCapture(proc, { forwardToConsole });
   return { proc, getLogs: capture.getLogs, getExitInfo: capture.getExitInfo };
 }
 
-async function waitForWorkerReady(logsOrOptions) {
+export async function waitForWorkerReady(logsOrOptions = {}, opts = {}) {
+  const {
+    workerUrl = WORKER_URL,
+    originUrl = getViteUrl(),
+    timeoutMs = WORKER_READY_TIMEOUT_MS,
+    probeTimeoutMs = 5000,
+    pollIntervalMs = 400,
+    fetcher = fetch,
+  } = opts || {};
+  const effectiveTimeoutMs = resolveBoundedTimeoutMs(timeoutMs, {
+    defaultMs: WORKER_READY_TIMEOUT_MS,
+    maxMs: WORKER_READY_TIMEOUT_MAX_MS,
+  });
+  const baseCapture = typeof logsOrOptions === 'function' ? { getLogs: logsOrOptions } : (logsOrOptions || {});
+  let lastProbe = { ok: false, status: null, url: `${workerUrl}/v1/images/bad`, detail: 'not checked' };
+  const startedAt = Date.now();
   await waitForCheck(
-    `Wrangler local Worker (${WORKER_URL})`,
+    `Wrangler local Worker (${workerUrl})`,
     async () => {
-      try {
-        const res = await fetch(`${WORKER_URL}/v1/images/bad`, {
-          headers: { Origin: getViteUrl() },
-          signal: AbortSignal.timeout(1500),
-        });
-        return res.status === 400;
-      } catch {
-        return false;
-      }
+      lastProbe = await probeEndpoint(`${workerUrl}/v1/images/bad`, {
+        fetcher,
+        headers: { Origin: originUrl },
+        timeoutMs: probeTimeoutMs,
+        validateStatus: (s) => s === 400,
+      });
+      return lastProbe.ok;
     },
-    45000,
-    logsOrOptions
+    effectiveTimeoutMs,
+    {
+      ...baseCapture,
+      pollIntervalMs,
+      getDiagnostics: () => `Wrangler (${lastProbe.url}) -> ${lastProbe.detail}`,
+    }
   );
+  return { readyMs: Date.now() - startedAt };
 }
 
-async function runVerification({ workerHolder, restartWorker, seedAccounts }) {
+async function runVerification({ workerHolder, restartWorker, seedAccounts, getWorkerReadyMs = () => null }) {
   const require = createRequire(new URL('../tools/firebase/package.json', import.meta.url));
   const { chromium } = require('playwright-core');
   const browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
@@ -801,6 +896,7 @@ async function runVerification({ workerHolder, restartWorker, seedAccounts }) {
         typeC: Array.from(new Set(networkPolicy.typeC)),
       },
       workerUrl: WORKER_URL,
+      workerReadyMs: getWorkerReadyMs(),
       viteUrl: getViteUrl(),
       imageStatuses: [imgNoAuth.status, imgBad.status, imgPost.status],
       pdfStatus: pdfNoAuth.status,
@@ -828,6 +924,13 @@ async function main() {
   const persistRoot = verifyMode ? null : assertVerifiedPersistPath(DEV_STATE_REL);
   const emuPersistDir = persistRoot ? assertVerifiedPersistPath(EMULATOR_PERSIST_REL) : null;
   const wrPersistDir = persistRoot ? assertVerifiedPersistPath(WRANGLER_PERSIST_REL) : '.wrangler/local-auth-state';
+  const emuConfig = buildEmulatorSpawnConfig({
+    rootDir: process.cwd(),
+    verifyMode,
+    persistRoot,
+    emuPersistDir,
+    projectId: PROJECT_ID,
+  });
 
   const cleanup = () => {
     if (cleanedUp) return;
@@ -835,9 +938,12 @@ async function main() {
     killProc(viteProc);
     if (workerHolder.current?.proc) killProc(workerHolder.current.proc);
     if (!verifyMode && emuProc && emuPersistDir && shouldExportEmulators) {
-      exportEmulatorState(emuPersistDir);
+      exportEmulatorState(emuPersistDir, { workDir: emuConfig.workDir });
     }
     killProc(emuProc);
+    if (!verifyMode && persistRoot) {
+      cleanupStrayEmulatorExports(persistRoot);
+    }
     if (verifyMode) {
       try {
         rmSync(join(process.cwd(), 'workers', 'images', '.wrangler', 'local-auth-state'), { recursive: true, force: true });
@@ -864,6 +970,7 @@ async function main() {
   try {
     assertLocalSeedSafe({ projectId: PROJECT_ID, authUrl: AUTH_URL, fsUrl: FS_URL, workerUrl: WORKER_URL, env: process.env });
     verifyFirebaseConfig({ rootDir: process.cwd(), projectId: PROJECT_ID });
+    await assertPortAvailable(WORKER_PORT, 'Wrangler Local Worker', { envVar: 'LOCAL_WORKER_PORT' });
     await assertPortAvailable(vitePort, 'Vite Frontend');
     if (!verifyMode) {
       mkdirSync(emuPersistDir, { recursive: true });
@@ -872,14 +979,7 @@ async function main() {
 
     // Stage 1: Firebase Auth & Firestore Emulators
     const firebaseCli = resolveFirebaseCli();
-    const emuArgs = ['emulators:start', '--only', 'auth,firestore', '--project', PROJECT_ID];
-    const hasPriorExport = Boolean(emuPersistDir && existsSync(join(emuPersistDir, 'firebase-export-metadata.json')));
-    if (!verifyMode && emuPersistDir) {
-      if (hasPriorExport) {
-        emuArgs.push('--import', emuPersistDir);
-      }
-      emuArgs.push('--export-on-exit', emuPersistDir);
-    }
+    const { emuArgs, workDir: emuWorkDir, hasPriorExport } = emuConfig;
     const emuResult = await ensureEmulatorsReady({
       authUrl: AUTH_URL,
       fsUrl: FS_URL,
@@ -888,10 +988,12 @@ async function main() {
       spawnEmulators: () => (
         firebaseCli
           ? spawn(process.execPath, [firebaseCli, ...emuArgs], {
+            cwd: emuWorkDir,
             stdio: 'pipe',
             env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' },
           })
           : spawn('npx', ['--yes', 'firebase', ...emuArgs], {
+            cwd: emuWorkDir,
             shell: true,
             stdio: 'pipe',
             env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' },
@@ -909,9 +1011,14 @@ async function main() {
     }
 
     // Stage 2: Wrangler Local Worker
+    let lastWorkerReadyMs = null;
     const startAndAwaitWorker = async () => {
       workerHolder.current = startWranglerWorker(!verifyMode, { persistDir: wrPersistDir });
-      await waitForWorkerReady({ getLogs: workerHolder.current.getLogs, getExitInfo: workerHolder.current.getExitInfo });
+      const res = await waitForWorkerReady({
+        getLogs: workerHolder.current.getLogs,
+        getExitInfo: workerHolder.current.getExitInfo,
+      });
+      lastWorkerReadyMs = res.readyMs;
     };
     await startAndAwaitWorker();
 
@@ -927,7 +1034,7 @@ async function main() {
         });
         shouldExportEmulators = true;
         if (emuProc && emuPersistDir && bootResult && (bootResult.uploaded > 0 || bootResult.updated > 0)) {
-          exportEmulatorState(emuPersistDir);
+          exportEmulatorState(emuPersistDir, { workDir: emuConfig.workDir });
         }
       } catch (bootErr) {
         console.warn(`[dev:local-auth] WARNING: Database PDF auto-bootstrap did not complete (${bootErr?.message || bootErr}). Continuing local stack.`);
@@ -987,6 +1094,7 @@ async function main() {
       authEmulator: AUTH_URL,
       firestoreEmulator: FS_URL,
       localWorker: WORKER_URL,
+      workerReadyMs: lastWorkerReadyMs,
       frontend: getViteUrl(),
       frontendLocalhost: `http://localhost:${vitePort}`,
       persistDir: persistRoot ? DEV_STATE_REL : null,
@@ -999,7 +1107,12 @@ async function main() {
     }));
 
     if (verifyMode) {
-      await runVerification({ workerHolder, restartWorker: startAndAwaitWorker, seedAccounts: seedResult?.accounts });
+      await runVerification({
+        workerHolder,
+        restartWorker: startAndAwaitWorker,
+        seedAccounts: seedResult?.accounts,
+        getWorkerReadyMs: () => lastWorkerReadyMs,
+      });
       cleanup();
       return;
     }

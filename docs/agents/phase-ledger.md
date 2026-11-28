@@ -1,5 +1,18 @@
 # ZeroCoder sequential phase ledger
 
+## Clean Stray `firebase-export-*` Directory & Fix `dev:local-auth` Wrangler 45s Timeout (2026-11-28)
+
+- **Status:** **PASS** (Iteration `1/3`, Local-only — **NO `git commit`/`push`**).
+- **Baseline & Cleanup:** Verified `feature/database-activation` @ `738c330e8712c36aed1278d9b9120623e7e7917d`, snapshotted metadata (no contents) to `%TEMP%`, verified `0` tracked files (`git ls-files`), and deleted stray `firebase-export-1795801859045XqMFuA/` (`Test-Path = False`; `.local/seed-credentials.json` and `.local/dev-state/` preserved and verified via `git check-ignore -v`).
+- **Root Causes Confirmed:**
+  1. `firebase-tools/lib/emulator/hubExport.js:24` creates `firebase-export-<ts>` relative to `process.cwd()` without `try/finally` cleanup; `tools/dev-local-auth.mjs` spawned Emulators and `exportEmulatorState` with repo-root `cwd`, leaving `firebase-export-*` in repo root whenever teardown aborted mid-export.
+  2. `waitForWorkerReady` hardcoded a `45000ms` overall timeout and a `1500ms` per-request `AbortSignal.timeout` while `wrangler@4.165.0` first `GET /v1/images/bad` took `1518ms` warm (`6214ms` boot; `wrangler@4.168.0` `15311ms` boot / `1474ms` first request), discarding probe diagnostics, skipping `WORKER_PORT` pre-check and `WRANGLER_SEND_METRICS=false`, and checking `getExitInfo().exited` only after `await fn()`.
+- **Fixes (`tools/dev-local-auth.mjs`, `tests/firebase/dev-local-auth.test.mjs`):**
+  - Added `resolveBoundedTimeoutMs` (`WORKER_READY_TIMEOUT_MAX_MS = 120000`, `LOCAL_WORKER_TIMEOUT_MS` default `90000` capped at `120000`), `waitForWorkerReady` (`5000ms` probe timeout, `getDiagnostics`, returns `{ readyMs }`), pre-probe exit check in `waitForCheck`, `WRANGLER_SEND_METRICS: 'false'`, `assertPortAvailable(WORKER_PORT, ..., { envVar: 'LOCAL_WORKER_PORT' })`, and global npm Wrangler lookup fallback.
+  - Added `buildEmulatorSpawnConfig` (`--config <absFirebaseJson>` + `cwd = .local/dev-state` or `tmpdir()` in `--verify`) and `cleanupStrayEmulatorExports`, wired into `exportEmulatorState` and `cleanup()`.
+  - Added `3` unit tests (`11` total) covering `resolveBoundedTimeoutMs`, `waitForWorkerReady` fail-fast/diagnostics, and `buildEmulatorSpawnConfig` / `cleanupStrayEmulatorExports`.
+- **Verification:** `node --test tests/firebase/dev-local-auth.test.mjs` (`11/11 PASS`); `node tools/dev-local-auth.mjs --verify` (`DEV_LOCAL_AUTH_VERIFY: PASS`, `workerReadyMs`: `5249` initial / `5388` restart, `typeA: 188`, `typeB: 0`, `0` stray `firebase-export-*`, `0` listening ports on `9099,8080,8787,5174`); `npm run lint` (`0` errors, `114` warnings across `128` files); `node tools/agents/check-config.mjs` (`0` errors).
+
 ## Phase A (GitNexus Re-Index) + Phase B (New `oxlint` Debt Reduction) + Phase C (Gate G5 Scoped Cleanup) (2026-11-28)
 
 - **Baseline HEAD:** `bf0e21eb4e0c141d56fa2a4103c81b3e23459be2` (`feature/database-activation`, `0` dirty entries).

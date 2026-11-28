@@ -1,19 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
+  WORKER_READY_TIMEOUT_MAX_MS,
   assertLocalSeedSafe,
   assertPortAvailable,
   attachProcessCapture,
+  buildEmulatorSpawnConfig,
   checkPortAvailable,
+  cleanupStrayEmulatorExports,
   ensureEmulatorsReady,
   probeEndpoint,
+  resolveBoundedTimeoutMs,
   verifyFirebaseConfig,
   waitForCheck,
+  waitForWorkerReady,
 } from '../../tools/dev-local-auth.mjs';
 import { reconcileSingleLecture } from '../../tools/import-local-database-lectures.mjs';
 
@@ -347,4 +352,123 @@ test('reconcileSingleLecture handles clean skip, cold upload, split-brain 409 re
   assert.equal(replaceOutcome.action, 'updated');
   assert.equal(replaceOutcome.reconciledMissingBinary, true);
   assert.equal(replaced, 1);
+});
+
+test('resolveBoundedTimeoutMs falls back safely and enforces hard 120000ms upper bound', () => {
+  assert.equal(WORKER_READY_TIMEOUT_MAX_MS, 120_000);
+  assert.equal(resolveBoundedTimeoutMs(undefined), 90_000);
+  assert.equal(resolveBoundedTimeoutMs(''), 90_000);
+  assert.equal(resolveBoundedTimeoutMs('0'), 90_000);
+  assert.equal(resolveBoundedTimeoutMs('-5'), 90_000);
+  assert.equal(resolveBoundedTimeoutMs('abc'), 90_000);
+  assert.equal(resolveBoundedTimeoutMs('60000'), 60_000);
+  assert.equal(resolveBoundedTimeoutMs('120001'), 120_000);
+  assert.equal(resolveBoundedTimeoutMs('999999'), 120_000);
+});
+
+test('waitForWorkerReady fails fast on early exit with stderr/diagnostics and succeeds on HTTP 400', async () => {
+  const proc = makeFakeProc();
+  const cap = attachProcessCapture(proc, { forwardToConsole: false });
+  proc.stderr.emit('data', Buffer.from('Error: failed to bind workerd\n'));
+  proc.emit('exit', 1, null);
+
+  const started = Date.now();
+  await assert.rejects(
+    () => waitForWorkerReady(cap, {
+      workerUrl: 'http://127.0.0.1:8789',
+      originUrl: 'http://127.0.0.1:5173',
+      timeoutMs: 999_999,
+      pollIntervalMs: 25,
+      fetcher: async () => {
+        throw Object.assign(new Error('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+      },
+    }),
+    (err) => {
+      assert.match(err.message, /exited before becoming ready/i);
+      assert.match(err.message, /exitCode=1/);
+      assert.match(err.message, /failed to bind workerd/);
+      return true;
+    }
+  );
+  assert.ok(Date.now() - started < 1500, 'waitForWorkerReady must fail fast on early child exit');
+
+  let attempts = 0;
+  const okRes = await waitForWorkerReady({}, {
+    workerUrl: 'http://127.0.0.1:8789',
+    originUrl: 'http://127.0.0.1:5173',
+    timeoutMs: 2000,
+    pollIntervalMs: 15,
+    fetcher: async () => {
+      attempts += 1;
+      if (attempts < 3) {
+        throw Object.assign(new Error('connect ECONNREFUSED'), { cause: { code: 'ECONNREFUSED' } });
+      }
+      return new Response('bad key', { status: 400 });
+    },
+  });
+  assert.equal(attempts, 3);
+  assert.equal(typeof okRes.readyMs, 'number');
+  assert.ok(okRes.readyMs >= 0);
+
+  await assert.rejects(
+    () => waitForWorkerReady({}, {
+      workerUrl: 'http://127.0.0.1:8789',
+      originUrl: 'http://127.0.0.1:5173',
+      timeoutMs: 60,
+      pollIntervalMs: 15,
+      fetcher: async () => new Response('still booting', { status: 503 }),
+    }),
+    (err) => {
+      assert.match(err.message, /Timed out waiting for Wrangler local Worker/i);
+      assert.match(err.message, /Diagnostics: Wrangler \(http:\/\/127\.0\.0\.1:8789\/v1\/images\/bad\) -> unexpected HTTP 503/);
+      return true;
+    }
+  );
+});
+
+test('buildEmulatorSpawnConfig and cleanupStrayEmulatorExports keep firebase-export-* out of repo root', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zc-emu-cfg-'));
+  try {
+    const persistRoot = join(dir, '.local', 'dev-state');
+    const emuPersistDir = join(persistRoot, 'emulator');
+    const wrPersistDir = join(persistRoot, 'wrangler');
+    mkdirSync(emuPersistDir, { recursive: true });
+    mkdirSync(wrPersistDir, { recursive: true });
+
+    const devCfg = buildEmulatorSpawnConfig({
+      rootDir: dir,
+      verifyMode: false,
+      persistRoot,
+      emuPersistDir,
+    });
+    assert.equal(devCfg.workDir, resolve(persistRoot));
+    assert.notEqual(devCfg.workDir, resolve(dir));
+    assert.ok(devCfg.emuArgs.includes('--config'));
+    assert.ok(devCfg.emuArgs.includes(resolve(dir, 'firebase.json')));
+    assert.ok(devCfg.emuArgs.includes('--export-on-exit'));
+
+    const verifyCfg = buildEmulatorSpawnConfig({
+      rootDir: dir,
+      verifyMode: true,
+      persistRoot: null,
+      emuPersistDir: null,
+    });
+    assert.equal(verifyCfg.workDir, tmpdir());
+    assert.notEqual(verifyCfg.workDir, resolve(dir));
+    assert.ok(!verifyCfg.emuArgs.includes('--export-on-exit'));
+
+    const strayDir = join(persistRoot, 'firebase-export-1795801859045XqMFuA');
+    mkdirSync(strayDir, { recursive: true });
+    writeFileSync(join(strayDir, 'tmp.json'), '{}');
+    writeFileSync(join(persistRoot, 'keep.txt'), 'ok');
+
+    const removed = cleanupStrayEmulatorExports(persistRoot);
+    assert.deepEqual(removed, [strayDir]);
+    assert.equal(existsSync(strayDir), false);
+    assert.equal(existsSync(emuPersistDir), true);
+    assert.equal(existsSync(wrPersistDir), true);
+    assert.equal(existsSync(join(persistRoot, 'keep.txt')), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
