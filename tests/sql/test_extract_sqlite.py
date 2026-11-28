@@ -1,4 +1,6 @@
 import importlib.util
+import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -62,6 +64,62 @@ class TestExtractSqliteHelpers(unittest.TestCase):
 
         res_fail = bench_mod.compare_query_results(rows_a, rows_drift, None)
         self.assertEqual(res_fail["status"], "FAIL")
+
+    def test_select_and_apply_conditional_fk_indexes_with_ceiling(self):
+        models = [
+            {
+                "name": "FactInternetSales",
+                "foreignKeys": [{"columns": ["ProductKey"]}, {"columns": ["CurrencyKey"]}],
+            },
+            {
+                "name": "DimProduct",
+                "foreignKeys": [{"columns": ["ProductSubcategoryKey"]}],
+            },
+        ]
+        self.assertEqual(
+            extract_mod.select_fk_index_candidates(models),
+            [("FactInternetSales", "CurrencyKey"), ("FactInternetSales", "ProductKey")],
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "test.sqlite"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("CREATE TABLE FactInternetSales (id INTEGER PRIMARY KEY, ProductKey INTEGER, CurrencyKey INTEGER);")
+            conn.executemany(
+                "INSERT INTO FactInternetSales VALUES (?, ?, ?);",
+                [(i, i % 50, i % 10) for i in range(1, 1500)],
+            )
+            conn.commit()
+            conn.close()
+
+            base_size = db_path.stat().st_size
+            res_kept = extract_mod.apply_conditional_fk_indexes(
+                db_path, models, ceiling_raw=base_size + 200_000, ceiling_gzip=200_000
+            )
+            self.assertEqual(len(res_kept["appliedIndexes"]), 2)
+            self.assertEqual(len(res_kept["droppedIndexes"]), 0)
+
+            res_non_fact = extract_mod.apply_conditional_fk_indexes(
+                db_path,
+                [{"name": "DimProduct", "foreignKeys": [{"columns": ["ProductSubcategoryKey"]}]}],
+                ceiling_raw=100,
+                ceiling_gzip=100,
+            )
+            self.assertEqual(len(res_non_fact["appliedIndexes"]), 0)
+            self.assertEqual(len(res_non_fact["droppedIndexes"]), 0)
+
+            # Force drop when ceiling is strictly smaller than post-index size
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("DROP INDEX idx_FactInternetSales_CurrencyKey;")
+            conn.execute("DROP INDEX idx_FactInternetSales_ProductKey;")
+            conn.execute("VACUUM;")
+            conn.close()
+            strict_raw = db_path.stat().st_size + 512
+            res_ceiling = extract_mod.apply_conditional_fk_indexes(
+                db_path, models, ceiling_raw=strict_raw, ceiling_gzip=500_000
+            )
+            self.assertEqual(len(res_ceiling["droppedIndexes"]), 2)
+            self.assertEqual(res_ceiling["droppedIndexes"][0]["status"], "dropped_ceiling")
 
 
 if __name__ == "__main__":

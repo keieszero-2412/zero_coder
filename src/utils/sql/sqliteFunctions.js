@@ -1,0 +1,283 @@
+/**
+ * Custom SQLite scalar functions and Vietnamese-aware case-insensitive helper
+ * registered inside the SQLite WASM Worker (and Node test harness).
+ */
+
+const UNIT_ALIASES = {
+  year: 'year',
+  yy: 'year',
+  yyyy: 'year',
+  quarter: 'quarter',
+  qq: 'quarter',
+  q: 'quarter',
+  month: 'month',
+  mm: 'month',
+  m: 'month',
+  day: 'day',
+  dd: 'day',
+  d: 'day',
+  dayofyear: 'dayofyear',
+  dy: 'dayofyear',
+  y: 'dayofyear',
+  weekday: 'weekday',
+  dw: 'weekday',
+  hour: 'hour',
+  hh: 'hour',
+  minute: 'minute',
+  mi: 'minute',
+  n: 'minute',
+  second: 'second',
+  ss: 'second',
+  s: 'second',
+};
+
+export function normalizeDatePartUnit(rawUnit) {
+  const key = String(rawUnit || '').trim().toLowerCase();
+  return UNIT_ALIASES[key] || null;
+}
+
+function parseIsoDate(val) {
+  if (val === null || val === undefined) return null;
+  const s = String(val).trim();
+  if (!s) return null;
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,3}))?)?)?$/.exec(s);
+  if (m) {
+    const year = Number(m[1]);
+    const month = Number(m[2]) - 1;
+    const day = Number(m[3]);
+    const hour = Number(m[4] || 0);
+    const min = Number(m[5] || 0);
+    const sec = Number(m[6] || 0);
+    const ms = Number((m[7] || '0').padEnd(3, '0'));
+    return new Date(Date.UTC(year, month, day, hour, min, sec, ms));
+  }
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function formatUtcDate(d, includeTime) {
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const y = d.getUTCFullYear();
+  const m = pad2(d.getUTCMonth() + 1);
+  const day = pad2(d.getUTCDate());
+  if (!includeTime) return `${y}-${m}-${day}`;
+  const hh = pad2(d.getUTCHours());
+  const mm = pad2(d.getUTCMinutes());
+  const ss = pad2(d.getUTCSeconds());
+  const ms = d.getUTCMilliseconds();
+  return ms ? `${y}-${m}-${day} ${hh}:${mm}:${ss}.${String(ms).padStart(3, '0')}` : `${y}-${m}-${day} ${hh}:${mm}:${ss}`;
+}
+
+export function zcCharindex(sub, str, start = 1) {
+  if (sub === null || sub === undefined || str === null || str === undefined) return null;
+  const needle = String(sub).toLowerCase();
+  const haystack = String(str).toLowerCase();
+  const offset = Math.max(0, (Number(start) || 1) - 1);
+  const idx = haystack.indexOf(needle, offset);
+  return idx === -1 ? 0 : idx + 1;
+}
+
+export function zcConcat(...args) {
+  return args.map((v) => (v === null || v === undefined ? '' : String(v))).join('');
+}
+
+export function zcDatepart(unit, val) {
+  const norm = normalizeDatePartUnit(unit);
+  const d = parseIsoDate(val);
+  if (!norm || !d) return null;
+  switch (norm) {
+    case 'year':
+      return d.getUTCFullYear();
+    case 'quarter':
+      return Math.floor(d.getUTCMonth() / 3) + 1;
+    case 'month':
+      return d.getUTCMonth() + 1;
+    case 'day':
+      return d.getUTCDate();
+    case 'dayofyear': {
+      const start = Date.UTC(d.getUTCFullYear(), 0, 1);
+      return Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - start) / 86400000) + 1;
+    }
+    case 'weekday':
+      return d.getUTCDay() + 1; // SQL Server default Sunday=1..Saturday=7
+    case 'hour':
+      return d.getUTCHours();
+    case 'minute':
+      return d.getUTCMinutes();
+    case 'second':
+      return d.getUTCSeconds();
+    default:
+      return null;
+  }
+}
+
+export function zcDatediff(unit, startVal, endVal) {
+  const norm = normalizeDatePartUnit(unit);
+  const d1 = parseIsoDate(startVal);
+  const d2 = parseIsoDate(endVal);
+  if (!norm || !d1 || !d2) return null;
+  switch (norm) {
+    case 'year':
+      return d2.getUTCFullYear() - d1.getUTCFullYear();
+    case 'quarter': {
+      const q1 = d1.getUTCFullYear() * 4 + Math.floor(d1.getUTCMonth() / 3);
+      const q2 = d2.getUTCFullYear() * 4 + Math.floor(d2.getUTCMonth() / 3);
+      return q2 - q1;
+    }
+    case 'month':
+      return (d2.getUTCFullYear() - d1.getUTCFullYear()) * 12 + (d2.getUTCMonth() - d1.getUTCMonth());
+    case 'day': {
+      const day1 = Math.floor(Date.UTC(d1.getUTCFullYear(), d1.getUTCMonth(), d1.getUTCDate()) / 86400000);
+      const day2 = Math.floor(Date.UTC(d2.getUTCFullYear(), d2.getUTCMonth(), d2.getUTCDate()) / 86400000);
+      return day2 - day1;
+    }
+    case 'hour':
+      return Math.floor(d2.getTime() / 3600000) - Math.floor(d1.getTime() / 3600000);
+    case 'minute':
+      return Math.floor(d2.getTime() / 60000) - Math.floor(d1.getTime() / 60000);
+    case 'second':
+      return Math.floor(d2.getTime() / 1000) - Math.floor(d1.getTime() / 1000);
+    default:
+      return null;
+  }
+}
+
+export function zcDateadd(unit, amount, dateVal) {
+  const norm = normalizeDatePartUnit(unit);
+  const d = parseIsoDate(dateVal);
+  const n = Number(amount);
+  if (!norm || !d || !Number.isFinite(n)) return null;
+  const copy = new Date(d.getTime());
+  switch (norm) {
+    case 'year':
+      copy.setUTCFullYear(copy.getUTCFullYear() + Math.trunc(n));
+      break;
+    case 'quarter':
+      copy.setUTCMonth(copy.getUTCMonth() + Math.trunc(n) * 3);
+      break;
+    case 'month':
+      copy.setUTCMonth(copy.getUTCMonth() + Math.trunc(n));
+      break;
+    case 'day':
+    case 'dayofyear':
+    case 'weekday':
+      copy.setUTCDate(copy.getUTCDate() + Math.trunc(n));
+      break;
+    case 'hour':
+      copy.setUTCHours(copy.getUTCHours() + Math.trunc(n));
+      break;
+    case 'minute':
+      copy.setUTCMinutes(copy.getUTCMinutes() + Math.trunc(n));
+      break;
+    case 'second':
+      copy.setUTCSeconds(copy.getUTCSeconds() + Math.trunc(n));
+      break;
+    default:
+      return null;
+  }
+  const hasTime = typeof dateVal === 'string' && /[:T]/.test(dateVal);
+  return formatUtcDate(copy, hasTime);
+}
+
+export function zcConvert(targetType, val, style = null) {
+  if (val === null || val === undefined) return null;
+  const t = String(targetType || '').trim().toLowerCase();
+  const s = style === null || style === undefined ? null : Number(style);
+
+  if (t.startsWith('int') || t.startsWith('bigint') || t.startsWith('smallint') || t.startsWith('tinyint')) {
+    const num = Number.parseInt(String(val), 10);
+    return Number.isNaN(num) ? null : num;
+  }
+  if (t.startsWith('decimal') || t.startsWith('numeric') || t.startsWith('float') || t.startsWith('real') || t.startsWith('money')) {
+    const num = Number(val);
+    return Number.isNaN(num) ? null : num;
+  }
+  if (t.startsWith('date')) {
+    const d = parseIsoDate(val);
+    if (!d) return String(val);
+    return t === 'date' ? formatUtcDate(d, false) : formatUtcDate(d, true);
+  }
+  // String conversion with optional T-SQL date style
+  if (s === 23) {
+    const d = parseIsoDate(val);
+    return d ? formatUtcDate(d, false) : String(val);
+  }
+  if (s === 21 || s === 120 || s === 121) {
+    const d = parseIsoDate(val);
+    return d ? formatUtcDate(d, true) : String(val);
+  }
+  return String(val);
+}
+
+export function zcVnLower(val) {
+  if (val === null || val === undefined) return null;
+  return String(val).toLocaleLowerCase('vi-VN');
+}
+
+export function zcVnLike(pattern, value) {
+  if (pattern === null || pattern === undefined || value === null || value === undefined) return 0;
+  const patLower = String(pattern).toLocaleLowerCase('vi-VN');
+  const valLower = String(value).toLocaleLowerCase('vi-VN');
+  const regexStr =
+    '^' +
+    patLower
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/%/g, '[\\s\\S]*')
+      .replace(/_/g, '[\\s\\S]') +
+    '$';
+  return new RegExp(regexStr).test(valLower) ? 1 : 0;
+}
+
+/**
+ * Register custom T-SQL compatibility scalar functions on an @sqlite.org/sqlite-wasm DB.
+ */
+export function registerSqliteFunctions(db) {
+  db.createFunction({
+    name: 'zc_charindex',
+    xFunc: (_ctx, ...args) => zcCharindex(args[0], args[1], args[2] ?? 1),
+    arity: -1,
+    deterministic: true,
+  });
+  db.createFunction({
+    name: 'zc_concat',
+    xFunc: (_ctx, ...args) => zcConcat(...args),
+    arity: -1,
+    deterministic: true,
+  });
+  db.createFunction({
+    name: 'zc_datepart',
+    xFunc: (_ctx, unit, val) => zcDatepart(unit, val),
+    arity: 2,
+    deterministic: true,
+  });
+  db.createFunction({
+    name: 'zc_datediff',
+    xFunc: (_ctx, unit, startVal, endVal) => zcDatediff(unit, startVal, endVal),
+    arity: 3,
+    deterministic: true,
+  });
+  db.createFunction({
+    name: 'zc_dateadd',
+    xFunc: (_ctx, unit, amount, dateVal) => zcDateadd(unit, amount, dateVal),
+    arity: 3,
+    deterministic: true,
+  });
+  db.createFunction({
+    name: 'zc_convert',
+    xFunc: (_ctx, ...args) => zcConvert(args[0], args[1], args[2] ?? null),
+    arity: -1,
+    deterministic: true,
+  });
+  db.createFunction({
+    name: 'zc_vn_lower',
+    xFunc: (_ctx, val) => zcVnLower(val),
+    arity: 1,
+    deterministic: true,
+  });
+  db.createFunction({
+    name: 'zc_vn_like',
+    xFunc: (_ctx, pattern, value) => zcVnLike(pattern, value),
+    arity: 2,
+    deterministic: true,
+  });
+}

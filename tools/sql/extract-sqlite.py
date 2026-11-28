@@ -51,6 +51,101 @@ YELLOW_GZIP_BYTES = 5 * 1024 * 1024
 TIER2_TARGET_RAW_BYTES = 45 * 1024 * 1024
 TIER2_TARGET_GZIP_BYTES = 12 * 1024 * 1024
 
+CONDITIONAL_FK_INDEX_PRIORITY = [
+    ("FactInternetSales", "CurrencyKey"),
+    ("FactInternetSales", "ProductKey"),
+    ("FactInternetSales", "SalesTerritoryKey"),
+    ("FactInternetSales", "CustomerKey"),
+    ("FactResellerSales", "ProductKey"),
+    ("FactResellerSales", "SalesTerritoryKey"),
+    ("FactResellerSales", "CurrencyKey"),
+]
+
+
+def select_fk_index_candidates(table_models: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """Return prioritized (table, fk_column) candidates that exist as FKs in table_models."""
+    fk_pairs: set[tuple[str, str]] = set()
+    for t in table_models:
+        if t["name"] not in {"FactInternetSales", "FactResellerSales"}:
+            continue
+        for fk in t.get("foreignKeys", []):
+            if len(fk.get("columns", [])) == 1:
+                fk_pairs.add((t["name"], fk["columns"][0]))
+    return [pair for pair in CONDITIONAL_FK_INDEX_PRIORITY if pair in fk_pairs]
+
+
+def apply_conditional_fk_indexes(
+    sqlite_path: Path,
+    table_models: list[dict[str, Any]],
+    ceiling_raw: int = TIER2_TARGET_RAW_BYTES,
+    ceiling_gzip: int = TIER2_TARGET_GZIP_BYTES,
+) -> dict[str, Any]:
+    """Create prioritized FK indexes one by one, dropping any that breach the size ceiling."""
+    candidates = select_fk_index_candidates(table_models)
+    if not candidates:
+        return {"appliedIndexes": [], "droppedIndexes": []}
+
+    applied: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+
+    def _measure() -> tuple[int, int]:
+        raw = sqlite_path.stat().st_size
+        gz = len(gzip.compress(sqlite_path.read_bytes(), compresslevel=9))
+        return raw, gz
+
+    for table_name, col_name in candidates:
+        idx_name = f"idx_{table_name}_{col_name}"
+        raw_before, gz_before = _measure()
+        conn = sqlite3.connect(str(sqlite_path))
+        try:
+            conn.execute(
+                f"CREATE INDEX IF NOT EXISTS {_quote_ident(idx_name)} "
+                f"ON {_quote_ident(table_name)} ({_quote_ident(col_name)});"
+            )
+            conn.execute("VACUUM;")
+            conn.commit()
+        finally:
+            conn.close()
+
+        raw_after, gz_after = _measure()
+        if raw_after <= ceiling_raw and gz_after <= ceiling_gzip:
+            applied.append(
+                {
+                    "name": idx_name,
+                    "table": table_name,
+                    "column": col_name,
+                    "rawBefore": raw_before,
+                    "rawAfter": raw_after,
+                    "gzipBefore": gz_before,
+                    "gzipAfter": gz_after,
+                    "status": "kept",
+                }
+            )
+        else:
+            conn = sqlite3.connect(str(sqlite_path))
+            try:
+                conn.execute(f"DROP INDEX IF EXISTS {_quote_ident(idx_name)};")
+                conn.execute("VACUUM;")
+                conn.commit()
+            finally:
+                conn.close()
+            raw_reverted, gz_reverted = _measure()
+            dropped.append(
+                {
+                    "name": idx_name,
+                    "table": table_name,
+                    "column": col_name,
+                    "rawBefore": raw_before,
+                    "rawAttempted": raw_after,
+                    "gzipAttempted": gz_after,
+                    "rawAfterDrop": raw_reverted,
+                    "gzipAfterDrop": gz_reverted,
+                    "status": "dropped_ceiling",
+                }
+            )
+
+    return {"appliedIndexes": applied, "droppedIndexes": dropped}
+
 
 def map_tsql_type(tsql_type: str) -> str:
     """Map a T-SQL data type name to its SQLite column affinity."""
@@ -654,6 +749,27 @@ def run_extraction(server: str, output_dir: Path) -> dict[str, Any]:
                 ratio_gz = TIER2_TARGET_GZIP_BYTES / max(1, tier2["gzipEstimateBytes"])
                 fraction = max(0.02, fraction * min(ratio_raw, ratio_gz) * 0.85)
 
+        idx_report = apply_conditional_fk_indexes(sqlite_path, final_stats["tables"])
+        if idx_report["appliedIndexes"] or idx_report["droppedIndexes"]:
+            conn_chk = sqlite3.connect(str(sqlite_path))
+            try:
+                conn_chk.execute("PRAGMA foreign_keys = ON;")
+                fk_v = conn_chk.execute("PRAGMA foreign_key_check;").fetchall()
+                if fk_v:
+                    raise RuntimeError(f"Post-index foreign_key_check failed in {spec['id']}: {fk_v[:5]}")
+                integ = conn_chk.execute("PRAGMA integrity_check;").fetchone()[0]
+                if integ != "ok":
+                    raise RuntimeError(f"Post-index integrity_check failed in {spec['id']}: {integ}")
+            finally:
+                conn_chk.close()
+            updated_bytes = sqlite_path.read_bytes()
+            final_stats["rawBytes"] = len(updated_bytes)
+            final_stats["gzipEstimateBytes"] = len(gzip.compress(updated_bytes, compresslevel=9))
+            final_stats["sha256"] = hashlib.sha256(updated_bytes).hexdigest().upper()
+            final_stats["sizeTier"] = classify_size_tier(
+                final_stats["rawBytes"], final_stats["gzipEstimateBytes"]
+            )
+
         needs_owner_input = final_stats["sizeTier"] == "Red"
         manifest_dbs.append(
             {
@@ -670,6 +786,8 @@ def run_extraction(server: str, output_dir: Path) -> dict[str, Any]:
                 "sizeTier": final_stats["sizeTier"],
                 "isSubset": is_subset,
                 "subsetDetails": subset_details,
+                "appliedIndexes": idx_report["appliedIndexes"],
+                "droppedIndexes": idx_report["droppedIndexes"],
                 "needsOwnerInput": needs_owner_input,
                 "topTablesBySqliteBytes": _top_sqlite_table_sizes(sqlite_path) if needs_owner_input else [],
                 "integrityCheck": final_stats["integrityCheck"],

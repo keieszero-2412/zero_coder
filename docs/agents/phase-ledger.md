@@ -1,5 +1,29 @@
 # ZeroCoder sequential phase ledger
 
+## Stage 2b-1 — SQLite WASM Worker Engine, Tokenizer/Parser T-SQL Transpiler & Conditional FK Index (2026-11-28)
+
+- **Status:** **`PASS`** (Iteration `1/3`, Local-only — **NO Git writes**, **NO `workers/` / UI / routing / `vite.config.js` edits**).
+- **Baseline:** `feature/database-activation` @ `2c03eed0f14ae0adcdb211bcfe3b5ff4373bb938` (`0` dirty entries; `.bak` `3/3` and `Lectures` `11/11` SHA-256 unchanged).
+- **P0 — Conditional FK Indexes (`tools/sql/extract-sqlite.py`, ceiling `<= 45 MB` raw & `<= 12 MB` gzip-9):**
+  - `Q14_DW20_EXISTS_SUBQUERY` `EXPLAIN QUERY PLAN` shifted from `SCAN f` (`1880.275 ms` native) to `SEARCH f USING COVERING INDEX idx_FactInternetSales_CurrencyKey (CurrencyKey=?)` (**`0.172 ms`** native, `0.979 ms` fidelity runner).
+  - `adventureworks.sqlite`: `1,011,712 B` (`0.96 MB`) / `394,297 B` (`0.38 MB` gzip) — SHA-256 unchanged vs Step 0 (`8A8CD54A...ECCEAA12`).
+  - `AdventureWorksDW2019.sqlite`: kept `idx_FactInternetSales_CurrencyKey` -> `46,804,992 B` (`44.64 MB`) / `8,477,688 B` (`8.08 MB` gzip); dropped 6 subsequent Fact FK indexes (`dropped_ceiling` at `47.37–47.44 MB > 45 MB`).
+  - `AdventureWorksDW2020.sqlite`: kept all `6/6` Fact FK indexes -> `39,313,408 B` (`37.49 MB`) / `8,443,746 B` (`8.05 MB` gzip).
+  - All `3/3` DBs passed `PRAGMA integrity_check = ok` and `PRAGMA foreign_key_check = 0`; contact columns kept unmodified per owner decision.
+- **P1/P2 — Packages, Web Worker Engine & Tokenizer/Parser T-SQL Transpiler:**
+  - Installed (`--save-exact --ignore-scripts`): `@sqlite.org/sqlite-wasm@3.54.1-build1` (`Apache-2.0`, published `2026-10-19`, age `39d`) and `@codemirror/lang-sql@6.10.0` (`MIT`, published `2025-09-16`, age `437d`, `peerDeps: {}`). `package-lock.json` delta: `+28 / -0` lines.
+  - Added `src/utils/sql/tsqlTokenizer.js`, `src/utils/sql/tsqlTranspiler.js`, `src/utils/sql/sqliteFunctions.js`, `src/utils/sql/sql.worker.js`, `src/utils/sql/sqlEngineAdapter.js` (in-memory `sqlite3_deserialize`, module Worker, `worker.terminate()` + reload cancel/reset, `maxRows = 1000`, zero OPFS / SharedArrayBuffer / `COOP`-`COEP`, clear diagnostics for unsupported SP/Trigger/UDF/`PIVOT`/`APPLY`/`FORMAT`/`STRING_AGG`/`OFFSET ... FETCH`/`TOP ... WITH TIES`).
+- **P3/P4 — Browser Measurements & View/Collation Outcomes (`Type B = 0`, `crossOriginIsolated = false`, `pageErrors = []`):**
+  - `sqlite3.wasm`: `879,084 B` raw / `407,291 B` gzip-9 / `352,905 B` brotli-11.
+  - Worker init: `303.9 ms` inside worker (`29113.4 ms` cold Vite optimize wall / `0.3 ms` warm); load/deserialize + CDP JS heap: `adventureworks` (`281 ms` / `151.1 ms` deser, `1.29 MB` CDP / `4.38 MB` `performance.memory`), `DW2019` (`534.8 ms` / `214.3 ms` deser, `1.54 MB` CDP / `135.65 MB`), `DW2020` (`516.4 ms` / `168.6 ms` deser, `1.75 MB` CDP / `248.34 MB`).
+  - `cancel()` (`worker.terminate()` + recreate + reload `44.64 MB` `DW2019`, 5 runs): `[554.9, 441, 453.4, 414.9, 367.1] ms`, **median `441 ms`**.
+  - 14/14 golden queries `ok: true` desktop (`0.8–156.7 ms`) & 4x CDP CPU throttle proxy (`0.8–132.7 ms`); real iOS Safari remains `NOT VERIFIED`.
+  - P4: `3` views compiled (`vDMPrep`, `vTargetMail`, `vTimeSeries` in `DW2019`), `5` deferred (manifest lacks T-SQL view body); `zc_vn_lower` / `zc_vn_like` registered (`Q07` remains `KNOWN_DIVERGENCE` for bare `=`).
+- **Locked Owner Decisions & Open Gates for Stage 2b-2:**
+  - Contact columns (`EmailAddress`, `Phone`, `AddressLine1/2` in `DimCustomer`/`DimEmployee`) kept as-is (Microsoft sample data); `AdventureWorksDW2020` redistribution confirmed by instructor (**owner-stated, date: `<OWNER TO FILL>`**, agent cannot verify).
+  - Open for **Stage 2b-2**: Auth-gated R2 `/v1/sql-dbs/*` Worker routes, Wrangler local R2 parity, upload `.local/sql-dbs/*.sqlite` + `manifest.json`.
+- **Verification:** `unittest` (`6/6 PASS`); `extract-sqlite.py` + `benchmark-fidelity.py` (`14/14`: `13 EXACT_MATCH`, `1 KNOWN_DIVERGENCE`, `0 FAIL`, `slowQueriesOver250ms: []`); `node --test` expanded `32` non-emulator files (`150/150 PASS` with `VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true`; `3` emulator files `authFlows`, `metadata.integration`, `security` & `3` live-emulator/staging files excluded/unrun); `g3-e2e.mjs` (`PASS`, `Type B = 0`); `test:offline` (`15/15 PASS`); `oxlint` (`0` errors); `check-config.mjs` (`0` errors); `vite build` (`PASS` `6.51s`, `0` app bundle delta because Stage 3 wires UI); GitNexus `detect_changes(scope: "all")`: `0` changed symbols, `low` risk.
+
 ## Stage 2a — Offline SQL Server -> `.sqlite` Extraction, Schema Manifest & Query Fidelity Benchmark (2026-11-28)
 
 - **Status:** **`PASS`** (Iteration `1/3`, Local-only — **NO `npm install`/`pip install`**, **NO Git writes**, **NO `RESTORE DATABASE`**).
