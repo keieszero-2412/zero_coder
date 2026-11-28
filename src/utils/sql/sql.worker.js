@@ -34,6 +34,18 @@ function closeCurrentDb() {
   }
 }
 
+function getWasmMemoryBytes(sqlite3) {
+  try {
+    if (typeof sqlite3?.wasm?.heap8u === 'function') {
+      return sqlite3.wasm.heap8u().byteLength;
+    }
+    const buf = sqlite3?.wasm?.memory?.buffer || sqlite3?.wasm?.exports?.memory?.buffer;
+    return typeof buf?.byteLength === 'number' ? buf.byteLength : null;
+  } catch {
+    return null;
+  }
+}
+
 function sanitizeErrorMessage(err) {
   const raw = String(err?.message || err || 'Execution error');
   // Strip any local filesystem paths or stack lines
@@ -273,6 +285,7 @@ self.onmessage = async (event) => {
           initMs,
           sqliteVersion: sqlite3.version?.libVersion || null,
           crossOriginIsolated: Boolean(self.crossOriginIsolated),
+          wasmMemoryBytes: getWasmMemoryBytes(sqlite3),
         },
       });
       return;
@@ -287,7 +300,7 @@ self.onmessage = async (event) => {
         id,
         type: 'RESULT',
         ok: true,
-        data: { ...res, loadMs },
+        data: { ...res, loadMs, wasmMemoryBytes: getWasmMemoryBytes(sqlite3) },
       });
       return;
     }

@@ -3,6 +3,7 @@ import { SOLE_ADMIN_UID } from '../../../src/utils/accessPolicy.js';
 import { createTokenVerifier } from './firebaseToken.js';
 import { createFirestoreMetadata } from './metadata.js';
 import { handlePdfRequest } from './pdfs.js';
+import { handleSqlDbRequest } from './sqlDbs.js';
 
 const failure = (status, message) => Object.assign(new Error(message), { status });
 async function boundedBody(request) {
@@ -26,7 +27,7 @@ function secureHeaders(origin) {
   return { ...(origin ? { 'Access-Control-Allow-Origin': origin } : {}), 'Vary':'Origin, Authorization',
     'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff',
     'Content-Security-Policy':"default-src 'none'; sandbox", 'Referrer-Policy':'no-referrer',
-    'Access-Control-Expose-Headers':'X-Image-SHA256, X-PDF-SHA256, X-PDF-Version, X-Operation-Id, Content-Disposition, Content-Length' };
+    'Access-Control-Expose-Headers':'X-Image-SHA256, X-PDF-SHA256, X-PDF-Version, X-Operation-Id, Content-Disposition, Content-Length, ETag' };
 }
 export function createImageWorker({ verifyToken = createTokenVerifier(), makeRepository = createFirestoreMetadata, fetcher = fetch } = {}) {
   // Best-effort isolate/IP burst protection. Distributed per-user quotas live in Firestore.
@@ -41,7 +42,7 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
     try {
       if (origin && !allowed.includes(origin)) throw failure(403, 'Origin is not allowed.');
       if (env.IMAGES_ENABLED !== 'true' || !env.PRIVATE_R2 || !env.FIREBASE_PROJECT_ID || !allowed.length) throw failure(503, 'Image storage is not configured. Keep the original and retry after activation.');
-      if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:{ ...headers, 'Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers':'Authorization, Content-Type, X-Image-SHA256, X-PDF-SHA256, X-PDF-Metadata, X-Operation-Id', 'Access-Control-Max-Age':'600' } });
+      if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:{ ...headers, 'Access-Control-Allow-Methods':'GET, HEAD, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers':'Authorization, Content-Type, If-None-Match, X-Image-SHA256, X-PDF-SHA256, X-PDF-Metadata, X-Operation-Id', 'Access-Control-Max-Age':'600' } });
       const url = new URL(request.url);
       if (url.pathname === '/v1/auth/email-status') {
         if (request.method !== 'POST') throw failure(405, 'Method is not supported.');
@@ -167,9 +168,10 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
         }, 200);
       }
       const isPdfRoute = url.pathname === '/v1/pdfs' || url.pathname.startsWith('/v1/pdfs/');
-      const match = isPdfRoute ? null : url.pathname.match(/^\/v1\/images\/([a-f0-9]{64})$/);
-      if (!isPdfRoute && !match) throw failure(400, 'Invalid image identity.');
-      if (!isPdfRoute && !['GET','PUT','DELETE'].includes(request.method)) throw failure(405, 'Method is not supported.');
+      const isSqlDbRoute = url.pathname === '/v1/sql-dbs' || url.pathname.startsWith('/v1/sql-dbs/');
+      const match = (isPdfRoute || isSqlDbRoute) ? null : url.pathname.match(/^\/v1\/images\/([a-f0-9]{64})$/);
+      if (!isPdfRoute && !isSqlDbRoute && !match) throw failure(400, 'Invalid image identity.');
+      if (!isPdfRoute && !isSqlDbRoute && !['GET','PUT','DELETE'].includes(request.method)) throw failure(405, 'Method is not supported.');
       const ip = request.headers.get('cf-connecting-ip') || 'unknown', minute = Math.floor(Date.now()/60000);
       if (bursts.size > 1000) for (const [key, value] of bursts) if (value.minute !== minute) bursts.delete(key);
       if (bursts.size > 1000 && !bursts.has(ip)) throw failure(429, 'Image service busy. Retry later.');
@@ -185,6 +187,7 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
       if (identity.role === 'Admin' && claims.sub !== SOLE_ADMIN_UID) throw failure(403, 'Administrator access is restricted to the sole project owner.');
       if (!['Admin','User'].includes(identity.role)) throw failure(403, 'Workspace access is required.');
       if (isPdfRoute) return await handlePdfRequest({ request, url, env, headers, json, claims, identity, repository });
+      if (isSqlDbRoute) return await handleSqlDbRequest({ request, url, env, headers, json });
       const owner = url.searchParams.get('owner') || claims.sub, id = match[1];
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(owner)) throw failure(400, 'Invalid owner.');
       if (owner !== claims.sub && identity.role !== 'Admin') throw failure(403, 'Original belongs to another account.');

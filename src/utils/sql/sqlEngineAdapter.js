@@ -12,6 +12,19 @@ export function createSqlEngineAdapter({
   let queue = Promise.resolve();
   let pristineBytes = null;
   let currentManifestEntry = null;
+  let hasLoadedDataset = false;
+
+  const terminateWorker = () => {
+    if (worker) {
+      try {
+        worker.terminate();
+      } catch {
+        // ignore
+      }
+      worker = null;
+    }
+    hasLoadedDataset = false;
+  };
 
   const rejectAllPending = (reason) => {
     for (const entry of pending.values()) {
@@ -36,19 +49,12 @@ export function createSqlEngineAdapter({
     worker.onerror = (event) => {
       const msg = event?.message || 'SQLite worker error';
       rejectAllPending(msg);
-      if (worker) {
-        try {
-          worker.terminate();
-        } catch {
-          // ignore
-        }
-        worker = null;
-      }
+      terminateWorker();
     };
     return worker;
   };
 
-  const sendRequest = (type, payload, timeoutMs = 30000) => {
+  const sendRequest = (type, payload, timeoutMs = 30000, transferables = []) => {
     return new Promise((resolve, reject) => {
       const w = ensureWorker();
       const id = ++reqSeq;
@@ -60,8 +66,20 @@ export function createSqlEngineAdapter({
         }, timeoutMs)
         : null;
       pending.set(id, { resolve, reject, timer });
-      w.postMessage({ id, type, payload });
+      const msg = { id, type, payload };
+      if (transferables.length > 0) {
+        w.postMessage(msg, transferables);
+      } else {
+        w.postMessage(msg);
+      }
     });
+  };
+
+  const sendLoadDataset = (bytes, manifestEntry) => {
+    const copy = new Uint8Array(bytes);
+    const transferables = copy.buffer instanceof ArrayBuffer ? [copy.buffer] : [];
+    hasLoadedDataset = true;
+    return sendRequest('LOAD_DATASET', { bytes: copy, manifestEntry }, 30000, transferables);
   };
 
   const enqueue = (fn) => {
@@ -71,18 +89,10 @@ export function createSqlEngineAdapter({
   };
 
   async function cancelAndReload() {
-    if (worker) {
-      try {
-        worker.terminate();
-      } catch {
-        // ignore
-      }
-      worker = null;
-    }
+    terminateWorker();
     rejectAllPending('Query cancelled by user');
     if (pristineBytes) {
-      const copy = new Uint8Array(pristineBytes);
-      return sendRequest('LOAD_DATASET', { bytes: copy, manifestEntry: currentManifestEntry }, 30000);
+      return sendLoadDataset(pristineBytes, currentManifestEntry);
     }
     return { reloaded: false };
   }
@@ -97,8 +107,10 @@ export function createSqlEngineAdapter({
       pristineBytes = new Uint8Array(src);
       currentManifestEntry = manifestEntry;
       return enqueue(() => {
-        const copy = new Uint8Array(pristineBytes);
-        return sendRequest('LOAD_DATASET', { bytes: copy, manifestEntry }, 30000);
+        if (hasLoadedDataset) {
+          terminateWorker();
+        }
+        return sendLoadDataset(pristineBytes, manifestEntry);
       });
     },
 
@@ -123,21 +135,16 @@ export function createSqlEngineAdapter({
         return Promise.reject(new Error('No dataset loaded to reset.'));
       }
       return enqueue(() => {
-        const copy = new Uint8Array(pristineBytes);
-        return sendRequest('LOAD_DATASET', { bytes: copy, manifestEntry: currentManifestEntry }, 30000);
+        if (hasLoadedDataset) {
+          terminateWorker();
+        }
+        return sendLoadDataset(pristineBytes, currentManifestEntry);
       });
     },
 
     dispose() {
       rejectAllPending('Adapter disposed');
-      if (worker) {
-        try {
-          worker.terminate();
-        } catch {
-          // ignore
-        }
-        worker = null;
-      }
+      terminateWorker();
       pristineBytes = null;
       currentManifestEntry = null;
     },
