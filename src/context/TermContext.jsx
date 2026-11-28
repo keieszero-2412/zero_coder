@@ -50,10 +50,17 @@ export const buildSearchIndex = ({
 
   // 1. Course Workspace Destinations (Programming + Database)
   Object.entries(DESTINATION_METADATA).forEach(([key, meta]) => {
-    if (key === 'database:mid:lectures' || key === 'database:final:lectures') return;
+    if (
+      key === 'database:mid:lectures' ||
+      key === 'database:final:lectures' ||
+      key === 'database:mid:interactive' ||
+      key === 'database:final:interactive'
+    ) {
+      return;
+    }
     pushItem({
-      id: meta.course === 'database' && meta.tool === 'lectures'
-        ? 'dest:database:lectures'
+      id: meta.course === 'database' && (meta.tool === 'lectures' || meta.tool === 'interactive')
+        ? `dest:database:${meta.tool}`
         : `dest:${meta.course}:${meta.term}:${meta.tool}`,
       course: meta.course,
       courseLabel: meta.courseLabel,

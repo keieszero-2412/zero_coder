@@ -1,0 +1,322 @@
+import { auth, envConfig } from '../../config/firebase.js';
+
+export const SQL_DB_CACHE_NAME = 'zerocoder-sql-dbs-v1';
+const DB_ID_RE = /^[a-z0-9_-]{1,64}$/;
+const SHA256_RE = /^[a-f0-9]{64}$/i;
+const CACHE_ORIGIN = 'https://zerocoder-sql-cache.local';
+
+function validateBaseUrl(baseUrl, allowLoopback) {
+  if (!baseUrl) return '';
+  const parsed = new URL(baseUrl);
+  const isLoopback =
+    allowLoopback && parsed.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !isLoopback) {
+    throw new Error('SQL Database API requires HTTPS (or an explicit local loopback endpoint).');
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('Invalid SQL Database API URL.');
+  }
+  return baseUrl.replace(/\/$/, '');
+}
+
+export async function computeSha256Upper(bytes) {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+function buildSqlApiError(status, serverMessage = '') {
+  let code = 'SQL_API_ERROR';
+  let message = serverMessage || `SQL Database request failed (${status}).`;
+  if (status === 401) {
+    code = 'UNAUTHORIZED_401';
+    message = serverMessage || 'Session expired or unauthorized. Please sign in again.';
+  } else if (status === 403) {
+    code = 'FORBIDDEN_403';
+    message = serverMessage || 'Workspace access is required to download SQL datasets.';
+  } else if (status === 404) {
+    code = 'NOT_FOUND_404';
+    message = serverMessage || 'Requested SQL database was not found.';
+  } else if (status === 503) {
+    code = 'SERVICE_UNAVAILABLE_503';
+  }
+  return Object.assign(new Error(message), { status, code });
+}
+
+function buildCacheUrl(dbId, sha256Hex) {
+  const cleanSha = String(sha256Hex || '').trim().toLowerCase();
+  return `${CACHE_ORIGIN}/v1/sql-dbs/${encodeURIComponent(dbId)}${cleanSha ? `?sha256=${cleanSha}` : ''}`;
+}
+
+async function readResponseBytes(response, onProgress) {
+  const totalHeader = response.headers?.get?.('content-length');
+  const totalBytes = totalHeader && /^\d+$/.test(totalHeader) ? Number(totalHeader) : null;
+  if (!onProgress || !response.body?.getReader) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    onProgress?.({ stage: 'downloading', loadedBytes: bytes.byteLength, totalBytes: totalBytes ?? bytes.byteLength });
+    return bytes;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let loadedBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loadedBytes += value.byteLength;
+      onProgress({ stage: 'downloading', loadedBytes, totalBytes });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(loadedBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
+export function createSqlDatasetClient({
+  auth: authInstance = null,
+  baseUrl = '',
+  enabled = false,
+  fetcher = (...args) => globalThis.fetch(...args),
+  allowLoopback = false,
+  cacheStorage = typeof globalThis.caches !== 'undefined' ? globalThis.caches : null,
+} = {}) {
+  const root = validateBaseUrl(baseUrl, allowLoopback);
+
+  const ensureUidIfBound = () => {
+    if (!authInstance) return null;
+    const uid = authInstance.currentUser?.uid;
+    if (!uid) throw buildSqlApiError(401, 'Sign in to access SQL datasets.');
+    return uid;
+  };
+
+  const assertAccountUnchanged = (uid) => {
+    if (uid && authInstance?.currentUser?.uid !== uid) {
+      throw new Error('Account changed during dataset transfer. Please retry.');
+    }
+  };
+
+  const resolveToken = async (getIdToken, forceRefresh = false) => {
+    if (typeof getIdToken === 'function') {
+      return await getIdToken(forceRefresh);
+    }
+    if (!authInstance?.currentUser?.getIdToken) {
+      throw buildSqlApiError(401, 'Sign in to access SQL datasets.');
+    }
+    return await authInstance.currentUser.getIdToken(forceRefresh);
+  };
+
+  async function sendAuthedRequest(path, { method = 'GET', headers = {}, getIdToken, signal } = {}) {
+    if (!enabled || !root) {
+      throw Object.assign(
+        new Error('SQL Dataset Worker API is not configured (VITE_IMAGES_WORKER_URL / VITE_IMAGES_ENABLED).'),
+        { code: 'NOT_CONFIGURED' }
+      );
+    }
+    const uid = ensureUidIfBound();
+
+    const attemptFetch = async (forceRefresh) => {
+      const token = await resolveToken(getIdToken, forceRefresh);
+      assertAccountUnchanged(uid);
+      if (!token) throw buildSqlApiError(401);
+      const res = await fetcher(`${root}${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...headers },
+        signal: signal || AbortSignal.timeout(120000),
+        redirect: 'error',
+      });
+      assertAccountUnchanged(uid);
+      return res;
+    };
+
+    let response = await attemptFetch(false);
+    if (response.status === 401) {
+      // Mid-session expiry: force-refresh ID token once and retry once
+      response = await attemptFetch(true);
+    }
+
+    if (!response.ok && response.status !== 304) {
+      let serverMessage = '';
+      try {
+        const errJson = await response.json();
+        serverMessage = errJson?.error || '';
+      } catch {
+        // ignore non-JSON error
+      }
+      throw buildSqlApiError(response.status, serverMessage);
+    }
+
+    return response;
+  }
+
+  return {
+    isConfigured() {
+      return Boolean(enabled && root);
+    },
+
+    async fetchCatalog({ getIdToken, signal } = {}) {
+      const response = await sendAuthedRequest('/v1/sql-dbs', { method: 'GET', getIdToken, signal });
+      const data = await response.json();
+      return {
+        schemaVersion: data?.schemaVersion ?? 1,
+        generatedAt: data?.generatedAt ?? null,
+        databases: Array.isArray(data?.databases) ? data.databases : [],
+        etag: response.headers?.get?.('etag') || null,
+      };
+    },
+
+    async fetchDataset(id, { getIdToken, expectedSha256 = '', onProgress, signal } = {}) {
+      if (!DB_ID_RE.test(String(id || ''))) {
+        throw new Error('Invalid SQL database identifier.');
+      }
+      const normalizedExpected = expectedSha256 ? String(expectedSha256).trim().toUpperCase() : '';
+      if (normalizedExpected && !SHA256_RE.test(normalizedExpected)) {
+        throw new Error('Invalid expectedSha256 format.');
+      }
+
+      const targetPrefix = `${CACHE_ORIGIN}/v1/sql-dbs/${encodeURIComponent(id)}`;
+      const exactCacheUrl = normalizedExpected ? buildCacheUrl(id, normalizedExpected) : null;
+
+      let cache = null;
+      let existingEntry = null;
+      if (cacheStorage && typeof cacheStorage.open === 'function') {
+        try {
+          cache = await cacheStorage.open(SQL_DB_CACHE_NAME);
+          if (exactCacheUrl) {
+            const hit = await cache.match(exactCacheUrl);
+            if (hit) {
+              const cachedBytes = new Uint8Array(await hit.arrayBuffer());
+              const cachedSha = await computeSha256Upper(cachedBytes);
+              if (cachedSha === normalizedExpected) {
+                return {
+                  id,
+                  bytes: cachedBytes,
+                  sha256: cachedSha,
+                  byteSize: cachedBytes.byteLength,
+                  fromCache: true,
+                  cacheBypassed: false,
+                };
+              }
+              await cache.delete(exactCacheUrl).catch(() => {});
+            }
+          } else if (typeof cache.keys === 'function') {
+            const keys = await cache.keys();
+            const matchedReq = keys.find((k) => String(k.url || k).startsWith(targetPrefix));
+            if (matchedReq) {
+              const matchedRes = await cache.match(matchedReq);
+              if (matchedRes) {
+                existingEntry = {
+                  request: matchedReq,
+                  etag: matchedRes.headers?.get?.('etag') || null,
+                  response: matchedRes,
+                };
+              }
+            }
+          }
+        } catch {
+          cache = null;
+        }
+      }
+
+      const reqHeaders = {};
+      if (existingEntry?.etag) {
+        reqHeaders['If-None-Match'] = existingEntry.etag;
+      }
+
+      onProgress?.({ stage: 'downloading', loadedBytes: 0, totalBytes: null });
+      const response = await sendAuthedRequest(`/v1/sql-dbs/${encodeURIComponent(id)}`, {
+        method: 'GET',
+        headers: reqHeaders,
+        getIdToken,
+        signal,
+      });
+
+      if (response.status === 304 && existingEntry?.response) {
+        const cachedBytes = new Uint8Array(await existingEntry.response.arrayBuffer());
+        const cachedSha = await computeSha256Upper(cachedBytes);
+        if (normalizedExpected && cachedSha !== normalizedExpected) {
+          await cache?.delete?.(existingEntry.request).catch(() => {});
+          throw new Error('Cached SQLite dataset failed SHA-256 verification after 304.');
+        }
+        return {
+          id,
+          bytes: cachedBytes,
+          sha256: cachedSha,
+          byteSize: cachedBytes.byteLength,
+          fromCache: true,
+          cacheBypassed: false,
+        };
+      }
+
+      const bytes = await readResponseBytes(response, onProgress);
+      if (bytes.byteLength === 0) {
+        throw new Error('Downloaded SQLite dataset is empty.');
+      }
+
+      onProgress?.({ stage: 'verifying', loadedBytes: bytes.byteLength, totalBytes: bytes.byteLength });
+      const actualSha = await computeSha256Upper(bytes);
+      if (normalizedExpected && actualSha !== normalizedExpected) {
+        throw new Error(`Downloaded SQLite SHA-256 mismatch for ${id}.`);
+      }
+
+      const headerEtag = response.headers?.get?.('etag')?.replace(/^W\//i, '').replace(/"/g, '').toUpperCase();
+      if (headerEtag && SHA256_RE.test(headerEtag) && headerEtag !== actualSha) {
+        throw new Error(`ETag SHA-256 mismatch for ${id}.`);
+      }
+
+      let cacheBypassed = !cache;
+      const storeUrl = exactCacheUrl || buildCacheUrl(id, actualSha);
+      if (cache) {
+        try {
+          if (typeof cache.keys === 'function') {
+            const existingKeys = await cache.keys();
+            for (const req of existingKeys) {
+              const reqUrl = String(req.url || req);
+              if (reqUrl.startsWith(targetPrefix) && reqUrl !== storeUrl) {
+                await cache.delete(req);
+              }
+            }
+          }
+          await cache.put(
+            storeUrl,
+            new Response(bytes, {
+              headers: {
+                'Content-Type': 'application/octet-stream',
+                ETag: `"${actualSha.toLowerCase()}"`,
+              },
+            })
+          );
+          cacheBypassed = false;
+        } catch {
+          // Graceful fallback on QuotaExceededError or private/restricted browser storage
+          cacheBypassed = true;
+        }
+      }
+
+      return {
+        id,
+        bytes,
+        sha256: actualSha,
+        byteSize: bytes.byteLength,
+        fromCache: false,
+        cacheBypassed,
+      };
+    },
+  };
+}
+
+const workerBaseUrl = envConfig.workerUrl || '';
+const workerEnabled = typeof import.meta !== 'undefined' && import.meta.env?.VITE_IMAGES_ENABLED === 'true';
+
+export const sqlDatasetClient = createSqlDatasetClient({
+  auth,
+  baseUrl: workerBaseUrl,
+  enabled: workerEnabled,
+  allowLoopback: envConfig.useEmulator,
+});

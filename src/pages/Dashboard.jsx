@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef, Fragment } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef, Fragment, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProblems } from '../context/ProblemsContext';
 import {
@@ -42,6 +42,10 @@ import {
 } from '../context/TermContext';
 import { getLecturesManifest, getCachedLecturesManifest } from '../utils/lecturesCache';
 import { DatabaseLecturesView } from '../components/database/DatabaseLecturesView';
+
+const SqlPlaygroundViewLazy = lazy(() =>
+  import('../components/database/SqlPlaygroundView').then((m) => ({ default: m.SqlPlaygroundView }))
+);
 
 const TOOL_ICONS = {
   lectures: FileText,
@@ -97,13 +101,15 @@ export function Dashboard() {
       setActiveTool(urlTool, urlTerm || currentTerm, targetCourse);
     }
 
-    const isSharedDbLectures = targetCourse === 'database' && (urlTool || currentTool) === 'lectures';
-    if (isSharedDbLectures) {
-      if (urlCourse !== 'database' || rawToolParam !== 'lectures' || rawTermParam) {
+    const resolvedTool = urlTool || currentTool;
+    const isSharedDbTool =
+      targetCourse === 'database' && (resolvedTool === 'lectures' || resolvedTool === 'interactive');
+    if (isSharedDbTool) {
+      if (urlCourse !== 'database' || rawToolParam !== resolvedTool || rawTermParam) {
         const nextParams = new URLSearchParams(searchParams);
         nextParams.set('course', 'database');
         nextParams.delete('term');
-        nextParams.set('tool', 'lectures');
+        nextParams.set('tool', resolvedTool);
         setSearchParams(nextParams, { replace: true });
       }
     } else if (!urlCourse || !urlTerm || !urlTool || rawToolParam !== urlTool) {
@@ -1412,9 +1418,9 @@ export function Dashboard() {
              MODE 2: COURSE LEARNING WORKSPACE (PROGRAMMING OR DATABASE)
              ============================================================ */
           <div
-            key={currentCourse === 'database' && currentTool === 'lectures' ? 'database-lectures' : `${currentCourse}-${currentTerm}-${currentTool}`}
+            key={currentCourse === 'database' && (currentTool === 'lectures' || currentTool === 'interactive') ? `database-${currentTool}` : `${currentCourse}-${currentTerm}-${currentTool}`}
             className="zc-adaptive-workspace zc-fast-content-transition"
-            data-testid={currentCourse === 'database' && currentTool === 'lectures' ? 'workspace-database-lectures' : `workspace-${currentCourse}-${currentTerm}-${currentTool}`}
+            data-testid={currentCourse === 'database' && (currentTool === 'lectures' || currentTool === 'interactive') ? `workspace-database-${currentTool}` : `workspace-${currentCourse}-${currentTerm}-${currentTool}`}
           >
             {/* Compact Cyber-Minimal Workspace Context Header */}
             <div className="zc-ws-header zc-ws-compact-header">
@@ -1424,7 +1430,9 @@ export function Dashboard() {
                   <span className="zc-ws-path">
                     {currentCourse === 'database' && currentTool === 'lectures'
                       ? '~/zerocoder/database/lectures'
-                      : `~/zerocoder/${currentCourse}/${currentTerm === 'mid' ? 'mid-term' : 'final-term'}/${currentTool}`}
+                      : currentCourse === 'database' && currentTool === 'interactive'
+                        ? '~/zerocoder/database/learn'
+                        : `~/zerocoder/${currentCourse}/${currentTerm === 'mid' ? 'mid-term' : 'final-term'}/${currentTool}`}
                   </span>
                   <span className="zc-ws-badge-pill">{currentMeta.badge}</span>
                 </div>
@@ -1455,6 +1463,10 @@ export function Dashboard() {
             {currentCourse === 'database' ? (
               currentTool === 'lectures' ? (
                 <DatabaseLecturesView />
+              ) : currentTool === 'interactive' ? (
+                <Suspense fallback={<div style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}>Loading SQL Playground...</div>}>
+                  <SqlPlaygroundViewLazy />
+                </Suspense>
               ) : currentTool === 'cheatsheet' && Object.keys(getCheatsheetSource('database', currentTerm)).length > 0 ? (
                 renderCheatsheetWorkspace('database')
               ) : (

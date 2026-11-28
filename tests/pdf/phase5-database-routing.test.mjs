@@ -22,7 +22,7 @@ test('TC-13 / TC-14: getToolsForTerm and resolveValidTool activate lectures for 
 
   assert.deepEqual(
     getToolsForTerm('mid', 'database').map((t) => t.id),
-    ['lectures', 'cheatsheet', 'tests']
+    ['lectures', 'cheatsheet', 'tests', 'interactive']
   );
   assert.deepEqual(
     getToolsForTerm('final', 'database').map((t) => t.id),
@@ -31,11 +31,15 @@ test('TC-13 / TC-14: getToolsForTerm and resolveValidTool activate lectures for 
 
   assert.equal(resolveValidTool('mid', 'lectures', 'database'), 'lectures');
   assert.equal(resolveValidTool('final', 'lectures', 'database'), 'lectures');
+  assert.equal(resolveValidTool('mid', 'interactive', 'database'), 'interactive');
+  assert.equal(resolveValidTool('final', 'interactive', 'database'), 'interactive');
+  assert.equal(resolveValidTool('mid', 'learn', 'database'), 'interactive');
   assert.equal(resolveValidTool('mid', 'lectures', 'programming'), 'cheatsheet');
+  assert.equal(resolveValidTool('mid', 'interactive', 'programming'), 'tests');
   assert.equal(resolveValidTool('mid', 'lectures'), 'cheatsheet');
 });
 
-test('TC-13: Database lectures destination metadata and URLs are Term-independent', () => {
+test('TC-13: Database lectures and Database Learn destination metadata and URLs are Term-independent', () => {
   const midMeta = getDestinationMeta('database', 'mid', 'lectures');
   assert.equal(midMeta.course, 'database');
   assert.equal(midMeta.term, null);
@@ -52,13 +56,31 @@ test('TC-13: Database lectures destination metadata and URLs are Term-independen
 
   assert.equal(getDestinationUrl('database', 'mid', 'lectures'), '/?course=database&tool=lectures');
   assert.equal(getDestinationUrl('database', 'final', 'lectures'), '/?course=database&tool=lectures');
+
+  const learnMidMeta = getDestinationMeta('database', 'mid', 'interactive');
+  assert.equal(learnMidMeta.course, 'database');
+  assert.equal(learnMidMeta.term, null);
+  assert.equal(learnMidMeta.tool, 'interactive');
+  assert.equal(learnMidMeta.pathLabel, 'Database / Learn');
+  assert.equal(learnMidMeta.isEmptyScaffold, false);
+
+  const learnFinalMeta = getDestinationMeta('database', 'final', 'interactive');
+  assert.equal(learnFinalMeta.course, 'database');
+  assert.equal(learnFinalMeta.term, null);
+  assert.equal(learnFinalMeta.tool, 'interactive');
+  assert.equal(learnFinalMeta.pathLabel, 'Database / Learn');
+  assert.equal(learnFinalMeta.isEmptyScaffold, false);
+
+  assert.equal(getDestinationUrl('database', 'mid', 'interactive'), '/?course=database&tool=interactive');
+  assert.equal(getDestinationUrl('database', 'final', 'interactive'), '/?course=database&tool=interactive');
 });
 
-test('Dashboard and DatabaseLecturesView wire shared database_lectures without Term filtering', () => {
+test('Dashboard, DatabaseLecturesView, and SqlPlaygroundView wire shared Database routes without Term filtering', () => {
   const dashSrc = readFileSync(new URL('../../src/pages/Dashboard.jsx', import.meta.url), 'utf8');
   const viewSrc = readFileSync(new URL('../../src/components/database/DatabaseLecturesView.jsx', import.meta.url), 'utf8');
 
   assert.match(dashSrc, /currentTool === 'lectures' \?\s*\(\s*<DatabaseLecturesView \/>/);
+  assert.match(dashSrc, /currentTool === 'interactive' \?[\s\S]*?<SqlPlaygroundViewLazy \/>/);
   assert.match(dashSrc, /\{currentTool === 'cheatsheet' && renderCheatsheetWorkspace\(\)\}/);
   assert.match(dashSrc, /\{currentTool === 'tests' && renderTestsWorkspace\(\)\}/);
   assert.match(dashSrc, /\{currentTool === 'interactive' && renderInteractiveLearningWorkspace\(\)\}/);

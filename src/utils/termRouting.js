@@ -28,7 +28,8 @@ export const TOOLS_BY_TERM = {
 export const DATABASE_TOOLS_BY_TERM = {
   mid: [
     { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures' },
-    ...TOOLS_BY_TERM.mid
+    ...TOOLS_BY_TERM.mid,
+    { id: 'interactive', label: 'Learn', shortLabel: 'Learn' }
   ],
   final: [
     { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures' },
@@ -235,20 +236,44 @@ export const DESTINATION_METADATA = {
     badge: 'Empty Scaffold',
     isEmptyScaffold: true
   },
+  'database:interactive': {
+    course: 'database',
+    courseLabel: 'Database',
+    term: null,
+    termLabel: 'Shared',
+    tool: 'interactive',
+    toolLabel: 'Learn',
+    pathLabel: 'Database / Learn',
+    title: 'Database SQL Playground',
+    subtitle: 'Interactive T-SQL sandbox powered by in-browser SQLite WASM.',
+    badge: 'SQL Lab',
+    isEmptyScaffold: false
+  },
+  'database:mid:interactive': {
+    course: 'database',
+    courseLabel: 'Database',
+    term: null,
+    termLabel: 'Shared',
+    tool: 'interactive',
+    toolLabel: 'Learn',
+    pathLabel: 'Database / Learn',
+    title: 'Database SQL Playground',
+    subtitle: 'Interactive T-SQL sandbox powered by in-browser SQLite WASM.',
+    badge: 'SQL Lab',
+    isEmptyScaffold: false
+  },
   'database:final:interactive': {
     course: 'database',
     courseLabel: 'Database',
-    term: 'final',
-    termLabel: 'Final-term',
+    term: null,
+    termLabel: 'Shared',
     tool: 'interactive',
     toolLabel: 'Learn',
-    pathLabel: 'Database / Final-term / Learn',
-    title: 'Database Final-term Interactive Learning',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No interactive learning modules available yet.',
-    scaffoldDir: 'public/database/final-term/interactive-learning',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
+    pathLabel: 'Database / Learn',
+    title: 'Database SQL Playground',
+    subtitle: 'Interactive T-SQL sandbox powered by in-browser SQLite WASM.',
+    badge: 'SQL Lab',
+    isEmptyScaffold: false
   }
 };
 
@@ -265,7 +290,8 @@ export const resolveValidTool = (term, requestedTool, course = 'programming') =>
   if (cleaned === 'test' || cleaned === 'exams' || cleaned === 'practice') {
     return 'tests';
   }
-  if (cleaned === 'learning' || cleaned === 'notebooks' || cleaned === 'interactive-learning') {
+  if (cleaned === 'learning' || cleaned === 'notebooks' || cleaned === 'interactive-learning' || cleaned === 'learn' || cleaned === 'sql') {
+    if (normalizedCourse === 'database') return 'interactive';
     return normalizedTerm === 'final' ? 'interactive' : 'tests';
   }
   const allowed = getToolsForTerm(normalizedTerm, normalizedCourse);
@@ -288,8 +314,8 @@ export const getDestinationMeta = (courseOrTerm, termOrTool, maybeTool) => {
     t = normalizeTerm(courseOrTerm) || 'mid';
     tl = resolveValidTool(t, termOrTool, c);
   }
-  if (c === 'database' && tl === 'lectures') {
-    return DESTINATION_METADATA['database:lectures'];
+  if (c === 'database' && (tl === 'lectures' || tl === 'interactive')) {
+    return DESTINATION_METADATA[`database:${tl}`];
   }
   return (
     DESTINATION_METADATA[`${c}:${t}:${tl}`] ||
@@ -318,7 +344,7 @@ export const getDestinationUrl = (courseOrTerm, termOrTool, maybeToolOrParams = 
 
   const params = new URLSearchParams();
   params.set('course', c);
-  if (!(c === 'database' && tl === 'lectures')) {
+  if (!(c === 'database' && (tl === 'lectures' || tl === 'interactive'))) {
     params.set('term', t);
   }
   params.set('tool', tl);
