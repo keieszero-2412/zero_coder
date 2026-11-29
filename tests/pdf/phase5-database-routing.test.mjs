@@ -5,6 +5,7 @@ import {
   TOOLS_BY_TERM,
   getDestinationMeta,
   getDestinationUrl,
+  getDestinationSearchEntries,
   getToolsForTerm,
   resolveValidTool,
 } from '../../src/utils/termRouting.js';
@@ -73,6 +74,43 @@ test('TC-13: Database lectures and Database Learn destination metadata and URLs 
 
   assert.equal(getDestinationUrl('database', 'mid', 'interactive'), '/?course=database&tool=interactive');
   assert.equal(getDestinationUrl('database', 'final', 'interactive'), '/?course=database&tool=interactive');
+
+  const csMidMeta = getDestinationMeta('database', 'mid', 'cheatsheet');
+  assert.equal(csMidMeta.course, 'database');
+  assert.equal(csMidMeta.term, null);
+  assert.equal(csMidMeta.tool, 'cheatsheet');
+  assert.equal(csMidMeta.pathLabel, 'Database / Cheatsheet');
+  assert.equal(csMidMeta.isEmptyScaffold, false);
+
+  const csFinalMeta = getDestinationMeta('database', 'final', 'cheatsheet');
+  assert.equal(csFinalMeta.term, null);
+  assert.equal(csFinalMeta.pathLabel, 'Database / Cheatsheet');
+  assert.equal(csFinalMeta.isEmptyScaffold, false);
+
+  assert.equal(getDestinationUrl('database', 'mid', 'cheatsheet'), '/?course=database&tool=cheatsheet');
+  assert.equal(getDestinationUrl('database', 'final', 'cheatsheet'), '/?course=database&tool=cheatsheet');
+
+  const finalTestsMeta = getDestinationMeta('database', 'final', 'tests');
+  assert.equal(finalTestsMeta.term, 'final');
+  assert.equal(finalTestsMeta.isEmptyScaffold, false);
+  assert.equal(getDestinationUrl('database', 'final', 'tests'), '/?course=database&term=final&tool=tests');
+
+  // Switching from Final-term -> Tests to Mid-term stays on Mid-term Tests empty scaffold per termRouting conventions
+  const midTestsMeta = getDestinationMeta('database', 'mid', 'tests');
+  assert.equal(midTestsMeta.term, 'mid');
+  assert.equal(midTestsMeta.isEmptyScaffold, true);
+  assert.equal(getDestinationUrl('database', 'mid', 'tests'), '/?course=database&term=mid&tool=tests');
+});
+
+test('getDestinationSearchEntries deduplicates Database Cheatsheet into single dest:database:cheatsheet while preserving Programming dual mid/final cheatsheets', () => {
+  const index = getDestinationSearchEntries();
+  const dbCsEntries = index.filter((item) => item.course === 'database' && item.tool === 'cheatsheet' && item.isDestination);
+  assert.equal(dbCsEntries.length, 1);
+  assert.equal(dbCsEntries[0].id, 'dest:database:cheatsheet');
+  assert.equal(dbCsEntries[0].path, '/?course=database&tool=cheatsheet');
+
+  const progCsEntries = index.filter((item) => item.course === 'programming' && item.tool === 'cheatsheet' && item.isDestination);
+  assert.deepEqual(progCsEntries.map((e) => e.id).sort(), ['dest:programming:final:cheatsheet', 'dest:programming:mid:cheatsheet']);
 });
 
 test('Dashboard, DatabaseLecturesView, and SqlPlaygroundView wire shared Database routes without Term filtering', () => {

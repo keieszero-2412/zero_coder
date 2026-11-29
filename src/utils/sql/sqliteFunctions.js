@@ -228,56 +228,72 @@ export function zcVnLike(pattern, value) {
   return new RegExp(regexStr).test(valLower) ? 1 : 0;
 }
 
+export function zcLeft(str, count) {
+  if (str === null || str === undefined || count === null || count === undefined) return null;
+  const n = Math.max(0, Math.trunc(Number(count) || 0));
+  return String(str).slice(0, n);
+}
+
+export function zcRight(str, count) {
+  if (str === null || str === undefined || count === null || count === undefined) return null;
+  const n = Math.max(0, Math.trunc(Number(count) || 0));
+  if (n === 0) return '';
+  return String(str).slice(-n);
+}
+
+export function zcSubstring(str, start, len) {
+  if (str === null || str === undefined || start === null || start === undefined) return null;
+  const s = String(str);
+  const startIdx = Math.max(0, Math.trunc(Number(start) || 1) - 1);
+  if (len === undefined || len === null) return s.slice(startIdx);
+  const count = Math.max(0, Math.trunc(Number(len) || 0));
+  return s.slice(startIdx, startIdx + count);
+}
+
+export function zcUdfBuildIso8601Date(year, month, day) {
+  const y = Number(year);
+  const m = Number(month);
+  const d = Number(day);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return null;
+  return `${String(Math.trunc(y)).padStart(4, '0')}-${String(Math.trunc(m)).padStart(2, '0')}-${String(Math.trunc(d)).padStart(2, '0')}`;
+}
+
 /**
  * Register custom T-SQL compatibility scalar functions on an @sqlite.org/sqlite-wasm DB.
  */
 export function registerSqliteFunctions(db) {
-  db.createFunction({
-    name: 'zc_charindex',
-    xFunc: (_ctx, ...args) => zcCharindex(args[0], args[1], args[2] ?? 1),
-    arity: -1,
-    deterministic: true,
-  });
-  db.createFunction({
-    name: 'zc_concat',
-    xFunc: (_ctx, ...args) => zcConcat(...args),
-    arity: -1,
-    deterministic: true,
-  });
-  db.createFunction({
-    name: 'zc_datepart',
-    xFunc: (_ctx, unit, val) => zcDatepart(unit, val),
-    arity: 2,
-    deterministic: true,
-  });
-  db.createFunction({
-    name: 'zc_datediff',
-    xFunc: (_ctx, unit, startVal, endVal) => zcDatediff(unit, startVal, endVal),
-    arity: 3,
-    deterministic: true,
-  });
-  db.createFunction({
-    name: 'zc_dateadd',
-    xFunc: (_ctx, unit, amount, dateVal) => zcDateadd(unit, amount, dateVal),
-    arity: 3,
-    deterministic: true,
-  });
-  db.createFunction({
-    name: 'zc_convert',
-    xFunc: (_ctx, ...args) => zcConvert(args[0], args[1], args[2] ?? null),
-    arity: -1,
-    deterministic: true,
-  });
-  db.createFunction({
-    name: 'zc_vn_lower',
-    xFunc: (_ctx, val) => zcVnLower(val),
-    arity: 1,
-    deterministic: true,
-  });
-  db.createFunction({
-    name: 'zc_vn_like',
-    xFunc: (_ctx, pattern, value) => zcVnLike(pattern, value),
-    arity: 2,
-    deterministic: true,
-  });
+  const register = (name, arity, xFunc, deterministic = true) => {
+    db.createFunction({ name, arity, xFunc, deterministic });
+  };
+
+  register('zc_charindex', -1, (_ctx, ...args) => zcCharindex(args[0], args[1], args[2] ?? 1));
+  register('zc_concat', -1, (_ctx, ...args) => zcConcat(...args));
+  register('zc_datepart', 2, (_ctx, unit, val) => zcDatepart(unit, val));
+  register('zc_datediff', 3, (_ctx, unit, startVal, endVal) => zcDatediff(unit, startVal, endVal));
+  register('zc_dateadd', 3, (_ctx, unit, amount, dateVal) => zcDateadd(unit, amount, dateVal));
+  register('zc_convert', -1, (_ctx, ...args) => zcConvert(args[0], args[1], args[2] ?? null));
+  register('zc_vn_lower', 1, (_ctx, val) => zcVnLower(val));
+  register('zc_vn_like', 2, (_ctx, pattern, value) => zcVnLike(pattern, value));
+
+  // Standard T-SQL scalar functions used inside stored SQL Server views & queries
+  register('year', 1, (_ctx, val) => zcDatepart('year', val));
+  register('month', 1, (_ctx, val) => zcDatepart('month', val));
+  register('day', 1, (_ctx, val) => zcDatepart('day', val));
+  register('getdate', 0, () => formatUtcDate(new Date(), true), false);
+  register('isnull', 2, (_ctx, a, b) => (a === null || a === undefined ? b : a));
+  register('len', 1, (_ctx, val) => (val === null || val === undefined ? null : String(val).length));
+  register('left', 2, (_ctx, str, count) => zcLeft(str, count));
+  register('right', 2, (_ctx, str, count) => zcRight(str, count));
+  register('charindex', -1, (_ctx, ...args) => zcCharindex(args[0], args[1], args[2] ?? 1));
+  register('substring', -1, (_ctx, str, start, len) => zcSubstring(str, start, len));
+  register('concat', -1, (_ctx, ...args) => zcConcat(...args));
+  register('space', 1, (_ctx, n) => (n === null || n === undefined ? null : ' '.repeat(Math.max(0, Math.min(4000, Math.trunc(Number(n) || 0))))));
+  register('replicate', 2, (_ctx, s, n) => (s === null || s === undefined || n === null || n === undefined ? null : String(s).repeat(Math.max(0, Math.min(4000, Math.trunc(Number(n) || 0))))));
+  register('ceiling', 1, (_ctx, x) => (x === null || x === undefined ? null : Math.ceil(Number(x))));
+  register('floor', 1, (_ctx, x) => (x === null || x === undefined ? null : Math.floor(Number(x))));
+  register('power', 2, (_ctx, x, y) => (x === null || x === undefined || y === null || y === undefined ? null : Math.pow(Number(x), Number(y))));
+  register('reverse', 1, (_ctx, s) => (s === null || s === undefined ? null : Array.from(String(s)).reverse().join('')));
+  register('ltrim', 1, (_ctx, s) => (s === null || s === undefined ? null : String(s).replace(/^\s+/, '')));
+  register('rtrim', 1, (_ctx, s) => (s === null || s === undefined ? null : String(s).replace(/\s+$/, '')));
+  register('udfBuildISO8601Date', 3, (_ctx, y, m, d) => zcUdfBuildIso8601Date(y, m, d));
 }

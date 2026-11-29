@@ -1,0 +1,155 @@
+/* Scoped styles for Database -> Cheatsheet (mirrors Programming -> Cheatsheet global classes) */
+.zc-db-cs-view {
+  --db-cs-accent-bg: #2dd4bf;
+  --db-cs-accent-fg: #042f2e;
+  --db-cs-runnable-fg: #10b981;
+  --db-cs-runnable-border: #10b981;
+  --db-cs-tsql-fg: #fcd34d;
+  --db-cs-tsql-border: #f59e0b;
+  --db-cs-unverified-fg: #fca5a5;
+  --db-cs-unverified-border: #ef4444;
+  --db-cs-control-border: #64748b;
+  --db-cs-focus-ring: var(--accent-primary, #14b8a6);
+}
+
+body.theme-carbon .zc-db-cs-view {
+  --db-cs-accent-bg: #60a5fa;
+  --db-cs-accent-fg: #090d16;
+  --db-cs-focus-ring: #60a5fa;
+}
+
+body.theme-daylight .zc-db-cs-view,
+body.theme-blush .zc-db-cs-view,
+body.theme-amber .zc-db-cs-view {
+  --db-cs-runnable-fg: #065f46;
+  --db-cs-runnable-border: #059669;
+  --db-cs-tsql-fg: #92400e;
+  --db-cs-tsql-border: #b45309;
+  --db-cs-unverified-fg: #991b1b;
+  --db-cs-unverified-border: #dc2626;
+  --db-cs-control-border: #78716c;
+  --db-cs-focus-ring: var(--accent-primary-hover, #0d9488);
+}
+
+body.theme-daylight .zc-db-cs-view {
+  --db-cs-accent-bg: #0f766e;
+  --db-cs-accent-fg: #ffffff;
+  --db-cs-control-border: #57534e;
+  --db-cs-focus-ring: #0f766e;
+}
+
+body.theme-blush .zc-db-cs-view {
+  --db-cs-accent-bg: var(--accent-primary-hover, #a83863);
+  --db-cs-accent-fg: #ffffff;
+  --db-cs-control-border: #8b7b86;
+}
+
+body.theme-amber .zc-db-cs-view {
+  --db-cs-accent-bg: var(--accent-primary-hover, #755800);
+  --db-cs-accent-fg: #ffffff;
+  --db-cs-control-border: #665c42;
+}
+
+.zc-db-cs-view :is(button, input, a):focus-visible {
+  outline: 2px solid var(--db-cs-focus-ring) !important;
+  outline-offset: 2px !important;
+}
+
+.zc-db-cs-view .zc-cs-search-box {
+  border-color: var(--db-cs-control-border) !important;
+}
+
+.zc-db-cs-view .zc-cs-pill {
+  border-color: var(--db-cs-control-border) !important;
+  color: var(--text-primary);
+}
+
+.zc-db-cs-view .zc-cs-pill.active {
+  background-color: var(--db-cs-accent-bg) !important;
+  background-image: none !important;
+  border-color: var(--db-cs-accent-bg) !important;
+  color: var(--db-cs-accent-fg) !important;
+}
+
+.zc-db-cs-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.74rem;
+}
+
+.zc-db-cs-source {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  word-break: break-word;
+}
+
+.zc-db-cs-compat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid var(--db-cs-control-border);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.zc-db-cs-compat-badge.is-runnable {
+  border-color: var(--db-cs-runnable-border);
+  color: var(--db-cs-runnable-fg);
+}
+
+.zc-db-cs-compat-badge.is-tsql-only {
+  border-color: var(--db-cs-tsql-border);
+  color: var(--db-cs-tsql-fg);
+}
+
+.zc-db-cs-compat-badge.is-not-verified {
+  border-color: var(--db-cs-unverified-border);
+  color: var(--db-cs-unverified-fg);
+}
+
+.zc-db-cs-notice {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--db-cs-unverified-fg);
+  font-style: italic;
+}
+
+.zc-db-cs-view .zc-cs-item-cat,
+.zc-db-cs-view .zc-cs-item-desc,
+.zc-db-cs-view .zc-cs-code-pre,
+.zc-db-cs-view .zc-cs-syntax-box {
+  color: var(--text-primary);
+}
+
+.zc-db-cs-view .zc-cs-item-desc {
+  color: var(--text-secondary);
+}
+
+.zc-db-cs-view .zc-cs-code-pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.zc-db-cs-view .zc-cs-copy-btn {
+  border-color: var(--db-cs-control-border);
+  color: var(--text-primary);
+}
+
+@media (max-width: 640px) {
+  .zc-db-cs-view .zc-cs-toolbar-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

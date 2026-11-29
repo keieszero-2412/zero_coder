@@ -176,20 +176,31 @@ export const DESTINATION_METADATA = {
     badge: 'PDF Lectures',
     isEmptyScaffold: false
   },
+  'database:cheatsheet': {
+    course: 'database',
+    courseLabel: 'Database',
+    term: null,
+    termLabel: 'Shared',
+    tool: 'cheatsheet',
+    toolLabel: 'Cheatsheet',
+    pathLabel: 'Database / Cheatsheet',
+    title: 'Database Systems & T-SQL Cheatsheet',
+    subtitle: 'Source-backed quick reference across Lectures 01–11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
+    badge: '11 Lectures',
+    isEmptyScaffold: false
+  },
   'database:mid:cheatsheet': {
     course: 'database',
     courseLabel: 'Database',
-    term: 'mid',
-    termLabel: 'Mid-term',
+    term: null,
+    termLabel: 'Shared',
     tool: 'cheatsheet',
     toolLabel: 'Cheatsheet',
-    pathLabel: 'Database / Mid-term / Cheatsheet',
-    title: 'Database Mid-term Cheatsheet',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No cheatsheet entries available yet.',
-    scaffoldDir: 'public/database/mid-term/cheatsheet',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
+    pathLabel: 'Database / Cheatsheet',
+    title: 'Database Systems & T-SQL Cheatsheet',
+    subtitle: 'Source-backed quick reference across Lectures 01–11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
+    badge: '11 Lectures',
+    isEmptyScaffold: false
   },
   'database:mid:tests': {
     course: 'database',
@@ -209,17 +220,15 @@ export const DESTINATION_METADATA = {
   'database:final:cheatsheet': {
     course: 'database',
     courseLabel: 'Database',
-    term: 'final',
-    termLabel: 'Final-term',
+    term: null,
+    termLabel: 'Shared',
     tool: 'cheatsheet',
     toolLabel: 'Cheatsheet',
-    pathLabel: 'Database / Final-term / Cheatsheet',
-    title: 'Database Final-term Cheatsheet',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No cheatsheet entries available yet.',
-    scaffoldDir: 'public/database/final-term/cheatsheet',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
+    pathLabel: 'Database / Cheatsheet',
+    title: 'Database Systems & T-SQL Cheatsheet',
+    subtitle: 'Source-backed quick reference across Lectures 01–11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
+    badge: '11 Lectures',
+    isEmptyScaffold: false
   },
   'database:final:tests': {
     course: 'database',
@@ -230,11 +239,9 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Tests',
     pathLabel: 'Database / Final-term / Tests',
     title: 'Database Final-term Tests',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No tests available yet.',
-    scaffoldDir: 'public/database/final-term/tests',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
+    subtitle: 'Mock Test 1 — 15 SQL coding questions on AdventureWorks with live in-browser execution & result-set checking.',
+    badge: 'Mock Test 1',
+    isEmptyScaffold: false
   },
   'database:interactive': {
     course: 'database',
@@ -314,7 +321,7 @@ export const getDestinationMeta = (courseOrTerm, termOrTool, maybeTool) => {
     t = normalizeTerm(courseOrTerm) || 'mid';
     tl = resolveValidTool(t, termOrTool, c);
   }
-  if (c === 'database' && (tl === 'lectures' || tl === 'interactive')) {
+  if (c === 'database' && (tl === 'lectures' || tl === 'interactive' || tl === 'cheatsheet')) {
     return DESTINATION_METADATA[`database:${tl}`];
   }
   return (
@@ -344,7 +351,7 @@ export const getDestinationUrl = (courseOrTerm, termOrTool, maybeToolOrParams = 
 
   const params = new URLSearchParams();
   params.set('course', c);
-  if (!(c === 'database' && (tl === 'lectures' || tl === 'interactive'))) {
+  if (!(c === 'database' && (tl === 'lectures' || tl === 'interactive' || tl === 'cheatsheet'))) {
     params.set('term', t);
   }
   params.set('tool', tl);
@@ -354,5 +361,47 @@ export const getDestinationUrl = (courseOrTerm, termOrTool, maybeToolOrParams = 
     }
   });
   return `/?${params.toString()}`;
+};
+
+export const getDestinationSearchEntries = () => {
+  const entries = [];
+  const seenIds = new Set();
+  Object.entries(DESTINATION_METADATA).forEach(([key, meta]) => {
+    if (
+      key === 'database:mid:lectures' ||
+      key === 'database:final:lectures' ||
+      key === 'database:mid:interactive' ||
+      key === 'database:final:interactive' ||
+      key === 'database:mid:cheatsheet' ||
+      key === 'database:final:cheatsheet'
+    ) {
+      return;
+    }
+    const id =
+      meta.course === 'database' &&
+      (meta.tool === 'lectures' || meta.tool === 'interactive' || meta.tool === 'cheatsheet')
+        ? `dest:database:${meta.tool}`
+        : `dest:${meta.course}:${meta.term}:${meta.tool}`;
+    if (seenIds.has(id)) return;
+    seenIds.add(id);
+    entries.push({
+      id,
+      course: meta.course,
+      courseLabel: meta.courseLabel,
+      term: meta.term,
+      termLabel: meta.termLabel,
+      tool: meta.tool,
+      toolLabel: meta.toolLabel,
+      groupPath: meta.pathLabel,
+      title: meta.title,
+      subtitle: meta.isEmptyScaffold ? meta.emptyMessage : meta.subtitle,
+      badge: meta.badge,
+      path: getDestinationUrl(meta.course, meta.term, meta.tool),
+      isDestination: true,
+      isEmptyScaffold: meta.isEmptyScaffold,
+      keywords: `${meta.courseLabel} ${meta.termLabel} ${meta.toolLabel} ${meta.title} ${meta.subtitle}`.toLowerCase()
+    });
+  });
+  return entries;
 };
 

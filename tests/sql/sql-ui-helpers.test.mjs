@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {
   analyzeCollationHint,
   buildCodeMirrorSchema,
+  buildSqlAiContext,
   canSelectTop1000,
+  filterRunnableViews,
+  formatDatabaseDisplayName,
   serializeResultSetToCsv,
   SQL_CURATED_EXAMPLES,
 } from '../../src/utils/sql/sqlUiHelpers.js';
@@ -79,4 +82,53 @@ test('SQL_CURATED_EXAMPLES provides non-PII examples across all 3 DBs', () => {
       assert.equal(/EmailAddress|Phone|AddressLine/i.test(ex.sql), false);
     }
   }
+});
+
+test('formatDatabaseDisplayName preserves exact original database names', () => {
+  assert.equal(formatDatabaseDisplayName({ id: 'adventureworks', displayName: 'AdventureWorks LT' }), 'adventureworks');
+  assert.equal(formatDatabaseDisplayName({ id: 'adventureworksdw2019' }), 'AdventureWorksDW2019');
+  assert.equal(formatDatabaseDisplayName({ id: 'adventureworksdw2020' }), 'AdventureWorksDW2020');
+});
+
+test('canSelectTop1000 disables runtime deferred_tsql views', () => {
+  assert.equal(canSelectTop1000({ name: 'vDMPrep', sqliteViewStatus: 'compiled' }, { viewStatus: 'deferred_tsql', viewError: 'bad' }).allowed, false);
+  assert.equal(canSelectTop1000({ name: 'vDMPrep', sqliteViewStatus: 'compiled' }, { viewStatus: 'compiled' }).allowed, true);
+});
+
+test('buildSqlAiContext includes schema/SQL/error and strictly excludes result rows', () => {
+  const ctx = buildSqlAiContext({
+    activeDbId: 'adventureworks',
+    activeDbEntry: {
+      id: 'adventureworks',
+      tables: [
+        { qualifiedName: 'SalesLT.Product', columns: [{ name: 'ProductID', tsqlType: 'int' }, { name: 'Name', tsqlType: 'nvarchar(50)' }] },
+      ],
+      views: [{ qualifiedName: 'SalesLT.vGetAllCategories', columns: [] }],
+    },
+    activeSql: 'SELECT TOP 10 * FROM SalesLT.Product;',
+    lastError: 'no such column: BadCol',
+    resultSets: [{ columns: ['EmailAddress'], rows: [['secret@example.com']] }],
+  });
+
+  assert.equal(ctx.databaseName, 'adventureworks');
+  assert.match(ctx.contextText, /SalesLT\.Product \(ProductID int, Name nvarchar\(50\)\)/);
+  assert.match(ctx.contextText, /SELECT TOP 10 \* FROM SalesLT\.Product;/);
+  assert.equal(ctx.errorText, 'no such column: BadCol');
+  assert.equal(ctx.contextText.includes('secret@example.com'), false);
+  assert.equal(ctx.errorText.includes('secret@example.com'), false);
+});
+
+test('filterRunnableViews hides manifest and runtime deferred_tsql views completely', () => {
+  const manifestViews = [
+    { name: 'vGetAllCategories', qualifiedName: 'SalesLT.vGetAllCategories', sqliteViewStatus: 'deferred_tsql' },
+    { name: 'vDMPrep', qualifiedName: 'dbo.vDMPrep', sqliteViewStatus: 'compiled' },
+    { name: 'vBrokenAtRuntime', qualifiedName: 'dbo.vBrokenAtRuntime', sqliteViewStatus: 'compiled' },
+  ];
+  const runtimeObjects = [
+    { type: 'view', name: 'vDMPrep', viewStatus: 'compiled' },
+    { type: 'view', name: 'vBrokenAtRuntime', viewStatus: 'deferred_tsql', viewError: 'no such function' },
+  ];
+  const visible = filterRunnableViews(manifestViews, runtimeObjects);
+  assert.deepEqual(visible.map((v) => v.name), ['vDMPrep']);
+  assert.deepEqual(filterRunnableViews([manifestViews[0]], []), []);
 });

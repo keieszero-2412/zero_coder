@@ -9,7 +9,8 @@ import {
   normalizeTerm,
   resolveValidTool,
   getDestinationMeta,
-  getDestinationUrl
+  getDestinationUrl,
+  getDestinationSearchEntries
 } from '../utils/termRouting.js';
 
 export {
@@ -49,34 +50,8 @@ export const buildSearchIndex = ({
   };
 
   // 1. Course Workspace Destinations (Programming + Database)
-  Object.entries(DESTINATION_METADATA).forEach(([key, meta]) => {
-    if (
-      key === 'database:mid:lectures' ||
-      key === 'database:final:lectures' ||
-      key === 'database:mid:interactive' ||
-      key === 'database:final:interactive'
-    ) {
-      return;
-    }
-    pushItem({
-      id: meta.course === 'database' && (meta.tool === 'lectures' || meta.tool === 'interactive')
-        ? `dest:database:${meta.tool}`
-        : `dest:${meta.course}:${meta.term}:${meta.tool}`,
-      course: meta.course,
-      courseLabel: meta.courseLabel,
-      term: meta.term,
-      termLabel: meta.termLabel,
-      tool: meta.tool,
-      toolLabel: meta.toolLabel,
-      groupPath: meta.pathLabel,
-      title: meta.title,
-      subtitle: meta.isEmptyScaffold ? meta.emptyMessage : meta.subtitle,
-      badge: meta.badge,
-      path: getDestinationUrl(meta.course, meta.term, meta.tool),
-      isDestination: true,
-      isEmptyScaffold: meta.isEmptyScaffold,
-      keywords: `${meta.courseLabel} ${meta.termLabel} ${meta.toolLabel} ${meta.title} ${meta.subtitle}`.toLowerCase()
-    });
+  getDestinationSearchEntries().forEach((entry) => {
+    pushItem(entry);
   });
 
   // 2. Programming / Mid-term / Cheatsheet (Topics 1–7 & syntax cards)

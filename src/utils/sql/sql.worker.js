@@ -11,6 +11,7 @@ const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
 let sqlite3Promise = null;
 let currentDb = null;
 let currentManifestEntry = null;
+let currentViewOutcomes = new Map();
 
 async function getSqlite3() {
   if (!sqlite3Promise) {
@@ -54,20 +55,48 @@ function sanitizeErrorMessage(err) {
 }
 
 function compileViewsBestEffort(db, manifestEntry) {
+  const storedViews = [];
+  db.exec({
+    sql: "SELECT name, sql FROM sqlite_master WHERE type = 'view' AND sql IS NOT NULL ORDER BY rowid ASC",
+    rowMode: 'object',
+    callback: (r) => storedViews.push({ name: r.name, sql: r.sql }),
+  });
+
+  // Transpile & recreate pre-existing SQLite views so unquoted T-SQL arguments (e.g. DateDiff(yy, ...), Convert(Integer, ...)) execute cleanly
+  for (const sv of storedViews) {
+    const m = /^\s*CREATE\s+VIEW\s+(?:"[^"]+"|\[[^\]]+\]|[^\s(]+)\s+AS\s+([\s\S]+)$/i.exec(sv.sql);
+    if (!m) continue;
+    const transpiled = transpileTsql(m[1], { manifestEntry, strictUnsupported: false });
+    const translatedBody = transpiled?.batches?.[0]?.translatedSql;
+    if (transpiled.error || !translatedBody) continue;
+    const safeName = `"${String(sv.name).replace(/"/g, '""')}"`;
+    try {
+      db.exec(`DROP VIEW IF EXISTS ${safeName}; CREATE VIEW ${safeName} AS ${translatedBody};`);
+    } catch {
+      try {
+        db.exec(`DROP VIEW IF EXISTS ${safeName}; ${sv.sql};`);
+      } catch {
+        // leave fallback
+      }
+    }
+  }
+
+  const existingNames = new Set(storedViews.map((v) => v.name));
   const outcomes = [];
   for (const v of manifestEntry?.views || []) {
+    if (existingNames.has(v?.name)) continue;
     const viewSql = v?.definition || v?.tsql || null;
     if (!viewSql) {
       outcomes.push({
         name: v?.name || 'unknown',
-        status: v?.sqliteViewStatus === 'compiled' ? 'compiled' : 'deferred',
-        reason: v?.sqliteViewStatus === 'compiled' ? null : 'No view SQL definition provided in manifest',
+        status: v?.sqliteViewStatus === 'compiled' ? 'compiled' : 'deferred_tsql',
+        reason: v?.sqliteViewStatus === 'compiled' ? null : 'T-SQL only — requires SQL Server',
       });
       continue;
     }
     const transpiled = transpileTsql(viewSql, { manifestEntry, strictUnsupported: true });
     if (transpiled.error) {
-      outcomes.push({ name: v.name, status: 'deferred', reason: transpiled.error });
+      outcomes.push({ name: v.name, status: 'deferred_tsql', reason: transpiled.error });
       continue;
     }
     try {
@@ -76,9 +105,37 @@ function compileViewsBestEffort(db, manifestEntry) {
       }
       outcomes.push({ name: v.name, status: 'compiled', reason: null });
     } catch (err) {
-      outcomes.push({ name: v.name, status: 'deferred', reason: sanitizeErrorMessage(err) });
+      outcomes.push({ name: v.name, status: 'deferred_tsql', reason: sanitizeErrorMessage(err) });
     }
   }
+
+  // Probe every compiled view in sqlite_master with LIMIT 1 so unrunnable views are marked deferred_tsql
+  const allViews = [];
+  db.exec({
+    sql: "SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY rowid ASC",
+    rowMode: 'object',
+    callback: (r) => allViews.push(r.name),
+  });
+  for (const vName of allViews) {
+    const safeName = `"${String(vName).replace(/"/g, '""')}"`;
+    let stmt = null;
+    try {
+      stmt = db.prepare(`SELECT * FROM ${safeName} LIMIT 1`);
+      stmt.step();
+      outcomes.push({ name: vName, status: 'compiled', reason: null });
+    } catch (err) {
+      outcomes.push({ name: vName, status: 'deferred_tsql', reason: sanitizeErrorMessage(err) });
+    } finally {
+      if (stmt) {
+        try {
+          stmt.finalize();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
   return outcomes;
 }
 
@@ -111,6 +168,7 @@ function openFromBytes(sqlite3, rawBytes, manifestEntry = null) {
   currentDb = db;
   currentManifestEntry = manifestEntry;
   const viewOutcomes = compileViewsBestEffort(db, manifestEntry);
+  currentViewOutcomes = new Map(viewOutcomes.map((o) => [o.name, o]));
   return {
     sqliteVersion: sqlite3.version?.libVersion || null,
     viewOutcomes,
@@ -122,7 +180,14 @@ function listObjectsFromDb(db) {
   db.exec({
     sql: "SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY type, name",
     rowMode: 'object',
-    callback: (r) => rows.push({ name: r.name, type: r.type }),
+    callback: (r) => {
+      const outcome = r.type === 'view' ? currentViewOutcomes.get(r.name) : null;
+      rows.push({
+        name: r.name,
+        type: r.type,
+        ...(outcome ? { viewStatus: outcome.status, viewError: outcome.reason || null } : {}),
+      });
+    },
   });
   return rows;
 }

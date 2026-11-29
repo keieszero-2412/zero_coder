@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "sourceDirectory": "D:\\FTU\\3.1\\DATABASE\\Lectures",
+  "lecturePdfCount": 11,
+  "sections": [
+    {
+      "id": "lec01",
+      "shortLabel": "Lec 01: Overview",
+      "title": "Lecture 01 — Course Objectives, OLTP/OLAP & Relational Databases",
+      "source": {
+        "file": "Lecture 01 - Course objectives and overview.pdf",
+        "pages": "1-47"
+      },
+      "items": [
+        {
+          "id": "lec01-oltp-olap",
+          "categoryName": "Database Fundamentals",
+          "title": "OLTP vs Analytical Data Processing",
+          "syntax": "OLTP (Transactional) vs Analytics (Decision Support)",
+          "description": "OLTP handles high-frequency transactional updates (e.g., orders); analytical workloads summarize historical data for business decisions.",
+          "code": "-- OLTP: small, frequent transactional records (Orders, Customers)\n-- Analytics: aggregations & trends over historical datasets",
+          "compatibility": "concept",
+          "source": {
+            "file": "Lecture 01 - Course objectives and overview.pdf",
+            "pages": "15-19"
+          }
+        },
+        {
+          "id": "lec01-relational-model",
+          "categoryName": "Relational Database",
+          "title": "Relational Tables, Keys & Data Lifecycle",
+          "syntax": "Table (Rows / Columns) + Primary Key / Foreign Key",
+          "description": "Relational databases store structured data in tables linked by keys. Slide 11 covers the Data Lifecycle diagram (image-only slide).",
+          "code": "-- Example relational structure (SalesLT.Customer -> SalesLT.SalesOrderHeader)\nSELECT TOP 5 CustomerID, FirstName, LastName FROM SalesLT.Customer;",
+          "compatibility": "concept",
+          "visualStatus": "NOT VERIFIED",
+          "source": {
+            "file": "Lecture 01 - Course objectives and overview.pdf",
+            "pages": "11, 22-24"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec02",
+      "shortLabel": "Lec 02: Data Modeling",
+      "title": "Lecture 02 — Business Rules, Conceptual Modeling & ERD",
+      "source": {
+        "file": "Lecture 02 - Introduction to data modeling.pdf",
+        "pages": "1-65"
+      },
+      "items": [
+        {
+          "id": "lec02-entities-attrs",
+          "categoryName": "Conceptual Data Model",
+          "title": "Entities, Attributes & Identifiers",
+          "syntax": "Entity -> Single / Multivalued Attributes + Identifier (Key)",
+          "description": "Business rules define entities (people, places, objects, events), their attributes (simple vs multivalued), and unique identifiers.",
+          "code": "-- Entity: STUDENT (Id [Identifier], Name, Courses)\n-- Cardinality: 1-1, 1-N, N-N (Unary, Binary, Ternary degrees)",
+          "compatibility": "concept",
+          "source": {
+            "file": "Lecture 02 - Introduction to data modeling.pdf",
+            "pages": "10-13, 22-29"
+          }
+        },
+        {
+          "id": "lec02-cardinality-erd",
+          "categoryName": "ER Notation",
+          "title": "Relationship Degree & Cardinality Constraints",
+          "syntax": "1:1 | 1:N | N:N + Min/Max Cardinality",
+          "description": "Combines relationship degree (unary, binary) with minimum/maximum cardinality constraints (e.g., a student registers for 0 or many courses). Visual crow's-foot notation diagrams on slides 20-21 and 42-43 require viewing the PDF.",
+          "code": "-- Binary 1:N -> FK placed on the N-side table\n-- Binary N:N -> Resolved via associative/junction table",
+          "compatibility": "concept",
+          "visualStatus": "NOT VERIFIED",
+          "source": {
+            "file": "Lecture 02 - Introduction to data modeling.pdf",
+            "pages": "20-21, 34-46"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec03",
+      "shortLabel": "Lec 03: Normalization",
+      "title": "Lecture 03 — ER Mapping & Data Normalization (1NF–3NF)",
+      "source": {
+        "file": "Lecture 03 - Data normalization.pdf",
+        "pages": "1-35"
+      },
+      "items": [
+        {
+          "id": "lec03-er-mapping",
+          "categoryName": "Logical Design",
+          "title": "Mapping Associative, Unary & Ternary Relationships",
+          "syntax": "Composite PK (e.g., ORDER_LINE) or Surrogate Identifier (SHIPMENT)",
+          "description": "Maps associative entities (with or without explicit identifier), unary 1:N / N:N relationships, and ternary relationships into relational tables.",
+          "code": "-- Ternary relationship composite key example from Lecture 03:\n-- PRIMARY KEY (Patient_ID, Physician_ID, Treatment_Date, Treatment_Time)",
+          "compatibility": "concept",
+          "source": {
+            "file": "Lecture 03 - Data normalization.pdf",
+            "pages": "6-17"
+          }
+        },
+        {
+          "id": "lec03-1nf-2nf-3nf",
+          "categoryName": "Normalization",
+          "title": "Normal Forms: 1NF, 2NF & 3NF",
+          "syntax": "1NF (Atomic) -> 2NF (No Partial FD) -> 3NF (No Transitive FD)",
+          "description": "1NF eliminates repeating groups; 2NF requires full functional dependency on the primary key; 3NF removes transitive dependencies (e.g., splitting Customer_Name/Address out of Order).",
+          "code": "-- 3NF decomposition from Lecture 03 p.29-30:\n-- Order(Order_ID [PK], Order_Date, Customer_ID [FK])\n-- Customer(Customer_ID [PK], Customer_Name, Customer_Address)",
+          "compatibility": "concept",
+          "source": {
+            "file": "Lecture 03 - Data normalization.pdf",
+            "pages": "22-30"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec04",
+      "shortLabel": "Lec 04: ERD Practice",
+      "title": "Lecture 04 — ERD & Relational Model Practice",
+      "source": {
+        "file": "Lecture 04 - Practice select and draw an ERD.pdf",
+        "pages": "1-8"
+      },
+      "items": [
+        {
+          "id": "lec04-erd-workflow",
+          "categoryName": "Design Workflow",
+          "title": "Requirements -> Business Rules -> ERD -> Relational Schema",
+          "syntax": "Requirements Gathering -> Conceptual ERD -> Logical Relational Tables",
+          "description": "Practice workflow for selecting a business process (e.g., online shopping), extracting business rules, and drawing the ERD before mapping to tables.",
+          "code": "-- Workflow: Business Process -> Entities & Rules -> ERD -> Normalized Tables",
+          "compatibility": "concept",
+          "source": {
+            "file": "Lecture 04 - Practice select and draw an ERD.pdf",
+            "pages": "3-6"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec05",
+      "shortLabel": "Lec 05: Data Warehouse",
+      "title": "Lecture 05 — Data Warehouse & Star Schema",
+      "source": {
+        "file": "Lecture 05 - Introduction to Data Warehouse.pdf",
+        "pages": "1-23"
+      },
+      "items": [
+        {
+          "id": "lec05-dw-star-schema",
+          "categoryName": "Data Warehouse",
+          "title": "Dimensional Modeling & Star Schema",
+          "syntax": "Central Fact Table + Surrounding Dimension Tables",
+          "description": "Compares relational (3NF) vs multi-dimensional design and introduces Star Schema layers for analytical reporting.",
+          "code": "-- Star Schema query on AdventureWorksDW2019:\nSELECT TOP 5 d.CalendarYear, SUM(f.SalesAmount) AS TotalSales\nFROM dbo.FactInternetSales f\nJOIN dbo.DimDate d ON f.OrderDateKey = d.DateKey\nGROUP BY d.CalendarYear;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 05 - Introduction to Data Warehouse.pdf",
+            "pages": "9-20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec06",
+      "shortLabel": "Lec 06: Multi-Dim Design",
+      "title": "Lecture 06 — 4-Step Dimensional Design, Fact & Dim Techniques",
+      "source": {
+        "file": "Lecture 06 - Multi-dimensional model design.pdf",
+        "pages": "1-28"
+      },
+      "items": [
+        {
+          "id": "lec06-4-steps",
+          "categoryName": "Kimball 4-Step Process",
+          "title": "4-Step Dimensional Modeling Process",
+          "syntax": "1. Business Process -> 2. Grain -> 3. Dimensions -> 4. Facts",
+          "description": "Defines the exact grain of each Fact row, chooses descriptive Dimensions (who, what, where, when, why), and selects numeric Facts (measures).",
+          "code": "-- 1. Business Process (e.g., Retail Sales)\n-- 2. Grain (1 row per order line item)\n-- 3. Dimensions (DimDate, DimProduct, DimCustomer)\n-- 4. Facts (OrderQuantity, SalesAmount, TotalProductCost)",
+          "compatibility": "concept",
+          "source": {
+            "file": "Lecture 06 - Multi-dimensional model design.pdf",
+            "pages": "5-15"
+          }
+        },
+        {
+          "id": "lec06-factless-roleplaying",
+          "categoryName": "Fact & Dimension Patterns",
+          "title": "Factless Fact Tables & Role-Playing Dimensions",
+          "syntax": "Factless Fact (no measure) | Single DimDate -> OrderDateKey, DueDateKey, ShipDateKey",
+          "description": "Covers Factless Fact tables and Role-Playing Dimensions (one Dim table referenced via multiple FKs). Diagram examples on slides 23 & 25 are image-only.",
+          "code": "-- Role-Playing DimDate in AdventureWorksDW2019:\nSELECT TOP 5 f.SalesOrderNumber, od.FullDateAlternateKey AS OrderDate, sd.FullDateAlternateKey AS ShipDate\nFROM dbo.FactInternetSales f\nJOIN dbo.DimDate od ON f.OrderDateKey = od.DateKey\nJOIN dbo.DimDate sd ON f.ShipDateKey = sd.DateKey;",
+          "compatibility": "sqlite_runnable",
+          "visualStatus": "NOT VERIFIED",
+          "source": {
+            "file": "Lecture 06 - Multi-dimensional model design.pdf",
+            "pages": "17-25"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec07",
+      "shortLabel": "Lec 07: Multi-Dim Practice",
+      "title": "Lecture 07 — Practice Multi-Dimensional Design",
+      "source": {
+        "file": "Lecture 07 - Practice multi-dimensional design.pdf",
+        "pages": "1-4"
+      },
+      "items": [
+        {
+          "id": "lec07-practice",
+          "categoryName": "Star Schema Lab",
+          "title": "Applying Dimensional Design to Business Processes",
+          "syntax": "Identify Grain -> Map Dim Keys -> Verify Fact Measures",
+          "description": "Hands-on exercise designing a multi-dimensional database schema for a real business workflow.",
+          "code": "-- Checklist: Grain defined? Surrogate keys on Dim? Additive measures in Fact?",
+          "compatibility": "concept",
+          "source": {
+            "file": "Lecture 07 - Practice multi-dimensional design.pdf",
+            "pages": "2-3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec08",
+      "shortLabel": "Lec 08: SQL Intro",
+      "title": "Lecture 08 — SQL Sub-languages (DDL/DML/DCL/TCL), Data Types & Operators",
+      "source": {
+        "file": "Lecture 08 - Introduction to SQL.pdf",
+        "pages": "1-30"
+      },
+      "items": [
+        {
+          "id": "lec08-dcl-tcl",
+          "categoryName": "SQL Sub-languages",
+          "title": "DCL (GRANT / REVOKE) & TCL (BEGIN TRAN / COMMIT / ROLLBACK)",
+          "syntax": "GRANT SELECT ON table TO user; | REVOKE ...",
+          "description": "DCL manages database permissions (GRANT, REVOKE) and TCL controls transactions. DCL permission commands are SQL Server / T-SQL only and not supported in the browser SQLite sandbox.",
+          "code": "-- T-SQL only (SQL Server permissions):\nGRANT SELECT ON SalesLT.Product TO analyst_role;\nREVOKE SELECT ON SalesLT.Product FROM analyst_role;",
+          "compatibility": "tsql_only",
+          "source": {
+            "file": "Lecture 08 - Introduction to SQL.pdf",
+            "pages": "13-15"
+          }
+        },
+        {
+          "id": "lec08-operators",
+          "categoryName": "Operators & NULL",
+          "title": "BETWEEN, IN, LIKE & NULL Semantics",
+          "syntax": "WHERE col BETWEEN a AND b | col IN (...) | col LIKE '%pattern%' | col IS NOT NULL",
+          "description": "Filters ranges (BETWEEN), discrete sets (IN), wildcard patterns (LIKE), and missing values (IS NULL / IS NOT NULL).",
+          "code": "SELECT TOP 5 Name, Color, ListPrice\nFROM SalesLT.Product\nWHERE Color IN ('Red', 'Black')\n  AND ListPrice BETWEEN 500 AND 2000\n  AND Color IS NOT NULL\nORDER BY ListPrice DESC;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 08 - Introduction to SQL.pdf",
+            "pages": "21-27"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec09",
+      "shortLabel": "Lec 09: SELECT & CTE",
+      "title": "Lecture 09 — SELECT, WHERE, GROUP BY, HAVING, Subqueries & CTEs",
+      "source": {
+        "file": "Lecture 09 - SELECT statement practice.pdf",
+        "pages": "1-29"
+      },
+      "items": [
+        {
+          "id": "lec09-select-clauses",
+          "categoryName": "SELECT Structure",
+          "title": "SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY",
+          "syntax": "SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ...",
+          "description": "Core query clauses with table/column aliases (AS) and inline/block comments (--, /* */).",
+          "code": "SELECT Color, COUNT(*) AS ProductCount, ROUND(AVG(ListPrice), 2) AS AvgPrice\nFROM SalesLT.Product\nWHERE Color IS NOT NULL\nGROUP BY Color\nHAVING COUNT(*) >= 10\nORDER BY ProductCount DESC;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 09 - SELECT statement practice.pdf",
+            "pages": "8-19"
+          }
+        },
+        {
+          "id": "lec09-temp-table",
+          "categoryName": "Temporary Objects",
+          "title": "T-SQL Local Temporary Tables (#TempTable)",
+          "syntax": "SELECT ... INTO #TempTable FROM ...;",
+          "description": "T-SQL local temporary tables prefixed with # (SELECT INTO #temp) are specific to SQL Server; use CTEs (WITH ...) for portable queries in SQL Playground.",
+          "code": "-- T-SQL only (#TempTable syntax):\nSELECT ProductKey, SalesAmount\nINTO #HighSales\nFROM dbo.FactResellerSales\nWHERE SalesAmount > 1000;",
+          "compatibility": "tsql_only",
+          "source": {
+            "file": "Lecture 09 - SELECT statement practice.pdf",
+            "pages": "24"
+          }
+        },
+        {
+          "id": "lec09-cte",
+          "categoryName": "Subqueries & CTEs",
+          "title": "Common Table Expressions (WITH ... AS)",
+          "syntax": "WITH CteName AS (SELECT ...) SELECT * FROM CteName;",
+          "description": "Defines a named temporary result set scoped to a single SELECT statement for clearer multi-step analytics.",
+          "code": "WITH ExpensiveProducts AS (\n  SELECT Name, ListPrice\n  FROM SalesLT.Product\n  WHERE ListPrice > 2000\n)\nSELECT TOP 5 Name, ListPrice\nFROM ExpensiveProducts\nORDER BY ListPrice DESC;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 09 - SELECT statement practice.pdf",
+            "pages": "21-26"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec10",
+      "shortLabel": "Lec 10: Query Practice",
+      "title": "Lecture 10 — SQL Query Practice",
+      "source": {
+        "file": "Lecture 10_SQL Query practice_For student.pdf",
+        "pages": "1-3"
+      },
+      "items": [
+        {
+          "id": "lec10-practice-sets",
+          "categoryName": "Practice Exercises",
+          "title": "Guided SQL Practice Sets 01, 02 & 03",
+          "syntax": "SELECT + Filter + Aggregation Practice",
+          "description": "Student practice session applying SELECT, WHERE, GROUP BY, and ORDER BY across Exercises 01, 02, and 03.",
+          "code": "SELECT TOP 5 ProductCategoryID, COUNT(*) AS Cnt, MAX(ListPrice) AS MaxPrice\nFROM SalesLT.Product\nGROUP BY ProductCategoryID\nORDER BY MaxPrice DESC;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 10_SQL Query practice_For student.pdf",
+            "pages": "2-3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lec11",
+      "shortLabel": "Lec 11: JOINs & Functions",
+      "title": "Lecture 11 — JOINs, UNION, CASE WHEN & Scalar Functions",
+      "source": {
+        "file": "Lecture 11_JOINS and CTEs_For student.pdf",
+        "pages": "1-43"
+      },
+      "items": [
+        {
+          "id": "lec11-joins",
+          "categoryName": "JOINs",
+          "title": "INNER JOIN, LEFT JOIN & SELF JOIN",
+          "syntax": "FROM t1 [INNER | LEFT | RIGHT | FULL OUTER] JOIN t2 ON t1.k = t2.k",
+          "description": "Combines rows across related tables (multi-table joins, multi-condition joins, and SELF JOIN on DimEmployee).",
+          "code": "SELECT TOP 5 p.Name, pc.Name AS CategoryName\nFROM SalesLT.Product p\nINNER JOIN SalesLT.ProductCategory pc\n  ON p.ProductCategoryID = pc.ProductCategoryID\nORDER BY p.Name;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 11_JOINS and CTEs_For student.pdf",
+            "pages": "5-17"
+          }
+        },
+        {
+          "id": "lec11-union-case",
+          "categoryName": "Set Operators & Logic",
+          "title": "UNION / UNION ALL & CASE WHEN",
+          "syntax": "SELECT ... UNION [ALL] SELECT ... | CASE WHEN cond THEN val ELSE other END",
+          "description": "UNION deduplicates rows while UNION ALL preserves duplicates. CASE WHEN evaluates conditional branches.",
+          "code": "SELECT TOP 5 Name, ListPrice,\n  CASE WHEN ListPrice > 2000 THEN 'Premium' ELSE 'Standard' END AS Tier\nFROM SalesLT.Product\nORDER BY ListPrice DESC;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 11_JOINS and CTEs_For student.pdf",
+            "pages": "18-25"
+          }
+        },
+        {
+          "id": "lec11-string-date-fns",
+          "categoryName": "Scalar Functions",
+          "title": "Date, Cast & String Functions (CHARINDEX, LEFT, SUBSTRING, PATINDEX)",
+          "syntax": "DAY(d), CAST(x AS type), CHARINDEX(sub, s), LEFT(s, n), SUBSTRING(s, start, len)",
+          "description": "1-based string and date functions in SQL Server. CHARINDEX, LEFT, SUBSTRING, DAY, and CAST work in SQL Playground; PATINDEX is T-SQL only.",
+          "code": "SELECT TOP 5 Name, LEFT(Name, 8) AS Prefix, CHARINDEX('-', Name) AS DashPos\nFROM SalesLT.Product\nWHERE CHARINDEX('-', Name) > 0;",
+          "compatibility": "sqlite_runnable",
+          "source": {
+            "file": "Lecture 11_JOINS and CTEs_For student.pdf",
+            "pages": "33-40"
+          }
+        },
+        {
+          "id": "lec11-patindex-tsql",
+          "categoryName": "Scalar Functions",
+          "title": "PATINDEX Pattern Matching (T-SQL only)",
+          "syntax": "PATINDEX('%pattern%', expression)",
+          "description": "Returns the starting position of a wildcard pattern in a string. PATINDEX is supported in SQL Server (T-SQL) only, not in the SQLite WASM sandbox.",
+          "code": "-- T-SQL only:\nSELECT Name, PATINDEX('%[0-9][0-9]%', Name) AS NumPos\nFROM SalesLT.Product;",
+          "compatibility": "tsql_only",
+          "source": {
+            "file": "Lecture 11_JOINS and CTEs_For student.pdf",
+            "pages": "39"
+          }
+        }
+      ]
+    }
+  ]
+}

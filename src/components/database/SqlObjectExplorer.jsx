@@ -8,8 +8,9 @@ import {
   RefreshCw,
   RotateCcw,
   Table2,
+  X,
 } from 'lucide-react';
-import { canSelectTop1000, formatDatasetSize } from '../../utils/sql/sqlUiHelpers';
+import { filterRunnableViews, formatDatabaseDisplayName, formatDatasetSize } from '../../utils/sql/sqlUiHelpers';
 
 export function SqlObjectExplorer({
   catalog,
@@ -18,6 +19,8 @@ export function SqlObjectExplorer({
   loadingDbId,
   runtimeObjects,
   columnDetailsByKey,
+  mobileOpen = false,
+  onCloseMobile = null,
   onSelectDatabase,
   onRefreshSchema,
   onResetDatabase,
@@ -30,7 +33,7 @@ export function SqlObjectExplorer({
 
   const activeDb = catalog.find((d) => d.id === activeDbId) || null;
   const manifestTables = activeDb?.tables || [];
-  const manifestViews = activeDb?.views || [];
+  const runnableViews = filterRunnableViews(activeDb?.views || [], runtimeObjects);
 
   // Merge user-created DDL tables from SQLite runtime with manifest metadata
   const extraRuntimeTables = (runtimeObjects || [])
@@ -56,7 +59,11 @@ export function SqlObjectExplorer({
   };
 
   return (
-    <aside className="zc-sql-sidebar" aria-label="SQL Object Explorer">
+    <aside
+      className={`zc-sql-sidebar ${mobileOpen ? 'is-mobile-open' : ''}`}
+      aria-label="SQL Object Explorer"
+      data-testid="sql-object-explorer"
+    >
       <div className="zc-sql-sidebar-header">
         <span>Object Explorer</span>
         <div className="zc-sql-sidebar-actions">
@@ -66,6 +73,7 @@ export function SqlObjectExplorer({
             onClick={onRefreshSchema}
             disabled={!loadedDbId || Boolean(loadingDbId)}
             title="Refresh schema after DDL"
+            data-testid="sql-refresh-schema-btn"
           >
             <RefreshCw size={13} />
           </button>
@@ -75,10 +83,23 @@ export function SqlObjectExplorer({
             onClick={onResetDatabase}
             disabled={!loadedDbId || Boolean(loadingDbId)}
             title="Reset in-memory database to pristine state"
+            data-testid="sql-reset-db-btn"
           >
             <RotateCcw size={13} />
             <span>Reset DB</span>
           </button>
+          {onCloseMobile && (
+            <button
+              type="button"
+              className="zc-sql-icon-btn zc-sql-mobile-only"
+              onClick={onCloseMobile}
+              aria-label="Close Object Explorer"
+              title="Close Object Explorer"
+              data-testid="sql-mobile-explorer-close"
+            >
+              <X size={13} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -87,9 +108,7 @@ export function SqlObjectExplorer({
           const isActive = db.id === activeDbId;
           const isLoaded = db.id === loadedDbId;
           const isLoading = db.id === loadingDbId;
-          const subsetTip = db.isSubset
-            ? `Subset dataset (${db.subsetDetails?.table || 'FactProductInventory'}: ${db.subsetDetails?.keptRows?.toLocaleString?.() || ''} / ${db.subsetDetails?.originalRows?.toLocaleString?.() || ''} recent rows retained for browser budget).`
-            : '';
+          const dbName = formatDatabaseDisplayName(db);
 
           return (
             <button
@@ -99,23 +118,20 @@ export function SqlObjectExplorer({
               className={`zc-sql-db-item ${isActive ? 'is-active' : ''}`}
               onClick={() => onSelectDatabase(db.id)}
               disabled={Boolean(loadingDbId)}
+              title={dbName}
               data-testid={`sql-db-btn-${db.id}`}
             >
-              <span className="zc-sql-db-item-left">
+              <span className="zc-sql-db-item-top">
                 <span
                   className={`zc-sql-dot ${isLoaded ? 'is-active' : ''}`}
                   title={isLoaded ? 'Loaded in Worker memory' : 'Not loaded (click to download)'}
                 />
-                <Database size={14} />
-                <span className="zc-sql-db-name">{db.displayName || db.id}</span>
+                <Database size={14} style={{ flexShrink: 0 }} />
+                <span className="zc-sql-db-name">{dbName}</span>
               </span>
-              <span className="zc-sql-db-meta">
-                {db.isSubset && (
-                  <span className="zc-sql-badge is-subset" title={subsetTip}>
-                    Subset
-                  </span>
-                )}
+              <span className="zc-sql-db-item-sub">
                 <span>{isLoading ? 'Loading...' : formatDatasetSize(db.rawBytes)}</span>
+                {isLoaded && <span className="zc-sql-db-ready">Ready</span>}
               </span>
             </button>
           );
@@ -149,6 +165,18 @@ export function SqlObjectExplorer({
             }
             const columnsToShow =
               (tbl.columns && tbl.columns.length > 0 ? tbl.columns : runtimeDesc?.columns) || [];
+            const isSubsetTable = Boolean(
+              activeDb?.isSubset &&
+                (tbl.name === activeDb?.subsetDetails?.table ||
+                  tbl.qualifiedName === activeDb?.subsetDetails?.table ||
+                  tbl.name === 'FactProductInventory')
+            );
+            const subsetRange = activeDb?.subsetDetails?.dateRange
+              ? `, ${activeDb.subsetDetails.dateRange}`
+              : '';
+            const subsetTableTip = isSubsetTable
+              ? `Only ${tbl.name} is windowed (${activeDb?.subsetDetails?.keptRows?.toLocaleString?.() || ''} / ${activeDb?.subsetDetails?.originalRows?.toLocaleString?.() || ''} rows${subsetRange}) for browser memory; all other tables have 100% rows.`
+              : '';
 
             return (
               <div key={objKey} className="zc-sql-obj-row">
@@ -163,6 +191,15 @@ export function SqlObjectExplorer({
                     {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                     <span className="zc-sql-obj-title">{tbl.qualifiedName}</span>
                   </button>
+                  {isSubsetTable && (
+                    <span
+                      className="zc-sql-badge is-subset"
+                      title={subsetTableTip}
+                      data-testid={`sql-subset-badge-${tbl.name}`}
+                    >
+                      Subset
+                    </span>
+                  )}
                   {typeof tbl.rowCount === 'number' && (
                     <span className="zc-sql-badge">{tbl.rowCount.toLocaleString()}</span>
                   )}
@@ -205,46 +242,45 @@ export function SqlObjectExplorer({
             );
           })}
 
-        <button
-          type="button"
-          className="zc-sql-group-toggle"
-          onClick={() => setViewsOpen((v) => !v)}
-          aria-expanded={viewsOpen}
-        >
-          {viewsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <Eye size={13} />
-          <span>Views ({manifestViews.length})</span>
-        </button>
+        {runnableViews.length > 0 && (
+          <>
+            <button
+              type="button"
+              className="zc-sql-group-toggle"
+              onClick={() => setViewsOpen((v) => !v)}
+              aria-expanded={viewsOpen}
+              data-testid="sql-views-group-toggle"
+            >
+              {viewsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              <Eye size={13} />
+              <span>Views ({runnableViews.length})</span>
+            </button>
 
-        {viewsOpen &&
-          manifestViews.map((view) => {
-            const check = canSelectTop1000(view);
-            return (
-              <div key={`view:${view.qualifiedName}`} className="zc-sql-obj-row">
-                <div className="zc-sql-obj-head">
-                  <span className="zc-sql-obj-btn" title={view.qualifiedName}>
-                    <Eye size={12} />
-                    <span className="zc-sql-obj-title">{view.qualifiedName}</span>
-                  </span>
-                  {!check.allowed && (
-                    <span className="zc-sql-badge is-deferred" title={check.reason}>
-                      T-SQL View · Deferred
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="zc-sql-icon-btn"
-                    onClick={() => onSelectTop1000(view.qualifiedName)}
-                    disabled={!check.allowed || !loadedDbId || Boolean(loadingDbId)}
-                    title={check.allowed ? `Select Top 1000 from ${view.qualifiedName}` : check.reason}
-                    data-testid={`sql-view-top1000-${view.name}`}
-                  >
-                    <Play size={11} />
-                  </button>
+            {viewsOpen &&
+              runnableViews.map((view) => (
+                <div key={`view:${view.qualifiedName}`} className="zc-sql-obj-row">
+                  <div className="zc-sql-obj-head is-view-row">
+                    <div className="zc-sql-view-main" title={view.qualifiedName}>
+                      <span className="zc-sql-view-name-line">
+                        <Eye size={12} style={{ flexShrink: 0 }} />
+                        <span className="zc-sql-view-title">{view.qualifiedName}</span>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="zc-sql-icon-btn"
+                      onClick={() => onSelectTop1000(view.qualifiedName)}
+                      disabled={!loadedDbId || Boolean(loadingDbId)}
+                      title={`Select Top 1000 from ${view.qualifiedName}`}
+                      data-testid={`sql-view-top1000-${view.name}`}
+                    >
+                      <Play size={11} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              ))}
+          </>
+        )}
       </div>
     </aside>
   );

@@ -161,3 +161,57 @@ test('all 14 golden T-SQL benchmark queries transpile and execute in sqlite-wasm
     }
   }
 });
+
+test('AdventureWorksDW2019 compiled views (vDMPrep, vTargetMail, vTimeSeries) execute with 0 SQLite errors', async (t) => {
+  const dbPath = resolve(ROOT, '.local', 'sql-dbs', 'AdventureWorksDW2019.sqlite');
+  const manifestPath = resolve(ROOT, '.local', 'sql-dbs', 'manifest.json');
+  if (!existsSync(dbPath) || !existsSync(manifestPath)) {
+    t.skip('Local AdventureWorksDW2019.sqlite not present');
+    return;
+  }
+
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const dw19Entry = manifest.databases.find((d) => d.id === 'adventureworksdw2019');
+  const sqlite3 = await getSqlite3();
+  const db = openFromBytes(sqlite3, new Uint8Array(readFileSync(dbPath)));
+
+  try {
+    // Replicate sql.worker.js view transpilation pass
+    const storedViews = [];
+    db.exec({
+      sql: "SELECT name, sql FROM sqlite_master WHERE type = 'view' AND sql IS NOT NULL ORDER BY rowid ASC",
+      rowMode: 'object',
+      callback: (r) => storedViews.push({ name: r.name, sql: r.sql }),
+    });
+    for (const sv of storedViews) {
+      const m = /^\s*CREATE\s+VIEW\s+(?:"[^"]+"|\[[^\]]+\]|[^\s(]+)\s+AS\s+([\s\S]+)$/i.exec(sv.sql);
+      if (!m) continue;
+      const transpiled = transpileTsql(m[1], { manifestEntry: dw19Entry, strictUnsupported: false });
+      const translatedBody = transpiled?.batches?.[0]?.translatedSql;
+      if (!transpiled.error && translatedBody) {
+        const safeName = `"${String(sv.name).replace(/"/g, '""')}"`;
+        db.exec(`DROP VIEW IF EXISTS ${safeName}; CREATE VIEW ${safeName} AS ${translatedBody};`);
+      }
+    }
+
+    for (const viewName of ['dbo.vDMPrep', 'dbo.vTargetMail', 'dbo.vTimeSeries']) {
+      const transpiled = transpileTsql(`SELECT TOP 1000 * FROM ${viewName};`, {
+        manifestEntry: dw19Entry,
+        strictUnsupported: true,
+      });
+      assert.equal(transpiled.error, null, `Transpile error on ${viewName}: ${transpiled.error}`);
+      const rows = [];
+      for (const batch of transpiled.batches) {
+        if (!batch.translatedSql) continue;
+        db.exec({
+          sql: batch.translatedSql,
+          rowMode: 'array',
+          callback: (r) => rows.push(r),
+        });
+      }
+      assert.ok(rows.length > 0, `Expected non-empty rows from ${viewName}`);
+    }
+  } finally {
+    db.close();
+  }
+});

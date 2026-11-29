@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { createSqlEngineAdapter } from '../utils/sql/sqlEngineAdapter';
 import { sqlDatasetClient } from '../utils/sql/sqlDatasetClient';
 import { sqlWorkspaceStorage, DEFAULT_ACTIVE_DB_ID } from '../utils/sql/sqlWorkspaceDb';
-import { analyzeCollationHint } from '../utils/sql/sqlUiHelpers';
+import { analyzeCollationHint, formatDatabaseDisplayName } from '../utils/sql/sqlUiHelpers';
 
 const INITIAL_SQL_BY_DB = {
   adventureworks: 'SELECT TOP 10 ProductID, Name, Color, ListPrice\nFROM SalesLT.Product\nORDER BY ProductID ASC;',
@@ -49,6 +49,7 @@ export function useSqlWorkspace({
   const currentUid = currentUser?.uid || null;
 
   const [rawState, setRawState] = useState(() => makeEmptyOwnerState(currentUid));
+  const [catalogRefreshSeq, setCatalogRefreshSeq] = useState(0);
   const adapterRef = useRef(null);
   const sessionSeqRef = useRef(0);
   const querySeqRef = useRef(0);
@@ -136,7 +137,7 @@ export function useSqlWorkspace({
               messages: [
                 {
                   type: 'info',
-                  text: `Loaded ${dbEntry.displayName || dbEntry.id} (${downloaded.fromCache ? 'from Cache API' : 'from R2'}) in ${dbSwitchMs} ms.${loadRes?.viewOutcomes ? '' : ''}`,
+                  text: `Loaded ${formatDatabaseDisplayName(dbEntry)} (${downloaded.fromCache ? 'from Cache API' : 'from R2'}) in ${dbSwitchMs} ms.${loadRes?.viewOutcomes ? '' : ''}`,
                 },
               ],
               collationHint: null,
@@ -214,7 +215,16 @@ export function useSqlWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [currentUid, datasetClient, workspaceStorage, loadDatabaseInternal]);
+  }, [currentUid, catalogRefreshSeq, datasetClient, workspaceStorage, loadDatabaseInternal]);
+
+  const retryCatalog = useCallback(() => {
+    setRawState(() => ({
+      ...makeEmptyOwnerState(currentUid),
+      catalogLoading: true,
+      catalogError: '',
+    }));
+    setCatalogRefreshSeq((n) => n + 1);
+  }, [currentUid]);
 
   const activeDbEntry = useMemo(
     () => state.catalog.find((d) => d.id === state.activeDbId) || null,
@@ -494,6 +504,7 @@ export function useSqlWorkspace({
     ...state,
     activeDbEntry,
     activeSql,
+    retryCatalog,
     setEditorSql,
     selectDatabase,
     refreshSchema,

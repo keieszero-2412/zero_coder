@@ -83,14 +83,95 @@ export function analyzeCollationHint(sql, resultSets = []) {
   return 'Hint: SQLite string sorting/grouping is case-sensitive by default (unlike SQL Server CI collation).';
 }
 
-export function canSelectTop1000(viewEntry) {
+export function canSelectTop1000(viewEntry, runtimeViewInfo = null) {
+  const runtimeStatus = runtimeViewInfo?.viewStatus || runtimeViewInfo?.status;
+  if (runtimeStatus === 'deferred_tsql') {
+    return {
+      allowed: false,
+      reason: runtimeViewInfo?.viewError || runtimeViewInfo?.reason || 'T-SQL only — deferred from SQLite; requires SQL Server',
+    };
+  }
   if (viewEntry?.sqliteViewStatus === 'deferred_tsql') {
     return {
       allowed: false,
-      reason: 'This T-SQL view uses constructs deferred from SQLite compilation; Select Top 1000 is disabled.',
+      reason: 'T-SQL only — deferred from SQLite; requires SQL Server',
     };
   }
   return { allowed: true, reason: null };
+}
+
+export function filterRunnableViews(manifestViews = [], runtimeObjects = []) {
+  return (manifestViews || []).filter((view) => {
+    const runtimeViewInfo = (runtimeObjects || []).find(
+      (o) => o.type === 'view' && o.name === view.name
+    );
+    return canSelectTop1000(view, runtimeViewInfo).allowed;
+  });
+}
+
+export function formatDatabaseDisplayName(dbOrId) {
+  if (!dbOrId) return '';
+  const id = typeof dbOrId === 'string' ? dbOrId : dbOrId.id;
+  if (id === 'adventureworks') return 'adventureworks';
+  if (id === 'adventureworksdw2019') return 'AdventureWorksDW2019';
+  if (id === 'adventureworksdw2020') return 'AdventureWorksDW2020';
+  if (typeof dbOrId === 'object') {
+    return dbOrId.sqlServerDb || dbOrId.displayName || id || '';
+  }
+  return String(dbOrId);
+}
+
+/**
+ * Builds SQL AI Helper context containing ONLY database name, capped schema summary,
+ * active SQL query text, and last execution error. Never includes result row data.
+ */
+export function buildSqlAiContext({
+  activeDbEntry = null,
+  activeDbId = '',
+  activeSql = '',
+  lastError = '',
+  maxObjects = 25,
+  maxColsPerObject = 12,
+} = {}) {
+  const databaseName = formatDatabaseDisplayName(activeDbEntry || activeDbId);
+  const tables = Array.isArray(activeDbEntry?.tables) ? activeDbEntry.tables : [];
+  const views = Array.isArray(activeDbEntry?.views) ? activeDbEntry.views : [];
+
+  const schemaLines = [];
+  const allObjects = [
+    ...tables.map((t) => ({ kind: 'TABLE', item: t })),
+    ...views.map((v) => ({ kind: 'VIEW', item: v })),
+  ].slice(0, maxObjects);
+
+  for (const { kind, item } of allObjects) {
+    const name = item?.qualifiedName || item?.name || 'unknown';
+    const cols = (item?.columns || [])
+      .slice(0, maxColsPerObject)
+      .map((c) => `${c.name}${c.tsqlType || c.type ? ` ${c.tsqlType || c.type}` : ''}`)
+      .filter(Boolean);
+    const moreCols = (item?.columns || []).length > maxColsPerObject ? ', ...' : '';
+    schemaLines.push(`${kind} ${name}${cols.length ? ` (${cols.join(', ')}${moreCols})` : ''}`);
+  }
+  if (tables.length + views.length > maxObjects) {
+    schemaLines.push(`... (+${tables.length + views.length - maxObjects} more objects)`);
+  }
+
+  const sections = [
+    `-- Dialect: T-SQL (SQLite WASM sandbox)`,
+    `-- Database: ${databaseName || 'unknown'}`,
+  ];
+  if (schemaLines.length > 0) {
+    sections.push(`-- Schema Summary:\n${schemaLines.map((l) => `--   ${l}`).join('\n')}`);
+  }
+  if (activeSql && activeSql.trim()) {
+    sections.push(activeSql.trim());
+  }
+
+  return {
+    databaseName,
+    contextText: sections.join('\n\n'),
+    errorText: typeof lastError === 'string' && lastError.trim() ? lastError.trim() : '',
+  };
 }
 
 export function buildCodeMirrorSchema(dbEntry) {
