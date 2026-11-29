@@ -1,0 +1,784 @@
+import assert from 'node:assert/strict';
+import { execSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { detectPromptLeaks } from '../../src/config/aiService.js';
+import { getDestinationUrl } from '../../src/utils/termRouting.js';
+import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-local-r2.mjs';
+
+function srgbToLuminance(rgbStr) {
+  const m = rgbStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  if (!m) return 0;
+  const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(rgb1, rgb2) {
+  const l1 = srgbToLuminance(rgb1);
+  const l2 = srgbToLuminance(rgb2);
+  const bright = Math.max(l1, l2);
+  const dark = Math.min(l1, l2);
+  return (bright + 0.05) / (dark + 0.05);
+}
+
+const PROJECT_ID = 'demo-zerocoder-r2';
+const ISO_AUTH_PORT = 19099;
+const ISO_FS_PORT = 18080;
+const ISO_HUB_PORT = 14400;
+const ISO_LOG_PORT = 14500;
+const ISO_WORKER_PORT = 18787;
+const ISO_WRANGLER_INSPECTOR_PORT = 19229;
+const ISO_VITE_PORT = 4177;
+
+const AUTH_URL = `http://127.0.0.1:${ISO_AUTH_PORT}`;
+const FS_URL = `http://127.0.0.1:${ISO_FS_PORT}`;
+const WORKER_URL = `http://127.0.0.1:${ISO_WORKER_PORT}`;
+const BASE_URL = `http://127.0.0.1:${ISO_VITE_PORT}`;
+const PASSWORD = 'AiPanelE2eUser123!';
+const USER_BLUE = { uid: 'ai-blue-e2e-0001', email: 'blue.ai.e2e@example.com', code: 'Blue' };
+
+const JDK_BIN = 'C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.13.9-hotspot\\bin';
+const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const STATIC_C_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+const THEMES = ['midnight', 'carbon', 'daylight', 'blush', 'amber', 'oceanic'];
+const VIEWPORTS = [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'tablet', width: 820, height: 1180 },
+  { name: 'mobile', width: 390, height: 844 },
+];
+
+const runtimeDir = join(process.cwd(), 'tools', 'firebase', '.runtime');
+const runtimeJavaBin = existsSync(runtimeDir)
+  ? readdirSync(runtimeDir).map((name) => join(runtimeDir, name, 'bin')).find((p) => existsSync(join(p, 'java.exe')))
+  : null;
+const javaBin = runtimeJavaBin || (existsSync(JDK_BIN) ? JDK_BIN : null);
+if (process.platform === 'win32' && javaBin && !String(process.env.PATH || '').includes(javaBin)) {
+  process.env.PATH = `${javaBin};${process.env.PATH || ''}`;
+}
+
+function resolveFirebaseCli() {
+  return [
+    process.env.FIREBASE_CLI_PATH,
+    join(process.env.APPDATA || '', 'npm', 'node_modules', 'firebase-tools', 'lib', 'bin', 'firebase.js'),
+  ].filter(Boolean).find((p) => existsSync(p)) || null;
+}
+
+function killProc(proc) {
+  if (!proc?.pid) return;
+  try {
+    if (process.platform === 'win32') {
+      execSync(`taskkill /pid ${proc.pid} /T /F`, { stdio: 'ignore' });
+    } else {
+      proc.kill('SIGTERM');
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function isReachable(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
+    return res.status > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForCheck(label, fn, timeoutMs = 45000, getLogs = () => '') {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (await fn()) return;
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  const extra = getLogs();
+  throw new Error(`Timed out waiting for ${label}${extra ? `\nLogs:\n${extra}` : ''}`);
+}
+
+async function seedEmulatorData() {
+  const res = await fetch(`${AUTH_URL}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      localId: USER_BLUE.uid,
+      email: USER_BLUE.email,
+      password: PASSWORD,
+      emailVerified: true,
+    }),
+  });
+  assert.equal(res.ok, true, `Seed Auth failed: ${await res.text()}`);
+
+  const patchDoc = async (path, fields) => {
+    const r = await fetch(`${FS_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields }),
+    });
+    assert.equal(r.ok, true, `Seed FS ${path} failed: ${await r.text()}`);
+  };
+
+  await patchDoc('settings/auth', {
+    schemaVersion: { integerValue: '2' },
+    bypassGrayCode: { booleanValue: false },
+  });
+  await patchDoc(`users/${USER_BLUE.uid}`, {
+    uid: { stringValue: USER_BLUE.uid },
+    email: { stringValue: USER_BLUE.email },
+    username: { stringValue: 'blue_ai_e2e' },
+  });
+  await patchDoc(`user_access/${USER_BLUE.uid}`, {
+    uid: { stringValue: USER_BLUE.uid },
+    email: { stringValue: USER_BLUE.email },
+    code: { stringValue: USER_BLUE.code },
+    role: { stringValue: 'User' },
+    updatedAt: { timestampValue: new Date().toISOString() },
+  });
+}
+
+async function setCodeMirrorText(page, selector, text) {
+  const cm = page.locator(selector).first();
+  await cm.waitFor({ state: 'visible', timeout: 15000 });
+  await cm.click();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.insertText(text);
+}
+
+async function main() {
+  for (const port of [ISO_AUTH_PORT, ISO_FS_PORT, ISO_HUB_PORT, ISO_LOG_PORT, ISO_WORKER_PORT, ISO_VITE_PORT]) {
+    if (await isReachable(`http://127.0.0.1:${port}/`)) {
+      throw new Error(`Isolated port ${port} is busy; aborting.`);
+    }
+  }
+
+  const refFixture = JSON.parse(
+    readFileSync(join(process.cwd(), 'tests', 'sql', 'fixtures', 'mock-test-1-reference-sql.json'), 'utf8')
+  );
+  const forbiddenRefSqlList = Object.values(refFixture.referenceSqlByQuestionId || refFixture.questions || refFixture)
+    .map((v) => (typeof v === 'string' ? v : v?.referenceSql || v?.sql || ''))
+    .filter((s) => s.length >= 10);
+  assert.ok(forbiddenRefSqlList.length > 0, 'Expected non-empty reference SQL fixture');
+
+  const tmpDir = join(os.tmpdir(), `zc-stage4b-ai-e2e-${Date.now()}`);
+  const r2PersistDir = join(tmpDir, 'wrangler-r2');
+  mkdirSync(r2PersistDir, { recursive: true });
+  const emuConfigPath = join(tmpDir, 'emulators.json');
+  writeFileSync(emuConfigPath, JSON.stringify({
+    firestore: { rules: join(process.cwd(), 'firestore.rules') },
+    emulators: {
+      auth: { host: '127.0.0.1', port: ISO_AUTH_PORT },
+      firestore: { host: '127.0.0.1', port: ISO_FS_PORT },
+      hub: { host: '127.0.0.1', port: ISO_HUB_PORT },
+      logging: { host: '127.0.0.1', port: ISO_LOG_PORT },
+      ui: { enabled: false },
+      singleProjectMode: true,
+    },
+  }));
+
+  seedLocalSqlR2({
+    rootDir: process.cwd(),
+    sourceDir: '.local/sql-dbs',
+    persistTo: r2PersistDir,
+  });
+
+  let emuProc = null;
+  let wranglerProc = null;
+  let viteProc = null;
+  let browser = null;
+
+  try {
+    const firebaseCli = resolveFirebaseCli();
+    let emuLogs = '';
+    emuProc = spawn(
+      process.execPath,
+      [firebaseCli, 'emulators:start', '--config', emuConfigPath, '--project', PROJECT_ID, '--only', 'auth,firestore'],
+      { stdio: 'pipe', env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' } }
+    );
+    emuProc.stdout.on('data', (d) => { emuLogs += d.toString(); });
+    emuProc.stderr.on('data', (d) => { emuLogs += d.toString(); });
+
+    await waitForCheck(
+      'Isolated Auth & Firestore Emulators',
+      async () => (await isReachable(`${AUTH_URL}/`)) && (await isReachable(`${FS_URL}/`)),
+      120000,
+      () => emuLogs
+    );
+    await seedEmulatorData();
+
+    const wranglerCli = resolveLocalWranglerCli(process.cwd());
+    let wranglerLogs = '';
+    wranglerProc = spawn(
+      process.execPath,
+      [
+        wranglerCli, 'dev',
+        '--config', 'workers/images/wrangler.local.jsonc',
+        '--local',
+        '--ip', '127.0.0.1',
+        '--port', String(ISO_WORKER_PORT),
+        '--inspector-port', String(ISO_WRANGLER_INSPECTOR_PORT),
+        '--persist-to', r2PersistDir,
+        '--var', `FIREBASE_PROJECT_ID:${PROJECT_ID}`,
+        '--var', `FIREBASE_AUTH_EMULATOR_HOST:127.0.0.1:${ISO_AUTH_PORT}`,
+        '--var', `FIRESTORE_EMULATOR_HOST:127.0.0.1:${ISO_FS_PORT}`,
+        '--var', `ALLOWED_ORIGINS:${BASE_URL}`,
+      ],
+      { stdio: 'pipe', env: { ...process.env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' } }
+    );
+    wranglerProc.stdout.on('data', (d) => { wranglerLogs += d.toString(); });
+    wranglerProc.stderr.on('data', (d) => { wranglerLogs += d.toString(); });
+    await waitForCheck('Isolated Wrangler', () => isReachable(`${WORKER_URL}/v1/health`), 45000, () => wranglerLogs);
+
+    let viteLogs = '';
+    viteProc = spawn(
+      'npx',
+      ['vite', '--host', '127.0.0.1', '--port', String(ISO_VITE_PORT), '--strictPort', '--mode', 'local-emulator'],
+      {
+        shell: true,
+        stdio: 'pipe',
+        env: {
+          ...process.env,
+          VITE_APP_ENV: 'local-emulator',
+          VITE_USE_FIREBASE_EMULATOR: 'true',
+          VITE_AUTH_EMULATOR_URL: AUTH_URL,
+          VITE_FIRESTORE_EMULATOR_HOST: '127.0.0.1',
+          VITE_FIRESTORE_EMULATOR_PORT: String(ISO_FS_PORT),
+          FIREBASE_AUTH_EMULATOR_HOST: `127.0.0.1:${ISO_AUTH_PORT}`,
+          FIRESTORE_EMULATOR_HOST: `127.0.0.1:${ISO_FS_PORT}`,
+          VITE_IMAGES_ENABLED: 'true',
+          VITE_IMAGES_WORKER_URL: WORKER_URL,
+          VITE_LOCAL_PREAUTH_URL: '',
+          VITE_GROQ_API_KEY: 'e2e-mock-groq-key',
+        },
+      }
+    );
+    viteProc.stdout.on('data', (d) => { viteLogs += d.toString(); });
+    viteProc.stderr.on('data', (d) => { viteLogs += d.toString(); });
+    await waitForCheck('Isolated Vite', () => isReachable(`${BASE_URL}/auth`), 45000, () => viteLogs);
+
+    browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+
+    const networkPolicy = { typeA: 0, typeB: [], typeC: [] };
+    const capturedAiRequests = [];
+    let mockSeq = 0;
+
+    await context.route('**/*', async (route) => {
+      const reqUrl = route.request().url();
+      let parsed;
+      try {
+        parsed = new URL(reqUrl);
+      } catch {
+        await route.continue();
+        return;
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        await route.continue();
+        return;
+      }
+      if (parsed.hostname === 'api.groq.com' && parsed.pathname === '/openai/v1/chat/completions') {
+        mockSeq += 1;
+        const body = route.request().postDataJSON();
+        const modelId = body?.model || '';
+        const sys = (body?.messages || []).find((m) => m.role === 'system')?.content || '';
+        const user = (body?.messages || []).filter((m) => m.role === 'user').map((m) => m.content).join('\n');
+        capturedAiRequests.push({ seq: mockSeq, modelId, systemPrompt: sys, userPrompt: user, raw: JSON.stringify(body) });
+
+        // D3 429 Waterfall simulation
+        if (user.includes('TRIGGER_429_WATERFALL') && modelId === 'qwen/qwen3.8-27b') {
+          await route.fulfill({
+            status: 429,
+            headers: { 'Retry-After': '1', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ error: { message: 'Mock 429 on primary model' } }),
+          });
+          return;
+        }
+
+        const isDatabase = sys.includes('AI SQL & Database assistant');
+        let reply;
+        if (user.includes('TRIGGER_429_WATERFALL')) {
+          reply = `Waterfall Fallback Reply #${mockSeq} from ${modelId}: Đã tự động chuyển model thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (sys.includes('WIDE_MOBILE_DIFF')) {
+          reply = `Wide mobile diff test:\n\`\`\`sql\nSELECT ProductID, Name, ProductNumber, Color, ListPrice, StandardCost, SellStartDate FROM SalesLT.Product WHERE Name = 'VERRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRY_LONG_TOKEN';\n\`\`\``;
+        } else if (sys.includes('OVERSIZED_REWRITE_MARKER')) {
+          reply = `Oversized SQL rewrite:\n\`\`\`sql\nSELECT a.col1\nFROM tbl_a a\nJOIN tbl_b b ON a.id = b.id\nJOIN tbl_c c ON b.id = c.id\nJOIN tbl_d d ON c.id = d.id\nWHERE a.x > 1\n  AND b.y < 2\n  AND c.z = 3\n  AND d.w IS NOT NULL\nGROUP BY a.col1;\n\`\`\``;
+        } else if (sys.includes('SQL_LOCAL_EDIT_MARKER')) {
+          reply = `Localized fix #${mockSeq} for SQL_LOCAL_EDIT_MARKER:\n\`\`\`sql\nSELECT TOP 5 ProductID, Name\nFROM SalesLT.Product -- SQL_LOCAL_EDIT_MARKER\nWHERE ListPrice >= 500;\n\`\`\``;
+        } else if (isDatabase) {
+          reply = `Mock SQL Reply #${mockSeq}: Kiểm tra lại cột và điều kiện WHERE trong truy vấn T-SQL hiện tại.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (sys.includes('PY_LIVE_TURN1')) {
+          reply = `Mock Python Reply #${mockSeq}: Sửa giá trị trả về tối thiểu.\n\`\`\`python\ndef demo():\n    return 42  # PY_LIVE_TURN1_FIXED\n\`\`\``;
+        } else if (sys.includes('PY_LIVE_TURN2')) {
+          reply = `Mock Python Reply #${mockSeq}: Sửa bước 2 tối thiểu.\n\`\`\`python\ndef demo():\n    return 99  # PY_LIVE_TURN2_FIXED\n\`\`\``;
+        } else {
+          reply = `Mock Python Reply #${mockSeq}: Đây là gợi ý sửa tối thiểu cho đoạn code hiện tại của bạn.\n\`\`\`python\ndef fixed_fn():\n    return 42\n\`\`\``;
+        }
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ choices: [{ message: { content: reply } }] }),
+        });
+        return;
+      }
+
+      const host = parsed.hostname.toLowerCase();
+      if (LOOPBACK_HOSTS.has(host)) {
+        networkPolicy.typeA += 1;
+        await route.continue();
+        return;
+      }
+      if (STATIC_C_HOSTS.has(host)) {
+        networkPolicy.typeC.push(reqUrl);
+        await route.abort('blockedbyclient');
+        return;
+      }
+      networkPolicy.typeB.push(reqUrl);
+      await route.abort('blockedbyclient');
+    });
+
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    const pageErrors = [];
+    page.on('pageerror', (e) => {
+      pageErrors.push(e.message);
+      console.error('[AI-E2E][pageerror]', e.message);
+    });
+
+    // Sign in
+    await page.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded' });
+    await page.fill('input[type="email"]', USER_BLUE.email);
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('input[type="password"]', { timeout: 15000 });
+    await page.fill('input[type="password"]', PASSWORD);
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('[data-testid="home-course-card-database"]', { timeout: 15000 });
+
+    // === 1. Fix 1: Active Mock Test 1 Full-Viewport Banner State Machine ===
+    console.log('[AI-E2E] 1. Database Mock Test 1 banner state machine & dynamic header height...');
+    await page.goto(`${BASE_URL}/?course=database&term=final&tool=tests`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid^="db-test-item-"]', { timeout: 15000 });
+    assert.equal(await page.locator('.zc-ws-header').isVisible(), true, 'Banner MUST be visible on test list');
+
+    await page.locator('[data-testid^="db-test-item-"]').first().click();
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
+
+    const activeGeometry = await page.evaluate(() => {
+      const banner = document.querySelector('.zc-ws-header');
+      const hdr = document.querySelector('.global-header')?.getBoundingClientRect();
+      const ws = document.querySelector('[data-testid="db-mock-test-workspace"]')?.getBoundingClientRect();
+      const cssVar = getComputedStyle(document.documentElement).getPropertyValue('--zc-header-height').trim();
+      return {
+        bannerPresent: Boolean(banner),
+        headerBottom: hdr ? hdr.bottom : null,
+        wsTop: ws ? ws.top : null,
+        wsBottom: ws ? ws.bottom : null,
+        innerHeight: window.innerHeight,
+        cssVar,
+      };
+    });
+    assert.equal(activeGeometry.bannerPresent, false, 'Top banner MUST be hidden in active Mock Test 1');
+    assert.ok(
+      Math.abs(activeGeometry.wsTop - activeGeometry.headerBottom) <= 2,
+      `Workspace top (${activeGeometry.wsTop}) must sit flush with headerBottom (${activeGeometry.headerBottom})`
+    );
+    assert.ok(
+      activeGeometry.wsBottom <= activeGeometry.innerHeight + 1,
+      `Workspace bottom (${activeGeometry.wsBottom}) must fit within innerHeight (${activeGeometry.innerHeight})`
+    );
+
+    // Return via All Questions -> banner returns
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid^="db-test-item-"]', { timeout: 10000 });
+    assert.equal(await page.locator('.zc-ws-header').isVisible(), true, 'Banner MUST return on All Questions');
+
+    // Re-enter Q1 -> reload -> returns cleanly to test list with banner visible
+    await page.locator('[data-testid^="db-test-item-"]').first().click();
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid^="db-test-item-"]', { timeout: 15000 });
+    assert.equal(await page.locator('.zc-ws-header').isVisible(), true, 'Reload returns cleanly to test list with banner');
+
+    // Re-enter Q1 for Stage 4b & 4c AI checks
+    await page.locator('[data-testid^="db-test-item-"]').first().click();
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
+
+    // === 2. D1 + Stage 4b on Database Mock Test 1 (mode: 'test') ===
+    console.log('[AI-E2E] 2. Database Mock Test AI streaming, zero re-typing, inline Accept/Reject, test-mode cap & zero-leak...');
+    const sqlLocalA = 'SELECT TOP 5 ProductID, Name\nFROM SalesLT.Product -- SQL_LOCAL_EDIT_MARKER\nWHERE ListPrice > 500;';
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', sqlLocalA);
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForTimeout(80);
+    const dbT1Len = await page.evaluate(() => {
+      const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
+      return bubbles[bubbles.length - 1]?.innerText.length || 0;
+    });
+    await page.waitForTimeout(450);
+    const dbT2Len = await page.evaluate(() => {
+      const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
+      return bubbles[bubbles.length - 1]?.innerText.length || 0;
+    });
+    assert.ok(dbT2Len > dbT1Len, `Expected progressive typing on new reply (t1=${dbT1Len}, t2=${dbT2Len})`);
+
+    // Localized edit in Mock Test 1 MUST stage ai-fix-review-bar -> Reject restores byte-for-byte original
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 8000 });
+    await page.click('[data-testid="ai-fix-reject"]');
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Reject hides review bar');
+    const sqlRestored = await page.locator('.zc-sql-codemirror-wrap .cm-content').first().innerText();
+    assert.equal(sqlRestored.replace(/\r/g, '').trim(), sqlLocalA.trim(), 'Reject must restore SQL byte-for-byte');
+
+    // Wait for completion, close & reopen -> renders full text immediately at t0
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('Accept'),
+      null,
+      { timeout: 6000 }
+    );
+    await page.waitForTimeout(150);
+    const dbFullLen = await page.evaluate(() => {
+      const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
+      return bubbles[bubbles.length - 1]?.innerText.length || 0;
+    });
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForTimeout(150);
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+    const dbReopenT0Len = await page.evaluate(() => {
+      const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
+      return bubbles[bubbles.length - 1]?.innerText.length || 0;
+    });
+    assert.equal(dbReopenT0Len, dbFullLen, `Reopening AI must render full history immediately at t0 (expected ${dbFullLen}, got ${dbReopenT0Len})`);
+
+    // Oversized rewrite in Mock Test 1 MUST be blocked from auto-staging (chat-only)
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT ProductID FROM SalesLT.Product -- OVERSIZED_REWRITE_MARKER');
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('tbl_d'),
+      null,
+      { timeout: 8000 }
+    );
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Oversized rewrite in test mode must stay chat-only');
+
+    // Mobile 390x844 wide-diff review bar overflow check on Mock Test 1
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT ProductID FROM SalesLT.Product -- WIDE_MOBILE_DIFF');
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 8000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(150);
+    const mobileDiffOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(mobileDiffOverflow, false, 'Mobile 390x844 with wide diff review bar must have overflowX === false');
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Switching question discards unaccepted staged edit cleanly
+    await page.locator('button:has-text("Next")').first().click();
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Question switch discards staged edit');
+    await page.locator('button:has-text("Prev")').first().click();
+    await page.waitForTimeout(200);
+
+    const dbReqs = capturedAiRequests.filter((r) => r.systemPrompt.includes('AI SQL & Database assistant'));
+    assert.ok(dbReqs.length >= 2, `Expected >=2 Database AI requests, got ${dbReqs.length}`);
+    assert.ok(dbReqs[0].systemPrompt.includes('SQL_LOCAL_EDIT_MARKER'), 'Turn 1 must send live SQL_LOCAL_EDIT_MARKER');
+    assert.ok(dbReqs[1].systemPrompt.includes('OVERSIZED_REWRITE_MARKER'), 'Turn 2 must send updated live OVERSIZED_REWRITE_MARKER');
+    assert.ok(!dbReqs[0].systemPrompt.includes('```python'), 'Database AI prompt must NOT include python fence');
+    assert.ok(dbReqs[0].systemPrompt.includes('ANTI-SPOILER TEST MODE RULES'), 'Mock Test AI must include anti-spoiler rules');
+
+    for (const req of dbReqs) {
+      const leakCheck = detectPromptLeaks(req.raw, forbiddenRefSqlList);
+      assert.ok(leakCheck.patternCount > 0, 'Leak check must inspect non-zero patterns');
+      assert.equal(leakCheck.leaked, false, `Detected leaked reference SQL in request #${req.seq}: ${leakCheck.matches.join(', ')}`);
+    }
+    const positiveControl = detectPromptLeaks(`-- comment\n${forbiddenRefSqlList[0].toUpperCase()}`, forbiddenRefSqlList);
+    assert.equal(positiveControl.leaked, true, 'Positive control must catch leaked referenceSql');
+
+    // === 3. D2 + Fix 3 on Database Mock Test 1: Resizable Split Panes (1280x800 & 1160x800) + 6-Theme Contrast ===
+    console.log('[AI-E2E] 3. Resizable panes & 6x3 viewport-fit / handle contrast on Database Mock Test...');
+    const dbPromptBeforeDrag = await page.locator('.zc-db-test-prompt-pane').first().evaluate((el) => el.getBoundingClientRect().width);
+    const dbPromptSplitter = page.locator('[data-testid="db-test-split-prompt"]');
+    const dbBox = await dbPromptSplitter.boundingBox();
+    assert.ok(dbBox, 'DB Test horizontal prompt splitter must exist');
+    await page.mouse.move(dbBox.x + dbBox.width / 2, dbBox.y + dbBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(dbBox.x + 70, dbBox.y + dbBox.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    const dbPromptAfterDrag = await page.locator('.zc-db-test-prompt-pane').first().evaluate((el) => el.getBoundingClientRect().width);
+    assert.ok(dbPromptAfterDrag > dbPromptBeforeDrag + 20, `DB Test prompt pane width should increase (${dbPromptBeforeDrag} -> ${dbPromptAfterDrag})`);
+
+    // Post-resize at 1160x800 with Ask AI open
+    await page.setViewportSize({ width: 1160, height: 800 });
+    await page.waitForTimeout(150);
+    const dbTestCompactFit = await page.evaluate(() => {
+      const input = document.querySelector('[data-testid="db-test-ai-panel"] input[type="text"]');
+      const r = input?.getBoundingClientRect();
+      return {
+        inputBottom: r ? r.bottom : null,
+        innerHeight: window.innerHeight,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    });
+    assert.ok(dbTestCompactFit.inputBottom <= dbTestCompactFit.innerHeight + 1, '1160x800 DB Test AI input must fit');
+    assert.equal(dbTestCompactFit.overflowX, false, '1160x800 DB Test must have overflowX === false');
+
+    // Check 6-theme handle contrast >= 3.0:1 on Desktop 1280x800 (rest state, mouse moved away)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.mouse.move(10, 10);
+    await page.waitForTimeout(120);
+    for (const theme of THEMES) {
+      await page.evaluate((t) => {
+        document.body.className = document.body.className
+          .split(/\s+/)
+          .filter((c) => !c.startsWith('theme-'))
+          .concat(`theme-${t}`)
+          .join(' ');
+      }, theme);
+      await page.waitForTimeout(260);
+      const colors = await page.evaluate(() => {
+        const handle = document.querySelector('[data-testid="db-test-split-prompt"]');
+        const grip = handle?.querySelector('.zc-split-handle-grip');
+        const resolveBg = (el) => {
+          let cur = el;
+          while (cur) {
+            const c = getComputedStyle(cur).backgroundColor;
+            if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c;
+            cur = cur.parentElement;
+          }
+          return 'rgb(26, 29, 36)';
+        };
+        return {
+          handleBg: handle ? resolveBg(handle) : 'rgb(26, 29, 36)',
+          gripBg: grip ? getComputedStyle(grip).backgroundColor : 'rgb(0,0,0)',
+        };
+      });
+      const ratio = contrastRatio(colors.gripBg, colors.handleBg);
+      assert.ok(
+        ratio >= 3.0,
+        `Splitter grip contrast on theme ${theme} must be >= 3.0:1 (got ${ratio.toFixed(2)}, grip=${colors.gripBg}, bg=${colors.handleBg})`
+      );
+    }
+
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(120);
+      for (const theme of THEMES) {
+        await page.evaluate((t) => {
+          document.body.className = document.body.className
+            .split(/\s+/)
+            .filter((c) => !c.startsWith('theme-'))
+            .concat(`theme-${t}`)
+            .join(' ');
+        }, theme);
+        const fit = await page.evaluate(() => {
+          const panel = document.querySelector('[data-testid="db-test-ai-panel"]');
+          const input = panel?.querySelector('input[type="text"]');
+          const r = input?.getBoundingClientRect();
+          return {
+            inputBottom: r ? r.bottom : null,
+            innerHeight: window.innerHeight,
+            overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+          };
+        });
+        assert.ok(
+          fit.inputBottom !== null && fit.inputBottom <= fit.innerHeight + 1,
+          `DB Test AI input overflow on ${vp.name}/${theme}: bottom=${fit.inputBottom} > ${fit.innerHeight}`
+        );
+        assert.equal(fit.overflowX, false, `Horizontal overflow on DB Test ${vp.name}/${theme}`);
+      }
+    }
+
+    // === 4. Database -> Learn: D1 Accept/Reject, D2 Resizers, D3 429 Waterfall ===
+    console.log('[AI-E2E] 4. Database Learn inline Accept/Reject, D2 resizers, and D3 429 waterfall...');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'learn')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="sql-playground-view"]', { timeout: 25000 });
+    await page.waitForSelector('[data-testid="sql-ai-helper-toggle"]', { timeout: 15000 });
+    await page.click('[data-testid="sql-ai-helper-toggle"]');
+    await page.waitForSelector('[data-testid="sql-ai-helper-panel"]', { timeout: 10000 });
+
+    // D1 Learn: Reject restores exact code, Accept commits staged code
+    const learnSqlA = 'SELECT TOP 5 ProductID, Name\nFROM SalesLT.Product -- SQL_LOCAL_EDIT_MARKER\nWHERE ListPrice > 500;';
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', learnSqlA);
+    await page.locator('[data-testid="sql-ai-helper-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 8000 });
+    await page.click('[data-testid="ai-fix-reject"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
+    await page.waitForFunction(
+      () => (document.querySelector('.zc-sql-codemirror-wrap .cm-content')?.innerText || '').includes('WHERE ListPrice > 500;'),
+      null,
+      { timeout: 5000 }
+    );
+    const learnAfterReject = await page.locator('.zc-sql-codemirror-wrap .cm-content').first().innerText();
+    assert.equal(learnAfterReject.replace(/\r/g, '').trim(), learnSqlA.trim(), 'DB Learn Reject must restore SQL byte-for-byte');
+
+    await page.locator('[data-testid="sql-ai-helper-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 8000 });
+    await page.click('[data-testid="ai-fix-accept"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
+    await page.waitForFunction(
+      () => (document.querySelector('.zc-sql-codemirror-wrap .cm-content')?.innerText || '').includes('ListPrice >= 500'),
+      null,
+      { timeout: 5000 }
+    );
+    const learnAfterAccept = await page.locator('.zc-sql-codemirror-wrap .cm-content').first().innerText();
+    assert.ok(learnAfterAccept.includes('ListPrice >= 500'), `DB Learn Accept must commit staged SQL fix (got: ${learnAfterAccept})`);
+
+    // D3: 429 Waterfall failover (Model 1 -> Model 2)
+    const seqBeforeWaterfall = capturedAiRequests.length;
+    const learnInput = page.locator('[data-testid="sql-ai-helper-panel"] input[type="text"]');
+    await learnInput.fill('TRIGGER_429_WATERFALL');
+    await learnInput.press('Enter');
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="sql-ai-helper-panel"]')?.innerText || '').includes('openai/gpt-oss-120b'),
+      null,
+      { timeout: 10000 }
+    );
+    const waterfallReqs = capturedAiRequests.slice(seqBeforeWaterfall);
+    assert.ok(waterfallReqs.length >= 2, '429 waterfall must issue at least 2 model attempts');
+    assert.equal(waterfallReqs[0].modelId, 'qwen/qwen3.8-27b', 'Attempt 1 uses primary Groq model');
+    assert.equal(waterfallReqs[1].modelId, 'openai/gpt-oss-120b', 'Attempt 2 falls back to secondary Groq model');
+    assert.equal(await page.locator('[data-testid="ai-chat-error"]').isVisible(), false, 'Successful waterfall must not show error banner');
+
+    // D2: Drag horizontal & vertical splitters on SqlPlaygroundView
+    const explorerBefore = await page.locator('.zc-sql-sidebar').first().evaluate((el) => el.getBoundingClientRect().width);
+    const sqlHorizBox = await page.locator('[data-testid="sql-split-explorer"]').boundingBox();
+    assert.ok(sqlHorizBox, 'SQL Playground explorer splitter must exist');
+    await page.mouse.move(sqlHorizBox.x + sqlHorizBox.width / 2, sqlHorizBox.y + sqlHorizBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(sqlHorizBox.x + 60, sqlHorizBox.y + sqlHorizBox.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    const explorerAfter = await page.locator('.zc-sql-sidebar').first().evaluate((el) => el.getBoundingClientRect().width);
+    assert.ok(explorerAfter > explorerBefore + 20, `SQL Explorer pane should widen (${explorerBefore} -> ${explorerAfter})`);
+
+    const edBefore = await page.locator('.zc-sql-editor-card').first().evaluate((el) => el.getBoundingClientRect().height);
+    const sqlVertBox = await page.locator('[data-testid="sql-split-editor-results"]').boundingBox();
+    assert.ok(sqlVertBox, 'SQL Playground vertical splitter must exist');
+    await page.mouse.move(sqlVertBox.x + sqlVertBox.width / 2, sqlVertBox.y + sqlVertBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(sqlVertBox.x + sqlVertBox.width / 2, sqlVertBox.y + 60, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    const edAfter = await page.locator('.zc-sql-editor-card').first().evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(edAfter > edBefore + 20, `SQL editor height should grow (${edBefore} -> ${edAfter})`);
+
+    // Post-resize invariants on DB Learn
+    const learnAiFit = await page.evaluate(() => {
+      const input = document.querySelector('[data-testid="sql-ai-helper-panel"] input[type="text"]');
+      const r = input?.getBoundingClientRect();
+      return {
+        inputBottom: r ? r.bottom : null,
+        innerHeight: window.innerHeight,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    });
+    assert.ok(learnAiFit.inputBottom <= learnAiFit.innerHeight + 1, `DB Learn AI overflow after resize: ${learnAiFit.inputBottom}`);
+    assert.equal(learnAiFit.overflowX, false, 'DB Learn overflowX must remain false after resize');
+
+    // === 5. Programming Regression + D1 Inline Accept/Reject & Zero Re-Type ===
+    console.log('[AI-E2E] 5. Programming Workspace inline Accept/Reject, zero re-typing & live two-turn Debug...');
+    await page.goto(`${BASE_URL}/?course=programming&term=mid&tool=cheatsheet`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.zc-ws-header', { timeout: 15000 });
+
+    await page.goto(`${BASE_URL}/?course=programming&term=mid&tool=tests`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.problem-list-item', { timeout: 15000 });
+    await page.locator('.problem-list-item').first().click();
+    await page.waitForURL((u) => u.pathname.includes('/workspace/'), { timeout: 15000 });
+    await page.waitForSelector('.editor-section .cm-content', { timeout: 20000 });
+
+    const pyCodeTurn1 = 'def demo():\n    return 1  # PY_LIVE_TURN1';
+    await setCodeMirrorText(page, '.editor-section .cm-content', pyCodeTurn1);
+
+    const askAiBtn = page.locator('button:has-text("Ask AI")').first();
+    if (await askAiBtn.isVisible()) await askAiBtn.click();
+    await page.waitForSelector('.ai-chat-messages', { timeout: 10000 });
+
+    const progAiFit = await page.evaluate(() => {
+      const input = document.querySelector('input[placeholder*="Ask a question"], input[placeholder*="Follow up"]');
+      const r = input?.getBoundingClientRect();
+      return { inputBottom: r ? r.bottom : null, innerHeight: window.innerHeight };
+    });
+    assert.ok(progAiFit.inputBottom <= progAiFit.innerHeight + 1, `Programming AI overflow: ${progAiFit.inputBottom}`);
+
+    // Turn 1 Fix my code -> stages inline ai-fix-review-bar -> Reject restores pyCodeTurn1 byte-for-byte
+    await page.locator('button:has-text("Fix my code")').first().click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 10000 });
+    await page.click('[data-testid="ai-fix-reject"]');
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Programming Reject hides review bar');
+    const progAfterReject = await page.locator('.editor-section .cm-content').first().innerText();
+    assert.equal(progAfterReject.replace(/\r/g, '').trim(), pyCodeTurn1.trim(), 'Programming Reject must restore original code byte-for-byte');
+
+    // Wait for completion, close & reopen Ask AI -> renders full text immediately at t0
+    await page.waitForFunction(
+      () => (document.querySelector('.ai-chat-messages')?.innerText || '').includes('Accept'),
+      null,
+      { timeout: 6000 }
+    );
+    await page.waitForTimeout(150);
+    const progFullLen = await page.evaluate(() => {
+      const bubbles = document.querySelectorAll('.ai-chat-messages .ai-chat-bubble.assistant');
+      return bubbles[bubbles.length - 1]?.innerText.length || 0;
+    });
+    await page.locator('button[aria-label="Close AI Assistant"]').first().click();
+    await page.waitForTimeout(150);
+    await page.locator('button:has-text("Ask AI")').first().click();
+    await page.waitForSelector('.ai-chat-messages', { timeout: 10000 });
+    const progReopenT0Len = await page.evaluate(() => {
+      const bubbles = document.querySelectorAll('.ai-chat-messages .ai-chat-bubble.assistant');
+      return bubbles[bubbles.length - 1]?.innerText.length || 0;
+    });
+    assert.equal(progReopenT0Len, progFullLen, `Programming AI reopen must render full text at t0 (expected ${progFullLen}, got ${progReopenT0Len})`);
+
+    // Turn 2 live Python edit -> Fix my code -> Accept commits staged fix
+    await setCodeMirrorText(page, '.editor-section .cm-content', 'def demo():\n    return 2  # PY_LIVE_TURN2');
+    await page.locator('button:has-text("Fix my code")').first().click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 10000 });
+    await page.click('[data-testid="ai-fix-accept"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
+    await page.waitForFunction(
+      () => (document.querySelector('.editor-section .cm-content')?.innerText || '').includes('PY_LIVE_TURN2_FIXED'),
+      null,
+      { timeout: 5000 }
+    );
+    const progAfterAccept = await page.locator('.editor-section .cm-content').first().innerText();
+    assert.ok(progAfterAccept.includes('PY_LIVE_TURN2_FIXED'), 'Programming Accept must commit staged fix');
+
+    // Trigger Fix my code on unfixed code then close AI without accepting -> staged fix discarded cleanly
+    await setCodeMirrorText(page, '.editor-section .cm-content', 'def demo():\n    return 1  # PY_LIVE_TURN1');
+    await page.locator('button:has-text("Fix my code")').first().click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 10000 });
+    await page.locator('button[aria-label="Close AI Assistant"]').first().click();
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Closing AI discards unaccepted staged fix');
+
+    const progReqs = capturedAiRequests.filter((r) => r.systemPrompt.includes('AI programming assistant'));
+    assert.ok(progReqs.length >= 2, `Expected >=2 Programming AI requests, got ${progReqs.length}`);
+    assert.ok(progReqs[0].systemPrompt.includes('PY_LIVE_TURN1'), 'Programming Turn 1 must send live PY_LIVE_TURN1');
+    assert.ok(progReqs[1].systemPrompt.includes('PY_LIVE_TURN2'), 'Programming Turn 2 must send updated live PY_LIVE_TURN2');
+
+    // Final invariants
+    assert.equal(networkPolicy.typeB.length, 0, `Type B external requests must be 0, got: ${networkPolicy.typeB.join(', ')}`);
+    assert.equal(pageErrors.length, 0, `Unexpected pageerror: ${pageErrors.join(' | ')}`);
+
+    console.log(
+      `AI_PANEL_E2E: PASS — capturedAiRequests=${capturedAiRequests.length}, dbReqs=${dbReqs.length}, progReqs=${progReqs.length}, waterfallModels=${waterfallReqs.map((r) => r.modelId).join('->')}, typeB=0, themes=${THEMES.length}x${VIEWPORTS.length}`
+    );
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    killProc(viteProc);
+    killProc(wranglerProc);
+    killProc(emuProc);
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((err) => {
+  console.error('[AI-E2E] FAIL:', err);
+  process.exit(1);
+});

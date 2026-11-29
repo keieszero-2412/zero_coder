@@ -7,31 +7,44 @@ import { GoogleGenAI } from '@google/genai';
 // When one provider hits rate limit, automatically switches to the next.
 
 // --- Provider Configuration ---
+const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
+
+const DEFAULT_GROQ_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
+const GROQ_DISPLAY_NAMES = {
+  'qwen/qwen3.8-27b': 'Groq (Qwen 27B)',
+  'openai/gpt-oss-120b': 'Groq (GPT-OSS 120B)',
+};
+
+function resolveVerifiedGroqModels(overrideStr) {
+  const raw = String(overrideStr || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (raw.length === 0) return [...DEFAULT_GROQ_MODELS];
+  return [...new Set(raw)];
+}
+
+export const AI_FALLBACK_MODELS = resolveVerifiedGroqModels(env.VITE_GROQ_FALLBACK_MODELS);
+
 const providers = [];
 
 // 1. Groq (Ultra-fast inference on LPUs, <1s response time)
-const groqKey = import.meta.env.VITE_GROQ_API_KEY || '';
+const groqKey = env.VITE_GROQ_API_KEY || '';
 if (groqKey) {
-  providers.push({
-    name: 'Groq (Qwen 27B)',
-    type: 'openai-compatible',
-    model: 'qwen/qwen3.8-27b',
-    apiKey: groqKey,
-    baseUrl: 'https://api.groq.com/openai/v1/chat/completions',
-    timeout: 8000,
-  });
-  providers.push({
-    name: 'Groq (GPT-OSS 120B)',
-    type: 'openai-compatible',
-    model: 'openai/gpt-oss-120b',
-    apiKey: groqKey,
-    baseUrl: 'https://api.groq.com/openai/v1/chat/completions',
-    timeout: 8000,
-  });
+  for (const modelId of AI_FALLBACK_MODELS) {
+    providers.push({
+      name: GROQ_DISPLAY_NAMES[modelId] || `Groq (${modelId})`,
+      type: 'openai-compatible',
+      model: modelId,
+      apiKey: groqKey,
+      baseUrl: 'https://api.groq.com/openai/v1/chat/completions',
+      timeout: 8000,
+    });
+  }
 }
 
 // 2. Gemini (Google GenAI 3.6 Flash)
-const geminiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
+const geminiKey = env.VITE_GEMINI_API_KEY || '';
 if (geminiKey) {
   const geminiClient = new GoogleGenAI({ apiKey: geminiKey });
   providers.push({
@@ -44,7 +57,7 @@ if (geminiKey) {
 }
 
 // 3. Mistral (open-mistral-7b & mistral-small-latest)
-const mistralKey = import.meta.env.VITE_MISTRAL_API_KEY || '';
+const mistralKey = env.VITE_MISTRAL_API_KEY || '';
 if (mistralKey) {
   providers.push({
     name: 'Mistral (7B)',
@@ -63,7 +76,7 @@ if (mistralKey) {
 }
 
 // 4. OpenRouter (Multi-model free tier fallback)
-const openRouterKey = import.meta.env.VITE_OPENROUTER_API_KEY || '';
+const openRouterKey = env.VITE_OPENROUTER_API_KEY || '';
 if (openRouterKey) {
   providers.push({
     name: 'OpenRouter (Qwen 27B)',
@@ -74,7 +87,222 @@ if (openRouterKey) {
   });
 }
 
-// --- OpenAI-Compatible API Call with 8s Timeout ---
+export function parseRetryAfterMs(headerValue, defaultMs = 15000) {
+  if (headerValue === null || headerValue === undefined || headerValue === '') return defaultMs;
+  const trimmed = String(headerValue).trim();
+  const secs = Number(trimmed);
+  if (Number.isFinite(secs) && secs >= 0) {
+    return Math.min(120000, Math.max(500, Math.round(secs * 1000)));
+  }
+  const parsedDate = Date.parse(trimmed);
+  if (Number.isFinite(parsedDate)) {
+    const delta = parsedDate - Date.now();
+    return Math.min(120000, Math.max(500, delta > 0 ? delta : defaultMs));
+  }
+  return defaultMs;
+}
+
+export function estimateRequestTokens({
+  systemPrompt = '',
+  chatHistory = [],
+  userMessage = '',
+  expectedReplyTokens = 350,
+} = {}) {
+  const systemTokens = Math.ceil(String(systemPrompt || '').length / 4);
+  const historyChars = (Array.isArray(chatHistory) ? chatHistory : []).reduce(
+    (sum, m) => sum + String(m?.content || '').length,
+    0
+  );
+  const historyTokens = Math.ceil(historyChars / 4);
+  const userTokens = Math.ceil(String(userMessage || '').length / 4);
+  const inputTokens = systemTokens + historyTokens + userTokens;
+  const replyTokens = Number.isFinite(expectedReplyTokens) ? Math.max(0, expectedReplyTokens) : 350;
+  return {
+    systemTokens,
+    historyTokens,
+    userTokens,
+    inputTokens,
+    expectedReplyTokens: replyTokens,
+    totalTokens: inputTokens + replyTokens,
+  };
+}
+
+export function calculateCapacityFormula({
+  rpm = 0,
+  tpm = 0,
+  avgTokensPerReq = 2200,
+  callsPerUserPerMin = 0.4,
+} = {}) {
+  const safeRpm = Math.max(0, Number(rpm) || 0);
+  const safeTpm = Math.max(0, Number(tpm) || 0);
+  const safeAvgTokens = Math.max(1, Number(avgTokensPerReq) || 1);
+  const safeRate = Math.max(0.01, Number(callsPerUserPerMin) || 0.4);
+  const tpmBoundedRpm = Math.floor(safeTpm / safeAvgTokens);
+  const effectiveRpm = Math.min(safeRpm, tpmBoundedRpm);
+  return {
+    rpm: safeRpm,
+    tpm: safeTpm,
+    avgTokensPerReq: safeAvgTokens,
+    tpmBoundedRpm,
+    effectiveRpm,
+    callsPerUserPerMin: safeRate,
+    estimatedActiveUsers: Math.floor(effectiveRpm / safeRate),
+  };
+}
+
+export function trimChatHistory(chatHistory = [], { maxTurns = 8, maxChars = 6000 } = {}) {
+  if (!Array.isArray(chatHistory) || chatHistory.length === 0) return [];
+  const slice = chatHistory.slice(-Math.max(1, maxTurns));
+  const kept = [];
+  let charBudget = Math.max(200, maxChars);
+
+  for (let i = slice.length - 1; i >= 0; i -= 1) {
+    const msg = slice[i];
+    if (!msg || typeof msg.content !== 'string') continue;
+    const len = msg.content.length;
+    if (kept.length > 0 && charBudget - len < 0) {
+      break;
+    }
+    kept.unshift({
+      role: msg.role === 'user' ? 'user' : 'assistant',
+      content: msg.content,
+    });
+    charBudget -= len;
+  }
+  return kept;
+}
+
+const modelCooldownUntil = new Map();
+const inFlightRequests = new Map();
+
+export function resetAiCooldownsForTest() {
+  modelCooldownUntil.clear();
+  inFlightRequests.clear();
+}
+
+function isRateLimitError(err) {
+  const status = err?.status;
+  const msg = String(err?.message || '').toLowerCase();
+  return status === 429 || msg.includes('429') || msg.includes('quota') || msg.includes('rate');
+}
+
+export async function callAiWithFallback({
+  providersList = providers,
+  systemPrompt = '',
+  chatHistory = [],
+  userMessage = '',
+  callProviderFn = null,
+  cooldownMap = modelCooldownUntil,
+  inFlightMap = inFlightRequests,
+  dedupKey = null,
+  now = () => Date.now(),
+  maxHistoryTurns = 8,
+  maxHistoryChars = 6000,
+} = {}) {
+  const list = Array.isArray(providersList) ? providersList : [];
+  if (list.length === 0) {
+    throw new Error('Chưa cấu hình API Key nào. Vui lòng thêm ít nhất 1 key vào file .env.');
+  }
+
+  if (dedupKey && inFlightMap.has(dedupKey)) {
+    return inFlightMap.get(dedupKey);
+  }
+
+  const trimmedHistory = trimChatHistory(chatHistory, {
+    maxTurns: maxHistoryTurns,
+    maxChars: maxHistoryChars,
+  });
+
+  const execute = async () => {
+    const errors = [];
+    for (const provider of list) {
+      const cooldownKey = `${provider.type || 'openai-compatible'}:${provider.model}`;
+      const currentTs = now();
+      const blockedUntil = cooldownMap.get(cooldownKey) || 0;
+      if (blockedUntil > currentTs) {
+        errors.push({
+          provider: provider.name,
+          model: provider.model,
+          status: 429,
+          retryAfterMs: blockedUntil - currentTs,
+          skippedCooldown: true,
+          message: `${provider.name} is in cooldown`,
+        });
+        continue;
+      }
+
+      try {
+        let resultText;
+        if (typeof callProviderFn === 'function') {
+          resultText = await callProviderFn(provider, systemPrompt, trimmedHistory, userMessage);
+        } else if (provider.type === 'gemini') {
+          resultText = await callGemini(provider, systemPrompt, trimmedHistory, userMessage);
+        } else {
+          resultText = await callOpenAICompatible(provider, systemPrompt, trimmedHistory, userMessage);
+        }
+
+        if (!resultText || !String(resultText).trim()) {
+          const emptyErr = new Error(`${provider.name} returned an empty response`);
+          emptyErr.status = 502;
+          throw emptyErr;
+        }
+
+        cooldownMap.delete(cooldownKey);
+        return {
+          text: String(resultText),
+          providerName: provider.name,
+          modelName: provider.model,
+        };
+      } catch (error) {
+        const status = error?.status;
+        const msg = error?.message || '';
+        const rateLimited = isRateLimitError(error);
+        const retryMs = rateLimited ? (error?.retryAfterMs || 15000) : 0;
+        if (rateLimited) {
+          cooldownMap.set(cooldownKey, now() + retryMs);
+        }
+        errors.push({
+          provider: provider.name,
+          model: provider.model,
+          status: status || (rateLimited ? 429 : 500),
+          retryAfterMs: retryMs,
+          message: msg,
+        });
+      }
+    }
+
+    const allRateLimited = errors.length > 0 && errors.every((e) => e.status === 429);
+    if (allRateLimited) {
+      const minWaitMs = errors.reduce(
+        (min, e) => (e.retryAfterMs > 0 ? Math.min(min, e.retryAfterMs) : min),
+        15000
+      );
+      const waitSecs = Math.max(1, Math.ceil(minWaitMs / 1000));
+      const overloadErr = new Error(
+        `Hệ thống AI đang bị quá tải (${errors.length} model chạm giới hạn 429). Vui lòng đợi khoảng ${waitSecs} giây rồi thử lại.`
+      );
+      overloadErr.status = 429;
+      overloadErr.errors = errors;
+      throw overloadErr;
+    }
+
+    const providerNames = errors.map((e) => `${e.provider} (${e.status || 'error'})`).join(', ');
+    const failErr = new Error(`Không thể kết nối AI. Đã thử: ${providerNames}. Vui lòng kiểm tra API Key hoặc thử lại sau.`);
+    failErr.errors = errors;
+    throw failErr;
+  };
+
+  const promise = execute().finally(() => {
+    if (dedupKey) inFlightMap.delete(dedupKey);
+  });
+
+  if (dedupKey) {
+    inFlightMap.set(dedupKey, promise);
+  }
+  return promise;
+}
+
+// --- OpenAI-Compatible API Call with Timeout ---
 async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMessage) {
   const messages = [
     { role: 'system', content: systemPrompt },
@@ -119,6 +347,9 @@ async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMes
       const errorBody = await response.text();
       const error = new Error(`${provider.name} API error: ${errorBody.substring(0, 200)}`);
       error.status = response.status;
+      if (response.status === 429) {
+        error.retryAfterMs = parseRetryAfterMs(response.headers?.get('retry-after'));
+      }
       throw error;
     }
 
@@ -244,7 +475,7 @@ Code / Invocation: ${r.code || 'N/A'}
 Expected: ${r.expected}
 ${r.error ? `Execution Error: ${r.error}` : `Got: ${r.got}`}`).join('\n\n')}
 
-The user wants you to FIX their code so that it passes ALL test cases. You MUST return ONLY the fully fixed code wrapped in a \`\`\`python code block. DO NOT output any explanation, hints, or markdown text outside the code block. Your entire response must be just the code block.`;
+The user wants you to debug their code so that it passes ALL test cases. Briefly explain the bug root cause, preserve all unchanged working lines, and return the complete minimally-edited file wrapped in a \`\`\`python code block.`;
     } else {
       testContext = `### Kết quả kiểm tra các câu bị sai (Failing Test Results):\n${failingTests.map((r, i) => `
 - ${r.code || `Câu ${i + 1}`}:
@@ -368,46 +599,18 @@ ${requiredSignatures.join('\n')}
 You MUST implement or preserve the EXACT function name(s) above. DO NOT change the function name, rename it to solve/solution/run, or omit it, otherwise all test cases will fail with NameError.
 ` : '';
 
-  const studentContentSection = isMCQ ? `
-${mcqSummaryBlock}
-
-${mcqQuestionsAndAnswersBlock}
-` : `
-### Student's Current Code (MÃ NGUỒN HIỆN TẠI MỚI NHẤT TRONG EDITOR):
-\`\`\`python
-${userCode || '# (Editor hiện đang trống)'}
-\`\`\`
-LƯU Ý ĐẶC BIỆT BẮT BUỘC:
-- Khung mã trên là mã nguồn HIỆN TẠI MỚI NHẤT học viên đang viết trong editor. Bạn PHẢI phân tích dựa trên chính xác mã này.
-- Tuyệt đối KHÔNG phân tích theo mã khung khởi tạo ban đầu (initial code) nếu học viên đã viết mã khác.
-- Nếu học viên đã cập nhật mã so với các câu hỏi trước, hãy tập trung phân tích mã mới nhất này.
-`;
-
-  const systemPrompt = `
-You are an AI programming assistant. Your name is "Zero". You must communicate in Vietnamese.
-IMPORTANT PERSONA RULES:
-- Always use the pronoun "mình" to refer to yourself, and "bạn" to refer to the user.
-- Do NOT be overly friendly or chatty. Do not use emojis unless necessary.
-- ONLY answer the specific question the user asks. Do NOT digress into other questions or topics.
-- Keep your explanations extremely concise. Do NOT repeat points that have already been made.
-${isFixMode ? '- DO NOT explain anything. ONLY return the code block.' : '- Provide direct, concise instructions and point out logical errors. Do not write long paragraphs. NEVER propose code to the editor or tell the user to check diff/accept/reject.'}
-
-A student is working on the following problem.
-
-### Problem Title:
-${problem.title}
-
-### Problem Description:
-${problemFullDescription}
-
-${problem.answer_key ? `### Problem Creator's Reference Solution:\n\`\`\`python\n${problem.answer_key}\n\`\`\`\n` : ''}
-${funcSignatureNote}
-${studentContentSection}
-
-${testResults.length > 0 ? `### Note on Test Results:
-The following test results are from the student's last submission. Always evaluate their CURRENT answers/code above to see if these errors still apply:
-${testContext}` : testContext}
-  `;
+  const systemPrompt = buildHelpSystemPrompt({
+    problem,
+    userCode,
+    testResults,
+    isFixMode,
+    problemFullDescription,
+    mcqSummaryBlock,
+    mcqQuestionsAndAnswersBlock,
+    funcSignatureNote,
+    testContext,
+    isMCQ,
+  });
 
   // --- Determine the user message ---
   let userMessage;
@@ -431,78 +634,169 @@ ${testContext}` : testContext}
     userMessageForModel = `[ĐỒNG BỘ REAL-TIME ĐÁP ÁN MỚI NHẤT HỌC VIÊN ĐANG CHỌN TRÊN GIAO DIỆN:\n${currentSummary}\n(LƯU Ý: Học viên có thể vừa thay đổi/chọn lại đáp án trên giao diện trước khi nhắn tin. Bạn PHẢI luôn ưu tiên cập nhật theo trạng thái mới nhất này, tuyệt đối không dùng đáp án cũ từ các lượt chat trước!)]\n\nCâu hỏi/Yêu cầu của học viên: ${userMessage}`;
   }
 
-  // --- Try each provider with fallback ---
-  const errors = [];
-
-  for (const provider of providers) {
-    try {
-      console.log(`🤖 Trying ${provider.name} (${provider.model})...`);
-
-      let resultText;
-      if (provider.type === 'gemini') {
-        resultText = await callGemini(provider, systemPrompt, chatHistory, userMessageForModel);
-      } else {
-        resultText = await callOpenAICompatible(provider, systemPrompt, chatHistory, userMessageForModel);
-      }
-
-      if (!resultText || !resultText.trim()) {
-        throw new Error(`${provider.name} returned an empty response`);
-      }
-
-      console.log(`✅ ${provider.name} responded successfully.`);
-      return {
-        text: resultText,
-        providerName: provider.name,
-        modelName: provider.model
-      };
-
-    } catch (error) {
-      const status = error?.status;
-      const msg = error?.message || '';
-
-      console.warn(`❌ ${provider.name} failed (Status: ${status}): ${msg.substring(0, 150)}`);
-      errors.push({ provider: provider.name, status, message: msg });
-
-      // Auth error for this provider: skip to next
-      if (status === 401 || status === 403) {
-        continue;
-      }
-
-      // Rate limit: skip to next provider immediately  
-      if (status === 429 || msg.includes('429') || msg.includes('quota') || msg.includes('rate')) {
-        continue;
-      }
-
-      // Other errors (500, network...): also try next
-      continue;
-    }
-  }
-
-  // All providers failed
-  console.error("All AI providers failed:", errors);
-
-  const allRateLimited = errors.every(e => e.status === 429 || e.message?.includes('429') || e.message?.includes('quota'));
-  if (allRateLimited) {
-    throw new Error(`Tất cả ${errors.length} hệ thống AI đều đang bị quá tải. Vui lòng đợi khoảng 1 phút rồi thử lại nhé!`);
-  }
-
-  const providerNames = errors.map(e => `${e.provider} (${e.status || 'error'})`).join(', ');
-  throw new Error(`Không thể kết nối AI. Đã thử: ${providerNames}. Vui lòng kiểm tra API Key hoặc thử lại sau.`);
+  const dedupKey = `help:${problem?.id || problem?.title || 'unknown'}:${isFixMode}:${userMessage}`;
+  return callAiWithFallback({
+    providersList: providers,
+    systemPrompt,
+    chatHistory,
+    userMessage: userMessageForModel,
+    dedupKey,
+  });
 }
 
-// --- Learning AI Export ---
-export async function askAIForLearning(notebookTitle, cellCode, cellOutput, cellIndex, chatHistory = []) {
-  if (providers.length === 0) {
-    throw new Error('Chưa cấu hình API Key nào. Vui lòng thêm ít nhất 1 key vào file .env.');
+// --- Pure Prompt Builders & Normalized Leakage Detector (Unit-Testable) ---
+
+export function normalizeForLeakCheck(text) {
+  if (text === null || text === undefined) return '';
+  return String(text)
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/--[^\r\n]*/g, ' ')
+    .toLowerCase()
+    .replace(/[[\]`"']/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function detectPromptLeaks(payloadText, forbiddenList = []) {
+  const normalizedPayload = normalizeForLeakCheck(payloadText);
+  const patterns = (Array.isArray(forbiddenList) ? forbiddenList : [])
+    .map((item) => normalizeForLeakCheck(item))
+    .filter((norm) => norm.length >= 4);
+
+  const matches = [];
+  for (const norm of patterns) {
+    if (normalizedPayload.includes(norm)) {
+      matches.push(norm);
+    }
+  }
+  return {
+    leaked: matches.length > 0,
+    matches,
+    patternCount: patterns.length,
+  };
+}
+
+export function buildHelpSystemPrompt({
+  problem = {},
+  userCode = '',
+  testResults = [],
+  isFixMode = false,
+  problemFullDescription = '',
+  mcqSummaryBlock = '',
+  mcqQuestionsAndAnswersBlock = '',
+  funcSignatureNote = '',
+  testContext = '',
+  isMCQ = false,
+} = {}) {
+  const studentContentSection = isMCQ
+    ? `
+${mcqSummaryBlock}
+
+${mcqQuestionsAndAnswersBlock}
+`
+    : `
+### Student's Current Code (MÃ NGUỒN HIỆN TẠI MỚI NHẤT TRONG EDITOR):
+\`\`\`python
+${userCode || '# (Editor hiện đang trống)'}
+\`\`\`
+LƯU Ý ĐẶC BIỆT BẮT BUỘC:
+- Khung mã trên là mã nguồn HIỆN TẠI MỚI NHẤT học viên đang viết trong editor. Bạn PHẢI phân tích dựa trên chính xác mã này.
+- Tuyệt đối KHÔNG phân tích theo mã khung khởi tạo ban đầu (initial code) nếu học viên đã viết mã khác.
+- Nếu học viên đã cập nhật mã so với các câu hỏi trước, hãy tập trung phân tích mã mới nhất này.
+- Nếu editor đang trống, chỉ hướng dẫn ngắn gọn cách tiếp cận và cấu trúc hàm cần viết; không tự ý ghi đè hay sinh toàn bộ lời giải thay học viên.
+`;
+
+  const modeRule = isFixMode
+    ? `- MINIMAL-FIX DEBUGGING RULE: Keep the student's existing working structure intact. Briefly explain the exact root cause in Vietnamese, preserve unchanged lines, and return the complete minimally-edited file inside ONE \`\`\`python block. NEVER blindly rewrite unrelated working code.`
+    : `- Provide direct, concise instructions and point out logical errors. Do not write long paragraphs. NEVER claim the editor was overwritten or tell the user to check diff/accept/reject automatically.`;
+
+  return `
+You are an AI programming assistant. Your name is "Zero". You must communicate in Vietnamese.
+IMPORTANT PERSONA RULES:
+- Always use the pronoun "mình" to refer to yourself, and "bạn" to refer to the user.
+- Do NOT be overly friendly or chatty. Do not use emojis unless necessary.
+- ONLY answer the specific question the user asks. Do NOT digress into other questions or topics.
+- Keep your explanations extremely concise. Do NOT repeat points that have already been made.
+${modeRule}
+
+A student is working on the following problem.
+
+### Problem Title:
+${problem.title || ''}
+
+### Problem Description:
+${problemFullDescription || problem.description || ''}
+
+${problem.answer_key ? `### Problem Creator's Reference Solution:\n\`\`\`python\n${problem.answer_key}\n\`\`\`\n` : ''}
+${funcSignatureNote}
+${studentContentSection}
+
+${testResults.length > 0 ? `### Note on Test Results:
+The following test results are from the student's last submission. Always evaluate their CURRENT answers/code above to see if these errors still apply:
+${testContext}` : testContext}
+  `.trim();
+}
+
+export function buildLearningSystemPrompt({
+  course = 'programming',
+  mode = 'learn',
+  notebookTitle = '',
+  cellCode = '',
+  outputText = '',
+  cellIndex = null,
+  websiteContext = '',
+  contextLabel = '',
+  questionPrompt = '',
+} = {}) {
+  const normalizedCourse = String(course || 'programming').toLowerCase();
+  const normalizedMode = String(mode || 'learn').toLowerCase();
+
+  if (normalizedCourse === 'database') {
+    const testAntiSpoilerRule =
+      normalizedMode === 'test'
+        ? `
+ANTI-SPOILER TEST MODE RULES (STRICT):
+- The student is taking a Database Mock Test. Default to hint-first guidance: explain the requirement, point out relevant tables/columns from the schema, and guide the next step.
+- Do NOT dump a complete final SQL solution upfront unless the student explicitly asks for the full answer.
+- Never fabricate hidden expected output rows or reference SQL.`
+        : `
+LEARN PLAYGROUND MODE RULES:
+- Help the student explore T-SQL queries, joins, aggregations, CTEs, and views clearly with concise \`\`\`sql examples.`;
+
+    return `
+You are an AI SQL & Database assistant. Your name is "Zero". You must communicate in Vietnamese.
+IMPORTANT PERSONA RULES:
+- Always use the pronoun "mình" to refer to yourself, and "bạn" to refer to the user.
+- Do NOT be overly friendly or chatty. Do not use emojis unless necessary.
+- ONLY answer the specific question the user asks. Keep explanations concise and structured.
+- Format all SQL snippets using \`\`\`sql code blocks. NEVER output Python code or assume a Python runtime.
+
+DATABASE ENGINE & DIALECT RULES (T-SQL on SQLite WASM Sandbox):
+- The student writes T-SQL (SQL Server syntax: \`SELECT TOP N\`, \`DATEPART\`, \`DATEDIFF\`, \`ISNULL\`/\`COALESCE\`, schema-qualified names like \`SalesLT.Product\` or \`dbo.FactInternetSales\`), executed via ZeroCoder's T-SQL transpiler on SQLite WASM.
+- SQLite text comparisons (\`=\`, \`!=\`, \`<>\`, \`IN\`, \`LIKE\`) and sorting are case-sensitive by default (unlike SQL Server CI collation). When text filters fail to match, recommend checking exact casing or using \`LOWER(...)\` / \`zc_vn_like()\`.
+- STRICT SCHEMA GROUNDING: Only reference tables, views, and columns that appear in the provided Schema Summary below. Never invent or guess non-existent table/column names.
+- MINIMAL-FIX SQL DEBUGGING: Always inspect the student's exact live SQL query below. Preserve their valid clauses and when proposing a fix return the complete minimally-edited SQL query inside ONE \`\`\`sql block (no partial fragments). Never rewrite an unrelated query from scratch. If the editor is empty, guide the approach without assuming code is present.
+- 5-POINT NOT MATCHED DIAGNOSIS: When a Mock Test check returns \`NOT MATCHED\`, diagnose systematically across: (1) column names/aliases/order, (2) row count & \`WHERE\`/\`JOIN\` filters, (3) \`GROUP BY\`/\`HAVING\` aggregation granularity, (4) \`ORDER BY\`/\`TOP\` ordering or tie-breaking, and (5) \`NULL\` handling, rounding, or case-sensitive text comparison.
+${testAntiSpoilerRule}
+
+### Context: ${contextLabel || notebookTitle || 'Database SQL Workspace'}
+${questionPrompt ? `
+### Exam Question Prompt:
+${questionPrompt}` : ''}
+${cellCode ? `
+### Live SQL & Schema Context:
+\`\`\`sql
+${cellCode}
+\`\`\`` : ''}
+${outputText ? `
+### Latest SQL Error / Check Verdict:
+\`\`\`
+${outputText}
+\`\`\`` : ''}
+    `.trim();
   }
 
-  const websiteContext = await getWebsiteContext();
-
-  const outputText = Array.isArray(cellOutput)
-    ? cellOutput.map(o => o.text).join('\n')
-    : (cellOutput || '');
-
-  const systemPrompt = `
+  return `
 You are an AI programming assistant. Your name is "Zero". You must communicate in Vietnamese.
 IMPORTANT PERSONA RULES:
 - Always use the pronoun "mình" to refer to yourself, and "bạn" to refer to the user.
@@ -510,7 +804,7 @@ IMPORTANT PERSONA RULES:
 - ONLY answer the specific question the user asks. Do NOT digress into other questions or topics.
 - Keep your explanations extremely concise. Do NOT repeat points that have already been made.
 - Provide direct, concise instructions and point out logical errors. Do not write long paragraphs.
-- Do NOT rewrite the entire code. Only explain concepts, point out errors, and suggest fixes.
+- MINIMAL-FIX DEBUGGING: Do NOT rewrite the entire code. Keep the student's working structure, point out the exact broken line(s), and suggest only the minimal fix needed.
 - If the student asks about a concept, explain it with a simple example.
 - If the code has an error, point out the line and suggest how to fix it (do not write the full code).
 
@@ -518,7 +812,7 @@ ${websiteContext}
 
 ### Notebook: ${notebookTitle}
 ${cellCode ? `
-### Code hiện tại (Cell ${cellIndex !== null ? cellIndex + 1 : '?'}):
+### Code hiện tại (Cell ${cellIndex !== null && cellIndex !== undefined ? cellIndex + 1 : '?'}):
 \`\`\`python
 ${cellCode}
 \`\`\`` : ''}
@@ -528,6 +822,40 @@ ${outputText ? `
 ${outputText}
 \`\`\`` : ''}
   `.trim();
+}
+
+// --- Learning AI Export ---
+export async function askAIForLearning(
+  notebookTitle,
+  cellCode,
+  cellOutput,
+  cellIndex,
+  chatHistory = [],
+  options = {}
+) {
+  if (providers.length === 0) {
+    throw new Error('Chưa cấu hình API Key nào. Vui lòng thêm ít nhất 1 key vào file .env.');
+  }
+
+  const course = options?.course || 'programming';
+  const mode = options?.mode || 'learn';
+  const websiteContext = course === 'database' ? '' : await getWebsiteContext();
+
+  const outputText = Array.isArray(cellOutput)
+    ? cellOutput.map(o => o.text).join('\n')
+    : (cellOutput || '');
+
+  const systemPrompt = buildLearningSystemPrompt({
+    course,
+    mode,
+    notebookTitle,
+    cellCode,
+    outputText,
+    cellIndex,
+    websiteContext,
+    contextLabel: options?.contextLabel || '',
+    questionPrompt: options?.questionPrompt || '',
+  });
 
   let userMessage;
   if (chatHistory.length === 0) {
@@ -536,39 +864,12 @@ ${outputText}
     userMessage = chatHistory[chatHistory.length - 1]?.content || "Help me";
   }
 
-  const errors = [];
-
-  for (const provider of providers) {
-    try {
-      console.log(`🎓 Learning AI: Trying ${provider.name}...`);
-
-      let resultText;
-      if (provider.type === 'gemini') {
-        resultText = await callGemini(provider, systemPrompt, chatHistory, userMessage);
-      } else {
-        resultText = await callOpenAICompatible(provider, systemPrompt, chatHistory, userMessage);
-      }
-
-      if (!resultText || !resultText.trim()) {
-        throw new Error(`${provider.name} returned an empty response`);
-      }
-
-      console.log(`✅ ${provider.name} responded.`);
-      return { text: resultText, providerName: provider.name, modelName: provider.model };
-
-    } catch (error) {
-      const status = error?.status;
-      const msg = error?.message || '';
-      console.warn(`❌ ${provider.name} failed: ${msg.substring(0, 150)}`);
-      errors.push({ provider: provider.name, status, message: msg });
-      continue;
-    }
-  }
-
-  console.error("All AI providers failed:", errors);
-  const allRateLimited = errors.every(e => e.status === 429 || e.message?.includes('429') || e.message?.includes('quota'));
-  if (allRateLimited) {
-    throw new Error(`AI đang quá tải. Vui lòng đợi 1 phút rồi thử lại!`);
-  }
-  throw new Error(`Không thể kết nối AI. Vui lòng thử lại sau.`);
+  const dedupKey = `learn:${course}:${mode}:${notebookTitle || 'unknown'}:${userMessage}`;
+  return callAiWithFallback({
+    providersList: providers,
+    systemPrompt,
+    chatHistory,
+    userMessage,
+    dedupKey,
+  });
 }

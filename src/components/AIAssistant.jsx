@@ -11,6 +11,8 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { db } from '../config/firebase';
 import { serverTimestamp, setDoc, doc } from 'firebase/firestore';
+import { TerminalNodeAiIcon } from './icons/TerminalNodeAiIcon';
+import { prepareStagedEdit } from '../utils/aiCodeStaging';
 
 
 
@@ -61,37 +63,58 @@ const CodeBlock = ({ inline, className, children, onProposeFix, ...props }) => {
   return <code className={className} style={{ backgroundColor: 'var(--bg-surface-elevated)', padding: '0.2rem 0.4rem', borderRadius: '0.25rem', fontSize: '0.85rem', fontFamily: 'monospace' }} {...props}>{children}</code>;
 };
 
-const MessageBubble = React.memo(({ msg, onProposeFix }) => {
-  const [displayedContent, setDisplayedContent] = useState(msg.isNew ? '' : msg.content);
+const completedAssistantMessageIds = new Set();
+let assistantMsgSeq = 0;
+function nextAssistantMsgId() {
+  assistantMsgSeq += 1;
+  return `amsg_${Date.now()}_${assistantMsgSeq}`;
+}
+
+function serializeAssistantMessages(list) {
+  return JSON.stringify(
+    (list || []).map(({ id, role, content }) => ({ id, role, content }))
+  );
+}
+
+const MessageBubble = React.memo(({ msg, onProposeFix, onAnimationDone }) => {
+  const shouldAnimate = Boolean(
+    msg.isNew &&
+      msg.role === 'assistant' &&
+      msg.id &&
+      !completedAssistantMessageIds.has(msg.id)
+  );
+  const [displayedContent, setDisplayedContent] = useState(() =>
+    shouldAnimate ? '' : msg.content
+  );
 
   useEffect(() => {
-    if (!msg.isNew) {
+    if (!shouldAnimate) {
       setDisplayedContent(msg.content);
-      return;
+      return undefined;
     }
 
     let i = 0;
-    // Adaptive speed: finish in about 1.5 seconds regardless of length, minimum 1 char per tick
-    const charsPerTick = Math.max(1, Math.floor(msg.content.length / 100));
+    const charsPerTick = Math.max(1, Math.floor(msg.content.length / 80));
     const interval = setInterval(() => {
-      setDisplayedContent(msg.content.slice(0, i));
       i += charsPerTick;
-      
-      // Keep scrolling down while typing
+      if (i >= msg.content.length) {
+        setDisplayedContent(msg.content);
+        clearInterval(interval);
+        completedAssistantMessageIds.add(msg.id);
+        onAnimationDone?.(msg.id);
+        return;
+      }
+      setDisplayedContent(msg.content.slice(0, i));
       const container = document.querySelector('.ai-chat-messages');
       if (container) {
         container.scrollTop = container.scrollHeight;
       }
-      
-      if (i > msg.content.length) {
-        setDisplayedContent(msg.content);
-        clearInterval(interval);
-        msg.isNew = false; // Mark as done so it doesn't re-type on re-renders
-      }
     }, 15);
 
-    return () => clearInterval(interval);
-  }, [msg.content, msg.isNew]);
+    return () => {
+      clearInterval(interval);
+    };
+  }, [msg.content, msg.id, shouldAnimate, onAnimationDone]);
 
   return (
     <div className={`ai-chat-bubble ${msg.role}`}>
@@ -130,12 +153,19 @@ const sanitizeHistory = (msgs) => {
         continue; // Discard orphaned/mismatched fix proposal
       }
     }
-    sanitized.push(msg);
+    const id = msg?.id || `amsg_saved_${i}_${String(msg?.content || '').length}`;
+    completedAssistantMessageIds.add(id);
+    sanitized.push({
+      id,
+      role: msg?.role === 'user' ? 'user' : 'assistant',
+      content: String(msg?.content || ''),
+      isNew: false,
+    });
   }
   return sanitized;
 };
 
-export function AIAssistant({ problem, userCode, testResults, onClose, onProposeFix }) {
+export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClose, onProposeFix }) {
   const { currentUser } = useAuth();
   const { showConfirm, showToast } = useNotification();
   const [requestSent, setRequestSent] = useState(false);
@@ -195,18 +225,55 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
     }
   }, [problemId, uid]);
 
-  // Persist messages to both localStorage and sessionStorage
+  const resolveLiveCode = React.useCallback(() => {
+    const raw = typeof getLiveCode === 'function' ? getLiveCode() : userCode;
+    return typeof raw === 'string' ? raw : '';
+  }, [getLiveCode, userCode]);
+
+  const handleAnimationDone = React.useCallback((msgId) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId && m.isNew ? { ...m, isNew: false } : m))
+    );
+  }, []);
+
+  const handleStageCodeBlock = React.useCallback(
+    (codeText) => {
+      if (!onProposeFix) return;
+      const liveCode = resolveLiveCode();
+      const prepared = prepareStagedEdit({
+        originalCode: liveCode,
+        codeOverride: codeText,
+        language: 'python',
+        mode: 'learn',
+      });
+      if (!prepared.canStage) {
+        if (prepared.blockedReason) {
+          showToast(prepared.blockedReason, 'info');
+        }
+        return;
+      }
+      onProposeFix({
+        originalCode: liveCode,
+        stagedCode: prepared.stagedCode,
+        diff: prepared.diff,
+        isDestructiveRewrite: prepared.isDestructiveRewrite,
+      });
+    },
+    [onProposeFix, resolveLiveCode, showToast]
+  );
+
+  // Persist messages to both localStorage and sessionStorage (never persisting isNew: true)
   useEffect(() => {
     if (problemId && messages.length > 0) {
       try {
-        const json = JSON.stringify(messages);
+        const json = serializeAssistantMessages(messages);
         localStorage.setItem(`zerocoder_ai_chat_${uid}_${problemId}`, json);
         sessionStorage.setItem(`ai_chat_${uid}_${problemId}`, json);
       } catch (e) {
         console.error('Failed to save chat to storage', e);
       }
     }
-  }, [messages, problemId]);
+  }, [messages, problemId, uid]);
 
   // Auto-scroll to bottom of chat safely without locking scroll
   useEffect(() => {
@@ -224,17 +291,18 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
     setIsLoading(true);
     setError('');
     
+    const liveCode = resolveLiveCode();
     const displayLabel = uiLabel || (intentPrompt.length > 50 ? 'Analyze my code' : intentPrompt);
-    const intentMessage = { role: 'user', content: intentPrompt };
+    const intentMessage = { id: nextAssistantMsgId(), role: 'user', content: intentPrompt };
     
     // Add user bubble to UI
-    setMessages(prev => [...prev, { role: 'user', content: displayLabel }]);
+    setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'user', content: displayLabel }]);
     
     try {
-      const { text, providerName } = await askAIForHelp(problem, userCode, testResults, [...messages, intentMessage], false);
+      const { text, providerName } = await askAIForHelp(problem, liveCode, testResults, [...messages, intentMessage], false);
       setCurrentProvider(providerName || 'AI');
       setIsLoading(false);
-      setMessages(prev => [...prev, { role: 'assistant', content: text, isNew: true }]);
+      setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true }]);
     } catch (err) {
       setError(err.message || 'An error occurred while communicating with the AI.');
     } finally {
@@ -247,42 +315,81 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
     setIsLoading(true);
     setError('');
     
-    setMessages(prev => [...prev, { role: 'user', content: 'Fix my code' }]);
+    const liveCode = resolveLiveCode();
+    setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'user', content: 'Fix my code' }]);
+
+    if (!liveCode.trim()) {
+      const emptyPrompt = {
+        id: nextAssistantMsgId(),
+        role: 'user',
+        content: 'Trình soạn thảo hiện đang trống, chưa có code. Hãy hướng dẫn ngắn gọn cách tiếp cận và cấu trúc hàm cần viết (không tự động ghi đè editor).',
+      };
+      try {
+        const { text, providerName } = await askAIForHelp(problem, '', testResults, [emptyPrompt], false);
+        setCurrentProvider(providerName || 'AI');
+        setIsLoading(false);
+        setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true }]);
+      } catch (err) {
+        setError(err.message || 'An error occurred while communicating with the AI.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
     
-    // Explicitly tell the AI not to return code if it's already correct.
+    // Inline Agent-style minimal-fix debug: analyze live code and stage inline Accept/Reject diff
     const intentMessage = { 
+      id: nextAssistantMsgId(),
       role: 'user', 
-      content: `Dưới đây là mã nguồn HIỆN TẠI của tôi trong editor:\n\`\`\`python\n${userCode || ''}\n\`\`\`\nHãy sửa mã này để vượt qua tất cả test cases. Nếu mã đã chính xác và không có lỗi, hãy trả về chính xác "No error to fix". Ngược lại, CHỈ trả về code đã sửa hoàn chỉnh trong block python, không kèm bất kỳ giải thích nào.` 
+      content: `Dưới đây là mã nguồn HIỆN TẠI của tôi trong editor:\n\`\`\`python\n${liveCode}\n\`\`\`\nHãy phân tích ngắn gọn lỗi trên chính đoạn code này, giữ nguyên các dòng đúng và trả về TOÀN BỘ file Python đã được sửa tối thiểu trong một block \`\`\`python duy nhất. Nếu mã đã chính xác và không có lỗi, hãy trả về "No error to fix".` 
     };
     
     try {
-      const { text: response, providerName } = await askAIForHelp(problem, userCode, testResults, [intentMessage], true);
+      const { text: response, providerName } = await askAIForHelp(problem, liveCode, testResults, [intentMessage], true);
       setCurrentProvider(providerName || 'AI');
       
-      // Extract python code from response
-      const codeMatch = response.match(/```(?:python|py)?\n([\s\S]*?)```/);
-      let extractedCode = codeMatch ? codeMatch[1].trim() : response.replace(/```python|```py|```/g, '').trim();
-      
-      if (
-        extractedCode.toLowerCase().includes("no error to fix") || 
-        response.toLowerCase().includes("no error to fix") ||
-        extractedCode.trim() === userCode.trim()
-      ) {
+      if (response.toLowerCase().includes('no error to fix')) {
         setIsLoading(false);
-        setMessages(prev => [...prev, { role: 'assistant', content: "Mã nguồn của bạn đã chính xác hoặc không có lỗi cần sửa." }]);
+        setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: 'Mã nguồn của bạn đã chính xác hoặc không có lỗi cần sửa.', isNew: true }]);
         return;
       }
-      
+
+      const prepared = prepareStagedEdit({
+        originalCode: liveCode,
+        responseText: response,
+        language: 'python',
+        mode: 'learn',
+      });
+
       setIsLoading(false);
-      setMessages(prev => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: 'Mình đã đề xuất bản sửa code cho bạn ở khung soạn thảo bên trái. Bạn hãy xem phần so sánh (diff) và bấm **Accept** để áp dụng hoặc **Reject** để huỷ nhé.',
-          isNew: true
-        }
-      ]);
-      onProposeFix(extractedCode);
+      if (prepared.canStage && onProposeFix) {
+        setMessages(prev => [
+          ...prev,
+          {
+            id: nextAssistantMsgId(),
+            role: 'assistant',
+            content: `${response}\n\nMình đã chuẩn bị bản sửa ở trình soạn thảo bên trái (+${prepared.diff.stats.added} / -${prepared.diff.stats.removed} dòng). Bạn hãy kiểm tra và bấm **Accept** hoặc **Reject**.`,
+            isNew: true
+          }
+        ]);
+        onProposeFix({
+          originalCode: liveCode,
+          stagedCode: prepared.stagedCode,
+          diff: prepared.diff,
+          isDestructiveRewrite: prepared.isDestructiveRewrite,
+        });
+      } else {
+        const suffix = prepared.blockedReason ? `\n\n_${prepared.blockedReason}_` : '';
+        setMessages(prev => [
+          ...prev,
+          {
+            id: nextAssistantMsgId(),
+            role: 'assistant',
+            content: `${response}${suffix}`,
+            isNew: true
+          }
+        ]);
+      }
     } catch (err) {
       setError(err.message || 'An error occurred while communicating with the AI.');
     } finally {
@@ -294,7 +401,8 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
     e?.preventDefault();
     if (!inputValue.trim() || isLoading) return;
 
-    const userMessage = { role: 'user', content: inputValue };
+    const liveCode = resolveLiveCode();
+    const userMessage = { id: nextAssistantMsgId(), role: 'user', content: inputValue };
     const updatedMessages = [...messages, userMessage];
     
     setMessages(updatedMessages);
@@ -303,11 +411,11 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
     setError('');
 
     try {
-      // Send the entire chat history
-      const { text, providerName } = await askAIForHelp(problem, userCode, testResults, updatedMessages);
+      // Send the entire chat history with the exact live editor buffer
+      const { text, providerName } = await askAIForHelp(problem, liveCode, testResults, updatedMessages);
       setCurrentProvider(providerName || 'AI');
       setIsLoading(false);
-      setMessages(prev => [...prev, { role: 'assistant', content: text, isNew: true }]);
+      setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true }]);
     } catch (err) {
       setError(err.message || 'An error occurred while communicating with the AI.');
     } finally {
@@ -322,6 +430,8 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
       () => {
         setMessages([]);
         if (problemId) {
+          localStorage.removeItem(`zerocoder_ai_chat_${uid}_${problemId}`);
+          sessionStorage.removeItem(`ai_chat_${uid}_${problemId}`);
           localStorage.removeItem(`zerocoder_ai_chat_${problemId}`);
           sessionStorage.removeItem(`ai_chat_${problemId}`);
         }
@@ -332,9 +442,9 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
 
   // Standard Markdown rendering with CSS taking care of styling
   return (
-    <div style={{ backgroundColor: 'var(--bg-surface-elevated)', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+    <div style={{ backgroundColor: 'var(--bg-surface-elevated)', display: 'flex', flexDirection: 'column', height: '100%', maxHeight: '100%', minHeight: 0, overflow: 'hidden' }}>
       {/* Header */}
-      <div className="section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', height: '40px', padding: '0 1rem' }}>
+      <div className="section-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', height: '40px', padding: '0 1rem', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <div style={{
@@ -347,19 +457,7 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
               borderRadius: '99px',
               boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
             }}>
-              <div style={{ 
-                width: 18, 
-                height: 18, 
-                backgroundColor: 'var(--accent-primary)', 
-                maskImage: 'url(/zerocoder-logo.png)', 
-                maskSize: 'contain', 
-                maskRepeat: 'no-repeat', 
-                maskPosition: 'center',
-                WebkitMaskImage: 'url(/zerocoder-logo.png)',
-                WebkitMaskSize: 'contain',
-                WebkitMaskRepeat: 'no-repeat',
-                WebkitMaskPosition: 'center'
-              }} />
+              <TerminalNodeAiIcon size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
               <span style={{
                 color: 'var(--text-primary)',
                 fontWeight: 600,
@@ -449,32 +547,25 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
       ) : (
         <>
           {/* Chat Area */}
-          <div ref={chatContainerRef} style={{ flex: '1', overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '1rem' }}>
+          <div ref={chatContainerRef} className="ai-chat-messages" style={{ flex: '1 1 0%', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', padding: '1rem' }}>
             
             {messages.length === 0 && !isLoading && !error && (
               <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--text-secondary)', padding: '2rem' }}>
-                <div style={{ 
-                  width: 32, 
-                  height: 32, 
-                  backgroundColor: 'var(--accent-primary)', 
-                  maskImage: 'url(/zerocoder-logo.png)', 
-                  maskSize: 'contain', 
-                  maskRepeat: 'no-repeat', 
-                  maskPosition: 'center',
-                  WebkitMaskImage: 'url(/zerocoder-logo.png)',
-                  WebkitMaskSize: 'contain',
-                  WebkitMaskRepeat: 'no-repeat',
-                  WebkitMaskPosition: 'center',
-                  margin: '0 auto 1rem',
-                  opacity: 0.8
-                }} />
+                <div style={{ color: 'var(--accent-primary)', margin: '0 auto 0.75rem', opacity: 0.85, display: 'flex', justifyContent: 'center' }}>
+                  <TerminalNodeAiIcon size={32} />
+                </div>
                 <p style={{ color: 'var(--text-primary)', fontWeight: 500 }}>How can I help you?</p>
                 <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>Ask a question or use the suggestions below.</p>
               </div>
             )}
 
             {messages.map((msg, index) => (
-              <MessageBubble key={index} msg={msg} onProposeFix={onProposeFix} />
+              <MessageBubble
+                key={msg.id || index}
+                msg={msg}
+                onProposeFix={onProposeFix ? handleStageCodeBlock : null}
+                onAnimationDone={handleAnimationDone}
+              />
             ))}
 
             {isLoading && (
@@ -485,7 +576,10 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
             )}
 
             {error && (
-              <div style={{ color: 'var(--error)', padding: '0.75rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', margin: '1rem 0' }}>
+              <div
+                data-testid="ai-chat-error"
+                style={{ color: 'var(--error)', padding: '0.75rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', margin: '1rem 0' }}
+              >
                 {error}
               </div>
             )}
@@ -494,7 +588,7 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
 
           {/* Persistent Suggestions */}
           {!isLoading && (
-            <div style={{ display: 'flex', gap: '0.5rem', padding: '0.75rem 1rem', overflowX: 'auto', borderTop: '1px solid var(--border-color)', whiteSpace: 'nowrap' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', padding: '0.6rem 1rem', overflowX: 'auto', borderTop: '1px solid var(--border-color)', whiteSpace: 'nowrap', flexShrink: 0 }}>
               {problem?.type === 'multiple_choice' ? (
                 <button 
                   onClick={() => handleIntent('Hãy kiểm tra và chấm điểm các đáp án trắc nghiệm mà tôi đã chọn, đồng thời giải thích ngắn gọn lý do cho các câu sai.', 'Grade & Explain')}
@@ -510,8 +604,9 @@ export function AIAssistant({ problem, userCode, testResults, onClose, onPropose
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      const codeSnippet = userCode && userCode.trim() 
-                        ? userCode 
+                      const liveCode = resolveLiveCode();
+                      const codeSnippet = liveCode && liveCode.trim() 
+                        ? liveCode 
                         : '# (Editor hiện đang trống, chưa có mã)';
                       const prompt = `Dưới đây là mã nguồn HIỆN TẠI MỚI NHẤT của tôi trong editor:
 \`\`\`python
@@ -551,7 +646,7 @@ LƯU Ý QUAN TRỌNG CHO BẠN (AI):
           )}
 
           {/* Input Area */}
-          <div style={{ padding: '0 1rem 1rem 1rem', backgroundColor: 'var(--bg-surface-elevated)' }}>
+          <div style={{ padding: '0 1rem 0.85rem 1rem', backgroundColor: 'var(--bg-surface-elevated)', flexShrink: 0 }}>
             <form onSubmit={handleSendMessage} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', backgroundColor: 'var(--bg-base)', border: '1px solid var(--border-color)', borderRadius: '1.5rem', padding: '0.25rem 0.25rem 0.25rem 1rem' }}>
               <input
                 type="text"

@@ -1,0 +1,209 @@
+.zc-ai-review-shell {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+  --zc-diff-add-bg: color-mix(in srgb, #10b981 18%, transparent);
+  --zc-diff-add-fg: #6ee7b7;
+  --zc-diff-rem-bg: color-mix(in srgb, #ef4444 18%, transparent);
+  --zc-diff-rem-fg: #fca5a5;
+  --zc-diff-warn-fg: #fcd34d;
+  --zc-diff-warn-border: #f59e0b;
+}
+
+body.theme-daylight .zc-ai-review-shell,
+body.theme-blush .zc-ai-review-shell,
+body.theme-amber .zc-ai-review-shell {
+  --zc-diff-add-bg: color-mix(in srgb, #059669 14%, transparent);
+  --zc-diff-add-fg: #065f46;
+  --zc-diff-rem-bg: color-mix(in srgb, #dc2626 14%, transparent);
+  --zc-diff-rem-fg: #991b1b;
+  --zc-diff-warn-fg: #92400e;
+  --zc-diff-warn-border: #b45309;
+}
+
+.zc-ai-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.42rem 0.75rem;
+  background: color-mix(in srgb, var(--accent-primary, #14b8a6) 11%, var(--bg-surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-primary, #14b8a6) 32%, var(--border-color));
+  min-width: 0;
+  max-width: 100%;
+}
+
+.zc-ai-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.zc-ai-review-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.zc-ai-review-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background: var(--bg-base);
+}
+
+.zc-ai-stat-add {
+  color: var(--zc-diff-add-fg);
+}
+
+.zc-ai-stat-rem {
+  color: var(--zc-diff-rem-fg);
+}
+
+.zc-ai-review-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid var(--zc-diff-warn-border);
+  color: var(--zc-diff-warn-fg);
+  background: var(--bg-base);
+}
+
+.zc-ai-review-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.zc-ai-review-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-color);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.zc-ai-review-btn.is-accept {
+  background: var(--accent-primary, #14b8a6);
+  border-color: var(--accent-primary, #14b8a6);
+  color: #042f2e;
+}
+
+body.theme-carbon .zc-ai-review-btn.is-accept {
+  background: #60a5fa;
+  border-color: #60a5fa;
+  color: #090d16;
+}
+
+body.theme-daylight .zc-ai-review-btn.is-accept {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+body.theme-blush .zc-ai-review-btn.is-accept {
+  background: var(--accent-primary-hover, #a83863);
+  border-color: var(--accent-primary-hover, #a83863);
+  color: #ffffff;
+}
+
+body.theme-amber .zc-ai-review-btn.is-accept {
+  background: var(--accent-primary-hover, #755800);
+  border-color: var(--accent-primary-hover, #755800);
+  color: #ffffff;
+}
+
+.zc-ai-review-btn.is-reject {
+  border-color: var(--zc-diff-rem-fg);
+  color: var(--zc-diff-rem-fg);
+}
+
+.zc-ai-review-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, #14b8a6);
+  outline-offset: 2px;
+}
+
+.zc-ai-diff-preview {
+  max-height: 115px;
+  overflow: auto;
+  overflow-x: auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: var(--bg-base);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+
+.zc-ai-diff-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.08rem 0.65rem;
+  white-space: pre;
+  min-width: max-content;
+}
+
+.zc-ai-diff-line.is-added {
+  background: var(--zc-diff-add-bg);
+  color: var(--zc-diff-add-fg);
+}
+
+.zc-ai-diff-line.is-removed {
+  background: var(--zc-diff-rem-bg);
+  color: var(--zc-diff-rem-fg);
+}
+
+.zc-ai-diff-line.is-unchanged {
+  color: var(--text-secondary);
+}
+
+.zc-ai-diff-gutter {
+  display: inline-block;
+  width: 2ch;
+  text-align: right;
+  opacity: 0.7;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.zc-ai-diff-sign {
+  display: inline-block;
+  width: 1.2ch;
+  font-weight: 700;
+  user-select: none;
+  flex-shrink: 0;
+}

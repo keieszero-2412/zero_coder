@@ -13,6 +13,7 @@ import { preprocessMarkdown } from '../utils/latexHelper';
 import { CheatsheetModal } from '../components/CheatsheetModal';
 import { recordRecentActivity } from '../context/TermContext';
 import { getLecturesManifest, getCachedLecturesManifest } from '../utils/lecturesCache';
+import { TerminalNodeAiIcon } from '../components/icons/TerminalNodeAiIcon';
 
 export function LearningWorkspace() {
   const { lectureId, notebookId } = useParams();
@@ -375,19 +376,7 @@ export function LearningWorkspace() {
             title="Ask AI"
             aria-label="Toggle AI Assistant"
           >
-            <div style={{ 
-              width: 20, 
-              height: 20, 
-              backgroundColor: 'currentColor', 
-              maskImage: 'url(/zerocoder-logo.png)', 
-              maskSize: 'contain', 
-              maskRepeat: 'no-repeat', 
-              maskPosition: 'center',
-              WebkitMaskImage: 'url(/zerocoder-logo.png)',
-              WebkitMaskSize: 'contain',
-              WebkitMaskRepeat: 'no-repeat',
-              WebkitMaskPosition: 'center'
-            }} />
+            <TerminalNodeAiIcon size={15} />
             <span className="hide-on-mobile">Ask AI</span>
           </button>
         </div>
@@ -488,6 +477,8 @@ export function LearningWorkspace() {
             activeCellCode={activeCellCode}
             activeCellOutput={activeCellOutput}
             activeCellIndex={activeCellIndex}
+            course="programming"
+            mode="learn"
           />
         )}
       </div>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { CodeEditor } from '../components/CodeEditor';
 import { MultipleChoiceViewer, isOrderingQuestion, getOrderingCorrectOrder } from '../components/MultipleChoiceViewer';
@@ -6,9 +6,12 @@ import { TerminalOutput } from '../components/TerminalOutput';
 import { ProblemDescription } from '../components/ProblemDescription';
 import { TestResults } from '../components/TestResults';
 import { AIAssistant } from '../components/AIAssistant';
+import { AiFixReviewBar } from '../components/AiFixReviewBar';
+import { computeLineDiff } from '../utils/aiCodeStaging';
 import { usePython } from '../hooks/usePython';
 import { useProblems } from '../context/ProblemsContext';
 import { Play, CheckCircle, ArrowLeft, Trophy, Loader2, RotateCcw, ChevronLeft, ChevronRight, Flag, FileCode } from 'lucide-react';
+import { TerminalNodeAiIcon } from '../components/icons/TerminalNodeAiIcon';
 import { useAuth } from '../context/AuthContext';
 import { SOLE_ADMIN_UID } from '../utils/accessPolicy';
 import { SettingsModal } from '../components/SettingsModal';
@@ -179,7 +182,7 @@ export function Workspace() {
   const nextProblem = currentIndex >= 0 && currentIndex < orderedProblems.length - 1 ? orderedProblems[currentIndex + 1] : null;
 
   const [code, setCode] = useState('');
-  const [proposedCode, setProposedCode] = useState(null);
+  const [stagedFix, setStagedFix] = useState(null);
   const [testResults, setTestResults] = useState([]);
   const [isRunning, setIsRunning] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -198,7 +201,7 @@ export function Workspace() {
   useEffect(() => {
     // Scroll to top so mobile users see the problem description first
     window.scrollTo(0, 0);
-    setProposedCode(null);
+    setStagedFix(null);
     
     const loadCode = async () => {
       if (currentProblem && currentUser) {
@@ -269,6 +272,42 @@ export function Workspace() {
       }
     }
   }, [currentProblem, currentUser, isLoading, isFetching, authLoading, navigate, showToast]);
+
+  const liveCodeRef = useRef('');
+  liveCodeRef.current = stagedFix ? stagedFix.stagedCode : code;
+
+  const handleStageFix = (payload) => {
+    if (!payload) {
+      setStagedFix(null);
+      return;
+    }
+    if (typeof payload === 'string') {
+      const orig = liveCodeRef.current || '';
+      const diff = computeLineDiff(orig, payload);
+      setStagedFix({
+        originalCode: orig,
+        stagedCode: payload,
+        diff,
+        isDestructiveRewrite: diff.isDestructiveRewrite,
+      });
+      return;
+    }
+    setStagedFix(payload);
+  };
+
+  const handleAcceptFix = () => {
+    if (!stagedFix) return;
+    liveCodeRef.current = stagedFix.stagedCode;
+    setCode(stagedFix.stagedCode);
+    setStagedFix(null);
+  };
+
+  const handleRejectFix = () => {
+    if (!stagedFix) return;
+    liveCodeRef.current = stagedFix.originalCode;
+    setCode(stagedFix.originalCode);
+    setStagedFix(null);
+  };
 
   // Preload any packages required by initial starter code or loaded draft in the background
   useEffect(() => {
@@ -383,6 +422,8 @@ export function Workspace() {
       clearOutput();
       
       const resetCode = isMCQ ? '{}' : (currentProblem?.initialCode || '');
+      liveCodeRef.current = resetCode;
+      setStagedFix(null);
       setCode(resetCode);
       
       if (currentUser && currentProblem) {
@@ -658,19 +699,7 @@ export function Workspace() {
               title="Ask AI"
               aria-label="Ask AI Assistant"
             >
-              <div style={{ 
-                width: 20, 
-                height: 20, 
-                backgroundColor: 'currentColor', 
-                maskImage: 'url(/zerocoder-logo.png)', 
-                maskSize: 'contain', 
-                maskRepeat: 'no-repeat', 
-                maskPosition: 'center',
-                WebkitMaskImage: 'url(/zerocoder-logo.png)',
-                WebkitMaskSize: 'contain',
-                WebkitMaskRepeat: 'no-repeat',
-                WebkitMaskPosition: 'center'
-              }} />
+              <TerminalNodeAiIcon size={15} />
               <span className="hide-on-mobile">Ask AI</span>
             </button>
           )}
@@ -736,38 +765,20 @@ export function Workspace() {
                   <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>main.py</span>
                     <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                      {proposedCode !== null && (
-                        <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(59, 130, 246, 0.1)', padding: '0.2rem 0.5rem', borderRadius: '4px', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
-                          <span style={{ fontSize: '0.75rem', color: '#3b82f6', marginRight: '0.25rem' }}>Reviewing AI Fix</span>
-                          <button 
-                            className="button-primary" 
-                            style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', minHeight: 0 }}
-                            onClick={() => { setCode(proposedCode); setProposedCode(null); }}
-                          >
-                            Accept
-                          </button>
-                          <button 
-                            className="button-secondary" 
-                            style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', minHeight: 0 }}
-                            onClick={() => setProposedCode(null)}
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                        {/* Ask AI button was moved to the top header */}
-                      </div>
+                      {/* Ask AI button was moved to the top header */}
                     </div>
                   </div>
                   
+                  <AiFixReviewBar stagedFix={stagedFix} onAccept={handleAcceptFix} onReject={handleRejectFix} />
+
                   <div style={{ flex: '1', minHeight: 0, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                     <CodeEditor 
-                      value={proposedCode !== null ? proposedCode : code} 
-                      originalCode={proposedCode !== null ? code : undefined}
+                      value={stagedFix ? stagedFix.stagedCode : code} 
+                      originalCode={stagedFix ? stagedFix.originalCode : undefined}
                       onChange={(val) => {
-                        if (proposedCode !== null) {
-                          setProposedCode(val);
+                        liveCodeRef.current = val;
+                        if (stagedFix) {
+                          setStagedFix((prev) => (prev ? { ...prev, stagedCode: val } : null));
                         } else {
                           setCode(val);
                         }
@@ -807,16 +818,23 @@ export function Workspace() {
           <div style={{ 
             display: showAIInEditor ? 'flex' : 'none',
             flex: '1', 
+            height: '100%',
+            maxHeight: '100%',
+            minHeight: 0,
             overflow: 'hidden', 
             flexDirection: 'column' 
           }}>
             <AIAssistant 
               key={currentProblem?.id || id || 'ai-assistant'}
               problem={currentProblem} 
-              userCode={proposedCode !== null ? proposedCode : code} 
+              userCode={stagedFix ? stagedFix.stagedCode : code} 
+              getLiveCode={() => liveCodeRef.current}
               testResults={testResults} 
-              onClose={() => setShowAIInEditor(false)}
-              onProposeFix={setProposedCode}
+              onClose={() => {
+                setStagedFix(null);
+                setShowAIInEditor(false);
+              }}
+              onProposeFix={handleStageFix}
             />
           </div>
 
