@@ -4,12 +4,18 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   AI_FALLBACK_MODELS,
+  DEFAULT_GEMINI_MODELS,
+  DEFAULT_OPENROUTER_MODELS,
+  buildGeminiRequestBody,
   buildHelpSystemPrompt,
   buildLearningSystemPrompt,
+  buildOpenAIRequestBody,
+  buildProvidersFromEnv,
   calculateCapacityFormula,
   callAiWithFallback,
   detectPromptLeaks,
   estimateRequestTokens,
+  isLocalRouterAllowed,
   normalizeForLeakCheck,
   parseRetryAfterMs,
   trimChatHistory,
@@ -311,4 +317,136 @@ test('trimChatHistory, estimateRequestTokens, and calculateCapacityFormula behav
   assert.equal(cap.tpmBoundedRpm, 12);
   assert.equal(cap.effectiveRpm, 12);
   assert.equal(cap.estimatedActiveUsers, 30);
+
+  const capSplit = calculateCapacityFormula({ rpm: 30, tpm: 8000, tIn: 1600, tOut: 400, callsPerUserPerMin: 0.4 });
+  assert.equal(capSplit.avgTokensPerReq, 2000);
+  assert.equal(capSplit.tpmBoundedRpm, 4);
+  assert.equal(capSplit.effectiveRpm, 4);
+  assert.equal(capSplit.estimatedActiveUsers, 10);
+});
+
+test('buildProvidersFromEnv restores multi-key same-model rotation before next model/provider', async () => {
+  const list = buildProvidersFromEnv({
+    VITE_GROQ_API_KEY: 'key-slot-0, key-slot-1',
+    VITE_GEMINI_API_KEY: 'gem-key-0',
+    VITE_OPENROUTER_API_KEY: 'or-key-0',
+  });
+
+  assert.equal(list[0].providerId, 'groq');
+  assert.equal(list[0].model, 'qwen/qwen3.8-27b');
+  assert.equal(list[0].keySlot, 0);
+  assert.equal(list[1].providerId, 'groq');
+  assert.equal(list[1].model, 'qwen/qwen3.8-27b');
+  assert.equal(list[1].keySlot, 1);
+  assert.equal(list[2].model, 'openai/gpt-oss-120b');
+  assert.equal(list.some((p) => p.providerId === 'gemini' && p.model === DEFAULT_GEMINI_MODELS[0]), true);
+  assert.equal(list.some((p) => p.providerId === 'openrouter' && p.model === DEFAULT_OPENROUTER_MODELS[0]), true);
+
+  const cooldownMap = new Map();
+  let fakeNow = 50000;
+  const attempts = [];
+  const res = await callAiWithFallback({
+    providersList: list,
+    systemPrompt: 'sys',
+    userMessage: 'test key rotation',
+    cooldownMap,
+    inFlightMap: new Map(),
+    now: () => fakeNow,
+    callProviderFn: async (p) => {
+      attempts.push(`${p.providerId}:${p.model}:k${p.keySlot}`);
+      if (p.keySlot === 0 && p.model === 'qwen/qwen3.8-27b') {
+        const err = new Error('rate limit');
+        err.status = 429;
+        err.retryAfterMs = 1000;
+        throw err;
+      }
+      return 'Rotated to keySlot 1';
+    },
+  });
+
+  assert.equal(res.text, 'Rotated to keySlot 1');
+  assert.deepEqual(attempts, ['groq:qwen/qwen3.8-27b:k0', 'groq:qwen/qwen3.8-27b:k1']);
+  assert.ok(cooldownMap.get('groq:qwen/qwen3.8-27b:k0') > fakeNow, 'Only keySlot 0 is cooled down');
+  assert.equal(cooldownMap.has('groq:qwen/qwen3.8-27b:k1'), false, 'keySlot 1 remains active');
+});
+
+test('multi-provider fetch normalizes OpenAI-compatible and Gemini x-goog-api-key header cleanly', async () => {
+  const list = buildProvidersFromEnv({
+    VITE_GROQ_API_KEY: 'mock-groq-key',
+    VITE_GEMINI_API_KEY: 'mock-gemini-key',
+    VITE_OPENROUTER_API_KEY: 'mock-or-key',
+  });
+
+  const origFetch = globalThis.fetch;
+  const seenCalls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    seenCalls.push({ url: String(url), headers: init.headers || {}, body: JSON.parse(init.body || '{}') });
+    if (String(url).includes('api.groq.com')) {
+      return new Response(JSON.stringify({ error: { message: '429' } }), {
+        status: 429,
+        headers: { 'retry-after': '1', 'content-type': 'application/json' },
+      });
+    }
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      assert.equal(String(url).includes('?key='), false, 'Gemini URL must NEVER contain ?key=');
+      assert.equal(init.headers['x-goog-api-key'], 'mock-gemini-key', 'Gemini must receive x-goog-api-key header');
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Gemini normalized OK' }] } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    return new Response(JSON.stringify({ error: { message: 'unexpected' } }), { status: 500 });
+  };
+
+  try {
+    const res = await callAiWithFallback({
+      providersList: list,
+      systemPrompt: 'System SQL',
+      chatHistory: [{ role: 'user', content: 'Hi' }],
+      userMessage: 'Help',
+      cooldownMap: new Map(),
+      inFlightMap: new Map(),
+    });
+    assert.equal(res.providerName, 'Gemini (gemini-3-flash-preview)');
+    assert.equal(res.text, 'Gemini normalized OK');
+    assert.equal(seenCalls.length, 3, '2 Groq models (429) -> Gemini (200)');
+    assert.equal(seenCalls[2].body.systemInstruction.parts[0].text, 'System SQL');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('isLocalRouterAllowed enforces both dev and loopback hostname branches', () => {
+  assert.equal(isLocalRouterAllowed({ isDev: true, hostname: 'localhost' }), true);
+  assert.equal(isLocalRouterAllowed({ isDev: true, hostname: '127.0.0.1' }), true);
+  assert.equal(isLocalRouterAllowed({ isDev: false, hostname: 'localhost' }), false);
+  assert.equal(isLocalRouterAllowed({ isDev: true, hostname: 'zerocoder.pages.dev' }), false);
+
+  const prodList = buildProvidersFromEnv({ VITE_GROQ_API_KEY: 'k' }, { includeLocalRouter: true });
+  assert.equal(prodList.some((p) => p.providerId === 'local-router'), false, 'Non-browser/non-dev skips local router');
+});
+
+test('cross-provider payload builders pass normalized leak check with positive control', () => {
+  const examData = JSON.parse(readFileSync(MOCK_TEST_PATH, 'utf8'));
+  const refFixture = JSON.parse(readFileSync(REF_SQL_FIXTURE_PATH, 'utf8'));
+  const q1 = examData.questions[0];
+  const refSqlList = Object.values(refFixture.referenceSqlByQuestionId || refFixture.questions || refFixture)
+    .map((v) => (typeof v === 'string' ? v : v?.referenceSql || v?.sql || ''))
+    .filter((s) => s.length >= 10);
+
+  const safeSys = buildLearningSystemPrompt({
+    course: 'database',
+    mode: 'test',
+    notebookTitle: `MockTest1 · Q${q1.number}`,
+    cellCode: 'SELECT ProductID FROM SalesLT.Product;',
+    outputText: 'NOT MATCHED',
+    questionPrompt: q1.promptEn,
+  });
+
+  const openAiJson = JSON.stringify(buildOpenAIRequestBody('qwen/qwen3.8-27b', safeSys, [], 'Help me'));
+  const geminiJson = JSON.stringify(buildGeminiRequestBody(safeSys, [], 'Help me'));
+
+  assert.equal(detectPromptLeaks(openAiJson, refSqlList).leaked, false, 'OpenAI payload must have 0 referenceSql leaks');
+  assert.equal(detectPromptLeaks(geminiJson, refSqlList).leaked, false, 'Gemini payload must have 0 referenceSql leaks');
+  assert.equal(detectPromptLeaks(`${geminiJson}\n${refSqlList[0]}`, refSqlList).leaked, true, 'Positive control catches Gemini payload leak');
 });

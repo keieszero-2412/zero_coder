@@ -1,10 +1,12 @@
-import { GoogleGenAI } from '@google/genai';
-
 // =============================================
 // Multi-Provider AI Service with Auto-Fallback
 // =============================================
-// Supported providers: Gemini, Groq, Mistral, Cerebras
-// When one provider hits rate limit, automatically switches to the next.
+// Single-point P0 probe snapshot (2026-11-30):
+//   ALIVE: Groq (qwen/qwen3.8-27b, openai/gpt-oss-120b), Gemini (gemini-3-flash-preview)
+//   RATE_LIMITED (429 upstream): OpenRouter (google/gemma-4-31b-it:free, google/gemma-4-26b-a4b-it:free)
+//   DEAD (excluded): Mistral (402 billing_no_api_budget_configured), gemini-3.6-flash (timeout),
+//     gemini-2.5-flash (404 deprecated), openrouter qwen/qwen3.8-27b:free (404 paid-only).
+// Runtime availability fluctuates under classroom load; waterfall + per-slot cooldown handle 429s dynamically.
 
 // --- Provider Configuration ---
 const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
@@ -14,6 +16,11 @@ const GROQ_DISPLAY_NAMES = {
   'qwen/qwen3.8-27b': 'Groq (Qwen 27B)',
   'openai/gpt-oss-120b': 'Groq (GPT-OSS 120B)',
 };
+export const DEFAULT_GEMINI_MODELS = ['gemini-3-flash-preview'];
+export const DEFAULT_OPENROUTER_MODELS = [
+  'google/gemma-4-31b-it:free',
+  'google/gemma-4-26b-a4b-it:free',
+];
 
 function resolveVerifiedGroqModels(overrideStr) {
   const raw = String(overrideStr || '')
@@ -24,68 +31,97 @@ function resolveVerifiedGroqModels(overrideStr) {
   return [...new Set(raw)];
 }
 
+export function splitApiKeys(rawValue) {
+  return String(rawValue || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function isLocalRouterAllowed({ isDev, hostname } = {}) {
+  const devFlag = isDev !== undefined ? Boolean(isDev) : Boolean(env?.DEV);
+  if (!devFlag) return false;
+  const host = String(
+    hostname !== undefined ? hostname : (globalThis?.location?.hostname || '')
+  ).toLowerCase();
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+}
+
 export const AI_FALLBACK_MODELS = resolveVerifiedGroqModels(env.VITE_GROQ_FALLBACK_MODELS);
 
-const providers = [];
+export function buildProvidersFromEnv(envObj = env, { includeLocalRouter = false } = {}) {
+  const list = [];
+  const groqModels = resolveVerifiedGroqModels(envObj?.VITE_GROQ_FALLBACK_MODELS);
+  const groqKeys = splitApiKeys(envObj?.VITE_GROQ_API_KEY);
+  const geminiKeys = splitApiKeys(envObj?.VITE_GEMINI_API_KEY);
+  const openRouterKeys = splitApiKeys(envObj?.VITE_OPENROUTER_API_KEY);
 
-// 1. Groq (Ultra-fast inference on LPUs, <1s response time)
-const groqKey = env.VITE_GROQ_API_KEY || '';
-if (groqKey) {
-  for (const modelId of AI_FALLBACK_MODELS) {
-    providers.push({
-      name: GROQ_DISPLAY_NAMES[modelId] || `Groq (${modelId})`,
-      type: 'openai-compatible',
-      model: modelId,
-      apiKey: groqKey,
-      baseUrl: 'https://api.groq.com/openai/v1/chat/completions',
-      timeout: 8000,
+  // 1. Groq (LPU ultra-fast inference; rotate all keySlots per model before falling back)
+  for (const modelId of groqModels) {
+    groqKeys.forEach((apiKey, keySlot) => {
+      list.push({
+        name: GROQ_DISPLAY_NAMES[modelId] || `Groq (${modelId})`,
+        type: 'openai-compatible',
+        providerId: 'groq',
+        model: modelId,
+        keySlot,
+        apiKey,
+        baseUrl: 'https://api.groq.com/openai/v1/chat/completions',
+        timeout: 8000,
+      });
     });
   }
+
+  // 2. Gemini (Google GenAI REST v1beta with x-goog-api-key header)
+  for (const modelId of DEFAULT_GEMINI_MODELS) {
+    geminiKeys.forEach((apiKey, keySlot) => {
+      list.push({
+        name: `Gemini (${modelId})`,
+        type: 'gemini',
+        providerId: 'gemini',
+        model: modelId,
+        keySlot,
+        apiKey,
+        baseUrl: `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`,
+        timeout: 12000,
+      });
+    });
+  }
+
+  // 3. OpenRouter (Free tier fallback models)
+  for (const modelId of DEFAULT_OPENROUTER_MODELS) {
+    openRouterKeys.forEach((apiKey, keySlot) => {
+      list.push({
+        name: `OpenRouter (${modelId})`,
+        type: 'openai-compatible',
+        providerId: 'openrouter',
+        model: modelId,
+        keySlot,
+        apiKey,
+        baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
+        timeout: 12000,
+      });
+    });
+  }
+
+  // 4. Optional local router (dev + loopback only — never probed in production builds)
+  if (includeLocalRouter && isLocalRouterAllowed()) {
+    list.push({
+      name: 'Local Router',
+      type: 'openai-compatible',
+      providerId: 'local-router',
+      model: 'local-default',
+      keySlot: 0,
+      apiKey: 'local',
+      baseUrl: 'http://127.0.0.1:20128/v1/chat/completions',
+      timeout: 4000,
+    });
+  }
+
+  return list;
 }
 
-// 2. Gemini (Google GenAI 3.6 Flash)
-const geminiKey = env.VITE_GEMINI_API_KEY || '';
-if (geminiKey) {
-  const geminiClient = new GoogleGenAI({ apiKey: geminiKey });
-  providers.push({
-    name: 'Gemini (3.6 Flash)',
-    type: 'gemini',
-    model: 'gemini-3.6-flash',
-    apiKey: geminiKey,
-    client: geminiClient,
-  });
-}
-
-// 3. Mistral (open-mistral-7b & mistral-small-latest)
-const mistralKey = env.VITE_MISTRAL_API_KEY || '';
-if (mistralKey) {
-  providers.push({
-    name: 'Mistral (7B)',
-    type: 'openai-compatible',
-    model: 'open-mistral-7b',
-    apiKey: mistralKey,
-    baseUrl: 'https://api.mistral.ai/v1/chat/completions',
-  });
-  providers.push({
-    name: 'Mistral (Small)',
-    type: 'openai-compatible',
-    model: 'mistral-small-latest',
-    apiKey: mistralKey,
-    baseUrl: 'https://api.mistral.ai/v1/chat/completions',
-  });
-}
-
-// 4. OpenRouter (Multi-model free tier fallback)
-const openRouterKey = env.VITE_OPENROUTER_API_KEY || '';
-if (openRouterKey) {
-  providers.push({
-    name: 'OpenRouter (Qwen 27B)',
-    type: 'openai-compatible',
-    model: 'qwen/qwen3.8-27b:free',
-    apiKey: openRouterKey,
-    baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
-  });
-}
+const providers = buildProvidersFromEnv(env);
 
 export function parseRetryAfterMs(headerValue, defaultMs = 15000) {
   if (headerValue === null || headerValue === undefined || headerValue === '') return defaultMs;
@@ -130,18 +166,27 @@ export function estimateRequestTokens({
 export function calculateCapacityFormula({
   rpm = 0,
   tpm = 0,
+  tIn = null,
+  tOut = 400,
   avgTokensPerReq = 2200,
   callsPerUserPerMin = 0.4,
 } = {}) {
   const safeRpm = Math.max(0, Number(rpm) || 0);
   const safeTpm = Math.max(0, Number(tpm) || 0);
-  const safeAvgTokens = Math.max(1, Number(avgTokensPerReq) || 1);
+  const hasExplicitSplit = Number.isFinite(Number(tIn)) && tIn !== null;
+  const safeTIn = hasExplicitSplit ? Math.max(0, Number(tIn)) : null;
+  const safeTOut = Math.max(0, Number(tOut) || 0);
+  const safeAvgTokens = hasExplicitSplit
+    ? Math.max(1, safeTIn + safeTOut)
+    : Math.max(1, Number(avgTokensPerReq) || 1);
   const safeRate = Math.max(0.01, Number(callsPerUserPerMin) || 0.4);
   const tpmBoundedRpm = Math.floor(safeTpm / safeAvgTokens);
   const effectiveRpm = Math.min(safeRpm, tpmBoundedRpm);
   return {
     rpm: safeRpm,
     tpm: safeTpm,
+    tIn: safeTIn,
+    tOut: safeTOut,
     avgTokensPerReq: safeAvgTokens,
     tpmBoundedRpm,
     effectiveRpm,
@@ -216,13 +261,15 @@ export async function callAiWithFallback({
   const execute = async () => {
     const errors = [];
     for (const provider of list) {
-      const cooldownKey = `${provider.type || 'openai-compatible'}:${provider.model}`;
+      const slot = Number.isInteger(provider.keySlot) ? provider.keySlot : 0;
+      const cooldownKey = `${provider.providerId || provider.type || 'openai-compatible'}:${provider.model}:k${slot}`;
       const currentTs = now();
       const blockedUntil = cooldownMap.get(cooldownKey) || 0;
       if (blockedUntil > currentTs) {
         errors.push({
           provider: provider.name,
           model: provider.model,
+          keySlot: slot,
           status: 429,
           retryAfterMs: blockedUntil - currentTs,
           skippedCooldown: true,
@@ -302,13 +349,11 @@ export async function callAiWithFallback({
   return promise;
 }
 
-// --- OpenAI-Compatible API Call with Timeout ---
-async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMessage) {
+export function buildOpenAIRequestBody(model, systemPrompt, chatHistory = [], lastMessage = '') {
   const messages = [
     { role: 'system', content: systemPrompt },
   ];
 
-  // Add chat history (excluding the last item if it is already lastMessage)
   const historyBeforeLast = chatHistory.length > 0 && chatHistory[chatHistory.length - 1]?.content === lastMessage
     ? chatHistory.slice(0, -1)
     : chatHistory;
@@ -320,8 +365,45 @@ async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMes
     });
   }
 
-  // Add the current message
   messages.push({ role: 'user', content: lastMessage });
+
+  return {
+    model,
+    messages,
+    temperature: 0.6,
+    max_tokens: 1500,
+  };
+}
+
+export function buildGeminiRequestBody(systemPrompt, chatHistory = [], lastMessage = '') {
+  const historyBeforeLast = chatHistory.length > 0 && chatHistory[chatHistory.length - 1]?.content === lastMessage
+    ? chatHistory.slice(0, -1)
+    : chatHistory;
+
+  const contents = historyBeforeLast.map((msg) => ({
+    role: msg.role === 'user' ? 'user' : 'model',
+    parts: [{ text: msg.content }],
+  }));
+  contents.push({
+    role: 'user',
+    parts: [{ text: lastMessage }],
+  });
+
+  return {
+    systemInstruction: {
+      parts: [{ text: systemPrompt }],
+    },
+    contents,
+    generationConfig: {
+      temperature: 0.6,
+      maxOutputTokens: 1500,
+    },
+  };
+}
+
+// --- OpenAI-Compatible API Call with Timeout ---
+async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMessage) {
+  const requestBody = buildOpenAIRequestBody(provider.model, systemPrompt, chatHistory, lastMessage);
 
   const controller = new AbortController();
   const timeoutMs = provider.timeout || 12000;
@@ -335,12 +417,7 @@ async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMes
         'Authorization': `Bearer ${provider.apiKey}`,
       },
       signal: controller.signal,
-      body: JSON.stringify({
-        model: provider.model,
-        messages: messages,
-        temperature: 0.6,
-        max_tokens: 1500,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
@@ -373,46 +450,56 @@ async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMes
   }
 }
 
-// --- Gemini API Call with 25s Timeout ---
+// --- Gemini API Call via x-goog-api-key Header & AbortController ---
 async function callGemini(provider, systemPrompt, chatHistory, lastMessage) {
-  let generatePromise;
-  if (chatHistory.length === 0) {
-    generatePromise = provider.client.models.generateContent({
-      model: provider.model,
-      contents: `${systemPrompt}\n\nUser message: ${lastMessage}`,
-    }).then(res => res.text);
-  } else {
-    const historyBeforeLast = chatHistory.length > 0 && chatHistory[chatHistory.length - 1]?.content === lastMessage
-      ? chatHistory.slice(0, -1)
-      : chatHistory;
+  const requestBody = buildGeminiRequestBody(systemPrompt, chatHistory, lastMessage);
+  const endpoint = provider.baseUrl
+    || `https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent`;
 
-    const formattedHistory = historyBeforeLast.map(msg => ({
-      role: msg.role === 'user' ? 'user' : 'model',
-      parts: [{ text: msg.content }],
-    }));
+  const controller = new AbortController();
+  const timeoutMs = provider.timeout || 12000;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-    const chat = provider.client.chats.create({
-      model: provider.model,
-      config: {
-        systemInstruction: systemPrompt,
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': provider.apiKey,
       },
-      history: formattedHistory,
+      signal: controller.signal,
+      body: JSON.stringify(requestBody),
     });
 
-    generatePromise = chat.sendMessage({ message: lastMessage }).then(res => res.text);
-  }
+    if (!response.ok) {
+      const errorBody = await response.text();
+      const error = new Error(`${provider.name} API error: ${errorBody.substring(0, 200)}`);
+      error.status = response.status;
+      if (response.status === 429) {
+        error.retryAfterMs = parseRetryAfterMs(response.headers?.get('retry-after'));
+      }
+      throw error;
+    }
 
-  const timeoutPromise = new Promise((_, reject) => {
-    const timeoutMs = provider.timeout || 12000;
-    const id = setTimeout(() => {
-      clearTimeout(id);
+    const data = await response.json();
+    if (data.error) {
+      const error = new Error(`${provider.name} API error: ${JSON.stringify(data.error).substring(0, 200)}`);
+      error.status = response.status;
+      throw error;
+    }
+
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    return parts.map((p) => p?.text || '').join('');
+  } catch (err) {
+    if (err.name === 'AbortError') {
       const timeoutErr = new Error(`${provider.name} timed out after ${timeoutMs/1000}s`);
       timeoutErr.status = 408;
-      reject(timeoutErr);
-    }, timeoutMs);
-  });
-
-  return await Promise.race([generatePromise, timeoutPromise]);
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 let websiteContextCache = null;

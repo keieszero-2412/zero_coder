@@ -254,6 +254,8 @@ async function main() {
           VITE_IMAGES_WORKER_URL: WORKER_URL,
           VITE_LOCAL_PREAUTH_URL: '',
           VITE_GROQ_API_KEY: 'e2e-mock-groq-key',
+          VITE_GEMINI_API_KEY: 'e2e-mock-gemini-key',
+          VITE_OPENROUTER_API_KEY: 'e2e-mock-or-key',
         },
       }
     );
@@ -281,15 +283,35 @@ async function main() {
         await route.continue();
         return;
       }
-      if (parsed.hostname === 'api.groq.com' && parsed.pathname === '/openai/v1/chat/completions') {
+      const isGroq = parsed.hostname === 'api.groq.com' && parsed.pathname === '/openai/v1/chat/completions';
+      const isOpenRouter = parsed.hostname === 'openrouter.ai' && parsed.pathname === '/api/v1/chat/completions';
+      const isGemini = parsed.hostname === 'generativelanguage.googleapis.com' && parsed.pathname.includes(':generateContent');
+      if (isGroq || isOpenRouter || isGemini) {
         mockSeq += 1;
         const body = route.request().postDataJSON();
-        const modelId = body?.model || '';
-        const sys = (body?.messages || []).find((m) => m.role === 'system')?.content || '';
-        const user = (body?.messages || []).filter((m) => m.role === 'user').map((m) => m.content).join('\n');
-        capturedAiRequests.push({ seq: mockSeq, modelId, systemPrompt: sys, userPrompt: user, raw: JSON.stringify(body) });
+        let modelId = body?.model || '';
+        let sys = '';
+        let user = '';
+        if (isGemini) {
+          const m = parsed.pathname.match(/models\/([^:]+):generateContent/);
+          modelId = m ? m[1] : 'gemini';
+          sys = (body?.systemInstruction?.parts || []).map((p) => p?.text || '').join('\n');
+          user = (body?.contents || []).filter((c) => c.role === 'user').map((c) => (c.parts || []).map((p) => p?.text || '').join('')).join('\n');
+        } else {
+          sys = (body?.messages || []).find((m) => m.role === 'system')?.content || '';
+          user = (body?.messages || []).filter((m) => m.role === 'user').map((m) => m.content).join('\n');
+        }
+        capturedAiRequests.push({ seq: mockSeq, providerHost: parsed.hostname, modelId, systemPrompt: sys, userPrompt: user, raw: JSON.stringify(body) });
 
-        // D3 429 Waterfall simulation
+        // D3 429 Waterfall simulation (same-provider + cross-provider)
+        if (user.includes('TRIGGER_CROSS_PROVIDER_429') && isGroq) {
+          await route.fulfill({
+            status: 429,
+            headers: { 'Retry-After': '1', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ error: { message: `Mock 429 on Groq ${modelId}` } }),
+          });
+          return;
+        }
         if (user.includes('TRIGGER_429_WATERFALL') && modelId === 'qwen/qwen3.8-27b') {
           await route.fulfill({
             status: 429,
@@ -301,7 +323,9 @@ async function main() {
 
         const isDatabase = sys.includes('AI SQL & Database assistant');
         let reply;
-        if (user.includes('TRIGGER_429_WATERFALL')) {
+        if (user.includes('TRIGGER_CROSS_PROVIDER_429')) {
+          reply = `Cross-Provider Fallback Reply #${mockSeq} from ${modelId}: Đã chuyển sang Gemini thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (user.includes('TRIGGER_429_WATERFALL')) {
           reply = `Waterfall Fallback Reply #${mockSeq} from ${modelId}: Đã tự động chuyển model thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
         } else if (sys.includes('WIDE_MOBILE_DIFF')) {
           reply = `Wide mobile diff test:\n\`\`\`sql\nSELECT ProductID, Name, ProductNumber, Color, ListPrice, StandardCost, SellStartDate FROM SalesLT.Product WHERE Name = 'VERRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRY_LONG_TOKEN';\n\`\`\``;
@@ -319,10 +343,14 @@ async function main() {
           reply = `Mock Python Reply #${mockSeq}: Đây là gợi ý sửa tối thiểu cho đoạn code hiện tại của bạn.\n\`\`\`python\ndef fixed_fn():\n    return 42\n\`\`\``;
         }
 
+        const responseBody = isGemini
+          ? { candidates: [{ content: { parts: [{ text: reply }] } }] }
+          : { choices: [{ message: { content: reply } }] };
+
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ choices: [{ message: { content: reply } }] }),
+          body: JSON.stringify(responseBody),
         });
         return;
       }
@@ -644,6 +672,19 @@ async function main() {
     assert.equal(waterfallReqs[0].modelId, 'qwen/qwen3.8-27b', 'Attempt 1 uses primary Groq model');
     assert.equal(waterfallReqs[1].modelId, 'openai/gpt-oss-120b', 'Attempt 2 falls back to secondary Groq model');
     assert.equal(await page.locator('[data-testid="ai-chat-error"]').isVisible(), false, 'Successful waterfall must not show error banner');
+
+    // Stage 4d: Cross-provider 429 waterfall (Groq 429 -> Gemini 200)
+    const seqBeforeCross = capturedAiRequests.length;
+    await learnInput.fill('TRIGGER_CROSS_PROVIDER_429');
+    await learnInput.press('Enter');
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="sql-ai-helper-panel"]')?.innerText || '').includes('gemini-3-flash-preview'),
+      null,
+      { timeout: 10000 }
+    );
+    const crossReqs = capturedAiRequests.slice(seqBeforeCross);
+    assert.ok(crossReqs.some((r) => r.providerHost === 'generativelanguage.googleapis.com' && r.modelId === 'gemini-3-flash-preview'), 'Cross-provider 429 must fail over to Gemini');
+    assert.equal(await page.locator('[data-testid="ai-chat-error"]').isVisible(), false, 'Successful cross-provider waterfall must not show error banner');
 
     // D2: Drag horizontal & vertical splitters on SqlPlaygroundView
     const explorerBefore = await page.locator('.zc-sql-sidebar').first().evaluate((el) => el.getBoundingClientRect().width);
