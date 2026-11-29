@@ -152,108 +152,131 @@ export async function getNoteImage(id, ownerUid = null) {
  * Migrates any inline data:image/*;base64 tags and pending offline IndexedDB images
  * referenced in a Note to Cloudflare R2 when configured and online.
  */
+const inFlightNoteSyncs = new Map();
+
 export async function syncPendingNoteImages(note, uid) {
   if (!note || typeof note.content !== 'string') {
     return { changed: false, content: note?.content || '', imageIds: note?.imageIds || [], syncedCount: 0, failedCount: 0 };
   }
-  let updatedContent = note.content;
-  let syncedCount = 0;
-  let failedCount = 0;
-
-  // 1. Convert any legacy inline data:image/...;base64 <img> tags to canonical IndexedDB + R2 references
-  const dataUrlImgRegex = /<img\b[^>]*\bsrc=(["'])(data:image\/(?:png|jpeg|webp|gif);base64,[^"']+)\1[^>]*>/gi;
-  const matches = [...updatedContent.matchAll(dataUrlImgRegex)];
-  for (const match of matches) {
-    if (/data-image-id=/i.test(match[0])) continue;
-    try {
-      const parsed = parseImageDataUrl(match[2]);
-      const prep = await prepareOriginal(parsed.blob, { ownerUid: uid || 'guest', feature: 'notes', parentId: note.id });
-      const rec = {
-        id: prep.id,
-        blob: parsed.blob,
-        extension: parsed.ext,
-        createdAt: Date.now(),
-        owner: uid || 'guest',
-        ownerUid: uid || 'guest',
-        sha256: prep.sha256
-      };
-      if (uid && uid !== 'guest' && isImagesConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
-        const ready = await imageStorage.save(parsed.blob, { feature: 'notes', parentId: note.id, ownerUid: uid });
-        rec.id = ready.id;
-        rec.sha256 = ready.sha256;
-        rec.objectKey = ready.objectKey;
-        rec.size = ready.size;
-        rec.contentType = ready.contentType;
-        rec.state = ready.state;
-        rec.cloudSynced = true;
-        syncedCount++;
-      }
-      await imageRecord(rec.id, rec);
-      updatedContent = updatedContent.replace(match[0], `<img data-image-id="${rec.id}" alt="Note image">`);
-    } catch {
-      failedCount++;
-    }
+  const syncKey = `${uid || 'guest'}:${note.id || 'unnamed'}`;
+  if (inFlightNoteSyncs.has(syncKey)) {
+    return inFlightNoteSyncs.get(syncKey);
   }
+  const syncPromise = (async () => {
+    let updatedContent = note.content;
+    let syncedCount = 0;
+    let failedCount = 0;
+    let hitRateLimit = false;
 
-  // 2. Upload any IndexedDB-cached note images that are not yet synced to R2
-  const ids = extractImageIds(updatedContent);
-  if (uid && uid !== 'guest' && isImagesConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
-    for (const imgId of ids) {
-      let record = null;
+    // 1. Convert any legacy inline data:image/...;base64 <img> tags to canonical IndexedDB + R2 references
+    const dataUrlImgRegex = /<img\b[^>]*\bsrc=(["'])(data:image\/(?:png|jpeg|webp|gif);base64,[^"']+)\1[^>]*>/gi;
+    const matches = [...updatedContent.matchAll(dataUrlImgRegex)];
+    for (const match of matches) {
+      if (/data-image-id=/i.test(match[0])) continue;
       try {
-        record = await imageRecord(imgId);
-      } catch {
-        record = null;
-      }
-      if (!record?.blob) continue;
-      if (record.owner && record.owner !== 'guest' && record.owner !== uid) continue;
-      if (record.cloudSynced && /^[a-f0-9]{64}$/.test(imgId)) continue;
-
-      try {
-        const ready = await imageStorage.save(record.blob, {
-          feature: 'notes',
-          parentId: note.id,
-          ownerUid: uid
-        });
-        const syncedRecord = {
-          ...record,
-          id: ready.id,
-          owner: uid,
-          ownerUid: uid,
-          sha256: ready.sha256,
-          objectKey: ready.objectKey,
-          size: ready.size,
-          contentType: ready.contentType,
-          extension: ready.extension || record.extension,
-          state: ready.state || 'ready',
-          cloudSynced: true
+        const parsed = parseImageDataUrl(match[2]);
+        const prep = await prepareOriginal(parsed.blob, { ownerUid: uid || 'guest', feature: 'notes', parentId: note.id });
+        const rec = {
+          id: prep.id,
+          blob: parsed.blob,
+          extension: parsed.ext,
+          createdAt: Date.now(),
+          owner: uid || 'guest',
+          ownerUid: uid || 'guest',
+          sha256: prep.sha256
         };
-        await imageRecord(ready.id, syncedRecord);
-        if (ready.id !== imgId) {
-          updatedContent = updatedContent
-            .replaceAll(`data-image-id="${imgId}"`, `data-image-id="${ready.id}"`)
-            .replaceAll(`data-image-id='${imgId}'`, `data-image-id='${ready.id}'`);
+        if (!hitRateLimit && uid && uid !== 'guest' && isImagesConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
+          const ready = await imageStorage.save(parsed.blob, { feature: 'notes', parentId: note.id, ownerUid: uid });
+          rec.id = ready.id;
+          rec.sha256 = ready.sha256;
+          rec.objectKey = ready.objectKey;
+          rec.size = ready.size;
+          rec.contentType = ready.contentType;
+          rec.state = ready.state;
+          rec.cloudSynced = true;
+          syncedCount++;
         }
-        syncedCount++;
-      } catch (error) {
-        try {
-          await imageRecord(imgId, { ...record, state: 'pending', cloudSynced: false });
-        } catch {
-          // Ignore secondary IndexedDB write error
-        }
-        console.warn('Pending note image R2 sync failed:', error?.message || error);
+        await imageRecord(rec.id, rec);
+        updatedContent = updatedContent.replace(match[0], `<img data-image-id="${rec.id}" alt="Note image">`);
+      } catch (err) {
         failedCount++;
+        if (err?.status === 429) {
+          hitRateLimit = true;
+          break;
+        }
       }
     }
-  }
 
-  return {
-    changed: updatedContent !== note.content || syncedCount > 0,
-    content: updatedContent,
-    imageIds: extractImageIds(updatedContent),
-    syncedCount,
-    failedCount
-  };
+    // 2. Upload any IndexedDB-cached note images that are not yet synced to R2
+    const ids = extractImageIds(updatedContent);
+    if (!hitRateLimit && uid && uid !== 'guest' && isImagesConfigured() && (typeof navigator === 'undefined' || navigator.onLine)) {
+      for (const imgId of ids) {
+        let record = null;
+        try {
+          record = await imageRecord(imgId);
+        } catch {
+          record = null;
+        }
+        if (!record?.blob) continue;
+        if (record.owner && record.owner !== 'guest' && record.owner !== uid) continue;
+        if (record.cloudSynced && /^[a-f0-9]{64}$/.test(imgId)) continue;
+
+        try {
+          const ready = await imageStorage.save(record.blob, {
+            feature: 'notes',
+            parentId: note.id,
+            ownerUid: uid
+          });
+          const syncedRecord = {
+            ...record,
+            id: ready.id,
+            owner: uid,
+            ownerUid: uid,
+            sha256: ready.sha256,
+            objectKey: ready.objectKey,
+            size: ready.size,
+            contentType: ready.contentType,
+            extension: ready.extension || record.extension,
+            state: ready.state || 'ready',
+            cloudSynced: true
+          };
+          await imageRecord(ready.id, syncedRecord);
+          if (ready.id !== imgId) {
+            updatedContent = updatedContent
+              .replaceAll(`data-image-id="${imgId}"`, `data-image-id="${ready.id}"`)
+              .replaceAll(`data-image-id='${imgId}'`, `data-image-id='${ready.id}'`);
+          }
+          syncedCount++;
+        } catch (error) {
+          try {
+            await imageRecord(imgId, { ...record, state: 'pending', cloudSynced: false });
+          } catch {
+            // Ignore secondary IndexedDB write error
+          }
+          console.warn('Pending note image R2 sync failed:', error?.message || error);
+          failedCount++;
+          if (error?.status === 429) {
+            hitRateLimit = true;
+            break;
+          }
+        }
+      }
+    }
+
+    return {
+      changed: updatedContent !== note.content || syncedCount > 0,
+      content: updatedContent,
+      imageIds: extractImageIds(updatedContent),
+      syncedCount,
+      failedCount
+    };
+  })();
+  inFlightNoteSyncs.set(syncKey, syncPromise);
+  try {
+    return await syncPromise;
+  } finally {
+    inFlightNoteSyncs.delete(syncKey);
+  }
 }
 
 /**

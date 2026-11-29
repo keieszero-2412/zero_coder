@@ -299,3 +299,57 @@ test('OPTIONS preflight allows HEAD and If-None-Match on allowed origin and reje
   );
   assert.equal(badPreflight.status, 403);
 });
+
+test('/v1/sql-dbs/* rate limiter is completely isolated from /v1/images/* rate limiter', async () => {
+  const f = makeSqlDbFixture();
+  const dummyHash = 'a'.repeat(64);
+  const ip1 = '203.0.113.99';
+
+  // Exhaust /v1/images/* limit (60 reqs) for ip1
+  for (let i = 0; i < 60; i++) {
+    const res = await f.request(`/v1/images/${dummyHash}`, {
+      headers: { 'CF-Connecting-IP': ip1 },
+    });
+    assert.notEqual(res.status, 429, `Image request #${i + 1} should not hit 429 yet`);
+  }
+
+  // 61st /v1/images/* request for ip1 hits 429 with image-specific message
+  const imgBlocked = await f.request(`/v1/images/${dummyHash}`, {
+    headers: { 'CF-Connecting-IP': ip1 },
+  });
+  assert.equal(imgBlocked.status, 429);
+  const imgBlockedBody = await imgBlocked.json();
+  assert.equal(imgBlockedBody.error, 'Too many image requests. Retry later.');
+
+  // Same ip1 calling /v1/sql-dbs and /v1/sql-dbs/adventureworks must STILL return 200
+  const sqlListAfterImgLimit = await f.request('/v1/sql-dbs', {
+    headers: { 'CF-Connecting-IP': ip1 },
+  });
+  assert.equal(sqlListAfterImgLimit.status, 200);
+
+  const sqlDbAfterImgLimit = await f.request('/v1/sql-dbs/adventureworks', {
+    headers: { 'CF-Connecting-IP': ip1 },
+  });
+  assert.equal(sqlDbAfterImgLimit.status, 200);
+
+  // Separate IP exhausting /v1/sql-dbs/* limit gets SQL-specific 429 without blocking /v1/images/*
+  const ip2 = '203.0.113.100';
+  for (let i = 0; i < 60; i++) {
+    const res = await f.request('/v1/sql-dbs', {
+      headers: { 'CF-Connecting-IP': ip2 },
+    });
+    assert.equal(res.status, 200, `SQL request #${i + 1} should return 200`);
+  }
+
+  const sqlBlocked = await f.request('/v1/sql-dbs', {
+    headers: { 'CF-Connecting-IP': ip2 },
+  });
+  assert.equal(sqlBlocked.status, 429);
+  const sqlBlockedBody = await sqlBlocked.json();
+  assert.equal(sqlBlockedBody.error, 'Too many SQL database requests. Retry later.');
+
+  const imgAfterSqlLimit = await f.request(`/v1/images/${dummyHash}`, {
+    headers: { 'CF-Connecting-IP': ip2 },
+  });
+  assert.notEqual(imgAfterSqlLimit.status, 429);
+});

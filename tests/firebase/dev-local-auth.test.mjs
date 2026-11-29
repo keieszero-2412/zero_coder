@@ -11,6 +11,7 @@ import {
   assertPortAvailable,
   attachProcessCapture,
   buildEmulatorSpawnConfig,
+  buildLocalAuthRuntimeEnv,
   checkPortAvailable,
   cleanupStrayEmulatorExports,
   ensureEmulatorsReady,
@@ -468,6 +469,55 @@ test('buildEmulatorSpawnConfig and cleanupStrayEmulatorExports keep firebase-exp
     assert.equal(existsSync(emuPersistDir), true);
     assert.equal(existsSync(wrPersistDir), true);
     assert.equal(existsSync(join(persistRoot, 'keep.txt')), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('buildLocalAuthRuntimeEnv overrides ambient .env/.env.local VITE_IMAGES_WORKER_URL while keeping assertLocalSeedSafe fail-closed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'zc-local-env-'));
+  try {
+    const ambientRemote = 'https://ambient-remote-worker.example.invalid';
+    const localRemoteOverride = 'https://other-remote-override.example.invalid';
+    writeFileSync(join(dir, '.env'), `VITE_IMAGES_WORKER_URL=${ambientRemote}\n`);
+    writeFileSync(join(dir, '.env.local'), `VITE_IMAGES_WORKER_URL="https://staging-local.example.invalid"\n`);
+
+    const resolvedFromDotEnv = buildLocalAuthRuntimeEnv({
+      rootDir: dir,
+      workerUrl: 'http://127.0.0.1:8787',
+      env: { VITE_IMAGES_WORKER_URL: ambientRemote },
+    });
+    assert.equal(resolvedFromDotEnv.ambientWorkerUrlOverridden, true);
+    assert.equal(resolvedFromDotEnv.env.VITE_IMAGES_WORKER_URL, 'http://127.0.0.1:8787');
+    assert.doesNotThrow(() => assertLocalSeedSafe({ env: resolvedFromDotEnv.env }));
+
+    const resolvedFromDotEnvLocal = buildLocalAuthRuntimeEnv({
+      rootDir: dir,
+      workerUrl: 'http://127.0.0.1:8787',
+      env: { VITE_IMAGES_WORKER_URL: 'https://staging-local.example.invalid' },
+    });
+    assert.equal(resolvedFromDotEnvLocal.ambientWorkerUrlOverridden, true);
+    assert.equal(resolvedFromDotEnvLocal.env.VITE_IMAGES_WORKER_URL, 'http://127.0.0.1:8787');
+
+    // Explicit shell override not coming from .env/.env.local MUST still fail closed
+    const explicitRemote = buildLocalAuthRuntimeEnv({
+      rootDir: dir,
+      workerUrl: 'http://127.0.0.1:8787',
+      env: { VITE_IMAGES_WORKER_URL: localRemoteOverride },
+    });
+    assert.equal(explicitRemote.ambientWorkerUrlOverridden, false);
+    assert.equal(explicitRemote.env.VITE_IMAGES_WORKER_URL, localRemoteOverride);
+    assert.throws(() => assertLocalSeedSafe({ env: explicitRemote.env }), /must be loopback/);
+
+    // assertLocalSeedSafe directly still refuses any non-loopback VITE_IMAGES_WORKER_URL / VITE_LOCAL_PREAUTH_URL
+    assert.throws(
+      () => assertLocalSeedSafe({ env: { VITE_IMAGES_WORKER_URL: ambientRemote } }),
+      /must be loopback/
+    );
+    assert.throws(
+      () => assertLocalSeedSafe({ env: { VITE_LOCAL_PREAUTH_URL: ambientRemote } }),
+      /must be loopback/
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

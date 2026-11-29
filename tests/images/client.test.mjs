@@ -24,3 +24,27 @@ test('unconfigured/offline storage never reports cloud success; pending original
  await assert.rejects(client.save(blob,relationship),error=>{assert.ok(error.pendingImage.blob===blob);assert.match(error.message,/not activated/);return true;});
  assert.throws(()=>createImageStorage({auth,baseUrl:'http://attacker.invalid',enabled:true}),/HTTPS/);
 });
+test('save coalesces concurrent PUTs by hash and stops tight-loop retries on HTTP 429 respecting Retry-After',async()=>{
+ const auth={currentUser:user('alice')},original=await prepareOriginal(blob,{...relationship,ownerUid:'alice'});
+ let puts=0,return429=true;
+ const client=createImageStorage({auth,baseUrl:'https://images.example',enabled:true,retryAfterFallbackMs:120,fetcher:async()=>{
+  puts++;
+  if(return429){
+   await new Promise(r=>setTimeout(r,20));
+   return new Response(JSON.stringify({error:'Too many image requests. Retry later.'}),{status:429,headers:{'Content-Type':'application/json','Retry-After':'0'}});
+  }
+  return Response.json({...original,blob:undefined,state:'ready'});
+ }});
+ const results=await Promise.allSettled([client.save(blob,relationship),client.save(blob,relationship)]);
+ assert.equal(results[0].status,'rejected');
+ assert.equal(results[1].status,'rejected');
+ assert.equal(results[0].reason.status,429);
+ assert.equal(puts,1,'Concurrent PUTs for the same hash must coalesce into 1 network request and not retry on 429');
+ await assert.rejects(client.save(blob,relationship),err=>err.status===429);
+ assert.equal(puts,1,'Subsequent PUT during 429 cooldown must not hit the network');
+ await new Promise(r=>setTimeout(r,150));
+ return429=false;
+ const saved=await client.save(blob,relationship);
+ assert.equal(saved.id,original.id);
+ assert.equal(puts,2);
+});

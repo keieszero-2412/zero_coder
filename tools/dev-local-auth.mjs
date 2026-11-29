@@ -444,6 +444,61 @@ export function assertLocalSeedSafe({
   }
 }
 
+function readAmbientEnvValue(rootDir, filename, targetKey) {
+  const filePath = join(rootDir, filename);
+  if (!existsSync(filePath)) return null;
+  let content = '';
+  try {
+    content = readFileSync(filePath, 'utf8');
+  } catch {
+    return null;
+  }
+  const prefix = `${targetKey}=`;
+  for (const rawLine of content.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('#') || !trimmed.startsWith(prefix)) continue;
+    let value = trimmed.slice(prefix.length).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
+      (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
+    ) {
+      value = value.slice(1, -1).trim();
+    }
+    return value;
+  }
+  return null;
+}
+
+/**
+ * Isolates the local-auth child env by replacing an ambient non-loopback
+ * VITE_IMAGES_WORKER_URL injected from workspace .env/.env.local (for regular Vite dev)
+ * with the local Wrangler loopback URL, while keeping explicit non-loopback shell
+ * overrides untouched so assertLocalSeedSafe still fails closed.
+ */
+export function buildLocalAuthRuntimeEnv({
+  env = process.env,
+  rootDir = process.cwd(),
+  workerUrl = WORKER_URL,
+} = {}) {
+  const resolvedEnv = { ...env };
+  const currentUrl = typeof resolvedEnv.VITE_IMAGES_WORKER_URL === 'string'
+    ? resolvedEnv.VITE_IMAGES_WORKER_URL.trim()
+    : '';
+  if (!currentUrl || isLoopbackEndpoint(currentUrl)) {
+    return { env: resolvedEnv, ambientWorkerUrlOverridden: false };
+  }
+
+  const ambientValues = ['.env', '.env.local']
+    .map((file) => readAmbientEnvValue(rootDir, file, 'VITE_IMAGES_WORKER_URL'))
+    .filter((v) => typeof v === 'string' && v.length > 0);
+  if (ambientValues.includes(currentUrl)) {
+    resolvedEnv.VITE_IMAGES_WORKER_URL = workerUrl;
+    return { env: resolvedEnv, ambientWorkerUrlOverridden: true };
+  }
+
+  return { env: resolvedEnv, ambientWorkerUrlOverridden: false };
+}
+
 function generateLocalPassword() {
   return randomBytes(18).toString('base64url');
 }
@@ -968,7 +1023,15 @@ async function main() {
   }
 
   try {
-    assertLocalSeedSafe({ projectId: PROJECT_ID, authUrl: AUTH_URL, fsUrl: FS_URL, workerUrl: WORKER_URL, env: process.env });
+    const { env: localAuthEnv, ambientWorkerUrlOverridden } = buildLocalAuthRuntimeEnv({
+      env: process.env,
+      rootDir: process.cwd(),
+      workerUrl: WORKER_URL,
+    });
+    if (ambientWorkerUrlOverridden) {
+      console.log(`[dev:local-auth] Overriding ambient .env VITE_IMAGES_WORKER_URL with local loopback Worker (${WORKER_URL}).`);
+    }
+    assertLocalSeedSafe({ projectId: PROJECT_ID, authUrl: AUTH_URL, fsUrl: FS_URL, workerUrl: WORKER_URL, env: localAuthEnv });
     verifyFirebaseConfig({ rootDir: process.cwd(), projectId: PROJECT_ID });
     await assertPortAvailable(WORKER_PORT, 'Wrangler Local Worker', { envVar: 'LOCAL_WORKER_PORT' });
     await assertPortAvailable(vitePort, 'Vite Frontend');
@@ -1004,7 +1067,7 @@ async function main() {
 
     let seedResult = null;
     if (process.env.DEV_LOCAL_SKIP_SEED !== 'true') {
-      seedResult = await seedBaselineData();
+      seedResult = await seedBaselineData({ env: localAuthEnv });
     }
     if (!hasPriorExport) {
       shouldExportEmulators = true;
@@ -1055,7 +1118,7 @@ async function main() {
       'local-emulator',
     ];
     const viteEnv = {
-      ...process.env,
+      ...localAuthEnv,
       VITE_APP_ENV: 'local-emulator',
       VITE_USE_FIREBASE_EMULATOR: 'true',
       VITE_LOCAL_PREAUTH_URL: WORKER_URL,

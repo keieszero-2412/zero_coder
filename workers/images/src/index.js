@@ -32,6 +32,7 @@ function secureHeaders(origin) {
 export function createImageWorker({ verifyToken = createTokenVerifier(), makeRepository = createFirestoreMetadata, fetcher = fetch } = {}) {
   // Best-effort isolate/IP burst protection. Distributed per-user quotas live in Firestore.
   const bursts = new Map();
+  const sqlDbBursts = new Map();
   const authBursts = new Map();
   const spentTurnstileTokens = new Map();
   return { async fetch(request, env) {
@@ -173,11 +174,20 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
       if (!isPdfRoute && !isSqlDbRoute && !match) throw failure(400, 'Invalid image identity.');
       if (!isPdfRoute && !isSqlDbRoute && !['GET','PUT','DELETE'].includes(request.method)) throw failure(405, 'Method is not supported.');
       const ip = request.headers.get('cf-connecting-ip') || 'unknown', minute = Math.floor(Date.now()/60000);
-      if (bursts.size > 1000) for (const [key, value] of bursts) if (value.minute !== minute) bursts.delete(key);
-      if (bursts.size > 1000 && !bursts.has(ip)) throw failure(429, 'Image service busy. Retry later.');
-      const burst = bursts.get(ip);
-      if (burst?.minute === minute && burst.count >= 60) throw failure(429, 'Too many image requests. Retry later.');
-      bursts.set(ip, { minute, count:burst?.minute === minute ? burst.count+1 : 1 });
+      if (isSqlDbRoute) {
+        const sqlBurstKey = `sql-dbs:${ip}`;
+        if (sqlDbBursts.size > 1000) for (const [key, value] of sqlDbBursts) if (value.minute !== minute) sqlDbBursts.delete(key);
+        if (sqlDbBursts.size > 1000 && !sqlDbBursts.has(sqlBurstKey)) throw failure(429, 'SQL database service busy. Retry later.');
+        const sqlBurst = sqlDbBursts.get(sqlBurstKey);
+        if (sqlBurst?.minute === minute && sqlBurst.count >= 60) throw failure(429, 'Too many SQL database requests. Retry later.');
+        sqlDbBursts.set(sqlBurstKey, { minute, count: sqlBurst?.minute === minute ? sqlBurst.count + 1 : 1 });
+      } else {
+        if (bursts.size > 1000) for (const [key, value] of bursts) if (value.minute !== minute) bursts.delete(key);
+        if (bursts.size > 1000 && !bursts.has(ip)) throw failure(429, 'Image service busy. Retry later.');
+        const burst = bursts.get(ip);
+        if (burst?.minute === minute && burst.count >= 60) throw failure(429, 'Too many image requests. Retry later.');
+        bursts.set(ip, { minute, count:burst?.minute === minute ? burst.count+1 : 1 });
+      }
       const bearer = request.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/)?.[1];
       if (!bearer) throw failure(401, 'Sign in to use image storage.');
       let claims;
