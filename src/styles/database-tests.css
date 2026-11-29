@@ -1,0 +1,454 @@
+/* Scoped styles for Database -> Final-term -> Tests (Mock Test 1) */
+.zc-db-tests-view {
+  --db-test-accent-bg: #2dd4bf;
+  --db-test-accent-fg: #042f2e;
+  --db-test-pass-fg: #10b981;
+  --db-test-pass-border: #10b981;
+  --db-test-fail-fg: #fca5a5;
+  --db-test-fail-border: #ef4444;
+  --db-test-warn-fg: #fcd34d;
+  --db-test-warn-border: #f59e0b;
+  --db-test-control-border: #64748b;
+  --db-test-focus-ring: var(--accent-primary, #14b8a6);
+  --sql-focus-ring: var(--db-test-focus-ring);
+  --sql-splitter-grip: #94a3b8;
+
+  min-width: 0;
+  max-width: 100%;
+}
+
+body.theme-carbon .zc-db-tests-view {
+  --db-test-accent-bg: #60a5fa;
+  --db-test-accent-fg: #090d16;
+  --db-test-focus-ring: #60a5fa;
+  --sql-splitter-grip: #94a3b8;
+}
+
+body.theme-daylight .zc-db-tests-view,
+body.theme-blush .zc-db-tests-view,
+body.theme-amber .zc-db-tests-view {
+  --db-test-pass-fg: #065f46;
+  --db-test-pass-border: #059669;
+  --db-test-fail-fg: #991b1b;
+  --db-test-fail-border: #dc2626;
+  --db-test-warn-fg: #92400e;
+  --db-test-warn-border: #b45309;
+  --db-test-control-border: #78716c;
+  --db-test-focus-ring: var(--accent-primary-hover, #0d9488);
+  --sql-splitter-grip: #57534e;
+}
+
+body.theme-daylight .zc-db-tests-view {
+  --db-test-accent-bg: #0f766e;
+  --db-test-accent-fg: #ffffff;
+  --db-test-control-border: #57534e;
+  --db-test-focus-ring: #0f766e;
+  --sql-splitter-grip: #57534e;
+}
+
+body.theme-blush .zc-db-tests-view {
+  --db-test-accent-bg: var(--accent-primary-hover, #a83863);
+  --db-test-accent-fg: #ffffff;
+  --db-test-control-border: #8b7b86;
+  --sql-splitter-grip: #6b5b66;
+}
+
+body.theme-amber .zc-db-tests-view {
+  --db-test-accent-bg: var(--accent-primary-hover, #755800);
+  --db-test-accent-fg: #ffffff;
+  --db-test-control-border: #665c42;
+  --sql-splitter-grip: #665c42;
+}
+
+.zc-db-tests-view :is(button, input, a):focus-visible {
+  outline: 2px solid var(--db-test-focus-ring) !important;
+  outline-offset: 2px !important;
+}
+
+.zc-db-tests-view .zc-cs-search-box {
+  border-color: var(--db-test-control-border) !important;
+}
+
+.zc-db-tests-view .zc-cs-pill {
+  border-color: var(--db-test-control-border) !important;
+  color: var(--text-primary);
+}
+
+.zc-db-tests-view .zc-cs-pill.active {
+  background-color: var(--db-test-accent-bg) !important;
+  background-image: none !important;
+  border-color: var(--db-test-accent-bg) !important;
+  color: var(--db-test-accent-fg) !important;
+}
+
+.zc-db-test-disclaimer {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--db-test-warn-border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.zc-db-test-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--db-test-control-border);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.zc-db-test-badge.is-pass {
+  border-color: var(--db-test-pass-border);
+  color: var(--db-test-pass-fg);
+}
+
+.zc-db-test-badge.is-fail {
+  border-color: var(--db-test-fail-border);
+  color: var(--db-test-fail-fg);
+}
+
+.zc-db-test-badge.is-bonus {
+  border-color: var(--db-test-warn-border);
+  color: var(--db-test-warn-fg);
+}
+
+.zc-db-test-row-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.zc-db-tests-view.zc-db-tests-view--active {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.zc-db-test-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  background: var(--bg-base);
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.zc-db-test-ws-topbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface);
+}
+
+.zc-db-test-ws-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.zc-db-test-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 31px;
+  min-height: 31px;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--db-test-control-border);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.zc-db-test-pill:hover:not(:disabled) {
+  border-color: var(--db-test-focus-ring);
+}
+
+.zc-db-test-pill:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.zc-db-test-pill.is-primary {
+  background: var(--db-test-accent-bg);
+  border-color: var(--db-test-accent-bg);
+  color: var(--db-test-accent-fg);
+}
+
+.zc-db-test-pill.is-flagged {
+  border-color: var(--db-test-warn-border);
+  color: var(--db-test-warn-fg);
+}
+
+.zc-db-test-ws-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.zc-db-test-ws-body.has-ai {
+  grid-template-columns: minmax(260px, 32%) minmax(0, 1fr) 340px;
+}
+
+.zc-db-test-prompt-pane {
+  padding: 1rem 1.1rem;
+  border-right: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.zc-db-problem-container {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.zc-db-problem-section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.zc-db-problem-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.zc-db-problem-title {
+  margin: 0 !important;
+  font-size: 1.15rem !important;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.zc-db-problem-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.zc-db-prompt-para {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.zc-db-lang-tag {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.zc-db-schema-bullets {
+  margin: 0.15rem 0 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  color: var(--text-primary);
+}
+
+.zc-db-code-chip-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  vertical-align: middle;
+}
+
+.zc-db-inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.1rem 0.38rem;
+  border-radius: 4px;
+  border: 1px solid var(--db-test-control-border);
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.zc-db-source-line {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.zc-db-example-box {
+  margin: 0 !important;
+  padding: 0.75rem 0.85rem !important;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--db-test-control-border) !important;
+  background: var(--bg-base) !important;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.zc-db-example-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.zc-db-example-caption {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.zc-db-engine-note {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-color);
+  padding-top: 0.55rem;
+}
+
+.zc-db-test-expected-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+
+.zc-db-test-editor-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+.zc-db-test-verdict {
+  margin: 0.5rem 0.75rem 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--db-test-control-border);
+  background: var(--bg-surface);
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.zc-db-test-verdict.is-pass {
+  border-color: var(--db-test-pass-border);
+  color: var(--db-test-pass-fg);
+}
+
+.zc-db-test-verdict.is-fail {
+  border-color: var(--db-test-fail-border);
+  color: var(--db-test-fail-fg);
+}
+
+.zc-db-tests-view .zc-split-handle {
+  background-color: var(--bg-surface, #1a1d24);
+}
+
+.zc-db-tests-view .zc-split-handle-grip {
+  background-color: var(--sql-splitter-grip, #94a3b8);
+}
+
+@media (max-width: 1120px) {
+  .zc-db-test-ws-body,
+  .zc-db-test-ws-body.has-ai {
+    grid-template-columns: minmax(260px, 38%) minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .zc-db-tests-view.zc-db-tests-view--active {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .zc-db-test-workspace {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .zc-db-test-ws-body,
+  .zc-db-test-ws-body.has-ai {
+    grid-template-columns: 1fr !important;
+    height: auto;
+    overflow: visible;
+  }
+
+  .zc-db-test-prompt-pane {
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .zc-db-test-editor-pane {
+    height: auto;
+    overflow: visible;
+  }
+}

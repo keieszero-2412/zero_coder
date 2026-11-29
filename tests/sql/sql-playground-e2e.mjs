@@ -1,0 +1,993 @@
+import assert from 'node:assert/strict';
+import { execSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { getDestinationUrl } from '../../src/utils/termRouting.js';
+import { SQL_WORKSPACE_DB_NAME, SQL_WORKSPACE_STORE } from '../../src/utils/sql/sqlWorkspaceDb.js';
+import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-local-r2.mjs';
+
+const PROJECT_ID = 'demo-zerocoder-r2';
+const ISO_AUTH_PORT = 19099;
+const ISO_FS_PORT = 18080;
+const ISO_HUB_PORT = 14400;
+const ISO_LOG_PORT = 14500;
+const ISO_WORKER_PORT = 18787;
+const ISO_WRANGLER_INSPECTOR_PORT = 19229;
+const ISO_VITE_PORT = 4177;
+
+const AUTH_URL = `http://127.0.0.1:${ISO_AUTH_PORT}`;
+const FS_URL = `http://127.0.0.1:${ISO_FS_PORT}`;
+const WORKER_URL = `http://127.0.0.1:${ISO_WORKER_PORT}`;
+const BASE_URL = `http://127.0.0.1:${ISO_VITE_PORT}`;
+const PASSWORD = 'SqlE2eIsolatedUser123!';
+
+const USER_GRAY = { uid: 'sql-gray-e2e-0001', email: 'gray.sql.e2e@example.com', code: 'Gray' };
+const USER_BLUE_2 = { uid: 'sql-blue2-e2e-0002', email: 'blue2.sql.e2e@example.com', code: 'Blue' };
+
+const JDK_BIN = 'C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.13.9-hotspot\\bin';
+const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const STATIC_C_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+const runtimeDir = join(process.cwd(), 'tools', 'firebase', '.runtime');
+const runtimeJavaBin = existsSync(runtimeDir)
+  ? readdirSync(runtimeDir).map((name) => join(runtimeDir, name, 'bin')).find((p) => existsSync(join(p, 'java.exe')))
+  : null;
+const javaBin = runtimeJavaBin || (existsSync(JDK_BIN) ? JDK_BIN : null);
+if (process.platform === 'win32' && javaBin && !String(process.env.PATH || '').includes(javaBin)) {
+  process.env.PATH = `${javaBin};${process.env.PATH || ''}`;
+}
+
+function resolveFirebaseCli() {
+  return [
+    process.env.FIREBASE_CLI_PATH,
+    join(process.env.APPDATA || '', 'npm', 'node_modules', 'firebase-tools', 'lib', 'bin', 'firebase.js'),
+  ].filter(Boolean).find((p) => existsSync(p)) || null;
+}
+
+function killProc(proc) {
+  if (!proc?.pid) return;
+  try {
+    if (process.platform === 'win32') {
+      execSync(`taskkill /pid ${proc.pid} /T /F`, { stdio: 'ignore' });
+    } else {
+      proc.kill('SIGTERM');
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function isReachable(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
+    return res.status > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForCheck(label, fn, timeoutMs = 45000, getLogs = () => '') {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (await fn()) return;
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  const extra = getLogs();
+  throw new Error(`Timed out waiting for ${label}${extra ? `\nLogs:\n${extra}` : ''}`);
+}
+
+async function seedEmulatorData() {
+  for (const u of [USER_GRAY, USER_BLUE_2]) {
+    const res = await fetch(`${AUTH_URL}/identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        localId: u.uid,
+        email: u.email,
+        password: PASSWORD,
+        emailVerified: true,
+      }),
+    });
+    assert.equal(res.ok, true, `Seed Auth ${u.email} failed: ${await res.text()}`);
+  }
+
+  const patchDoc = async (path, fields) => {
+    const res = await fetch(`${FS_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields }),
+    });
+    assert.equal(res.ok, true, `Seed FS ${path} failed: ${await res.text()}`);
+  };
+
+  await patchDoc('settings/auth', {
+    schemaVersion: { integerValue: '2' },
+    bypassGrayCode: { booleanValue: false },
+  });
+
+  for (const u of [USER_GRAY, USER_BLUE_2]) {
+    await patchDoc(`users/${u.uid}`, {
+      uid: { stringValue: u.uid },
+      email: { stringValue: u.email },
+      username: { stringValue: u.email.split('@')[0] },
+    });
+    await patchDoc(`user_access/${u.uid}`, {
+      uid: { stringValue: u.uid },
+      email: { stringValue: u.email },
+      code: { stringValue: u.code },
+    });
+    await patchDoc(`authorized_emails/${u.email}`, {
+      email: { stringValue: u.email },
+      code: { stringValue: u.code },
+      addedBy: { stringValue: u.uid },
+    });
+  }
+
+  await patchDoc('database_lectures/db-sql-smoke-lec', {
+    lectureId: { stringValue: 'db-sql-smoke-lec' },
+    title: { stringValue: 'SQL Smoke Lecture Intact' },
+    description: { stringValue: 'Verifies Lectures workspace stays intact alongside Learn' },
+    term: { stringValue: 'mid-term' },
+    chapter: { stringValue: 'Chapter 1' },
+    order: { integerValue: '1' },
+    status: { stringValue: 'published' },
+    r2Key: { stringValue: 'pdfs/v1/database-lectures/db-sql-smoke-lec/v1.pdf' },
+    version: { integerValue: '1' },
+    sha256: { stringValue: 'b'.repeat(64) },
+    byteSize: { integerValue: '100' },
+    mimeType: { stringValue: 'application/pdf' },
+    reconcileRequired: { booleanValue: false },
+    orphanR2Keys: { arrayValue: {} },
+    updatedBy: { stringValue: USER_GRAY.uid },
+    createdAt: { integerValue: String(Date.now()) },
+    updatedAt: { integerValue: String(Date.now()) },
+  });
+}
+
+async function setEditorSql(page, sql) {
+  const cm = page.locator('.zc-sql-codemirror-wrap .cm-content').first();
+  await cm.waitFor({ state: 'visible', timeout: 10000 });
+  await cm.click();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Backspace');
+  await page.waitForFunction(
+    () => (document.querySelector('.zc-sql-codemirror-wrap .cm-content')?.innerText || '').trim() === '',
+    null,
+    { timeout: 5000 }
+  );
+  await page.keyboard.insertText(sql);
+}
+
+async function runSql(page, sql) {
+  await setEditorSql(page, sql);
+  await page.click('[data-testid="sql-run-btn"]');
+}
+
+async function main() {
+  for (const port of [ISO_AUTH_PORT, ISO_FS_PORT, ISO_HUB_PORT, ISO_LOG_PORT, ISO_WORKER_PORT, ISO_VITE_PORT]) {
+    if (await isReachable(`http://127.0.0.1:${port}/`)) {
+      throw new Error(`Isolated port ${port} is busy; aborting.`);
+    }
+  }
+
+  const tmpDir = join(os.tmpdir(), `zc-sql-e2e-${process.pid}-${Date.now()}`);
+  const r2PersistDir = join(tmpDir, 'wrangler-r2-persist');
+  mkdirSync(r2PersistDir, { recursive: true });
+
+  const emuConfigPath = join(tmpDir, 'emulators.json');
+  writeFileSync(emuConfigPath, JSON.stringify({
+    firestore: { rules: join(process.cwd(), 'firestore.rules') },
+    emulators: {
+      auth: { host: '127.0.0.1', port: ISO_AUTH_PORT },
+      firestore: { host: '127.0.0.1', port: ISO_FS_PORT },
+      hub: { host: '127.0.0.1', port: ISO_HUB_PORT },
+      logging: { host: '127.0.0.1', port: ISO_LOG_PORT },
+      ui: { enabled: false },
+      singleProjectMode: true,
+    },
+  }));
+
+  // Pre-seed real local Wrangler R2 storage using existing tool (refuses CLOUDFLARE_API_TOKEN/ACCOUNT_ID)
+  console.log('[E2E] Seeding local Wrangler R2...');
+  const seedInfo = seedLocalSqlR2({
+    rootDir: process.cwd(),
+    sourceDir: '.local/sql-dbs',
+    persistTo: r2PersistDir,
+  });
+  assert.ok(seedInfo.uploaded.length >= 4, 'Expected manifest + 3 sqlite databases seeded into local R2');
+  console.log(`[E2E] R2 seeded (${seedInfo.uploaded.length} objects). Starting Emulators...`);
+
+  let emuProc = null;
+  let wranglerProc = null;
+  let viteProc = null;
+  let browser = null;
+
+  try {
+    const firebaseCli = resolveFirebaseCli();
+    const emuArgs = ['emulators:start', '--config', emuConfigPath, '--project', PROJECT_ID, '--only', 'auth,firestore'];
+    let emuLogs = '';
+    emuProc = firebaseCli
+      ? spawn(process.execPath, [firebaseCli, ...emuArgs], {
+        stdio: 'pipe',
+        env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' },
+      })
+      : spawn('npx', ['--yes', 'firebase', ...emuArgs], {
+        shell: true,
+        stdio: 'pipe',
+        env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' },
+      });
+    emuProc.stdout.on('data', (d) => { emuLogs += d.toString(); });
+    emuProc.stderr.on('data', (d) => { emuLogs += d.toString(); });
+
+    await waitForCheck(
+      'Isolated Auth & Firestore Emulators',
+      async () => (await isReachable(`${AUTH_URL}/`)) && (await isReachable(`${FS_URL}/`)),
+      120000,
+      () => emuLogs
+    );
+
+    await seedEmulatorData();
+    console.log('[E2E] Emulators ready & seeded. Starting isolated Wrangler...');
+
+    const wranglerCli = resolveLocalWranglerCli(process.cwd());
+    let wranglerLogs = '';
+    wranglerProc = spawn(
+      process.execPath,
+      [
+        wranglerCli,
+        'dev',
+        '-c',
+        'workers/images/wrangler.local.jsonc',
+        '--local',
+        '--persist-to',
+        r2PersistDir,
+        '--ip',
+        '127.0.0.1',
+        '--port',
+        String(ISO_WORKER_PORT),
+        '--inspector-port',
+        String(ISO_WRANGLER_INSPECTOR_PORT),
+        '--var',
+        `FIREBASE_AUTH_EMULATOR_HOST:127.0.0.1:${ISO_AUTH_PORT}`,
+        '--var',
+        `FIRESTORE_EMULATOR_HOST:127.0.0.1:${ISO_FS_PORT}`,
+        '--var',
+        `ALLOWED_ORIGINS:${BASE_URL}`,
+      ],
+      { cwd: process.cwd(), stdio: 'pipe', env: { ...process.env } }
+    );
+    wranglerProc.stdout.on('data', (d) => { wranglerLogs += d.toString(); });
+    wranglerProc.stderr.on('data', (d) => { wranglerLogs += d.toString(); });
+
+    await waitForCheck(
+      `Isolated Wrangler Worker (${WORKER_URL})`,
+      () => isReachable(`${WORKER_URL}/v1/sql-dbs`),
+      45000,
+      () => wranglerLogs
+    );
+    console.log('[E2E] Wrangler ready. Starting isolated Vite...');
+
+    let viteLogs = '';
+    viteProc = spawn(
+      'npx',
+      ['vite', '--host', '127.0.0.1', '--port', String(ISO_VITE_PORT), '--strictPort', '--mode', 'local-emulator'],
+      {
+        shell: true,
+        stdio: 'pipe',
+        env: {
+          ...process.env,
+          VITE_APP_ENV: 'local-emulator',
+          VITE_USE_FIREBASE_EMULATOR: 'true',
+          VITE_AUTH_EMULATOR_URL: AUTH_URL,
+          VITE_FIRESTORE_EMULATOR_HOST: '127.0.0.1',
+          VITE_FIRESTORE_EMULATOR_PORT: String(ISO_FS_PORT),
+          FIREBASE_AUTH_EMULATOR_HOST: `127.0.0.1:${ISO_AUTH_PORT}`,
+          FIRESTORE_EMULATOR_HOST: `127.0.0.1:${ISO_FS_PORT}`,
+          VITE_IMAGES_ENABLED: 'true',
+          VITE_IMAGES_WORKER_URL: WORKER_URL,
+          VITE_LOCAL_PREAUTH_URL: '',
+        },
+      }
+    );
+    viteProc.stdout.on('data', (d) => { viteLogs += d.toString(); });
+    viteProc.stderr.on('data', (d) => { viteLogs += d.toString(); });
+
+    await waitForCheck(`Isolated Vite (${BASE_URL})`, () => isReachable(`${BASE_URL}/auth`), 45000, () => viteLogs);
+
+    browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE_URL });
+
+    const networkPolicy = { typeA: 0, typeB: [], typeC: [] };
+    const sqlDbHttpRequests = [];
+
+    await context.route('**/*', async (route) => {
+      const reqUrl = route.request().url();
+      let parsed;
+      try {
+        parsed = new URL(reqUrl);
+      } catch {
+        await route.continue();
+        return;
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        await route.continue();
+        return;
+      }
+      const host = parsed.hostname.toLowerCase();
+      if (LOOPBACK_HOSTS.has(host)) {
+        networkPolicy.typeA += 1;
+        if (parsed.port === String(ISO_WORKER_PORT) && parsed.pathname.startsWith('/v1/sql-dbs')) {
+          sqlDbHttpRequests.push(`${route.request().method()} ${parsed.pathname}`);
+        }
+        await route.continue();
+        return;
+      }
+      if (STATIC_C_HOSTS.has(host)) {
+        networkPolicy.typeC.push(reqUrl);
+        await route.abort('blockedbyclient');
+        return;
+      }
+      networkPolicy.typeB.push(reqUrl);
+      await route.abort('blockedbyclient');
+    });
+
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.setDefaultNavigationTimeout(30000);
+    const pageErrors = [];
+    const sqlPhaseConsoleErrors = [];
+    const http4xx5xx = [];
+    const sqlWorker4xx5xx = [];
+    let firestoreCommit409Count = 0;
+    let trackingSqlPhase = false;
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+    page.on('response', (res) => {
+      if (!trackingSqlPhase || res.status() < 400) return;
+      const url = res.url();
+      if (url.startsWith(WORKER_URL)) {
+        sqlWorker4xx5xx.push(`${res.status()} ${res.request().method()} ${url}`);
+        return;
+      }
+      // Pre-existing Notes.jsx StrictMode concurrent guest-note commit (verified against users/*/notes/*)
+      if (res.status() === 409 && url.startsWith(FS_URL) && url.includes('/documents:commit')) {
+        firestoreCommit409Count += 1;
+        return;
+      }
+      http4xx5xx.push(`${res.status()} ${res.request().method()} ${url}`);
+    });
+    page.on('console', (msg) => {
+      if (trackingSqlPhase && msg.type() === 'error') {
+        const locUrl = msg.location()?.url || '';
+        const text = msg.text();
+        if (text.includes('ERR_BLOCKED_BY_CLIENT') && locUrl && (() => { try { return STATIC_C_HOSTS.has(new URL(locUrl).hostname.toLowerCase()); } catch { return false; } })()) {
+          return;
+        }
+        if (text.includes('status of 409 (Conflict)') && locUrl.startsWith(FS_URL) && locUrl.includes('/documents:commit')) {
+          return;
+        }
+        sqlPhaseConsoleErrors.push(`${text}${locUrl ? ` (${locUrl})` : ''}`);
+      }
+    });
+
+    const signIn = async (email) => {
+      await page.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded' });
+      await page.fill('input[type="email"]', email);
+      await page.click('button[type="submit"]');
+      await page.waitForSelector('input[type="password"]', { timeout: 15000 });
+      await page.fill('input[type="password"]', PASSWORD);
+      await page.click('button[type="submit"]');
+      await page.waitForSelector('[data-testid="home-course-card-database"]', { timeout: 15000 });
+      await page.waitForTimeout(1500);
+    };
+
+    const signOut = async () => {
+      const btn = page.locator('button[title="Sign Out"], button[aria-label="Sign Out"]').first();
+      await btn.waitFor({ state: 'visible', timeout: 10000 });
+      await btn.click();
+      await page.waitForURL('**/auth', { timeout: 15000 });
+    };
+
+    // === 1. Auth & Term-Independent Navigation (Mid & Final) + Lectures Intact ===
+    console.log('[E2E] Scenario 1: Auth & term-independent nav...');
+    await signIn(USER_GRAY.email);
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'lectures')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="database-lecture-card-db-sql-smoke-lec"]', { timeout: 15000 });
+
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'learn')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="sql-playground-view"]', { timeout: 20000 });
+
+    trackingSqlPhase = true;
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'learn')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="sql-playground-view"]', { timeout: 20000 });
+
+    // Verify Stage 3d/3e full-bleed layout, QUERY.SQL pane header, pill buttons, and pure >_ AI icon
+    const stage3dLayout = await page.evaluate(() => {
+      const wsHeaderCount = document.querySelectorAll('.zc-ws-header').length;
+      const viewRect = document.querySelector('[data-testid="sql-playground-view"]')?.getBoundingClientRect();
+      const paneTitle = document.querySelector('[data-testid="sql-editor-pane-title"]')?.textContent?.trim() || '';
+      const aiBtn = document.querySelector('[data-testid="sql-ai-helper-toggle"]');
+      const aiIcon = aiBtn?.querySelector('[data-testid="terminal-node-ai-icon"]');
+      const aiIconChildren = aiIcon ? Array.from(aiIcon.children).map((el) => el.tagName.toLowerCase()) : [];
+      const runBtn = document.querySelector('[data-testid="sql-run-btn"]');
+      const runRadius = runBtn ? parseFloat(getComputedStyle(runBtn).borderTopLeftRadius) : 0;
+      return {
+        wsHeaderCount,
+        viewTop: viewRect?.top ?? 999,
+        paneTitle,
+        aiText: aiBtn?.textContent?.trim() || '',
+        hasAiIcon: Boolean(aiIcon),
+        aiIconChildren,
+        runRadius,
+      };
+    });
+    assert.equal(stage3dLayout.wsHeaderCount, 0, 'Tall .zc-ws-header hero banner must be omitted on Database -> Learn');
+    assert.ok(stage3dLayout.viewTop <= 65, `Expected full-bleed SQL workspace flush below header, got top=${stage3dLayout.viewTop}`);
+    assert.match(stage3dLayout.paneTitle, /QUERY\.SQL/);
+    assert.equal(stage3dLayout.aiText, 'Ask AI');
+    assert.equal(stage3dLayout.hasAiIcon, true, 'Ask AI button must render TerminalNodeAiIcon');
+    assert.deepEqual(stage3dLayout.aiIconChildren, ['polyline', 'line'], 'TerminalNodeAiIcon must be pure >_ (polyline + line only)');
+    assert.ok(stage3dLayout.runRadius >= 999, `Expected pill button border-radius >= 999px, got ${stage3dLayout.runRadius}`);
+
+    // === 2. Lazy Load adventureworks only, vGetAllCategories disabled, SalesLT.Product = 295 rows ===
+    console.log('[E2E] Scenario 2: Lazy load adventureworks & deferred view...');
+    await page.waitForSelector('[data-testid="sql-db-btn-adventureworks"] .zc-sql-dot.is-active', { timeout: 45000 });
+    assert.equal(
+      sqlDbHttpRequests.some((r) => r.includes('adventureworksdw2019') || r.includes('adventureworksdw2020')),
+      false,
+      `Heavy DW databases must not auto-fetch on initial load: ${JSON.stringify(sqlDbHttpRequests)}`
+    );
+
+    // Verify deferred_tsql views and empty Views (0) section are hidden on adventureworks
+    assert.equal(await page.locator('[data-testid="sql-view-top1000-vGetAllCategories"]').count(), 0, 'deferred_tsql view vGetAllCategories must be hidden');
+    assert.equal(await page.locator('[data-testid="sql-views-group-toggle"]').count(), 0, 'Views section must be hidden when 0 runnable views remain');
+
+    // Verify original DB names (no "AdventureWorks LT") and no Subset badge on DB cards
+    const explorerText = await page.locator('[data-testid="sql-object-explorer"]').innerText();
+    assert.equal(explorerText.includes('AdventureWorks LT'), false, 'Must not rename adventureworks to AdventureWorks LT');
+    assert.match(explorerText, /adventureworks/);
+    assert.match(explorerText, /AdventureWorksDW2019/);
+    assert.match(explorerText, /AdventureWorksDW2020/);
+    assert.equal(await page.locator('[data-testid="sql-db-btn-adventureworksdw2019"] .is-subset').count(), 0, 'DB card must not carry Subset badge');
+
+    await page.click('[data-testid="sql-top1000-Product"]');
+    await page.waitForFunction(() => {
+      const wrap = document.querySelector('[data-testid="sql-results-table-wrap"]');
+      const rows = document.querySelectorAll('.zc-sql-table tbody tr').length;
+      if (rows !== 295 || !wrap) return false;
+      if (wrap.scrollWidth > wrap.clientWidth + 1) {
+        return Boolean(document.querySelector('[data-testid="sql-results-top-scroll"]'));
+      }
+      return true;
+    }, null, { timeout: 20000 });
+
+    // Verify Results header is not clipped by tabs bar & top horizontal scrollbar syncs with table
+    const headerCheck = await page.evaluate(() => {
+      const tabs = document.querySelector('.zc-sql-tabs')?.getBoundingClientRect();
+      const th = document.querySelector('.zc-sql-table th')?.getBoundingClientRect();
+      const topScroll = document.querySelector('[data-testid="sql-results-top-scroll"]');
+      const wrap = document.querySelector('[data-testid="sql-results-table-wrap"]');
+      return {
+        thTop: th?.top ?? 0,
+        tabsBottom: tabs?.bottom ?? 0,
+        hasTopScroll: Boolean(topScroll),
+        wrapOverflow: wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : false,
+      };
+    });
+    assert.ok(headerCheck.thTop >= headerCheck.tabsBottom - 1, `Column header clipped by tabs bar: ${JSON.stringify(headerCheck)}`);
+    if (headerCheck.wrapOverflow) {
+      assert.equal(headerCheck.hasTopScroll, true, 'Wide result table must render synchronized top horizontal scrollbar');
+      await page.evaluate(() => {
+        const topScroll = document.querySelector('[data-testid="sql-results-top-scroll"]');
+        topScroll.scrollLeft = 120;
+        topScroll.dispatchEvent(new Event('scroll'));
+      });
+      await page.waitForTimeout(40);
+      const syncedLeft = await page.evaluate(() => document.querySelector('[data-testid="sql-results-table-wrap"]')?.scrollLeft || 0);
+      assert.ok(syncedLeft > 50, `Expected table scrollLeft to sync from top scrollbar, got ${syncedLeft}`);
+    }
+
+    // === 3. Mutate Schema + Refresh + Reset DB (0 extra /v1/sql-dbs/* HTTP requests) ===
+    console.log('[E2E] Scenario 3: Mutate schema & Reset DB...');
+    await runSql(page, 'CREATE TABLE zc_tmp_test (id INT);');
+    await page.waitForFunction(() => document.querySelector('.zc-sql-status-pill')?.textContent?.toLowerCase().includes('ready'), null, { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    await page.click('[data-testid="sql-refresh-schema-btn"]');
+    await page.locator('[data-testid="sql-object-explorer"]').getByText('zc_tmp_test').waitFor({ state: 'visible', timeout: 10000 });
+
+    const reqCountBeforeReset = sqlDbHttpRequests.length;
+    await page.click('[data-testid="sql-reset-db-btn"]');
+    await page.waitForFunction(
+      () => !document.querySelector('[data-testid="sql-object-explorer"]')?.textContent?.includes('zc_tmp_test'),
+      null,
+      { timeout: 15000 }
+    );
+    const reqCountAfterReset = sqlDbHttpRequests.length;
+    assert.equal(reqCountAfterReset - reqCountBeforeReset, 0, 'Reset DB must not re-fetch /v1/sql-dbs/* over HTTP');
+
+    await runSql(page, 'SELECT COUNT(*) AS ProductCnt FROM SalesLT.Product;');
+    await page.waitForFunction(() => document.querySelector('.zc-sql-table tbody td')?.textContent?.trim() === '295', null, { timeout: 10000 });
+
+    // === 4. Switch to AdventureWorksDW2019 (FactProductInventory Subset badge + 60398 + compiled views) & AdventureWorksDW2020 (Q14 = 6) ===
+    console.log('[E2E] Scenario 4: Switch to DW2019 & DW2020...');
+    await page.click('[data-testid="sql-db-btn-adventureworksdw2019"]');
+    await page.waitForSelector('[data-testid="sql-db-btn-adventureworksdw2019"] .zc-sql-dot.is-active', { timeout: 45000 });
+    await page.waitForSelector('[data-testid="sql-subset-badge-FactProductInventory"]', { timeout: 5000 });
+
+    // Click Select Top 1000 on compiled view dbo.vDMPrep (verifies Month/Day/GetDate/DateDiff runtime fix)
+    await page.click('[data-testid="sql-view-top1000-vDMPrep"]');
+    await page.waitForSelector('.zc-sql-table tbody tr', { timeout: 20000 });
+
+    await runSql(page, 'SELECT COUNT(*) AS FactCnt FROM dbo.FactInternetSales;');
+    await page.waitForFunction(() => document.querySelector('.zc-sql-table tbody td')?.textContent?.trim() === '60398', null, { timeout: 15000 });
+
+    await page.click('[data-testid="sql-db-btn-adventureworksdw2020"]');
+    await page.waitForSelector('[data-testid="sql-db-btn-adventureworksdw2020"] .zc-sql-dot.is-active', { timeout: 45000 });
+    await runSql(
+      page,
+      'SELECT COUNT(*) AS ActiveCurrencies FROM dbo.DimCurrency c WHERE EXISTS (SELECT 1 FROM dbo.FactInternetSales f WHERE f.CurrencyKey = c.CurrencyKey);'
+    );
+    await page.waitForFunction(() => document.querySelector('.zc-sql-table tbody td')?.textContent?.trim() === '6', null, { timeout: 15000 });
+
+    // Switch back to adventureworks for workflow checks
+    await page.click('[data-testid="sql-db-btn-adventureworks"]');
+    await page.waitForSelector('[data-testid="sql-db-btn-adventureworks"] .zc-sql-dot.is-active', { timeout: 25000 });
+
+    // === 5. Examples insert-only, Collation hint, SQL Help Esc, Copy CSV, Save Query + Reload + IDB check, Cancel CTE ===
+    console.log('[E2E] Scenario 5: Examples, Collation hint, Help, CSV, Save+IDB, Cancel...');
+    await page.click('[data-testid="sql-examples-btn"]');
+    await page.waitForSelector('.zc-sql-popover', { timeout: 5000 });
+    const prevTableText = await page.locator('.zc-sql-table tbody').innerText().catch(() => '');
+    await page.locator('.zc-sql-popover .zc-sql-popover-item').first().click();
+    await page.waitForFunction(() => !document.querySelector('.zc-sql-popover'), null, { timeout: 3000 });
+    const editorValAfterExample = await page.locator('.zc-sql-codemirror-wrap .cm-content').innerText();
+    assert.match(editorValAfterExample, /SELECT TOP 10 ProductID/i, 'Examples must insert SQL into editor');
+    const tableAfterExample = await page.locator('.zc-sql-table tbody').innerText().catch(() => '');
+    assert.equal(tableAfterExample, prevTableText, 'Selecting an example must not auto-run it');
+
+    // Collation hint on Color = 'red'
+    await runSql(page, "SELECT COUNT(*) AS RedCount FROM SalesLT.Product WHERE Color = 'red';");
+    await page.waitForFunction(() => document.querySelector('.zc-sql-table tbody td')?.textContent?.trim() === '0', null, { timeout: 10000 });
+    await page.getByRole('tab', { name: /^Messages/i }).click();
+    await page.locator('.zc-sql-msg.is-hint').first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.getByRole('tab', { name: /^Results/i }).click();
+
+    // SQL Help Esc close
+    await page.click('[data-testid="sql-help-btn"]');
+    await page.waitForSelector('.zc-sql-popover', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.zc-sql-popover'), null, { timeout: 3000 });
+
+    // Copy CSV on SalesLT.ProductCategory
+    await page.click('[data-testid="sql-top1000-ProductCategory"]');
+    await page.waitForFunction(() => document.querySelectorAll('.zc-sql-table tbody tr').length >= 10, null, { timeout: 15000 });
+    await page.getByRole('button', { name: /Copy CSV/i }).click();
+    const clipboardCsv = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(clipboardCsv, /ProductCategoryID/, 'Copied CSV must contain ProductCategoryID header');
+
+    // Save Query + reload persistence + IndexedDB zero-bytes/zero-rows assertion
+    await runSql(page, 'SELECT ProductID, Name FROM SalesLT.Product ORDER BY ProductID ASC;');
+    await page.waitForSelector('.zc-sql-table tbody tr', { timeout: 15000 });
+    await page.click('[data-testid="sql-history-btn"]');
+    await page.waitForSelector('.zc-sql-popover', { timeout: 5000 });
+    await page.locator('.zc-sql-popover input[placeholder="Query title..."]').fill('E2E Saved Products Query');
+    await page.locator('.zc-sql-popover button[type="submit"]').click();
+    await page.locator('.zc-sql-popover').getByText('E2E Saved Products Query').waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="sql-playground-view"]', { timeout: 20000 });
+    await page.waitForSelector('[data-testid="sql-db-btn-adventureworks"] .zc-sql-dot.is-active', { timeout: 30000 });
+    await page.click('[data-testid="sql-history-btn"]');
+    await page.waitForSelector('.zc-sql-popover', { timeout: 5000 });
+    const historyPopoverText = await page.locator('.zc-sql-popover').innerText();
+    assert.match(historyPopoverText, /E2E Saved Products Query|SELECT ProductID, Name FROM SalesLT\.Product/i, 'Saved/history query must persist across reload');
+    await page.keyboard.press('Escape');
+
+    // Verify IndexedDB stores ZERO .sqlite bytes and ZERO query result rows
+    const idbCheck = await page.evaluate(async ({ dbName, storeName, uid }) => {
+      const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open(dbName);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const tx = db.transaction(storeName, 'readonly');
+      const rec = await new Promise((resolve, reject) => {
+        const r = tx.objectStore(storeName).get(uid);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      db.close();
+      const serialized = JSON.stringify(rec);
+      const hasBinary = Boolean(
+        rec && Object.values(rec).some((v) => v instanceof Uint8Array || v instanceof ArrayBuffer)
+      );
+      return {
+        hasRecord: Boolean(rec),
+        hasBinary,
+        keys: rec ? Object.keys(rec).sort() : [],
+        hasRowsField: serialized.includes('"rows":'),
+        hasSqliteHeader: serialized.includes('SQLite format 3'),
+        savedCount: rec?.savedQueries?.length || 0,
+        historyCount: rec?.queryHistory?.length || 0,
+      };
+    }, { dbName: SQL_WORKSPACE_DB_NAME, storeName: SQL_WORKSPACE_STORE, uid: USER_GRAY.uid });
+    assert.equal(idbCheck.hasRecord, true, 'Expected IndexedDB record for Gray user');
+    assert.equal(idbCheck.hasBinary, false, 'IndexedDB must hold zero binary bytes');
+    assert.equal(idbCheck.hasRowsField, false, 'IndexedDB must hold zero query result rows');
+    assert.equal(idbCheck.hasSqliteHeader, false, 'IndexedDB must hold zero SQLite file bytes');
+
+    // Heavy recursive CTE -> Cancel -> recover with SELECT 1 AS ok
+    console.log('[E2E] Running heavy CTE + Cancel...');
+    await runSql(page, 'WITH cte AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM cte WHERE n < 100000000) SELECT COUNT(*) AS BigCnt FROM cte;');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="sql-cancel-btn"]')?.disabled, null, { timeout: 5000 });
+    await page.click('[data-testid="sql-cancel-btn"]');
+    await page.waitForFunction(() => document.querySelector('[data-testid="sql-cancel-btn"]')?.disabled === true, null, { timeout: 20000 });
+    console.log('[E2E] Cancel settled. Running SELECT 1 AS ok...');
+    await runSql(page, 'SELECT 1 AS ok;');
+    try {
+      await page.waitForFunction(() => document.querySelector('.zc-sql-table tbody td')?.textContent?.trim() === '1', null, { timeout: 15000 });
+    } catch (err) {
+      const diag = await page.evaluate(() => ({
+        status: document.querySelector('.zc-sql-status-pill')?.textContent,
+        editor: document.querySelector('.zc-sql-codemirror-wrap .cm-content')?.innerText,
+        resultsText: document.querySelector('.zc-sql-results-card')?.innerText?.slice(0, 500),
+      }));
+      throw new Error(`SELECT 1 recovery failed: ${err.message}; diag=${JSON.stringify(diag)}`);
+    }
+
+    // === 6. Sign Out + 2nd Account Isolation ===
+    console.log('[E2E] Scenario 6: Sign Out & 2nd account isolation...');
+    trackingSqlPhase = false;
+    await signOut();
+    await signIn(USER_BLUE_2.email);
+    trackingSqlPhase = true;
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'learn')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="sql-playground-view"]', { timeout: 20000 });
+    await page.waitForSelector('[data-testid="sql-db-btn-adventureworks"] .zc-sql-dot.is-active', { timeout: 30000 });
+    await page.click('[data-testid="sql-history-btn"]');
+    await page.waitForSelector('.zc-sql-popover', { timeout: 5000 });
+    const blue2PopText = await page.locator('.zc-sql-popover').innerText();
+    assert.equal(blue2PopText.includes('E2E Saved Products Query'), false, 'User 2 must not see User 1 saved query');
+    assert.equal(blue2PopText.includes('BigCnt'), false, 'User 2 must not see User 1 query history');
+    await page.keyboard.press('Escape');
+
+    // === 7. AI Helper toggle + 6 Themes x 3 Viewports (18 combos): Overflow, WCAG, Mobile Drawer & Popovers ===
+    console.log('[E2E] Scenario 7: AI Helper toggle + 6 themes x 3 viewports matrix...');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('[data-testid="sql-ai-helper-toggle"]');
+    await page.waitForSelector('[data-testid="sql-ai-helper-panel"]', { timeout: 5000 });
+    const aiPanelCheck = await page.evaluate(() => {
+      const panel = document.querySelector('[data-testid="sql-ai-helper-panel"]');
+      const icons = panel ? Array.from(panel.querySelectorAll('[data-testid="terminal-node-ai-icon"]')) : [];
+      const hasZeroCoderLogoMask = panel ? panel.innerHTML.includes('zerocoder-logo') : false;
+      return {
+        iconCount: icons.length,
+        allPureTerminal: icons.every((svg) => {
+          const tags = Array.from(svg.children).map((c) => c.tagName.toLowerCase());
+          return tags.length === 2 && tags[0] === 'polyline' && tags[1] === 'line';
+        }),
+        hasZeroCoderLogoMask,
+        desktopAiOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    });
+    assert.ok(aiPanelCheck.iconCount >= 2, `Expected >= 2 pure >_ icons in AI panel (header + empty state), got ${aiPanelCheck.iconCount}`);
+    assert.equal(aiPanelCheck.allPureTerminal, true, 'All AI panel icons must be pure >_');
+    assert.equal(aiPanelCheck.hasZeroCoderLogoMask, false, 'AI panel must not render /zerocoder-logo.png');
+    assert.equal(aiPanelCheck.desktopAiOverflow, false, 'Desktop with AI Helper open must not overflow horizontally');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="sql-ai-helper-panel"]'), null, { timeout: 3000 });
+
+    await page.click('[data-testid="sql-run-btn"]');
+    await page.waitForSelector('.zc-sql-table tbody tr', { timeout: 15000 });
+
+    const themes = ['midnight', 'daylight', 'oceanic', 'blush', 'carbon', 'amber'];
+    const viewports = [
+      { name: 'desktop', width: 1280, height: 800 },
+      { name: 'tablet', width: 820, height: 1180 },
+      { name: 'mobile', width: 390, height: 844 },
+    ];
+    const themeFailures = [];
+    for (const theme of themes) {
+      await page.evaluate((t) => { document.body.className = `theme-${t}`; }, theme);
+      await page.waitForTimeout(60);
+      for (const vp of viewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.waitForTimeout(60);
+        await page.locator('[data-testid="sql-cancel-btn"]').focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.waitForTimeout(30);
+
+        const check = await page.evaluate(() => {
+          function parseColor(str) {
+            if (!str || str === 'transparent') return [0, 0, 0, 0];
+            let m = str.match(/rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i);
+            if (m) return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+            m = str.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/i);
+            if (m) return [Number(m[1]) * 255, Number(m[2]) * 255, Number(m[3]) * 255, m[4] === undefined ? 1 : Number(m[4])];
+            return null;
+          }
+          function blend(fg, bg) {
+            const a = fg[3];
+            return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1];
+          }
+          function relLum([r, g, b]) {
+            const c = [r, g, b].map((v) => {
+              const s = v / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+          }
+          function contrast(c1, c2) {
+            const l1 = relLum(c1), l2 = relLum(c2);
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          }
+          function getEffectiveBg(el) {
+            const chain = [];
+            let cur = el;
+            while (cur && cur.nodeType === 1) {
+              const bg = parseColor(getComputedStyle(cur).backgroundColor);
+              if (bg && bg[3] > 0) chain.unshift(bg);
+              cur = cur.parentElement;
+            }
+            let acc = [18, 18, 22, 1];
+            for (const c of chain) acc = blend(c, acc);
+            return acc;
+          }
+          const textRatios = [];
+          for (const sel of ['[data-testid="sql-editor-pane-title"]', '[data-testid="sql-active-db-badge"]', '.zc-sql-btn.is-primary', '[data-testid="sql-ai-helper-toggle"]', '.zc-sql-table td']) {
+            const el = document.querySelector(sel);
+            if (!el) continue;
+            const cs = getComputedStyle(el);
+            const fg = parseColor(cs.color);
+            const bg = getEffectiveBg(el);
+            if (!fg) continue;
+            textRatios.push({ sel, r: contrast(fg[3] < 1 ? blend(fg, bg) : fg, bg) });
+          }
+          const uiRatios = [];
+          const runBtn = document.querySelector('[data-testid="sql-run-btn"]');
+          if (runBtn) {
+            const pBg = getEffectiveBg(runBtn.parentElement);
+            const cs = getComputedStyle(runBtn);
+            const btnBg = parseColor(cs.backgroundColor);
+            if (btnBg) uiRatios.push({ n: 'primary-btn', r: contrast(blend(btnBg, pBg), pBg) });
+            const outC = parseColor(cs.outlineColor);
+            if (outC && cs.outlineStyle !== 'none') uiRatios.push({ n: 'focus-ring', r: contrast(blend(outC, pBg), pBg) });
+          }
+          const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1;
+          return { textRatios, uiRatios, overflowX };
+        });
+
+        if (check.overflowX) themeFailures.push(`${theme}/${vp.name} overflowX`);
+        for (const t of check.textRatios) if (t.r < 4.5) themeFailures.push(`${theme}/${vp.name} ${t.sel}=${t.r.toFixed(2)}`);
+        for (const u of check.uiRatios) if (u.r < 3.0) themeFailures.push(`${theme}/${vp.name} ${u.n}=${u.r.toFixed(2)}`);
+
+        await page.click('[data-testid="sql-examples-btn"]');
+        await page.waitForSelector('.zc-sql-popover', { timeout: 3000 });
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.querySelector('.zc-sql-popover'), null, { timeout: 3000 });
+
+        if (vp.name === 'mobile') {
+          await page.click('[data-testid="sql-mobile-explorer-toggle"]');
+          await page.waitForSelector('[data-testid="sql-object-explorer"].is-mobile-open', { timeout: 3000 });
+          await page.keyboard.press('Escape');
+          await page.waitForFunction(() => !document.querySelector('[data-testid="sql-object-explorer"].is-mobile-open'), null, { timeout: 3000 });
+        }
+      }
+    }
+
+    assert.equal(themeFailures.length, 0, `Theme/responsive failures: ${themeFailures.join('; ')}`);
+
+    // === 8. Stage 4: Programming Smoke + Database Cheatsheet + Database Final-term Mock Test 1 (10-combo WCAG) ===
+    console.log('[E2E] Scenario 8: Programming smoke, Database Cheatsheet & Mock Test 1...');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+
+    // 8a. Mandatory Programming Smoke Proof (Cheatsheet & Final-term Tests)
+    await page.goto(`${BASE_URL}${getDestinationUrl('programming', 'mid', 'cheatsheet')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.zc-cs-toolbar', { timeout: 15000 });
+    assert.ok((await page.locator('.zc-cs-item-card').count()) > 0, 'Programming Cheatsheet must render cards');
+
+    await page.goto(`${BASE_URL}${getDestinationUrl('programming', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.zc-tests-filter-bar', { timeout: 15000 });
+    assert.ok((await page.locator('.category-section').count()) > 0, 'Programming Final-term Tests must render categories');
+
+    // Helper for 10-combo fixed-surface WCAG + overflowX check
+    const stage4Matrix = [
+      ...themes.map((t) => ({ theme: t, name: 'desktop', width: 1280, height: 800 })),
+      { theme: 'daylight', name: 'tablet', width: 820, height: 1180 },
+      { theme: 'daylight', name: 'mobile', width: 390, height: 844 },
+      { theme: 'midnight', name: 'tablet', width: 820, height: 1180 },
+      { theme: 'midnight', name: 'mobile', width: 390, height: 844 },
+    ];
+    const runFixedSurfaceAudit = async (label, textSelectors, uiSelectors) => {
+      const failures = [];
+      for (const combo of stage4Matrix) {
+        await page.evaluate((t) => { document.body.className = `theme-${t}`; }, combo.theme);
+        await page.setViewportSize({ width: combo.width, height: combo.height });
+        await page.waitForTimeout(260);
+        const res = await page.evaluate(({ tSels, uSels }) => {
+          function parseColor(str) {
+            if (!str || str === 'transparent') return [0, 0, 0, 0];
+            let m = str.match(/rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i);
+            if (m) return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+            m = str.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/i);
+            if (m) return [Number(m[1]) * 255, Number(m[2]) * 255, Number(m[3]) * 255, m[4] === undefined ? 1 : Number(m[4])];
+            return null;
+          }
+          function blend(fg, bg) {
+            const a = fg[3];
+            return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1];
+          }
+          function relLum([r, g, b]) {
+            const c = [r, g, b].map((v) => {
+              const s = v / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+          }
+          function contrast(c1, c2) {
+            const l1 = relLum(c1), l2 = relLum(c2);
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          }
+          function getEffectiveBg(el) {
+            const chain = [];
+            let cur = el;
+            while (cur && cur.nodeType === 1) {
+              const bg = parseColor(getComputedStyle(cur).backgroundColor);
+              if (bg && bg[3] > 0) chain.unshift(bg);
+              cur = cur.parentElement;
+            }
+            let acc = [18, 18, 22, 1];
+            for (const c of chain) acc = blend(c, acc);
+            return acc;
+          }
+          const textRatios = [];
+          for (const sel of tSels) {
+            const el = document.querySelector(sel);
+            if (!el) continue;
+            const cs = getComputedStyle(el);
+            const fg = parseColor(cs.color);
+            const bg = getEffectiveBg(el);
+            if (!fg) continue;
+            textRatios.push({ sel, r: contrast(fg[3] < 1 ? blend(fg, bg) : fg, bg) });
+          }
+          const uiRatios = [];
+          for (const sel of uSels) {
+            const el = document.querySelector(sel);
+            if (!el) continue;
+            const cs = getComputedStyle(el);
+            const pBg = getEffectiveBg(el.parentElement);
+            const borderC = parseColor(cs.borderTopColor);
+            if (borderC && borderC[3] > 0) uiRatios.push({ sel, r: contrast(blend(borderC, pBg), pBg) });
+          }
+          return { textRatios, uiRatios, overflowX: document.documentElement.scrollWidth > window.innerWidth + 1 };
+        }, { tSels: textSelectors, uSels: uiSelectors });
+        if (res.overflowX) failures.push(`${label}/${combo.theme}/${combo.name} overflowX`);
+        for (const t of res.textRatios) if (t.r < 4.5) failures.push(`${label}/${combo.theme}/${combo.name} ${t.sel}=${t.r.toFixed(2)}`);
+        for (const u of res.uiRatios) if (u.r < 3.0) failures.push(`${label}/${combo.theme}/${combo.name} ui:${u.sel}=${u.r.toFixed(2)}`);
+      }
+      assert.equal(failures.length, 0, `${label} WCAG/responsive failures: ${failures.join('; ')}`);
+    };
+
+    // 8b. Database -> Cheatsheet (Term-independent, DOM parity, 10-combo WCAG)
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'cheatsheet')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="database-cheatsheet-view"]', { timeout: 15000 });
+    assert.ok((await page.locator('.zc-cs-toolbar').count()) === 1, 'Database Cheatsheet must share .zc-cs-toolbar');
+    assert.ok((await page.locator('.zc-cs-item-card').count()) >= 15, 'Database Cheatsheet must render >= 15 cards');
+    assert.ok((await page.locator('[data-testid^="db-cs-not-verified-"]').count()) >= 2, 'Diagram slides must show NOT VERIFIED notice');
+    await runFixedSurfaceAudit(
+      'db-cheatsheet',
+      ['.zc-cs-item-title', '.zc-cs-item-desc', '.zc-cs-code-pre code', '.zc-db-cs-source', '.zc-cs-pill.active'],
+      ['.zc-cs-search-box', '.zc-cs-pill']
+    );
+
+    // 8c. Database -> Final-term -> Tests (Mock Test 1) + Live Check + Mid-term switch + 10-combo WCAG
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
+    assert.equal(await page.locator('[data-testid="db-test-engine-disclaimer"]').count(), 1, 'Engine disclaimer must be visible');
+    await runFixedSurfaceAudit(
+      'db-tests-list',
+      ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-disclaimer', '.zc-cs-pill.active'],
+      ['.zc-cs-search-box', '.zc-cs-pill']
+    );
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+    await page.click('[data-testid="db-test-item-db-mock1-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 45000 });
+
+    // Verify Stage 4a: structured Problem Description, visible Example table, and ZERO answer/Moodle leakage
+    const q1Audit = await page.evaluate(() => {
+      const desc = document.querySelector('[data-testid="db-test-problem-description"]');
+      const descText = desc?.innerText || '';
+      const editorText = document.querySelector('[data-testid="db-mock-test-workspace"] .cm-content')?.innerText || '';
+      const exampleEl = document.querySelector('[data-testid="db-test-example-1"]');
+      return {
+        hasPara: Boolean(desc?.querySelector('p.zc-db-prompt-para')),
+        hasBullets: Boolean(desc?.querySelector('ul.zc-db-schema-bullets li')),
+        hasInlineCode: Boolean(desc?.querySelector('code.zc-db-inline-code')),
+        hasExampleRows: (exampleEl?.querySelectorAll('tbody tr').length || 0) >= 1,
+        hasMoodleNoise: /Answer:|penalty regime|Passed all tests|Mark 1\.00/i.test(descText),
+        leakedSqlInDesc: /\bSELECT\b[\s\S]*\bFROM\b/i.test(descText),
+        leakedSqlInEditor: /\bSELECT\b[\s\S]*\bFROM\b/i.test(editorText),
+      };
+    });
+    assert.equal(q1Audit.hasPara, true, 'Mock Test 1 must render structured prompt paragraphs');
+    assert.equal(q1Audit.hasBullets, true, 'Mock Test 1 must render structured schema bullets');
+    assert.equal(q1Audit.hasInlineCode, true, 'Mock Test 1 must render inline code badges');
+    assert.equal(q1Audit.hasExampleRows, true, 'Mock Test 1 must render extracted Example table');
+    assert.equal(q1Audit.hasMoodleNoise, false, 'Mock Test 1 prompt must contain zero Moodle noise');
+    assert.equal(q1Audit.leakedSqlInDesc, false, 'Mock Test 1 prompt must not leak solution SQL');
+    assert.equal(q1Audit.leakedSqlInEditor, false, 'Mock Test 1 initial editor must not leak solution SQL');
+
+    // Verify 10-combo WCAG + overflowX: false on opened Mock Test 1 workspace (including Example table)
+    await runFixedSurfaceAudit(
+      'db-test-workspace',
+      ['.zc-db-problem-title', '.zc-db-prompt-para', '.zc-db-inline-code', '.zc-db-example-box td', '.zc-db-test-pill.is-primary'],
+      ['.zc-db-example-box', '.zc-db-test-pill']
+    );
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+    // Negative Check: wrong SQL must fail
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('SELECT 1 AS WrongCol;');
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+
+    // Positive Check: correct Q1 SQL must pass and mark Solved
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type("SELECT Name, Color, ListPrice FROM SalesLT.Product WHERE Color = 'Red' AND ListPrice > 1000 ORDER BY ListPrice DESC LIMIT 5;");
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
+
+    // Verify Mid-term -> Tests shows empty scaffold cleanly
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="workspace-database-mid-tests"]', { timeout: 15000 });
+    assert.equal(await page.locator('[data-testid="database-tests-view"]').count(), 0, 'Mid-term Database Tests must remain empty scaffold');
+
+    assert.equal(sqlWorker4xx5xx.length, 0, `Worker >=400 responses: ${sqlWorker4xx5xx.join('; ')}`);
+    assert.equal(http4xx5xx.length, 0, `Unexpected HTTP >=400 during SQL phase: ${http4xx5xx.join('; ')}`);
+    assert.equal(sqlPhaseConsoleErrors.length, 0, `Unexpected SQL console errors: ${sqlPhaseConsoleErrors.join('; ')}`);
+    assert.equal(pageErrors.length, 0, `Unexpected pageErrors: ${pageErrors.join('; ')}`);
+    assert.equal(networkPolicy.typeB.length, 0, `Forbidden Type B requests: ${networkPolicy.typeB.join(', ')}`);
+
+    console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
+      isolatedPorts: { auth: ISO_AUTH_PORT, firestore: ISO_FS_PORT, worker: ISO_WORKER_PORT, vite: ISO_VITE_PORT },
+      wranglerLocalR2Seeded: seedInfo.uploaded.length,
+      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix'],
+      idbCheck,
+      sqlWorker4xx5xxCount: sqlWorker4xx5xx.length,
+      firestoreCommit409Count,
+      sqlPhaseConsoleErrorCount: sqlPhaseConsoleErrors.length,
+      pageErrorCount: pageErrors.length,
+      networkPolicy: { typeA: networkPolicy.typeA, typeB: networkPolicy.typeB.length, typeC: Array.from(new Set(networkPolicy.typeC)) },
+    }));
+  } finally {
+    await browser?.close().catch(() => {});
+    killProc(viteProc);
+    killProc(wranglerProc);
+    killProc(emuProc);
+    try {
+      rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // ignore
+    }
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

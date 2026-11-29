@@ -1,0 +1,1697 @@
+{
+  "id": "database-mock-test-1",
+  "title": "Mock Test 1 — AdventureWorks SQL Coding",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "Mock Exam 1 _ FTDS LMS.html",
+  "sourceQuestionCount": 15,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler (not live SQL Server). Use SalesLT.<Table> or <Table> (e.g., SalesLT.Product).",
+  "questions": [
+    {
+      "id": "db-mock1-q01",
+      "number": 1,
+      "title": "Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy Name, Color, ListPrice của các sản phẩm màu đỏ (Red) có giá niêm yết lớn hơn 1000. Sắp xếp theo ListPrice giảm dần, giới hạn 5.",
+      "promptVn": "Lấy Name, Color, ListPrice của các sản phẩm màu đỏ (Red) có giá niêm yết lớn hơn 1000. Sắp xếp theo ListPrice giảm dần, giới hạn 5.",
+      "promptEn": "Select Name, Color, ListPrice of Red products with ListPrice > 1000. Order by ListPrice DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Key Columns",
+          "codes": [
+            "ProductID PK",
+            "Name",
+            "Color",
+            "ListPrice"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Color",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "Road-150 Red, 62",
+              "Red",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 44",
+              "Red",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 48",
+              "Red",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 52",
+              "Red",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 56",
+              "Red",
+              3578.27
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Color",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "Road-150 Red, 62",
+            "Red",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 44",
+            "Red",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 48",
+            "Red",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 52",
+            "Red",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 56",
+            "Red",
+            3578.27
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 1
+      }
+    },
+    {
+      "id": "db-mock1-q02",
+      "number": 2,
+      "title": "Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy Name, Color, ListPrice của sản phẩm có màu Red hoặc Black, giá từ 500 đến 2000 (BETWEEN). Sắp xếp theo Color rồi ListPrice giảm dần, giới hạn 5.",
+      "promptVn": "Lấy Name, Color, ListPrice của sản phẩm có màu Red hoặc Black, giá từ 500 đến 2000 (BETWEEN). Sắp xếp theo Color rồi ListPrice giảm dần, giới hạn 5.",
+      "promptEn": "Select Name, Color, ListPrice where Color IN ('Red', 'Black') AND ListPrice BETWEEN 500 AND 2000. Order by Color, ListPrice DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Key Columns",
+          "codes": [
+            "ProductID PK",
+            "Name",
+            "Color",
+            "ListPrice"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Color",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "HL Road Frame - Black, 58",
+              "Black",
+              1431.5
+            ],
+            [
+              "HL Road Frame - Black, 62",
+              "Black",
+              1431.5
+            ],
+            [
+              "HL Road Frame - Black, 44",
+              "Black",
+              1431.5
+            ],
+            [
+              "HL Road Frame - Black, 48",
+              "Black",
+              1431.5
+            ],
+            [
+              "HL Road Frame - Black, 52",
+              "Black",
+              1431.5
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Color",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "HL Road Frame - Black, 58",
+            "Black",
+            1431.5
+          ],
+          [
+            "HL Road Frame - Black, 62",
+            "Black",
+            1431.5
+          ],
+          [
+            "HL Road Frame - Black, 44",
+            "Black",
+            1431.5
+          ],
+          [
+            "HL Road Frame - Black, 48",
+            "Black",
+            1431.5
+          ],
+          [
+            "HL Road Frame - Black, 52",
+            "Black",
+            1431.5
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 2
+      }
+    },
+    {
+      "id": "db-mock1-q03",
+      "number": 3,
+      "title": "Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy Name, Color, ListPrice, StandardCost, và tính ROUND(ListPrice - StandardCost, 2) làm Markup. Lọc ListPrice > 1000 và Color IS NOT NULL. Sắp xếp theo Markup giảm dần, giới hạn 5.",
+      "promptVn": "Lấy Name, Color, ListPrice, StandardCost, và tính ROUND(ListPrice - StandardCost, 2) làm Markup. Lọc ListPrice > 1000 và Color IS NOT NULL. Sắp xếp theo Markup giảm dần, giới hạn 5.",
+      "promptEn": "Select Name, Color, ListPrice, StandardCost, and ROUND(ListPrice - StandardCost, 2) AS Markup. Filter ListPrice > 1000 AND Color IS NOT NULL. Order by Markup DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Key Columns",
+          "codes": [
+            "Name",
+            "Color",
+            "ListPrice",
+            "StandardCost"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Color",
+            "ListPrice",
+            "StandardCost",
+            "Markup"
+          ],
+          "rows": [
+            [
+              "Mountain-100 Silver, 38",
+              "Silver",
+              3399.99,
+              1912.1544,
+              1487.84
+            ],
+            [
+              "Mountain-100 Silver, 42",
+              "Silver",
+              3399.99,
+              1912.1544,
+              1487.84
+            ],
+            [
+              "Mountain-100 Silver, 44",
+              "Silver",
+              3399.99,
+              1912.1544,
+              1487.84
+            ],
+            [
+              "Mountain-100 Silver, 48",
+              "Silver",
+              3399.99,
+              1912.1544,
+              1487.84
+            ],
+            [
+              "Mountain-100 Black, 38",
+              "Black",
+              3374.99,
+              1898.0944,
+              1476.9
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Color",
+          "ListPrice",
+          "StandardCost",
+          "Markup"
+        ],
+        "rows": [
+          [
+            "Mountain-100 Silver, 38",
+            "Silver",
+            3399.99,
+            1912.1544,
+            1487.84
+          ],
+          [
+            "Mountain-100 Silver, 42",
+            "Silver",
+            3399.99,
+            1912.1544,
+            1487.84
+          ],
+          [
+            "Mountain-100 Silver, 44",
+            "Silver",
+            3399.99,
+            1912.1544,
+            1487.84
+          ],
+          [
+            "Mountain-100 Silver, 48",
+            "Silver",
+            3399.99,
+            1912.1544,
+            1487.84
+          ],
+          [
+            "Mountain-100 Black, 38",
+            "Black",
+            3374.99,
+            1898.0944,
+            1476.9
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 3
+      }
+    },
+    {
+      "id": "db-mock1-q04",
+      "number": 4,
+      "title": "Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "JOIN bảng Product và ProductCategory. Lấy tên sản phẩm và tên danh mục (CategoryName). Sắp xếp theo tên sản phẩm, giới hạn 5.",
+      "promptVn": "JOIN bảng Product và ProductCategory. Lấy tên sản phẩm và tên danh mục (CategoryName). Sắp xếp theo tên sản phẩm, giới hạn 5.",
+      "promptEn": "JOIN Product and ProductCategory. Select product Name and category Name (as CategoryName). Order by product Name. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Join",
+          "codes": [
+            "Product.ProductCategoryID = ProductCategory.ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "CategoryName"
+          ],
+          "rows": [
+            [
+              "AWC Logo Cap",
+              "Caps"
+            ],
+            [
+              "All-Purpose Bike Stand",
+              "Bike Stands"
+            ],
+            [
+              "Bike Wash - Dissolver",
+              "Cleaners"
+            ],
+            [
+              "Cable Lock",
+              "Locks"
+            ],
+            [
+              "Chain",
+              "Chains"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "CategoryName"
+        ],
+        "rows": [
+          [
+            "AWC Logo Cap",
+            "Caps"
+          ],
+          [
+            "All-Purpose Bike Stand",
+            "Bike Stands"
+          ],
+          [
+            "Bike Wash - Dissolver",
+            "Cleaners"
+          ],
+          [
+            "Cable Lock",
+            "Locks"
+          ],
+          [
+            "Chain",
+            "Chains"
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 4
+      }
+    },
+    {
+      "id": "db-mock1-q05",
+      "number": 5,
+      "title": "Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "JOIN 3 bảng Customer, CustomerAddress, Address. Lấy FirstName, LastName, City, CountryRegion. Lọc CountryRegion = 'United Kingdom'. Sắp xếp theo LastName, giới hạn 5.",
+      "promptVn": "JOIN 3 bảng Customer, CustomerAddress, Address. Lấy FirstName, LastName, City, CountryRegion. Lọc CountryRegion = 'United Kingdom'. Sắp xếp theo LastName, giới hạn 5.",
+      "promptEn": "JOIN Customer, CustomerAddress, Address. Select FirstName, LastName, City, CountryRegion. Filter CountryRegion = 'United Kingdom'. Order by LastName. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Join",
+          "codes": [
+            "Customer.CustomerID = CustomerAddress.CustomerID",
+            "CustomerAddress.AddressID = Address.AddressID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "LastName",
+            "City",
+            "CountryRegion"
+          ],
+          "rows": [
+            [
+              "Christopher",
+              "Beck",
+              "London",
+              "United Kingdom"
+            ],
+            [
+              "John",
+              "Brooks",
+              "London",
+              "United Kingdom"
+            ],
+            [
+              "Richard",
+              "Byham",
+              "High Wycombe",
+              "United Kingdom"
+            ],
+            [
+              "Mari",
+              "Caldwell",
+              "London",
+              "United Kingdom"
+            ],
+            [
+              "Gustavo",
+              "Camargo",
+              "Bracknell",
+              "United Kingdom"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "LastName",
+          "City",
+          "CountryRegion"
+        ],
+        "rows": [
+          [
+            "Christopher",
+            "Beck",
+            "London",
+            "United Kingdom"
+          ],
+          [
+            "John",
+            "Brooks",
+            "London",
+            "United Kingdom"
+          ],
+          [
+            "Richard",
+            "Byham",
+            "High Wycombe",
+            "United Kingdom"
+          ],
+          [
+            "Mari",
+            "Caldwell",
+            "London",
+            "United Kingdom"
+          ],
+          [
+            "Gustavo",
+            "Camargo",
+            "Bracknell",
+            "United Kingdom"
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 5
+      }
+    },
+    {
+      "id": "db-mock1-q06",
+      "number": 6,
+      "title": "Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng LEFT JOIN giữa Customer và SalesOrderHeader. Lấy FirstName, LastName, SalesOrderID, TotalDue. Chỉ lấy khách hàng KHÔNG có đơn hàng (SalesOrderID IS NULL). Sắp xếp theo LastName, giới hạn 5.",
+      "promptVn": "Dùng LEFT JOIN giữa Customer và SalesOrderHeader. Lấy FirstName, LastName, SalesOrderID, TotalDue. Chỉ lấy khách hàng KHÔNG có đơn hàng (SalesOrderID IS NULL). Sắp xếp theo LastName, giới hạn 5.",
+      "promptEn": "LEFT JOIN Customer and SalesOrderHeader. Select FirstName, LastName, SalesOrderID, TotalDue. Filter where SalesOrderID IS NULL. Order by LastName. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Join",
+          "codes": [
+            "Customer.CustomerID = SalesOrderHeader.CustomerID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "LastName",
+            "SalesOrderID",
+            "TotalDue"
+          ],
+          "rows": [
+            [
+              "Catherine",
+              "Abel",
+              null,
+              null
+            ],
+            [
+              "Kim",
+              "Abercrombie",
+              null,
+              null
+            ],
+            [
+              "Kim",
+              "Abercrombie",
+              null,
+              null
+            ],
+            [
+              "Frances",
+              "Adams",
+              null,
+              null
+            ],
+            [
+              "Jay",
+              "Adams",
+              null,
+              null
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "LastName",
+          "SalesOrderID",
+          "TotalDue"
+        ],
+        "rows": [
+          [
+            "Catherine",
+            "Abel",
+            null,
+            null
+          ],
+          [
+            "Kim",
+            "Abercrombie",
+            null,
+            null
+          ],
+          [
+            "Kim",
+            "Abercrombie",
+            null,
+            null
+          ],
+          [
+            "Frances",
+            "Adams",
+            null,
+            null
+          ],
+          [
+            "Jay",
+            "Adams",
+            null,
+            null
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 6
+      }
+    },
+    {
+      "id": "db-mock1-q07",
+      "number": 7,
+      "title": "Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "JOIN Product và ProductCategory. Nhóm theo tên danh mục. Hiển thị CategoryName, ProductCount (COUNT), AvgPrice (ROUND AVG ListPrice, 2). Sắp xếp theo ProductCount giảm dần, giới hạn 5.",
+      "promptVn": "JOIN Product và ProductCategory. Nhóm theo tên danh mục. Hiển thị CategoryName, ProductCount (COUNT), AvgPrice (ROUND AVG ListPrice, 2). Sắp xếp theo ProductCount giảm dần, giới hạn 5.",
+      "promptEn": "JOIN Product and ProductCategory. GROUP BY category name. Show CategoryName, ProductCount, AvgPrice (ROUND AVG, 2). Order by ProductCount DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Join",
+          "codes": [
+            "Product.ProductCategoryID = ProductCategory.ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CategoryName",
+            "ProductCount",
+            "AvgPrice"
+          ],
+          "rows": [
+            [
+              "Road Bikes",
+              43,
+              1597.45
+            ],
+            [
+              "Road Frames",
+              33,
+              780.04
+            ],
+            [
+              "Mountain Bikes",
+              32,
+              1683.37
+            ],
+            [
+              "Mountain Frames",
+              28,
+              678.25
+            ],
+            [
+              "Touring Bikes",
+              22,
+              1425.25
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "CategoryName",
+          "ProductCount",
+          "AvgPrice"
+        ],
+        "rows": [
+          [
+            "Road Bikes",
+            43,
+            1597.45
+          ],
+          [
+            "Road Frames",
+            33,
+            780.04
+          ],
+          [
+            "Mountain Bikes",
+            32,
+            1683.37
+          ],
+          [
+            "Mountain Frames",
+            28,
+            678.25
+          ],
+          [
+            "Touring Bikes",
+            22,
+            1425.25
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 7
+      }
+    },
+    {
+      "id": "db-mock1-q08",
+      "number": 8,
+      "title": "Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Giống câu trên, nhưng thêm HAVING AvgPrice > 500. Sắp xếp theo AvgPrice giảm dần, giới hạn 5.",
+      "promptVn": "Giống câu trên, nhưng thêm HAVING AvgPrice > 500. Sắp xếp theo AvgPrice giảm dần, giới hạn 5.",
+      "promptEn": "Same as above, but add HAVING AvgPrice > 500. Order by AvgPrice DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CategoryName",
+            "ProductCount",
+            "AvgPrice"
+          ],
+          "rows": [
+            [
+              "Mountain Bikes",
+              32,
+              1683.37
+            ],
+            [
+              "Road Bikes",
+              43,
+              1597.45
+            ],
+            [
+              "Touring Bikes",
+              22,
+              1425.25
+            ],
+            [
+              "Road Frames",
+              33,
+              780.04
+            ],
+            [
+              "Mountain Frames",
+              28,
+              678.25
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "CategoryName",
+          "ProductCount",
+          "AvgPrice"
+        ],
+        "rows": [
+          [
+            "Mountain Bikes",
+            32,
+            1683.37
+          ],
+          [
+            "Road Bikes",
+            43,
+            1597.45
+          ],
+          [
+            "Touring Bikes",
+            22,
+            1425.25
+          ],
+          [
+            "Road Frames",
+            33,
+            780.04
+          ],
+          [
+            "Mountain Frames",
+            28,
+            678.25
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 8
+      }
+    },
+    {
+      "id": "db-mock1-q09",
+      "number": 9,
+      "title": "Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Nhóm sản phẩm theo Color (loại NULL). Hiển thị Color, ProductCount, TotalValue (SUM ListPrice), AvgPrice (ROUND AVG, 2). HAVING ProductCount >= 10. Sắp xếp theo TotalValue giảm dần, giới hạn 5.",
+      "promptVn": "Nhóm sản phẩm theo Color (loại NULL). Hiển thị Color, ProductCount, TotalValue (SUM ListPrice), AvgPrice (ROUND AVG, 2). HAVING ProductCount >= 10. Sắp xếp theo TotalValue giảm dần, giới hạn 5.",
+      "promptEn": "GROUP BY Color (exclude NULL). Show Color, ProductCount, TotalValue (SUM), AvgPrice (ROUND AVG, 2). HAVING ProductCount >= 10. Order by TotalValue DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Color",
+            "ProductCount",
+            "TotalValue",
+            "AvgPrice"
+          ],
+          "rows": [
+            [
+              "Black",
+              89,
+              67436.26,
+              757.71
+            ],
+            [
+              "Red",
+              38,
+              53274.1,
+              1401.95
+            ],
+            [
+              "Silver",
+              36,
+              36563.13,
+              1015.64
+            ],
+            [
+              "Yellow",
+              36,
+              34527.29,
+              959.09
+            ],
+            [
+              "Blue",
+              26,
+              24015.66,
+              923.68
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Color",
+          "ProductCount",
+          "TotalValue",
+          "AvgPrice"
+        ],
+        "rows": [
+          [
+            "Black",
+            89,
+            67436.26,
+            757.71
+          ],
+          [
+            "Red",
+            38,
+            53274.1,
+            1401.95
+          ],
+          [
+            "Silver",
+            36,
+            36563.13,
+            1015.64
+          ],
+          [
+            "Yellow",
+            36,
+            34527.29,
+            959.09
+          ],
+          [
+            "Blue",
+            26,
+            24015.66,
+            923.68
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 9
+      }
+    },
+    {
+      "id": "db-mock1-q10",
+      "number": 10,
+      "title": "Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE tên ExpensiveProducts chọn Name, ListPrice từ Product với ListPrice > 2000. Từ CTE lấy 5 dòng, sắp xếp theo ListPrice giảm dần.",
+      "promptVn": "Tạo CTE tên ExpensiveProducts chọn Name, ListPrice từ Product với ListPrice > 2000. Từ CTE lấy 5 dòng, sắp xếp theo ListPrice giảm dần.",
+      "promptEn": "Create CTE ExpensiveProducts selecting Name, ListPrice where ListPrice > 2000. Select top 5 ordered by ListPrice DESC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "Road-150 Red, 62",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 44",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 48",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 52",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 56",
+              3578.27
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "Road-150 Red, 62",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 44",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 48",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 52",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 56",
+            3578.27
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 10
+      }
+    },
+    {
+      "id": "db-mock1-q11",
+      "number": 11,
+      "title": "Question 11",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng UNION ALL: Lấy 'Expensive' AS Category, Name, ListPrice cho sản phẩm có ListPrice > 3000. UNION ALL với 'Cheap' cho ListPrice < 10. Sắp xếp theo Category, ListPrice giảm dần, giới hạn 5.",
+      "promptVn": "Dùng UNION ALL: Lấy 'Expensive' AS Category, Name, ListPrice cho sản phẩm có ListPrice > 3000. UNION ALL với 'Cheap' cho ListPrice < 10. Sắp xếp theo Category, ListPrice giảm dần, giới hạn 5.",
+      "promptEn": "UNION ALL: 'Expensive' for ListPrice > 3000, 'Cheap' for ListPrice < 10. Order by Category, ListPrice DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Category",
+            "Name",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "Cheap",
+              "Mountain Bottle Cage",
+              9.99
+            ],
+            [
+              "Cheap",
+              "Mountain Bike Socks, M",
+              9.5
+            ],
+            [
+              "Cheap",
+              "Mountain Bike Socks, L",
+              9.5
+            ],
+            [
+              "Cheap",
+              "AWC Logo Cap",
+              8.99
+            ],
+            [
+              "Cheap",
+              "Road Bottle Cage",
+              8.99
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Category",
+          "Name",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "Cheap",
+            "Mountain Bottle Cage",
+            9.99
+          ],
+          [
+            "Cheap",
+            "Mountain Bike Socks, M",
+            9.5
+          ],
+          [
+            "Cheap",
+            "Mountain Bike Socks, L",
+            9.5
+          ],
+          [
+            "Cheap",
+            "AWC Logo Cap",
+            8.99
+          ],
+          [
+            "Cheap",
+            "Road Bottle Cage",
+            8.99
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 11
+      }
+    },
+    {
+      "id": "db-mock1-q12",
+      "number": 12,
+      "title": "Question 12",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE TopProducts chọn Name, ListPrice, CategoryName (JOIN Product + ProductCategory) với ListPrice > 2000. Từ CTE, nhóm theo CategoryName, hiển thị ProductCount và AvgPrice (ROUND 2). Sắp xếp theo AvgPrice giảm dần.",
+      "promptVn": "Tạo CTE TopProducts chọn Name, ListPrice, CategoryName (JOIN Product + ProductCategory) với ListPrice > 2000. Từ CTE, nhóm theo CategoryName, hiển thị ProductCount và AvgPrice (ROUND 2). Sắp xếp theo AvgPrice giảm dần.",
+      "promptEn": "CTE TopProducts with Name, ListPrice, CategoryName (JOIN) where ListPrice > 2000. GROUP BY CategoryName, show ProductCount and AvgPrice. Order by AvgPrice DESC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CategoryName",
+            "ProductCount",
+            "AvgPrice"
+          ],
+          "rows": [
+            [
+              "Mountain Bikes",
+              14,
+              2924.63
+            ],
+            [
+              "Road Bikes",
+              13,
+              2879.86
+            ],
+            [
+              "Touring Bikes",
+              8,
+              2384.07
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "CategoryName",
+          "ProductCount",
+          "AvgPrice"
+        ],
+        "rows": [
+          [
+            "Mountain Bikes",
+            14,
+            2924.63
+          ],
+          [
+            "Road Bikes",
+            13,
+            2879.86
+          ],
+          [
+            "Touring Bikes",
+            8,
+            2384.07
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 12
+      }
+    },
+    {
+      "id": "db-mock1-q13",
+      "number": 13,
+      "title": "Question 13 (Bonus)",
+      "isBonus": true,
+      "databaseId": "adventureworks",
+      "summary": "Dùng RANK() OVER (PARTITION BY Color ORDER BY ListPrice DESC) làm ColorRank. Lấy Name, Color, ListPrice, ColorRank. Lọc Color IN ('Red', 'Black'). Sắp xếp theo Color, ColorRank, giới hạn 10.",
+      "promptVn": "Dùng RANK() OVER (PARTITION BY Color ORDER BY ListPrice DESC) làm ColorRank. Lấy Name, Color, ListPrice, ColorRank. Lọc Color IN ('Red', 'Black'). Sắp xếp theo Color, ColorRank, giới hạn 10.",
+      "promptEn": "RANK() OVER (PARTITION BY Color ORDER BY ListPrice DESC) as ColorRank. Filter Color IN ('Red', 'Black'). Order by Color, ColorRank. Limit 10.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Color",
+            "ListPrice",
+            "ColorRank"
+          ],
+          "rows": [
+            [
+              "Mountain-100 Black, 38",
+              "Black",
+              3374.99,
+              1
+            ],
+            [
+              "Mountain-100 Black, 42",
+              "Black",
+              3374.99,
+              1
+            ],
+            [
+              "Mountain-100 Black, 44",
+              "Black",
+              3374.99,
+              1
+            ],
+            [
+              "Mountain-100 Black, 48",
+              "Black",
+              3374.99,
+              1
+            ],
+            [
+              "Road-250 Black, 44",
+              "Black",
+              2443.35,
+              5
+            ],
+            [
+              "Road-250 Black, 48",
+              "Black",
+              2443.35,
+              5
+            ],
+            [
+              "Road-250 Black, 52",
+              "Black",
+              2443.35,
+              5
+            ],
+            [
+              "Road-250 Black, 58",
+              "Black",
+              2443.35,
+              5
+            ],
+            [
+              "Mountain-200 Black, 38",
+              "Black",
+              2294.99,
+              9
+            ],
+            [
+              "Mountain-200 Black, 42",
+              "Black",
+              2294.99,
+              9
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Color",
+          "ListPrice",
+          "ColorRank"
+        ],
+        "rows": [
+          [
+            "Mountain-100 Black, 38",
+            "Black",
+            3374.99,
+            1
+          ],
+          [
+            "Mountain-100 Black, 42",
+            "Black",
+            3374.99,
+            1
+          ],
+          [
+            "Mountain-100 Black, 44",
+            "Black",
+            3374.99,
+            1
+          ],
+          [
+            "Mountain-100 Black, 48",
+            "Black",
+            3374.99,
+            1
+          ],
+          [
+            "Road-250 Black, 44",
+            "Black",
+            2443.35,
+            5
+          ],
+          [
+            "Road-250 Black, 48",
+            "Black",
+            2443.35,
+            5
+          ],
+          [
+            "Road-250 Black, 52",
+            "Black",
+            2443.35,
+            5
+          ],
+          [
+            "Road-250 Black, 58",
+            "Black",
+            2443.35,
+            5
+          ],
+          [
+            "Mountain-200 Black, 38",
+            "Black",
+            2294.99,
+            9
+          ],
+          [
+            "Mountain-200 Black, 42",
+            "Black",
+            2294.99,
+            9
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 13
+      }
+    },
+    {
+      "id": "db-mock1-q14",
+      "number": 14,
+      "title": "Question 14 (Bonus)",
+      "isBonus": true,
+      "databaseId": "adventureworks",
+      "summary": "Lấy Name, ListPrice, ROUND(AVG(ListPrice) OVER (), 2) làm OverallAvg, ROUND(ListPrice - AVG(ListPrice) OVER (), 2) làm DiffFromAvg. Sắp xếp theo ListPrice giảm dần, giới hạn 5.",
+      "promptVn": "Lấy Name, ListPrice, ROUND(AVG(ListPrice) OVER (), 2) làm OverallAvg, ROUND(ListPrice - AVG(ListPrice) OVER (), 2) làm DiffFromAvg. Sắp xếp theo ListPrice giảm dần, giới hạn 5.",
+      "promptEn": "Select Name, ListPrice, ROUND(AVG OVER(), 2) as OverallAvg, ROUND(ListPrice - AVG OVER(), 2) as DiffFromAvg. Order by ListPrice DESC. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "ListPrice",
+            "OverallAvg",
+            "DiffFromAvg"
+          ],
+          "rows": [
+            [
+              "Road-150 Red, 62",
+              3578.27,
+              744.6,
+              2833.67
+            ],
+            [
+              "Road-150 Red, 44",
+              3578.27,
+              744.6,
+              2833.67
+            ],
+            [
+              "Road-150 Red, 48",
+              3578.27,
+              744.6,
+              2833.67
+            ],
+            [
+              "Road-150 Red, 52",
+              3578.27,
+              744.6,
+              2833.67
+            ],
+            [
+              "Road-150 Red, 56",
+              3578.27,
+              744.6,
+              2833.67
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "ListPrice",
+          "OverallAvg",
+          "DiffFromAvg"
+        ],
+        "rows": [
+          [
+            "Road-150 Red, 62",
+            3578.27,
+            744.6,
+            2833.67
+          ],
+          [
+            "Road-150 Red, 44",
+            3578.27,
+            744.6,
+            2833.67
+          ],
+          [
+            "Road-150 Red, 48",
+            3578.27,
+            744.6,
+            2833.67
+          ],
+          [
+            "Road-150 Red, 52",
+            3578.27,
+            744.6,
+            2833.67
+          ],
+          [
+            "Road-150 Red, 56",
+            3578.27,
+            744.6,
+            2833.67
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 14
+      }
+    },
+    {
+      "id": "db-mock1-q15",
+      "number": 15,
+      "title": "Question 15 (Bonus)",
+      "isBonus": true,
+      "databaseId": "adventureworks",
+      "summary": "Lấy Name, Color, ListPrice, và (ListPrice - LAG(ListPrice) OVER (PARTITION BY Color ORDER BY ListPrice DESC)) làm PriceDrop. Lọc Color IN ('Red', 'Black'). Sắp xếp theo Color, ListPrice giảm dần, giới hạn 10.",
+      "promptVn": "Lấy Name, Color, ListPrice, và (ListPrice - LAG(ListPrice) OVER (PARTITION BY Color ORDER BY ListPrice DESC)) làm PriceDrop. Lọc Color IN ('Red', 'Black'). Sắp xếp theo Color, ListPrice giảm dần, giới hạn 10.",
+      "promptEn": "Select Name, Color, ListPrice, and ListPrice - LAG(ListPrice) OVER (PARTITION BY Color ORDER BY ListPrice DESC) as PriceDrop. Filter Color IN ('Red','Black'). Order by Color, ListPrice DESC. Limit 10.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Color",
+            "ListPrice",
+            "PriceDrop"
+          ],
+          "rows": [
+            [
+              "Mountain-100 Black, 38",
+              "Black",
+              3374.99,
+              null
+            ],
+            [
+              "Mountain-100 Black, 42",
+              "Black",
+              3374.99,
+              0.0
+            ],
+            [
+              "Mountain-100 Black, 44",
+              "Black",
+              3374.99,
+              0.0
+            ],
+            [
+              "Mountain-100 Black, 48",
+              "Black",
+              3374.99,
+              0.0
+            ],
+            [
+              "Road-250 Black, 44",
+              "Black",
+              2443.35,
+              -931.6399999999999
+            ],
+            [
+              "Road-250 Black, 48",
+              "Black",
+              2443.35,
+              0.0
+            ],
+            [
+              "Road-250 Black, 52",
+              "Black",
+              2443.35,
+              0.0
+            ],
+            [
+              "Road-250 Black, 58",
+              "Black",
+              2443.35,
+              0.0
+            ],
+            [
+              "Mountain-200 Black, 38",
+              "Black",
+              2294.99,
+              -148.36000000000013
+            ],
+            [
+              "Mountain-200 Black, 42",
+              "Black",
+              2294.99,
+              0.0
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified-expected-output",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Color",
+          "ListPrice",
+          "PriceDrop"
+        ],
+        "rows": [
+          [
+            "Mountain-100 Black, 38",
+            "Black",
+            3374.99,
+            null
+          ],
+          [
+            "Mountain-100 Black, 42",
+            "Black",
+            3374.99,
+            0.0
+          ],
+          [
+            "Mountain-100 Black, 44",
+            "Black",
+            3374.99,
+            0.0
+          ],
+          [
+            "Mountain-100 Black, 48",
+            "Black",
+            3374.99,
+            0.0
+          ],
+          [
+            "Road-250 Black, 44",
+            "Black",
+            2443.35,
+            -931.6399999999999
+          ],
+          [
+            "Road-250 Black, 48",
+            "Black",
+            2443.35,
+            0.0
+          ],
+          [
+            "Road-250 Black, 52",
+            "Black",
+            2443.35,
+            0.0
+          ],
+          [
+            "Road-250 Black, 58",
+            "Black",
+            2443.35,
+            0.0
+          ],
+          [
+            "Mountain-200 Black, 38",
+            "Black",
+            2294.99,
+            -148.36000000000013
+          ],
+          [
+            "Mountain-200 Black, 42",
+            "Black",
+            2294.99,
+            0.0
+          ]
+        ]
+      },
+      "compatibility": "sqlite_runnable",
+      "source": {
+        "file": "Mock Exam 1 _ FTDS LMS.html",
+        "questionNumber": 15
+      }
+    }
+  ]
+}

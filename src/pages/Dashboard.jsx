@@ -42,9 +42,16 @@ import {
 } from '../context/TermContext';
 import { getLecturesManifest, getCachedLecturesManifest } from '../utils/lecturesCache';
 import { DatabaseLecturesView } from '../components/database/DatabaseLecturesView';
+import { DatabaseChunkErrorBoundary } from '../components/database/DatabaseChunkErrorBoundary';
 
 const SqlPlaygroundViewLazy = lazy(() =>
   import('../components/database/SqlPlaygroundView').then((m) => ({ default: m.SqlPlaygroundView }))
+);
+const DatabaseCheatsheetViewLazy = lazy(() =>
+  import('../components/database/DatabaseCheatsheetView').then((m) => ({ default: m.DatabaseCheatsheetView }))
+);
+const DatabaseTestsViewLazy = lazy(() =>
+  import('../components/database/DatabaseTestsView').then((m) => ({ default: m.DatabaseTestsView }))
 );
 
 const TOOL_ICONS = {
@@ -103,7 +110,8 @@ export function Dashboard() {
 
     const resolvedTool = urlTool || currentTool;
     const isSharedDbTool =
-      targetCourse === 'database' && (resolvedTool === 'lectures' || resolvedTool === 'interactive');
+      targetCourse === 'database' &&
+      (resolvedTool === 'lectures' || resolvedTool === 'interactive' || resolvedTool === 'cheatsheet');
     if (isSharedDbTool) {
       if (urlCourse !== 'database' || rawToolParam !== resolvedTool || rawTermParam) {
         const nextParams = new URLSearchParams(searchParams);
@@ -142,6 +150,41 @@ export function Dashboard() {
   const [completedProblems, setCompletedProblems] = useState({});
   const [flaggedProblems, setFlaggedProblems] = useState({});
   const [showSettings, setShowSettings] = useState(false);
+  const [isActiveDatabaseTest, setIsActiveDatabaseTest] = useState(false);
+
+  // Sync rendered GlobalHeader height into CSS custom property for flush full-bleed workspaces
+  useLayoutEffect(() => {
+    const syncHeaderHeight = () => {
+      const headerEl = document.querySelector('.global-header');
+      const measured = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 50;
+      document.documentElement.style.setProperty('--zc-header-height', `${measured > 0 ? measured : 50}px`);
+    };
+    syncHeaderHeight();
+    window.addEventListener('resize', syncHeaderHeight);
+    let observer = null;
+    const headerEl = document.querySelector('.global-header');
+    if (headerEl && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(syncHeaderHeight);
+      observer.observe(headerEl);
+    }
+    return () => {
+      window.removeEventListener('resize', syncHeaderHeight);
+      if (observer) observer.disconnect();
+    };
+  }, [isWorkspaceOpen, currentCourse, currentTerm, currentTool, isActiveDatabaseTest]);
+
+  // Reset active Database Mock Test full-viewport state on navigation / popstate / context switch
+  useEffect(() => {
+    if (!isWorkspaceOpen || currentCourse !== 'database' || currentTool !== 'tests' || currentTerm !== 'final') {
+      setIsActiveDatabaseTest(false);
+    }
+  }, [isWorkspaceOpen, currentCourse, currentTerm, currentTool]);
+
+  useEffect(() => {
+    const handlePopState = () => setIsActiveDatabaseTest(false);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Home Central Search state
   const [homeSearchQuery, setHomeSearchQuery] = useState('');
@@ -1225,6 +1268,11 @@ export function Dashboard() {
   };
 
   const currentMeta = getDestinationMeta(currentCourse, currentTerm, currentTool);
+  const isSqlFullBleed =
+    isWorkspaceOpen &&
+    currentCourse === 'database' &&
+    (currentTool === 'interactive' ||
+      (currentTool === 'tests' && currentTerm === 'final' && isActiveDatabaseTest));
 
   return (
     <div
@@ -1233,7 +1281,7 @@ export function Dashboard() {
     >
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
 
-      <main className="dashboard-main zc-hub-main">
+      <main className={`dashboard-main zc-hub-main${isSqlFullBleed ? ' zc-hub-main--sql-full' : ''}`}>
         {!isWorkspaceOpen ? (
           /* ============================================================
              MODE 1: MINIMAL HOME PAGE (ONLY GLOBAL SEARCH + 2 COURSE CARDS)
@@ -1418,57 +1466,73 @@ export function Dashboard() {
              MODE 2: COURSE LEARNING WORKSPACE (PROGRAMMING OR DATABASE)
              ============================================================ */
           <div
-            key={currentCourse === 'database' && (currentTool === 'lectures' || currentTool === 'interactive') ? `database-${currentTool}` : `${currentCourse}-${currentTerm}-${currentTool}`}
-            className="zc-adaptive-workspace zc-fast-content-transition"
-            data-testid={currentCourse === 'database' && (currentTool === 'lectures' || currentTool === 'interactive') ? `workspace-database-${currentTool}` : `workspace-${currentCourse}-${currentTerm}-${currentTool}`}
+            key={currentCourse === 'database' && (currentTool === 'lectures' || currentTool === 'interactive' || currentTool === 'cheatsheet') ? `database-${currentTool}` : `${currentCourse}-${currentTerm}-${currentTool}`}
+            className={`zc-adaptive-workspace zc-fast-content-transition${isSqlFullBleed ? ' zc-adaptive-workspace--sql-full' : ''}`}
+            data-testid={currentCourse === 'database' && (currentTool === 'lectures' || currentTool === 'interactive' || currentTool === 'cheatsheet') ? `workspace-database-${currentTool}` : `workspace-${currentCourse}-${currentTerm}-${currentTool}`}
           >
-            {/* Compact Cyber-Minimal Workspace Context Header */}
-            <div className="zc-ws-header zc-ws-compact-header">
-              <div className="zc-ws-header-top">
-                <div className="zc-ws-terminal-line">
-                  <span className="zc-ws-prompt">$</span>
-                  <span className="zc-ws-path">
-                    {currentCourse === 'database' && currentTool === 'lectures'
-                      ? '~/zerocoder/database/lectures'
-                      : currentCourse === 'database' && currentTool === 'interactive'
-                        ? '~/zerocoder/database/learn'
-                        : `~/zerocoder/${currentCourse}/${currentTerm === 'mid' ? 'mid-term' : 'final-term'}/${currentTool}`}
-                  </span>
-                  <span className="zc-ws-badge-pill">{currentMeta.badge}</span>
-                </div>
-                <div className="zc-ws-title-row">
-                  <div>
-                    <h1 className="zc-ws-title">{currentMeta.title}</h1>
-                    <p className="zc-ws-subtitle">{currentMeta.subtitle}</p>
+            {/* Compact Cyber-Minimal Workspace Context Header (omitted in full-bleed SQL workspace) */}
+            {!isSqlFullBleed && (
+              <div className="zc-ws-header zc-ws-compact-header">
+                <div className="zc-ws-header-top">
+                  <div className="zc-ws-terminal-line">
+                    <span className="zc-ws-prompt">$</span>
+                    <span className="zc-ws-path">
+                      {currentCourse === 'database' && currentTool === 'lectures'
+                        ? '~/zerocoder/database/lectures'
+                        : currentCourse === 'database' && currentTool === 'interactive'
+                          ? '~/zerocoder/database/learn'
+                          : currentCourse === 'database' && currentTool === 'cheatsheet'
+                            ? '~/zerocoder/database/cheatsheet'
+                            : `~/zerocoder/${currentCourse}/${currentTerm === 'mid' ? 'mid-term' : 'final-term'}/${currentTool}`}
+                    </span>
+                    <span className="zc-ws-badge-pill">{currentMeta.badge}</span>
                   </div>
-                  {currentCourse === 'programming' && (
-                    <div className="zc-progress-pills">
-                      <span className="zc-stat-pill" title="Solved Programming Problems">
-                        <CheckCircle size={13} color="var(--accent-primary)" />
-                        <span>{solvedCount} Solved</span>
-                      </span>
-                      {flaggedCount > 0 && (
-                        <span className="zc-stat-pill" title="Flagged Problems">
-                          <Flag size={13} color="#fbbf24" />
-                          <span>{flaggedCount} Flagged</span>
-                        </span>
-                      )}
+                  <div className="zc-ws-title-row">
+                    <div>
+                      <h1 className="zc-ws-title">{currentMeta.title}</h1>
+                      <p className="zc-ws-subtitle">{currentMeta.subtitle}</p>
                     </div>
-                  )}
+                    {currentCourse === 'programming' && (
+                      <div className="zc-progress-pills">
+                        <span className="zc-stat-pill" title="Solved Programming Problems">
+                          <CheckCircle size={13} color="var(--accent-primary)" />
+                          <span>{solvedCount} Solved</span>
+                        </span>
+                        {flaggedCount > 0 && (
+                          <span className="zc-stat-pill" title="Flagged Problems">
+                            <Flag size={13} color="#fbbf24" />
+                            <span>{flaggedCount} Flagged</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Active Tool Content */}
             {currentCourse === 'database' ? (
               currentTool === 'lectures' ? (
                 <DatabaseLecturesView />
               ) : currentTool === 'interactive' ? (
-                <Suspense fallback={<div style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}>Loading SQL Playground...</div>}>
-                  <SqlPlaygroundViewLazy />
-                </Suspense>
-              ) : currentTool === 'cheatsheet' && Object.keys(getCheatsheetSource('database', currentTerm)).length > 0 ? (
-                renderCheatsheetWorkspace('database')
+                <DatabaseChunkErrorBoundary title="Unable to load SQL Playground">
+                  <Suspense fallback={<div style={{ padding: '1.5rem', color: 'var(--text-secondary)' }}>Loading SQL Playground...</div>}>
+                    <SqlPlaygroundViewLazy />
+                  </Suspense>
+                </DatabaseChunkErrorBoundary>
+              ) : currentTool === 'cheatsheet' ? (
+                <DatabaseChunkErrorBoundary title="Unable to load Database Cheatsheet">
+                  <Suspense fallback={<div className="glass-panel" style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>Loading Database Cheatsheet...</div>}>
+                    <DatabaseCheatsheetViewLazy />
+                  </Suspense>
+                </DatabaseChunkErrorBoundary>
+              ) : currentTool === 'tests' && currentTerm === 'final' ? (
+                <DatabaseChunkErrorBoundary title="Unable to load Database Mock Test">
+                  <Suspense fallback={<div className="glass-panel" style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>Loading Database Mock Test 1...</div>}>
+                    <DatabaseTestsViewLazy onActiveTestChange={setIsActiveDatabaseTest} />
+                  </Suspense>
+                </DatabaseChunkErrorBoundary>
               ) : (
                 renderDatabaseEmptyWorkspace(currentMeta)
               )
