@@ -1,19 +1,26 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "zerocoder-images-staging",
-  "main": "src/index.js",
-  "compatibility_date": "2026-11-09",
-  "compatibility_flags": ["nodejs_compat"],
-  "vars": {
-    "IMAGES_ENABLED": "true",
-    "FIREBASE_PROJECT_ID": "zerocoder-staging",
-    "ALLOWED_ORIGINS": "http://localhost:5173"
-  },
-  "r2_buckets": [
-    {
-      "binding": "PRIVATE_R2",
-      "bucket_name": "zerocoder-images-staging"
-    }
-  ]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "zerocoder-images-staging",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-09",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"vars": {
+		"IMAGES_ENABLED": "true",
+		"FIREBASE_PROJECT_ID": "zerocoder-staging",
+		"ALLOWED_ORIGINS": "http://localhost:5173"
+	},
+	"r2_buckets": [
+		{
+			"binding": "PRIVATE_R2",
+			"bucket_name": "zerocoder-images-staging"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "AI_STATE_KV",
+			"id": "688c0302cfc24570b073bcea7775fe0c"
+		}
+	]
 }
-
