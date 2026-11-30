@@ -1,5 +1,71 @@
 # ZeroCoder sequential phase ledger
 
+## Stage 5 (P0c) — Đồng bộ luồng làm bài trắc nghiệm liền mạch, chấm `Check` & chuẩn hóa nút tiếng Anh (2026-11-30)
+
+- **Status:** **`PASS`** (Code-fix iterations: `0/2` — **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**, **NO Production deploy**).
+- **Changes & Design:**
+  - **Continuous Scroll & Single Topbar `Check` (`DatabaseTestsView.jsx`, `MidtermQuizWorkspace.jsx`, `database-tests.css`):** Mount `MidtermQuizWorkspace` theo `key={activeCategory.id}`; render toàn bộ câu (`CÂU 1 / N`...) liền mạch; bấm pill `1..N` hoặc mở từ list tự scroll mượt (bù chiều cao topbar, tôn trọng `prefers-reduced-motion`, chuyển focus); xóa hoàn toàn `"Nộp & Chấm"`, `"Làm lại"`, `"Xóa chọn"`.
+  - **`Check`, `Unanswered`, `Solved` Preservation & `Reset`:** Bấm `Check` trên topbar tải động `midtermQuizKeys.js`, chấm toàn bộ câu kích hoạt, không khóa lựa chọn để cho sửa & `Check` lại; câu bỏ trống hiện `"Chưa trả lời"` và **bảo toàn `Solved` cũ** (`handleApplySolvedBatch` chỉ gỡ `Solved` khi câu có trả lời trong phiên và chấm sai). `Reset` chỉ xóa đáp án/verdict của bộ Quiz hiện tại, giữ nguyên `Flagged`. `< Prev` / `Next >` điều hướng giữa các bộ Quiz.
+  - **100% English Action Buttons & Active-Question Rule:** Nút quay lại chỉ dùng icon `←` với `aria-label="Back to tests"`; topbar: `Prev`, `Next`, `Flag`/`Flagged`, `Reset`, `Check`, `Ask AI`, `Cheatsheet`; thẻ câu: `Flag`/`Flagged` (đồng bộ với topbar theo `item.id`), `Move up`/`Move down`, `Clear`/`Remove`, `Hint`/`Hide Hint`. Câu active cho `Ask AI` & topbar `Flag` là câu tương tác/chọn gần nhất, fallback theo câu gần viewport nhất khi cuộn.
+- **Verification (`Type B = 0`, `ISOLATED_LISTEN_AFTER = 0`):**
+  - `tests/sql,tests/ai,tests/ui,tests/security` (offline): **`54/54` PASS**; `npm run test:offline`: **`15/15` PASS**; `npm run lint`: **`114` warnings, `0` errors** (`<= 114`); `node tools/agents/check-config.mjs`: **`0` errors**.
+  - `VITE_APP_ENV=production npm run build`: **`PASS`** (`9.30s`, `index-CmihBNZM.js` `2,545.44 kB`, **`0` AI key prefixes** case-sensitive `gsk_|sk-or-|sk-ant-|AQ.A|hzVb|csk-|9router`).
+  - `node tests/sql/sql-playground-e2e.mjs`: **`PASS`** (`typeB=0`, `sqlWorker4xx5xxCount=0`, `sqlPhaseConsoleErrorCount=0`, `pageErrorCount=0`); `ai-panel-e2e.mjs` & `g3-e2e.mjs` `NOT RUN` (không chạm code AI/PDF trong P0c; P1 đã pass cả hai).
+
+## Stage 5 (P1) — Hỗ trợ chuyển DB `USE <db> GO` & Mở khóa 49 bài Exercise (Practice) (2026-11-30)
+
+- **Status:** **`PASS`** (Code-fix iterations: `0/3` — **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**, **NO Production deploy**).
+- **Step 0 Compatibility Audit (49 Exercises vs Learn `.sqlite` Manifest):**
+  - `Exercise 1` (`db-ex1-q01..q07`, `7` bài -> `adventureworks`): **7/7** tương thích.
+  - `Exercise 2` (`db-ex2-q01..q30`, `30` bài -> `25` `adventureworksdw2019` + `5` `adventureworks`): **30/30** tương thích.
+  - `Exercise 3` (`db-ex3-q01..q12`, `12` bài -> `6` `adventureworksdw2019` + `6` `adventureworks`): **49/49** tương thích (tổng: **49 mở `Practice`, 0 cô lập thiếu bảng**).
+- **`USE <db> GO` & Batch Runner (`src/utils/sql/sqlDatabaseAliases.js`, `tsqlTokenizer.js`, `tsqlTranspiler.js`, `sql.worker.js`, `useSqlWorkspace.js`):**
+  - Bảng alias cố định (`AdventureWorks`/`AdventureWorksLT`/`AdventureWorksLT2019`/`AdventureWorksLT2022` -> `adventureworks`; `AdventureWorksDW2019`/`AdventureWorksDW` -> `adventureworksdw2019`; `AdventureWorksDW2020` -> `adventureworksdw2020`), không phân biệt hoa-thường, bỏ `[]`/`""`, báo lỗi rõ kèm danh sách DB khi sai tên.
+  - `splitTsqlBatchesWithMeta`: chỉ tách `GO` trên dòng riêng (bỏ qua `'...'`, `[...]`, `"..."`, `--`, `/* ... */`); quy ước `GO <n>` giới hạn an toàn `1..50` (`MAX_GO_REPEAT = 50`, ngoài khoảng báo lỗi tường minh).
+  - `useSqlWorkspace.executeSql`: chuyển kết nối active `sqlite-wasm` sang DB mới qua `datasetClient.fetchDataset` + `adapter.loadDataset` khi gặp `USE <db>`, lặp batch theo `repeatCount`, reset về DB mặc định khi đổi bài hoặc bấm `Reset`.
+- **Practice Mode (`finalExercises.json`, `DatabaseTestsView.jsx`, `SqlMockTestWorkspace.jsx`):**
+  - Mở `49/49` Exercise ở `mode: "practice"`, nhãn `Practice (Run SQL only)`, ẩn nút `Check` (không chấm giả) và loại khỏi bộ đếm `Solved`.
+- **Verification (`Type B = 0`, `ISOLATED_LISTEN_AFTER = 0`):**
+  - `tests/sql,tests/ai,tests/ui,tests/security` (offline): **`53/53` PASS**; `npm run test:offline`: **`15/15` PASS**; `npm run lint`: **`114` warnings, `0` errors** (`<= 114`); `node tools/agents/check-config.mjs`: **`0` errors**; `VITE_APP_ENV=production npm run build`: **`PASS`** (`11.95s`, `index-BjIr1IdF.js` `2,545.45 kB`, `0` AI key prefixes).
+  - Sequential E2E: `sql-playground-e2e.mjs` **`PASS`** (gồm Exercise 1.1 `Practice` + `USE [AdventureWorksDW2019] GO` ra 2 dòng thật + `Reset`, `typeB=0`), `ai-panel-e2e.mjs` **`PASS`** (`typeB=0`), `g3-e2e.mjs` **`PASS`** (`typeB=0`).
+
+## Stage 5 (P0b) — Đồng bộ UI Database Tests & Quiz kế thừa Programming (2026-11-30)
+
+- **Status:** **`PASS`** (Code-fix iterations: `1/3` — Iter 1: fix `sql-playground-e2e.mjs` Matching slot click position to target slot header instead of child option button in narrower 2-column layout; **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**).
+- **Changes & Backward Compatibility:**
+  - **Short Display Labels (`src/utils/sql/databaseTestLabels.js`, `src/components/database/DatabaseTestsView.jsx`):** Added `DATABASE_SET_SHORT_LABELS` & `getShortDatabaseSetLabel` mapping `database-mock-test-1 -> Mock test 1`, `database-quiz-1/2/3/5/7 -> Quiz 1/2/3/5/7`, `database-exercise-1/2/3 -> Exercise 1/2/3` purely in the UI display layer. Zero changes to `id`, `localStorage`/Firestore/IndexedDB keys, routes, or required JSON fields.
+  - **Programming Tests Parity (`src/components/database/DatabaseTestsView.jsx`):** Added Programming-parity horizontal pill bar (`.category-nav-container` / `.category-nav-btn`) with `All` (default, keeping all 74 Final Term items visible) and per-set short-label pills + counts, plus `Solved` / `Flagged` header badges.
+  - **Programming Quiz Parity (`src/components/database/MidtermQuizWorkspace.jsx`, `src/styles/database-tests.css`):** Upgraded topbar (`All Questions`, `Prev`, `Next`, `Flag`, `Reset`, `Check`, `Ask AI`, `Cheatsheet` modal) and 2-column body: Left = `PROBLEM DESCRIPTION` + `SafeSvgDiagram` + collapsible `Hint`; Right = `Tiến độ làm bài` card (`X / N câu`, progress bar, `1..N` clickable jump pills) + `CÂU X / N` card (`.quiz-option-card` / `.quiz-letter-badge` `A/B/C/D`, Ordering, anti-overflow chip Matching with `0` `<select>`, `0` `dangerouslySetInnerHTML`).
+- **Verification (`Type B = 0`, `ISOLATED_LISTEN_AFTER = 0`):**
+  - `tests/sql/quiz5-and-midterm.test.mjs`: **`5/5` PASS**; `tests/sql,tests/ai,tests/ui,tests/security` (offline): **`50/50` PASS**; `python -m unittest tests/sql/test_extract_sqlite.py`: **`6/6` OK**; `npm run test:offline`: **`15/15` PASS**.
+  - `npm run lint`: **`114` warnings, `0` errors** (`<= 114`); `node tools/agents/check-config.mjs`: **`0` errors**; `VITE_APP_ENV=production npm run build`: **`PASS`** (`18.80s`, `index-B3avfZKx.js` `2,545.45 kB`, `0` AI key prefixes `gsk_|sk-or-v1-|sk-ant-|9router`).
+  - Sequential E2E: `sql-playground-e2e.mjs` **`PASS`** (`typeB=0`), `ai-panel-e2e.mjs` **`PASS`** (`typeB=0`), `g3-e2e.mjs` **`PASS`** (`typeB=0`). GitNexus `detect_changes(scope: "all")`: `5` changed symbols, `1` affected process, `risk_level: medium`.
+
+## Stage 5 (P0a) — Clean Raw SVG Text in `Quiz 3`, Whitelist SVG Sanitizer & Anti-Overflow Card Matching (2026-11-30)
+
+- **Status:** **`PASS`** (Code-fix iterations: `0/2` — **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**).
+- **Root Cause & Fixes:**
+  - **Raw SVG Text Leak:** Stage 5 markdown parser left inner `<rect>/<text>/<line>` lines inside `prompt` for `db-quiz3-q14`, `q15`, `q19`, `q20` (and empty/raw `prompt` for `q13`, `q17`). Restored clean prompt strings in `src/data/database/midtermQuizzes.json` (zero schema key changes) + added defensive `stripRawMarkupFromText` in `src/utils/sql/svgSanitizer.js`. SVG snapshot preserved 1:1 (`Quiz 1: 0`, `Quiz 2: 0`, `Quiz 3: 6`, `Quiz 7: 0`).
+  - **Whitelist SVG Sanitizer (`src/utils/sql/svgSanitizer.js` + `MidtermQuizWorkspace.jsx`):** Replaced `dangerouslySetInnerHTML` with React JSX tree renderer (`SafeSvgDiagram`) backed by `parseSanitizedSvgTree` (blocks `<script>`, `<foreignObject>`, `<iframe>`, `on*`, `javascript:`).
+  - **Anti-Overflow Matching (`MidtermQuizWorkspace.jsx`, `database-tests.css`):** Replaced native `<select>` with wrapped card/chip buttons inside each slot (`white-space: normal; word-break: break-word; max-width: 100%`) + drag-drop + click-assign + `Tab`/`Enter`/`Space` keyboard support.
+- **Verification:**
+  - `tests/sql/quiz5-and-midterm.test.mjs` + `tests/pdf/phase5-database-routing.test.mjs`: **`8/8` PASS** (SVG snapshot, 0 raw hits, XSS sanitizer, 0 `dangerouslySetInnerHTML`, 0 `<select>`).
+  - `npm run test:offline`: **`15/15` PASS**; `npm run lint`: **`114` warnings, `0` errors**; `node tools/agents/check-config.mjs`: **`0` errors**; `VITE_APP_ENV=production npm run build`: **`PASS`** (`8.26s`, `AFTER_MAIN_CHUNK = 2485.78 KB`, `AFTER_BUNDLE_KEY_PREFIXES = gsk_=0, sk-or-=0, AQ.A=0, hzVb=0, csk-=0, AIza=1`); `node tests/sql/sql-playground-e2e.mjs`: **`PASS`** (`Type B=0`, `ISOLATED_LISTEN_AFTER=0`). `ai-panel-e2e.mjs` & `g3-e2e.mjs` left `NOT RUN` (not modified in P0a; Stage 5 run already passed both). GitNexus `detect_changes(scope: "all")`: `4` changed symbols, `1` affected process, `medium` risk.
+
+## Stage 5 — Database Quiz & Exercise Integration (Mid-term Quizzes + Final Term Quiz 5 & Isolated Exercises) (2026-11-30)
+
+- **Status:** **`PARTIAL`** (Code-fix iterations: `3/3` — Iter 1: `quiz5.json` fixed-width `Example Output` parser & `batch.translatedSql` test runner; Iter 2: `sql-playground-e2e.mjs` Final Term `74`-item count selector; Iter 3: preserve `SqlMockTestWorkspace` mount across `Next/Prev` in `DatabaseTestsView.jsx`; **NO Git writes**, **NO new packages**, **NO `.env*` edits**, **NO Production deploy/R2/Firestore writes**; `PARTIAL` per A7 Audit Checkpoint rule because `Quiz 3 Q19–Q20` and all `49` tasks across `Exercise 1–3` lack unambiguous grading keys/`Example Output` in source and were isolated as `chưa kích hoạt` rather than inventing answers).
+- **Inventory & Audit Checkpoint (`D:\FTU\3.1\DATABASE\Quiz` & `Exercise`):**
+  - **Mid-term (`src/data/database/midtermQuizzes.json`, `src/data/database/midtermQuizKeys.js` dynamic-imported ONLY on Submit):** `Quiz 1` (`10/10` active: 9 single + 1 text `Attribute`), `Quiz 2` (`10/10` active: 10 single), `Quiz 3` (`20/22` active: single, multi `Q11/Q12/Q21`, matching `Q13/Q17`, visual card `Q14` marked `confidence: "low"` with green `#1e8449` stripped; `Q19–Q20` isolated `inactive`), `Quiz 7` (`7/7` active: 6 single + 1 ordering `Q5`). Total Mid-term: **`47` active + `2` isolated = `49`**.
+  - **Final Term (`src/data/database/quiz5.json`, `src/data/database/finalExercises.json`):** `Mock Test 1` (`15/15` active, untouched) + `Quiz 5` (`10/10` active on `adventureworks`, `Example Output` on Q1/Q2/Q10, `0` `referenceSql` in bundle) + `Exercise 1` (`lec8 exercise.txt`, `7` isolated `inactive`), `Exercise 2` (`lec8 exercise 2.2.txt`, `30` isolated `inactive`), `Exercise 3` (`Practical problems 2.docx`, `12` isolated `inactive`). Total Final Term: **`25` active + `49` isolated = `74`**.
+- **UI, Grading & Anti-Leak (`MidtermQuizWorkspace.jsx`, `midtermQuizGrader.js`, `DatabaseTestsView.jsx`, `Dashboard.jsx`, `termRouting.js`, `database-tests.css`):**
+  - Deterministic seed shuffle (`det_shuffle`) for ordering & matching guaranteed != answer; HTML5 drag-drop + click-assign + `<select>` dropdown + Up/Down buttons + `ArrowUp`/`ArrowDown` keyboard support.
+  - Zero pre-submit answer/explanation leakage in `midtermQuizzes.json`, props, or DOM; `midtermQuizKeys.js` bundled into separate lazy chunk (`midtermQuizKeys-BPWx2Obi.js`, `17.48 KB`) loaded only on Submit.
+- **Verification (`Type B = 0`):**
+  - `tests/sql/quiz5-and-midterm.test.mjs` (`10/10` Quiz 5 reference SQLs pass, hidden edge cases + `20` mutants fail, Mid-term edge cases pass) + `tests/pdf/phase5-database-routing.test.mjs`: **`7/7` PASS**; full offline `node --test` (`27` files: `120/120` PASS + `sql-client-storage.test.mjs` `4/4` PASS = **`124/124` PASS**); `python unittest`: **`6/6` OK**; `npm run test:offline`: **`15/15` PASS**.
+  - Sequential E2E (`0` LISTEN across `4177, 18080, 18787, 19099, 18888`): `sql-playground-e2e.mjs` **`PASS`** (incl. Quiz 5 Q1 Check, Exercise `Chưa kích hoạt`, Mid-term Ordering & Matching, `Type B=0`), `ai-panel-e2e.mjs` **`PASS`** (`Type B=0`), `g3-e2e.mjs` **`PASS`** (`Type B=0`).
+  - `npm run lint`: **`114` warnings, `0` errors** (`<= 114`); `node tools/agents/check-config.mjs`: **`0` errors**; `VITE_APP_ENV=production npm run build`: **`PASS`** (`22.29s`), `AFTER_MAIN_CHUNK = 2485.78 KB` (`index-BwQ_e3ZD.js`), `AFTER_BUNDLE_KEY_PREFIXES = gsk_=0, sk-or-=0, AQ.A=0, hzVb=0, csk-=0, AIza=1`. GitNexus `detect_changes(scope: "all")`: `2` changed symbols, `1` affected process, `medium` risk.
+
 ## Stage 4e — Cloudflare Worker AI Proxy (`POST /v1/ai/chat`), Per-`uid` Auth/Rate-Limit, Centralized Cooldown/Failover & Removal of Client AI Keys (2026-11-30)
 
 - **Status:** **`PARTIAL`** (Code-fix iterations: `3/3` — Iter 1: `ai-panel-e2e.mjs` await assistant bubble before progressive typing check; Iter 2: `envConfig.workerUrl` lookup in `aiService.js`; Iter 3: remove whole-object `const env = import.meta.env` binding in `aiService.js` so Vite stops inlining `.env` into `aiService` chunk; **NO Git writes**, **NO installs**, **NO `wrangler deploy`/`secret put`/remote KV**, **`.env*` READ-ONLY**; `PARTIAL` per A7 because `gsk_/sk-or-/AQ.A/hzVb` dropped `3 -> 2` in `dist/assets/*.js`, with the remaining `2` caused by pre-existing whole-object `import.meta.env` reads in unapproved `src/config/envGuard.js:93` & `src/context/AuthContext.jsx:36` until the Owner executes the `.env` dead-line cleanup gate).

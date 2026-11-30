@@ -493,7 +493,7 @@ async function main() {
     // === 3. Mutate Schema + Refresh + Reset DB (0 extra /v1/sql-dbs/* HTTP requests) ===
     console.log('[E2E] Scenario 3: Mutate schema & Reset DB...');
     await runSql(page, 'CREATE TABLE zc_tmp_test (id INT);');
-    await page.waitForFunction(() => document.querySelector('.zc-sql-status-pill')?.textContent?.toLowerCase().includes('ready'), null, { timeout: 10000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('.zc-sql-status-pill')?.textContent?.toLowerCase().includes('ready'), null, { timeout: 10000 }).catch(() => { });
     await page.waitForTimeout(300);
     await page.click('[data-testid="sql-refresh-schema-btn"]');
     await page.locator('[data-testid="sql-object-explorer"]').getByText('zc_tmp_test').waitFor({ state: 'visible', timeout: 10000 });
@@ -890,8 +890,17 @@ async function main() {
     await page.evaluate(() => { document.body.className = 'theme-midnight'; });
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
+    assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 74, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 49 Exercises = 74 items');
     assert.equal(await page.locator('[data-testid="db-test-engine-disclaimer"]').count(), 1, 'Engine disclaimer must be visible');
+    // Verify P0b horizontal pill bar & short display labels
+    assert.equal(await page.locator('[data-testid="db-cat-pill-database-mock-test-1"] .category-nav-label').innerText(), 'Mock test 1');
+    assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-5"] .category-nav-label').innerText(), 'Quiz 5');
+    assert.equal(await page.locator('[data-testid="db-cat-pill-database-exercise-1"] .category-nav-label').innerText(), 'Exercise 1');
+    await page.click('[data-testid="db-cat-pill-database-quiz-5"]');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 10, 'Clicking Quiz 5 pill must filter to 10 Quiz 5 items');
+    await page.click('[data-testid="db-cat-pill-all"]');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 74, 'Clicking All pill must restore all 74 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-disclaimer', '.zc-cs-pill.active'],
@@ -952,10 +961,89 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
     await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
 
-    // Verify Mid-term -> Tests shows empty scaffold cleanly
+    // Verify Final-term Quiz 5 Q1 passes Check & Exercise 1 shows Practice (Run SQL only) badge + USE <db> GO
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-quiz5-q01"]', { timeout: 10000 });
+    assert.equal(await page.locator('[data-testid="practice-badge-db-ex1-q01"]').isVisible(), true, 'Exercise 1.1 must show Practice (Run SQL only) badge');
+    await page.click('[data-testid="db-test-item-db-ex1-q01"]');
+    await page.waitForSelector('[data-testid="db-test-practice-badge"]', { timeout: 10000 });
+    assert.equal(await page.locator('[data-testid="db-test-check-btn"]').count(), 0, 'Practice exercise must hide Check button');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 45000 });
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('USE [AdventureWorksDW2019]\nGO\nSELECT TOP 2 ProductKey, EnglishProductName FROM dbo.DimProduct ORDER BY ProductKey ASC;');
+    await page.click('[data-testid="db-test-run-btn"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 30000 });
+    assert.equal(await page.locator('[data-testid="db-mock-test-workspace"] table tbody tr').count(), 2, 'USE [AdventureWorksDW2019] GO query must return 2 rows');
+    await page.click('[data-testid="db-test-reset-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-quiz5-q01"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-quiz5-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('SELECT Name, Color, ListPrice FROM SalesLT.Product ORDER BY Color ASC, ListPrice DESC LIMIT 5;');
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+
+    // Verify Mid-term -> Tests renders Quiz 1, 2, 3 & 7 with interactive Ordering & Matching
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="workspace-database-mid-tests"]', { timeout: 15000 });
-    assert.equal(await page.locator('[data-testid="database-tests-view"]').count(), 0, 'Mid-term Database Tests must remain empty scaffold');
+    await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 10000 });
+    assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-1"] .category-nav-label').innerText(), 'Quiz 1');
+    assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-7"] .category-nav-label').innerText(), 'Quiz 7');
+    assert.equal(await page.locator('[data-testid="inactive-badge-db-quiz3-q19"]').isVisible(), true, 'Quiz 3 Q19 must show Chưa kích hoạt badge');
+
+    // Quiz 7 continuous render: verify 7 cards, 0 "Nộp & Chấm", English buttons, Check, Flag sync & Reset preserves Flagged
+    await page.click('[data-testid="db-test-item-db-quiz7-q05"]');
+    await page.waitForSelector('[data-testid="db-midterm-quiz-workspace"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="midterm-progress-card"]', { timeout: 5000 });
+    assert.equal(await page.locator('[data-testid^="midterm-jump-btn-"]').count(), 7, 'Quiz 7 must show 7 jump pills');
+    assert.equal(await page.locator('[data-testid^="midterm-question-card-db-quiz7-"]').count(), 7, 'Quiz 7 must render all 7 cards continuously');
+    assert.equal(await page.locator('[data-testid="db-test-back-btn"]').getAttribute('aria-label'), 'Back to tests');
+    assert.equal(await page.locator('button:has-text("Nộp & Chấm")').count(), 0, 'Must have 0 Nộp & Chấm buttons');
+    assert.equal(await page.locator('[data-testid="midterm-next-quiz-btn"]').isDisabled(), true, 'Next quiz must be disabled on last quiz');
+    assert.equal(await page.locator('[data-testid^="midterm-verdict-"]').count(), 0, 'Verdict/explanation must not leak before Check');
+
+    const firstOrderItem = page.locator('[data-testid="quiz-ordering-list"] [data-testid^="ordering-item-"]').first();
+    const secondOrderItem = page.locator('[data-testid="quiz-ordering-list"] [data-testid^="ordering-item-"]').nth(1);
+    const secondTestId = await secondOrderItem.getAttribute('data-testid');
+    const secondId = secondTestId.replace('ordering-item-', '');
+    await page.click(`[data-testid="ordering-up-${secondId}"]`);
+    await firstOrderItem.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.click('[data-testid="midterm-check-btn"]');
+    await page.waitForSelector('[data-testid="midterm-verdict-db-quiz7-q05"].is-fail', { timeout: 5000 });
+    assert.equal(await page.locator('[data-testid="midterm-unanswered-db-quiz7-q01"]').isVisible(), true, 'Unanswered Q1 must show Chưa trả lời');
+
+    // Card Flag syncs with topbar Flag, and Reset clears verdicts while keeping Flagged
+    await page.click('[data-testid="midterm-card-flag-db-quiz7-q05"]');
+    assert.equal(await page.locator('[data-testid="midterm-topbar-flag-btn"]').getAttribute('aria-pressed'), 'true');
+    await page.click('[data-testid="midterm-topbar-reset-btn"]');
+    assert.equal(await page.locator('[data-testid^="midterm-verdict-"]').count(), 0, 'Reset must clear verdicts');
+    assert.equal(await page.locator('[data-testid="midterm-topbar-flag-btn"]').getAttribute('aria-pressed'), 'true', 'Reset must preserve Flagged');
+
+    // Prev quiz navigates from Quiz 7 -> Quiz 3 (where Q15 SVG & Q17 Matching live)
+    await page.click('[data-testid="midterm-prev-quiz-btn"]');
+    await page.waitForSelector('[data-testid="midterm-question-card-db-quiz3-q15"]', { timeout: 10000 });
+    await page.click('[data-testid="midterm-jump-btn-15"]');
+    await page.waitForSelector('[data-testid="midterm-question-card-db-quiz3-q15"] svg', { timeout: 10000 });
+    const q15PromptText = await page.locator('[data-testid="midterm-question-prompt-db-quiz3-q15"]').innerText();
+    assert.equal(/<svg|<rect|xmlns=|<\/svg>/i.test(q15PromptText), false, `Quiz 3 Q15 prompt must not show raw SVG code: ${q15PromptText}`);
+
+    // Quiz 3 Q17 Matching: test click-to-assign + card/chip slot buttons (no <select>, no horizontal overflow) -> Check passes
+    await page.click('[data-testid="midterm-jump-btn-17"]');
+    await page.waitForSelector('[data-testid="midterm-question-card-db-quiz3-q17"] [data-testid="quiz-matching-board"]', { timeout: 10000 });
+    assert.equal(await page.locator('[data-testid="quiz-matching-board"] select').count(), 0, 'Matching must not render native <select>');
+    const matchOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(matchOverflow, false, 'Matching board must not overflow horizontally');
+    await page.click('[data-testid="matching-chip-db-quiz3-q17-m1"]');
+    await page.click('[data-testid="matching-slot-db-quiz3-q17-s1"]', { position: { x: 10, y: 10 } });
+    await page.click('[data-testid="matching-slot-btn-db-quiz3-q17-s2-db-quiz3-q17-m2"]');
+    await page.click('[data-testid="matching-slot-btn-db-quiz3-q17-s3-db-quiz3-q17-m3"]');
+    await page.click('[data-testid="midterm-check-btn"]');
+    await page.waitForSelector('[data-testid="midterm-verdict-db-quiz3-q17"].is-pass', { timeout: 5000 });
 
     assert.equal(sqlWorker4xx5xx.length, 0, `Worker >=400 responses: ${sqlWorker4xx5xx.join('; ')}`);
     assert.equal(http4xx5xx.length, 0, `Unexpected HTTP >=400 during SQL phase: ${http4xx5xx.join('; ')}`);
@@ -975,7 +1063,7 @@ async function main() {
       networkPolicy: { typeA: networkPolicy.typeA, typeB: networkPolicy.typeB.length, typeC: Array.from(new Set(networkPolicy.typeC)) },
     }));
   } finally {
-    await browser?.close().catch(() => {});
+    await browser?.close().catch(() => { });
     killProc(viteProc);
     killProc(wranglerProc);
     killProc(emuProc);

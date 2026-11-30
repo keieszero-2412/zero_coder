@@ -233,10 +233,13 @@ export function tokenizeTsql(input) {
   return tokens;
 }
 
+export const MAX_GO_REPEAT = 50;
+
 /**
- * Split tokenized T-SQL into batches whenever GO appears on its own line.
+ * Split tokenized T-SQL into batches whenever GO appears on its own line,
+ * returning metadata including `repeatCount` for `GO <n>`.
  */
-export function splitTsqlBatches(tokens) {
+export function splitTsqlBatchesWithMeta(tokens) {
   const lines = [];
   let curLine = [];
   for (const tok of tokens) {
@@ -265,8 +268,34 @@ export function splitTsqlBatches(tokens) {
       (meaningful.length === 1 || (meaningful.length === 2 && meaningful[1].type === 'number'));
 
     if (isGoLine) {
+      let repeatCount = 1;
+      let goCountError = null;
+      if (meaningful.length === 2) {
+        const rawNum = meaningful[1].value;
+        const parsed = /^\d+$/.test(rawNum) ? Number(rawNum) : NaN;
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_GO_REPEAT) {
+          goCountError = {
+            line: meaningful[0].line,
+            message: `GO repeat count must be an integer between 1 and ${MAX_GO_REPEAT} (line ${meaningful[0].line})`,
+          };
+        } else {
+          repeatCount = parsed;
+        }
+      }
       if (currentBatchTokens.some((t) => t.type !== 'whitespace' && t.type !== 'newline')) {
-        batches.push(currentBatchTokens);
+        batches.push({
+          tokens: currentBatchTokens,
+          repeatCount,
+          goLine: meaningful[0].line,
+          goCountError,
+        });
+      } else if (goCountError) {
+        batches.push({
+          tokens: [],
+          repeatCount: 1,
+          goLine: meaningful[0].line,
+          goCountError,
+        });
       }
       currentBatchTokens = [];
     } else {
@@ -276,7 +305,21 @@ export function splitTsqlBatches(tokens) {
   }
 
   if (currentBatchTokens.some((t) => t.type !== 'whitespace' && t.type !== 'newline')) {
-    batches.push(currentBatchTokens);
+    batches.push({
+      tokens: currentBatchTokens,
+      repeatCount: 1,
+      goLine: null,
+      goCountError: null,
+    });
   }
   return batches;
+}
+
+/**
+ * Split tokenized T-SQL into batches whenever GO appears on its own line.
+ */
+export function splitTsqlBatches(tokens) {
+  return splitTsqlBatchesWithMeta(tokens)
+    .filter((b) => b.tokens.length > 0)
+    .map((b) => b.tokens);
 }

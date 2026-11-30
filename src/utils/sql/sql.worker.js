@@ -253,8 +253,10 @@ function executeSqlInDb(db, sql, manifestEntry, { maxRows = DEFAULT_MAX_ROWS } =
     if (!batch.translatedSql) continue;
     translatedChunks.push(batch.translatedSql);
     const statements = splitSqlStatements(batch.translatedSql);
+    const repeatCount = Math.max(1, batch.repeatCount || 1);
 
-    for (const stmtSql of statements) {
+    for (let rep = 0; rep < repeatCount; rep += 1) {
+      for (const stmtSql of statements) {
       const stmtStart = performance.now();
       let stmt = null;
       try {
@@ -322,6 +324,7 @@ function executeSqlInDb(db, sql, manifestEntry, { maxRows = DEFAULT_MAX_ROWS } =
           }
         }
       }
+    }
     }
   }
 

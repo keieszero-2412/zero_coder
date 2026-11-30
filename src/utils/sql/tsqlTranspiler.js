@@ -1,4 +1,4 @@
-import { splitTsqlBatches, tokenizeTsql } from './tsqlTokenizer.js';
+import { splitTsqlBatchesWithMeta, tokenizeTsql } from './tsqlTokenizer.js';
 
 const DEFAULT_SCHEMA_PREFIXES = ['dbo', 'saleslt'];
 
@@ -467,12 +467,17 @@ export function splitSqlStatements(sql) {
  */
 export function transpileTsql(sql, { manifestEntry = null, strictUnsupported = true } = {}) {
   const tokens = tokenizeTsql(sql);
-  const rawBatches = splitTsqlBatches(tokens);
+  const rawBatches = splitTsqlBatchesWithMeta(tokens);
   const schemaPrefixes = buildSchemaPrefixSet(manifestEntry);
   const batches = [];
   const diagnostics = [];
 
-  for (const batchTokens of rawBatches) {
+  for (const batchMeta of rawBatches) {
+    if (batchMeta.goCountError) {
+      diagnostics.push(batchMeta.goCountError);
+      return { batches: [], diagnostics, error: batchMeta.goCountError.message };
+    }
+    const batchTokens = batchMeta.tokens;
     const originalSql = renderTokens(batchTokens).trim();
     if (!originalSql) continue;
 
@@ -499,12 +504,15 @@ export function transpileTsql(sql, { manifestEntry = null, strictUnsupported = t
       workingTokens = workingTokens.slice(cutIdx);
     }
 
+    const sqlAfterUse = renderTokens(workingTokens).trim();
     const rewritten = rewriteSelectTopClauses(rewriteTokenList(workingTokens, schemaPrefixes));
     const translatedSql = renderTokens(rewritten).trim();
     batches.push({
       originalSql,
+      sqlAfterUse,
       translatedSql,
       useDatabase,
+      repeatCount: batchMeta.repeatCount || 1,
       warnings: [],
     });
   }

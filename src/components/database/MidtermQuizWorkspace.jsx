@@ -1,0 +1,928 @@
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  FileCode,
+  Flag,
+  GripVertical,
+  Lightbulb,
+  Lock,
+  RotateCcw,
+  Sparkles,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { gradeMidtermQuestion, reorderList } from '../../utils/sql/midtermQuizGrader';
+import { parseSanitizedSvgTree, stripRawMarkupFromText, toReactSvgProps } from '../../utils/sql/svgSanitizer';
+import { LearningAIChat } from '../LearningAIChat';
+
+const DatabaseCheatsheetViewLazy = lazy(() =>
+  import('./DatabaseCheatsheetView').then((m) => ({ default: m.DatabaseCheatsheetView }))
+);
+
+function renderSvgNode(node, key) {
+  if (typeof node === 'string') return node;
+  const props = { key, ...toReactSvgProps(node.attrs) };
+  const children = (node.children || []).map((child, idx) => renderSvgNode(child, `${key}-${idx}`));
+  return React.createElement(node.tag, props, children.length > 0 ? children : undefined);
+}
+
+function SafeSvgDiagram({ svgHtml, className }) {
+  const tree = useMemo(() => parseSanitizedSvgTree(svgHtml), [svgHtml]);
+  if (!tree) return null;
+  return <div className={className}>{renderSvgNode(tree, 'svg-root')}</div>;
+}
+
+function getInitialSubmission(question) {
+  if (!question) return null;
+  if (question.type === 'ordering') {
+    return (question.items || []).map((it) => it.id);
+  }
+  if (question.type === 'matching') {
+    return {};
+  }
+  if (question.type === 'multi') {
+    return [];
+  }
+  return '';
+}
+
+function isAnsweredInSession(question, val, isTouched) {
+  if (!question) return false;
+  if (question.type === 'ordering') {
+    return Boolean(isTouched);
+  }
+  if (question.type === 'matching') {
+    return Boolean(val && typeof val === 'object' && Object.values(val).some(Boolean));
+  }
+  if (question.type === 'multi') {
+    return Array.isArray(val) && val.length > 0;
+  }
+  return typeof val === 'string' && val.trim().length > 0;
+}
+
+function getQuestionTypeBadgeLabel(type) {
+  switch (type) {
+    case 'single':
+      return 'Chọn 1 đáp án';
+    case 'multi':
+      return 'Chọn nhiều đáp án';
+    case 'ordering':
+      return 'Sắp xếp thứ tự';
+    case 'matching':
+      return 'Ghép nối';
+    case 'text':
+      return 'Điền đáp án';
+    default:
+      return 'Câu hỏi';
+  }
+}
+
+function getDefaultHintText(question) {
+  if (question?.hint) return question.hint;
+  switch (question?.type) {
+    case 'ordering':
+      return 'Xác định bước khởi đầu và điều kiện tiên quyết trước, sau đó kiểm tra thứ tự phụ thuộc giữa các bước.';
+    case 'matching':
+      return 'Đọc kỹ từng khái niệm hoặc ký hiệu ở bên trái rồi ghép với mô tả/thành phần tương ứng.';
+    case 'multi':
+      return 'Kiểm tra từng mệnh đề độc lập; có thể có nhiều hơn một đáp án đúng.';
+    case 'text':
+      return 'Nhập từ khóa hoặc biểu thức chính xác, không dư khoảng trắng thừa.';
+    default:
+      return 'Đọc kỹ yêu cầu đề bài và loại trừ các phương án sai trước khi chọn đáp án.';
+  }
+}
+
+export function MidtermQuizWorkspace({
+  quizId,
+  quizTitle,
+  quizQuestions = [],
+  initialQuestionId = null,
+  savedSubmissionsByQuestion = {},
+  solvedByQuestion = {},
+  flaggedByQuestion = {},
+  hasPrevQuiz = false,
+  hasNextQuiz = false,
+  onPrevQuiz,
+  onNextQuiz,
+  onSaveSubmission,
+  onApplySolvedBatch,
+  onResetQuizSubmissions,
+  onToggleFlag,
+  onBack,
+}) {
+  const [localSubmissions, setLocalSubmissions] = useState(() => {
+    const init = {};
+    for (const q of quizQuestions) {
+      init[q.id] =
+        savedSubmissionsByQuestion[q.id] !== undefined
+          ? savedSubmissionsByQuestion[q.id]
+          : getInitialSubmission(q);
+    }
+    return init;
+  });
+  const [touchedByQuestion, setTouchedByQuestion] = useState(() => {
+    const init = {};
+    for (const q of quizQuestions) {
+      if (savedSubmissionsByQuestion[q.id] !== undefined) {
+        init[q.id] = true;
+      }
+    }
+    return init;
+  });
+  const [verdictsByQuestion, setVerdictsByQuestion] = useState({});
+  const [activeQuestionId, setActiveQuestionId] = useState(
+    () => initialQuestionId || quizQuestions[0]?.id || null
+  );
+  const [selectedMatchItemByQuestion, setSelectedMatchItemByQuestion] = useState({});
+  const [dragOrderingState, setDragOrderingState] = useState({ qId: null, index: null });
+  const [dragMatchState, setDragMatchState] = useState({ qId: null, itemId: null });
+  const [showHint, setShowHint] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
+  const userInteractedRef = useRef(false);
+
+  const scrollToQuestion = (qId, { focus = true } = {}) => {
+    setActiveQuestionId(qId);
+    const el = document.getElementById(`midterm-question-${qId}`);
+    if (!el || typeof window === 'undefined') return;
+    const prefersReduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const topbar = document.querySelector('.zc-db-test-ws-topbar');
+    const offset = (topbar?.getBoundingClientRect().height || 56) + 16;
+    const y = el.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({
+      top: Math.max(0, y),
+      behavior: prefersReduced ? 'auto' : 'smooth',
+    });
+    if (focus) {
+      el.focus({ preventScroll: true });
+    }
+  };
+
+  useEffect(() => {
+    if (initialQuestionId && quizQuestions.some((q) => q.id === initialQuestionId)) {
+      const timer = setTimeout(() => {
+        scrollToQuestion(initialQuestionId, { focus: true });
+      }, 40);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quizId, initialQuestionId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onScroll = () => {
+      if (userInteractedRef.current) return;
+      const topbarHeight = document.querySelector('.zc-db-test-ws-topbar')?.getBoundingClientRect().height || 56;
+      let bestId = null;
+      let bestDist = Infinity;
+      for (const q of quizQuestions) {
+        const el = document.getElementById(`midterm-question-${q.id}`);
+        if (!el) continue;
+        const dist = Math.abs(el.getBoundingClientRect().top - topbarHeight - 16);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = q.id;
+        }
+      }
+      if (bestId) setActiveQuestionId(bestId);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [quizQuestions]);
+
+  const updateVal = (q, nextVal) => {
+    userInteractedRef.current = true;
+    setActiveQuestionId(q.id);
+    setLocalSubmissions((prev) => ({ ...prev, [q.id]: nextVal }));
+    setTouchedByQuestion((prev) => ({ ...prev, [q.id]: true }));
+    onSaveSubmission?.(q.id, nextVal);
+  };
+
+  const assignMatchItem = (q, slotId, itemId) => {
+    const current = localSubmissions[q.id] || {};
+    const next = { ...current };
+    if (!itemId) {
+      delete next[slotId];
+    } else {
+      for (const [k, v] of Object.entries(next)) {
+        if (v === itemId) delete next[k];
+      }
+      next[slotId] = itemId;
+    }
+    updateVal(q, next);
+  };
+
+  const handleCheckAll = async () => {
+    const { MIDTERM_QUIZ_KEYS } = await import('../../data/database/midtermQuizKeys.js');
+    const nextVerdicts = {};
+    const markSolvedIds = [];
+    const unmarkSolvedIds = [];
+
+    for (const q of quizQuestions) {
+      if (q.status !== 'active') continue;
+      const val = localSubmissions[q.id];
+      const answered = isAnsweredInSession(q, val, touchedByQuestion[q.id]);
+      if (!answered) {
+        nextVerdicts[q.id] = {
+          pass: false,
+          unanswered: true,
+          reason: 'Chưa trả lời',
+        };
+        continue;
+      }
+      const res = gradeMidtermQuestion(q, val, MIDTERM_QUIZ_KEYS[q.id]);
+      nextVerdicts[q.id] = res;
+      if (res.pass) {
+        markSolvedIds.push(q.id);
+      } else {
+        unmarkSolvedIds.push(q.id);
+      }
+    }
+
+    setVerdictsByQuestion(nextVerdicts);
+    onApplySolvedBatch?.({ markSolvedIds, unmarkSolvedIds });
+  };
+
+  const handleResetQuiz = () => {
+    const fresh = {};
+    const qIds = [];
+    for (const q of quizQuestions) {
+      fresh[q.id] = getInitialSubmission(q);
+      qIds.push(q.id);
+    }
+    setLocalSubmissions(fresh);
+    setTouchedByQuestion({});
+    setVerdictsByQuestion({});
+    setSelectedMatchItemByQuestion({});
+    onResetQuizSubmissions?.(qIds);
+  };
+
+  const activeQuestions = quizQuestions.filter((q) => q.status === 'active');
+  const activeQuizCount = activeQuestions.length || quizQuestions.length;
+  const hasChecked = Object.keys(verdictsByQuestion).length > 0;
+  const answeredCount = activeQuestions.filter((q) =>
+    isAnsweredInSession(q, localSubmissions[q.id], touchedByQuestion[q.id])
+  ).length;
+  const correctCount = activeQuestions.filter((q) => verdictsByQuestion[q.id]?.pass).length;
+  const solvedInQuiz = activeQuestions.filter((q) => solvedByQuestion[q.id]).length;
+  const progressPercent = activeQuizCount > 0
+    ? Math.round(((hasChecked ? correctCount : answeredCount) / activeQuizCount) * 100)
+    : 0;
+
+  const activeQuestion =
+    quizQuestions.find((q) => q.id === activeQuestionId) || quizQuestions[0] || null;
+  const activeIsFlagged = activeQuestion ? Boolean(flaggedByQuestion[activeQuestion.id]) : false;
+  const activeCleanPrompt = stripRawMarkupFromText(activeQuestion?.prompt || '');
+
+  return (
+    <div className="zc-db-test-workspace zc-midterm-quiz-workspace" data-testid="db-midterm-quiz-workspace">
+      <div className="zc-db-test-ws-topbar">
+        <div className="zc-db-test-ws-group">
+          <button
+            type="button"
+            className="zc-db-test-pill"
+            onClick={onBack}
+            aria-label="Back to tests"
+            title="Back to tests"
+            data-testid="db-test-back-btn"
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <span className="zc-db-test-badge">{quizTitle}</span>
+          <span className="zc-db-test-badge" data-testid="midterm-solved-summary">
+            {solvedInQuiz} / {activeQuizCount} Solved
+          </span>
+        </div>
+
+        <div className="zc-db-test-ws-group">
+          <button
+            type="button"
+            className="zc-db-test-pill"
+            disabled={!hasPrevQuiz}
+            onClick={onPrevQuiz}
+            aria-label="Previous quiz"
+            data-testid="midterm-prev-quiz-btn"
+          >
+            <ChevronLeft size={14} />
+            <span className="hide-on-mobile">Prev</span>
+          </button>
+          <button
+            type="button"
+            className="zc-db-test-pill"
+            disabled={!hasNextQuiz}
+            onClick={onNextQuiz}
+            aria-label="Next quiz"
+            data-testid="midterm-next-quiz-btn"
+          >
+            <span className="hide-on-mobile">Next</span>
+            <ChevronRight size={14} />
+          </button>
+          <button
+            type="button"
+            className={`zc-db-test-pill ${activeIsFlagged ? 'is-flagged' : ''}`}
+            onClick={() => activeQuestion && onToggleFlag?.(activeQuestion.id)}
+            aria-label={activeIsFlagged ? 'Unflag active question' : 'Flag active question'}
+            aria-pressed={activeIsFlagged}
+            data-testid="midterm-topbar-flag-btn"
+          >
+            <Flag size={14} />
+            <span className="hide-on-mobile">{activeIsFlagged ? 'Flagged' : 'Flag'}</span>
+          </button>
+          <button
+            type="button"
+            className="zc-db-test-pill"
+            onClick={handleResetQuiz}
+            aria-label="Reset quiz answers"
+            data-testid="midterm-topbar-reset-btn"
+          >
+            <RotateCcw size={14} />
+            <span className="hide-on-mobile">Reset</span>
+          </button>
+          <button
+            type="button"
+            className="zc-db-test-pill is-primary"
+            onClick={handleCheckAll}
+            data-testid="midterm-check-btn"
+          >
+            <CheckCircle size={14} />
+            <span className="hide-on-mobile">Check</span>
+          </button>
+          <button
+            type="button"
+            className={`zc-db-test-pill ${aiOpen ? 'is-primary' : ''}`}
+            onClick={() => setAiOpen((prev) => !prev)}
+            data-testid="midterm-ask-ai-btn"
+          >
+            <Sparkles size={14} />
+            <span className="hide-on-mobile">Ask AI</span>
+          </button>
+          <button
+            type="button"
+            className="zc-db-test-pill"
+            onClick={() => setCheatsheetOpen(true)}
+            data-testid="midterm-cheatsheet-btn"
+          >
+            <FileCode size={14} />
+            <span className="hide-on-mobile">Cheatsheet</span>
+          </button>
+        </div>
+      </div>
+
+      <div className={`zc-midterm-layout ${aiOpen ? 'has-ai-open' : ''}`}>
+        <div className="zc-midterm-split-grid">
+          {/* Left Column: PROBLEM DESCRIPTION + Hint */}
+          <aside className="zc-midterm-problem-pane glass-panel">
+            <div className="zc-midterm-pane-eyebrow">PROBLEM DESCRIPTION</div>
+            <h2 className="zc-midterm-title">{quizTitle}</h2>
+            <p className="zc-midterm-prompt">
+              Bộ câu hỏi gồm {quizQuestions.length} câu ({activeQuizCount} câu kích hoạt chấm điểm). Chọn đáp án cho các câu bên phải và bấm <strong>Check</strong> trên thanh công cụ để chấm toàn bộ bài.
+            </p>
+            {activeQuestion && (
+              <div className="zc-midterm-active-ref">
+                Đang chọn: <strong>{activeQuestion.title}</strong>
+              </div>
+            )}
+
+            <div className="zc-midterm-hint-box">
+              <button
+                type="button"
+                className="zc-db-test-pill"
+                onClick={() => setShowHint((prev) => !prev)}
+                aria-expanded={showHint}
+                data-testid="midterm-hint-toggle"
+              >
+                <Lightbulb size={14} />
+                <span>{showHint ? 'Hide Hint' : 'Hint'}</span>
+              </button>
+              {showHint && (
+                <p className="zc-midterm-hint-text" data-testid="midterm-hint-body">
+                  {getDefaultHintText(activeQuestion)}
+                </p>
+              )}
+            </div>
+          </aside>
+
+          {/* Right Column: Progress Card + Continuous Questions List */}
+          <section className="zc-midterm-answer-pane">
+            <div className="quiz-header-card glass-panel" data-testid="midterm-progress-card">
+              <div className="zc-midterm-progress-head">
+                <span>
+                  {hasChecked ? (
+                    <>Điểm số: <strong>{correctCount} / {activeQuizCount} đúng</strong></>
+                  ) : (
+                    <>Tiến độ làm bài: <strong>{answeredCount} / {activeQuizCount} câu</strong></>
+                  )}
+                </span>
+                <span className="zc-midterm-progress-pct">{progressPercent}%</span>
+              </div>
+              <div className="zc-midterm-progress-track">
+                <div
+                  className="zc-midterm-progress-fill"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+
+              <div className="quiz-jump-bar" data-testid="midterm-jump-bar">
+                {quizQuestions.map((qItem, idx) => {
+                  const isCurrent = qItem.id === activeQuestion?.id;
+                  const itemInactive = qItem.status !== 'active';
+                  const itemFlagged = Boolean(flaggedByQuestion[qItem.id]);
+                  const verdict = verdictsByQuestion[qItem.id];
+                  const answeredNow = isAnsweredInSession(
+                    qItem,
+                    localSubmissions[qItem.id],
+                    touchedByQuestion[qItem.id]
+                  );
+
+                  let btnClass = 'quiz-jump-btn';
+                  if (verdict) {
+                    if (verdict.pass) btnClass += ' correct';
+                    else if (verdict.unanswered) btnClass += ' unanswered';
+                    else btnClass += ' wrong';
+                  } else if (answeredNow) {
+                    btnClass += ' answered';
+                  } else if (solvedByQuestion[qItem.id]) {
+                    btnClass += ' correct';
+                  }
+                  if (isCurrent) btnClass += ' is-current';
+                  if (itemFlagged) btnClass += ' is-flagged';
+                  if (itemInactive) btnClass += ' is-inactive';
+
+                  return (
+                    <button
+                      key={qItem.id}
+                      type="button"
+                      className={btnClass}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      onClick={() => {
+                        userInteractedRef.current = true;
+                        scrollToQuestion(qItem.id);
+                      }}
+                      data-testid={`midterm-jump-btn-${idx + 1}`}
+                      title={`Câu ${idx + 1}${itemFlagged ? ' (Flagged)' : ''}`}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {quizQuestions.map((q, qIdx) => {
+              const isInactive = q.status !== 'active';
+              const cleanPrompt = stripRawMarkupFromText(q.prompt || '');
+              const currentVal =
+                localSubmissions[q.id] !== undefined && localSubmissions[q.id] !== null
+                  ? localSubmissions[q.id]
+                  : getInitialSubmission(q);
+              const verdict = verdictsByQuestion[q.id];
+              const itemFlagged = Boolean(flaggedByQuestion[q.id]);
+              const selectedMatchItemId = selectedMatchItemByQuestion[q.id] || null;
+              const itemMap = new Map((q.items || []).map((it) => [it.id, it]));
+
+              let cardClass = 'quiz-question-card';
+              if (verdict) {
+                if (verdict.pass) cardClass += ' correct-card';
+                else if (verdict.unanswered) cardClass += ' unanswered-card';
+                else cardClass += ' wrong-card';
+              }
+
+              return (
+                <article
+                  key={q.id}
+                  id={`midterm-question-${q.id}`}
+                  tabIndex={-1}
+                  className={cardClass}
+                  data-testid={`midterm-question-card-${q.id}`}
+                  onMouseDown={() => {
+                    userInteractedRef.current = true;
+                    setActiveQuestionId(q.id);
+                  }}
+                  onFocusCapture={() => {
+                    setActiveQuestionId(q.id);
+                  }}
+                >
+                  <div className="zc-midterm-qcard-header">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span className="zc-midterm-qcard-badge">
+                        CÂU {qIdx + 1} / {quizQuestions.length}
+                      </span>
+                      {q.confidence === 'low' && (
+                        <span className="zc-db-test-badge is-bonus" title="Bóc tách từ hình ảnh/SVG — chờ Owner kiểm tra">
+                          Độ tin cậy thấp
+                        </span>
+                      )}
+                      {verdict && (
+                        verdict.pass ? (
+                          <span className="zc-midterm-status-tag is-pass">
+                            <CheckCircle size={14} /> Chính xác
+                          </span>
+                        ) : verdict.unanswered ? (
+                          <span className="zc-midterm-status-tag is-unanswered" data-testid={`midterm-unanswered-${q.id}`}>
+                            Chưa trả lời
+                          </span>
+                        ) : (
+                          <span className="zc-midterm-status-tag is-fail">
+                            <XCircle size={14} /> Chưa chính xác
+                          </span>
+                        )
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <span className="zc-midterm-qtype-badge">
+                        {getQuestionTypeBadgeLabel(q.type)}
+                      </span>
+                      <button
+                        type="button"
+                        className={`zc-db-test-pill ${itemFlagged ? 'is-flagged' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          userInteractedRef.current = true;
+                          setActiveQuestionId(q.id);
+                          onToggleFlag?.(q.id);
+                        }}
+                        aria-label={itemFlagged ? `Unflag question ${qIdx + 1}` : `Flag question ${qIdx + 1}`}
+                        aria-pressed={itemFlagged}
+                        data-testid={`midterm-card-flag-${q.id}`}
+                      >
+                        <Flag size={13} />
+                        <span>{itemFlagged ? 'Flagged' : 'Flag'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="zc-midterm-prompt" data-testid={`midterm-question-prompt-${q.id}`}>
+                    {cleanPrompt}
+                  </p>
+
+                  {q.svgHtml && (
+                    <SafeSvgDiagram svgHtml={q.svgHtml} className="zc-midterm-svg-box" />
+                  )}
+
+                  {isInactive && (
+                    <div className="zc-midterm-inactive-banner" data-testid="midterm-inactive-notice">
+                      <Lock size={16} />
+                      <div>
+                        <strong>Chưa kích hoạt (Cô lập chờ Owner xác nhận):</strong>{' '}
+                        {q.inactiveReason}
+                      </div>
+                    </div>
+                  )}
+
+                  {!isInactive && q.type === 'single' && (
+                    <div className="quiz-options-list" role="radiogroup" aria-label={q.title}>
+                      {(q.options || []).map((opt, idx) => {
+                        const checked = currentVal === opt.id;
+                        const letter = String.fromCharCode(65 + idx);
+                        return (
+                          <label
+                            key={opt.id}
+                            className={`quiz-option-card ${checked ? 'selected' : ''}`}
+                            data-testid={`quiz-option-${opt.id}`}
+                          >
+                            <input
+                              type="radio"
+                              className="zc-sr-only"
+                              name={`q-${q.id}`}
+                              checked={checked}
+                              onChange={() => updateVal(q, opt.id)}
+                            />
+                            <span className="quiz-letter-badge">{letter}</span>
+                            <div className="zc-midterm-option-content">
+                              <span>{stripRawMarkupFromText(opt.text)}</span>
+                              {opt.svgHtml && (
+                                <SafeSvgDiagram svgHtml={opt.svgHtml} className="zc-midterm-option-svg" />
+                              )}
+                            </div>
+                            <span className="quiz-indicator" aria-hidden="true">
+                              {checked && <Check size={13} />}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {!isInactive && q.type === 'multi' && (
+                    <div className="quiz-options-list" role="group" aria-label={q.title}>
+                      {(q.options || []).map((opt, idx) => {
+                        const arr = Array.isArray(currentVal) ? currentVal : [];
+                        const checked = arr.includes(opt.id);
+                        const letter = String.fromCharCode(65 + idx);
+                        return (
+                          <label
+                            key={opt.id}
+                            className={`quiz-option-card ${checked ? 'selected' : ''}`}
+                            data-testid={`quiz-option-${opt.id}`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="zc-sr-only"
+                              checked={checked}
+                              onChange={() => {
+                                const next = checked ? arr.filter((id) => id !== opt.id) : [...arr, opt.id];
+                                updateVal(q, next);
+                              }}
+                            />
+                            <span className="quiz-letter-badge">{letter}</span>
+                            <div className="zc-midterm-option-content">
+                              <span>{stripRawMarkupFromText(opt.text)}</span>
+                            </div>
+                            <span className="quiz-indicator" aria-hidden="true">
+                              {checked && <Check size={13} />}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {!isInactive && q.type === 'text' && (
+                    <div className="zc-midterm-text-wrap">
+                      <input
+                        type="text"
+                        className="zc-midterm-text-input"
+                        value={typeof currentVal === 'string' ? currentVal : ''}
+                        placeholder={q.placeholder || 'Type your answer...'}
+                        onChange={(e) => updateVal(q, e.target.value)}
+                        data-testid={`quiz-text-input-${q.id}`}
+                      />
+                    </div>
+                  )}
+
+                  {!isInactive && q.type === 'ordering' && (
+                    <div className="zc-midterm-ordering" data-testid="quiz-ordering-list">
+                      {(Array.isArray(currentVal) ? currentVal : []).map((itemId, idx, arr) => {
+                        const item = itemMap.get(itemId);
+                        if (!item) return null;
+                        const isDragging = dragOrderingState.qId === q.id && dragOrderingState.index === idx;
+                        return (
+                          <div
+                            key={itemId}
+                            className={`zc-midterm-order-item ${isDragging ? 'is-dragging' : ''}`}
+                            draggable
+                            tabIndex={0}
+                            data-testid={`ordering-item-${itemId}`}
+                            onDragStart={() => setDragOrderingState({ qId: q.id, index: idx })}
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={() => {
+                              if (dragOrderingState.qId === q.id && dragOrderingState.index !== null && dragOrderingState.index !== idx) {
+                                updateVal(q, reorderList(arr, dragOrderingState.index, idx));
+                              }
+                              setDragOrderingState({ qId: null, index: null });
+                            }}
+                            onDragEnd={() => setDragOrderingState({ qId: null, index: null })}
+                            onKeyDown={(e) => {
+                              if (e.key === 'ArrowUp' && idx > 0) {
+                                e.preventDefault();
+                                updateVal(q, reorderList(arr, idx, idx - 1));
+                              } else if (e.key === 'ArrowDown' && idx < arr.length - 1) {
+                                e.preventDefault();
+                                updateVal(q, reorderList(arr, idx, idx + 1));
+                              }
+                            }}
+                          >
+                            <span className="zc-midterm-order-handle" aria-hidden="true">
+                              <GripVertical size={15} />
+                            </span>
+                            <span className="zc-midterm-order-pos">{idx + 1}.</span>
+                            <span className="zc-midterm-order-text">{stripRawMarkupFromText(item.text)}</span>
+                            <div className="zc-midterm-order-actions">
+                              <button
+                                type="button"
+                                className="zc-db-test-pill"
+                                disabled={idx === 0}
+                                onClick={() => updateVal(q, reorderList(arr, idx, idx - 1))}
+                                aria-label="Move up"
+                                title="Move up"
+                                data-testid={`ordering-up-${itemId}`}
+                              >
+                                <ArrowUp size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="zc-db-test-pill"
+                                disabled={idx === arr.length - 1}
+                                onClick={() => updateVal(q, reorderList(arr, idx, idx + 1))}
+                                aria-label="Move down"
+                                title="Move down"
+                                data-testid={`ordering-down-${itemId}`}
+                              >
+                                <ArrowDown size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {!isInactive && q.type === 'matching' && (
+                    <div className="zc-midterm-matching" data-testid="quiz-matching-board">
+                      <div className="zc-midterm-match-pool">
+                        {(q.items || []).map((item) => {
+                          const isUsed = Object.values(currentVal || {}).includes(item.id);
+                          const isSelected = selectedMatchItemId === item.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              draggable
+                              aria-pressed={isSelected}
+                              className={`zc-midterm-match-chip ${isSelected ? 'is-selected' : ''} ${isUsed ? 'is-used' : ''}`}
+                              onClick={() =>
+                                setSelectedMatchItemByQuestion((prev) => ({
+                                  ...prev,
+                                  [q.id]: isSelected ? null : item.id,
+                                }))
+                              }
+                              onDragStart={() => setDragMatchState({ qId: q.id, itemId: item.id })}
+                              onDragEnd={() => setDragMatchState({ qId: null, itemId: null })}
+                              data-testid={`matching-chip-${item.id}`}
+                            >
+                              {stripRawMarkupFromText(item.text)}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="zc-midterm-match-slots">
+                        {(q.slots || []).map((slot) => {
+                          const assignedId = (currentVal || {})[slot.id] || '';
+                          const assignedItem = itemMap.get(assignedId);
+                          return (
+                            <div
+                              key={slot.id}
+                              className={`zc-midterm-match-slot ${assignedItem ? 'has-value' : ''}`}
+                              data-testid={`matching-slot-${slot.id}`}
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={() => {
+                                if (dragMatchState.qId === q.id && dragMatchState.itemId) {
+                                  assignMatchItem(q, slot.id, dragMatchState.itemId);
+                                  setDragMatchState({ qId: null, itemId: null });
+                                }
+                              }}
+                              onClick={() => {
+                                if (selectedMatchItemId) {
+                                  assignMatchItem(q, slot.id, selectedMatchItemId);
+                                  setSelectedMatchItemByQuestion((prev) => ({ ...prev, [q.id]: null }));
+                                }
+                              }}
+                            >
+                              <div className="zc-midterm-match-slot-head">
+                                <strong>{stripRawMarkupFromText(slot.label)}</strong>
+                                {slot.svgHtml && (
+                                  <SafeSvgDiagram svgHtml={slot.svgHtml} className="zc-midterm-slot-svg" />
+                                )}
+                              </div>
+
+                              {assignedItem && (
+                                <div className="zc-midterm-match-assigned" data-testid={`matching-assigned-${slot.id}`}>
+                                  <span>{stripRawMarkupFromText(assignedItem.text)}</span>
+                                  <button
+                                    type="button"
+                                    className="zc-db-test-pill"
+                                    aria-label={`Remove ${stripRawMarkupFromText(slot.label)}`}
+                                    title="Remove"
+                                    data-testid={`matching-clear-${slot.id}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      assignMatchItem(q, slot.id, '');
+                                    }}
+                                  >
+                                    <X size={13} />
+                                    <span>Clear</span>
+                                  </button>
+                                </div>
+                              )}
+
+                              <div
+                                className="zc-midterm-match-slot-options"
+                                role="group"
+                                aria-label={`Options for ${stripRawMarkupFromText(slot.label)}`}
+                              >
+                                {(q.items || []).map((it) => {
+                                  const isChosenHere = assignedId === it.id;
+                                  return (
+                                    <button
+                                      key={it.id}
+                                      type="button"
+                                      aria-pressed={isChosenHere}
+                                      className={`zc-midterm-match-slot-btn ${isChosenHere ? 'is-selected' : ''}`}
+                                      data-testid={`matching-slot-btn-${slot.id}-${it.id}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        assignMatchItem(q, slot.id, isChosenHere ? '' : it.id);
+                                        setSelectedMatchItemByQuestion((prev) => ({ ...prev, [q.id]: null }));
+                                      }}
+                                    >
+                                      {stripRawMarkupFromText(it.text)}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {verdict && (
+                    <div
+                      className={`zc-midterm-verdict ${verdict.pass ? 'is-pass' : verdict.unanswered ? 'is-unanswered' : 'is-fail'}`}
+                      role="status"
+                      data-testid={`midterm-verdict-${q.id}`}
+                    >
+                      <div className="zc-midterm-verdict-title">
+                        {verdict.pass ? <CheckCircle size={17} /> : <XCircle size={17} />}
+                        <span>{verdict.reason}</span>
+                      </div>
+                      {verdict.correctDisplay && (
+                        <div className="zc-midterm-verdict-detail">
+                          <strong>Đáp án đúng:</strong> {verdict.correctDisplay}
+                        </div>
+                      )}
+                      {verdict.explanation && (
+                        <div className="zc-midterm-verdict-detail">
+                          <strong>Giải thích:</strong> {verdict.explanation}{' '}
+                          {verdict.explanationSource === 'generated' && (
+                            <span className="zc-db-test-badge is-bonus">
+                              Giải thích tự soạn — chờ Owner duyệt
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </section>
+        </div>
+
+        {aiOpen && (
+          <aside className="zc-sql-ai-drawer zc-midterm-ai-drawer" aria-label="Database Quiz AI Helper">
+            <LearningAIChat
+              isOpen={aiOpen}
+              onClose={() => setAiOpen(false)}
+              notebookTitle={`${quizTitle} · ${activeQuestion?.title || ''}`}
+              activeCellCode={activeCleanPrompt}
+              activeCellOutput={[]}
+              activeCellIndex={null}
+              contextLabel={`${quizTitle} · ${activeQuestion?.title || ''}`}
+              explainLabel="Explain Question"
+              debugLabel="Check Reasoning"
+              explainPrompt="Giải thích ngắn gọn khái niệm và yêu cầu của câu hỏi Database này (không đưa ngay đáp án nếu người dùng chỉ hỏi gợi ý)."
+              debugPrompt="Hãy phân tích từng phương án hoặc bước làm cho câu hỏi Database này và chỉ ra điểm cần lưu ý."
+              storageKeyPrefix="zerocoder_db_midterm_ai_chat"
+              course="database"
+              mode="test"
+              questionPrompt={activeCleanPrompt}
+            />
+          </aside>
+        )}
+      </div>
+
+      {cheatsheetOpen && (
+        <div
+          className="zc-midterm-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Database Cheatsheet"
+          data-testid="midterm-cheatsheet-modal"
+          onClick={() => setCheatsheetOpen(false)}
+        >
+          <div className="zc-midterm-modal-card glass-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="zc-midterm-modal-head">
+              <strong>Database & T-SQL Cheatsheet</strong>
+              <button
+                type="button"
+                className="zc-db-test-pill"
+                onClick={() => setCheatsheetOpen(false)}
+                aria-label="Close Cheatsheet"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="zc-midterm-modal-body">
+              <Suspense fallback={<div style={{ padding: '1rem' }}>Loading Cheatsheet...</div>}>
+                <DatabaseCheatsheetViewLazy />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

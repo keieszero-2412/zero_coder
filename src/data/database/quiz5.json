@@ -1,0 +1,744 @@
+{
+  "id": "database-quiz-5",
+  "title": "Quiz 5 — AdventureWorks SalesLT SQL Practice",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "quiz5.md",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-quiz5-q01",
+      "number": 1,
+      "title": "Quiz 5 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tên, màu sắc và giá niêm yết của sản phẩm. Sắp xếp theo màu sắc tăng dần, sau đó theo giá giảm dần. Giới hạn 5 dòng.",
+      "promptVn": "Lấy tên, màu sắc và giá niêm yết của sản phẩm. Sắp xếp theo màu sắc tăng dần, sau đó theo giá giảm dần. Giới hạn 5 dòng.",
+      "promptEn": "Select the name, color, and list price. Order by color ascending, then by list price descending. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "Color",
+            "ListPrice"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Color",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "HL Fork",
+              null,
+              229.49
+            ],
+            [
+              "ML Fork",
+              null,
+              175.49
+            ],
+            [
+              "All-Purpose Bike Stand",
+              null,
+              159.0
+            ],
+            [
+              "LL Fork",
+              null,
+              148.22
+            ],
+            [
+              "HL Headset",
+              null,
+              124.73
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Color",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "HL Fork",
+            null,
+            229.49
+          ],
+          [
+            "ML Fork",
+            null,
+            175.49
+          ],
+          [
+            "All-Purpose Bike Stand",
+            null,
+            159
+          ],
+          [
+            "LL Fork",
+            null,
+            148.22
+          ],
+          [
+            "HL Headset",
+            null,
+            124.73
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q02",
+      "number": 2,
+      "title": "Quiz 5 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tên các sản phẩm bắt đầu bằng từ 'Bike'. Sắp xếp theo ProductID, giới hạn 5 dòng.",
+      "promptVn": "Lấy tên các sản phẩm bắt đầu bằng từ 'Bike'. Sắp xếp theo ProductID, giới hạn 5 dòng.",
+      "promptEn": "Select the name from products where the name starts with the word 'Bike'. Order by ProductID, limit to 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name"
+          ],
+          "rows": [
+            [
+              "Bike Wash - Dissolver"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name"
+        ],
+        "rows": [
+          [
+            "Bike Wash - Dissolver"
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q03",
+      "number": 3,
+      "title": "Quiz 5 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tên và giá niêm yết (ListPrice) của các sản phẩm có giá lớn hơn 1000. Sắp xếp theo giá giảm dần, giới hạn 5 dòng.",
+      "promptVn": "Lấy tên và giá niêm yết (ListPrice) của các sản phẩm có giá lớn hơn 1000. Sắp xếp theo giá giảm dần, giới hạn 5 dòng.",
+      "promptEn": "Select the name and list price for products with a ListPrice greater than 1000. Order by price descending, limit to 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ListPrice"
+          ]
+        }
+      ],
+      "examples": [],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "Road-150 Red, 62",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 44",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 48",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 52",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 56",
+            3578.27
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q04",
+      "number": 4,
+      "title": "Quiz 5 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy địa chỉ và thành phố từ bảng địa chỉ nơi thành phố là 'London'. Sắp xếp theo AddressID tăng dần, giới hạn 5 dòng.",
+      "promptVn": "Lấy địa chỉ và thành phố từ bảng địa chỉ nơi thành phố là 'London'. Sắp xếp theo AddressID tăng dần, giới hạn 5 dòng.",
+      "promptEn": "Select the address line and city where the city is 'London'. Order by AddressID, limit to 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "AddressLine1",
+            "City",
+            "AddressID"
+          ]
+        }
+      ],
+      "examples": [],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "AddressLine1",
+          "City"
+        ],
+        "rows": [
+          [
+            "93-2501, Blackfriars Road,",
+            "London"
+          ],
+          [
+            "255 Irving Street",
+            "London"
+          ],
+          [
+            "586 Fulham Road,",
+            "London"
+          ],
+          [
+            "Paramount House",
+            "London"
+          ],
+          [
+            "2524 Barlby Road",
+            "London"
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q05",
+      "number": 5,
+      "title": "Quiz 5 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tên và họ của khách hàng. Sắp xếp theo thứ tự bảng chữ cái của họ (LastName) và giới hạn 5 dòng.",
+      "promptVn": "Lấy tên và họ của khách hàng. Sắp xếp theo thứ tự bảng chữ cái của họ (LastName) và giới hạn 5 dòng.",
+      "promptEn": "Select the first and last name of customers. Order alphabetically by LastName, limit to 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FirstName",
+            "LastName"
+          ]
+        }
+      ],
+      "examples": [],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "LastName"
+        ],
+        "rows": [
+          [
+            "Catherine",
+            "Abel"
+          ],
+          [
+            "Catherine",
+            "Abel"
+          ],
+          [
+            "Kim",
+            "Abercrombie"
+          ],
+          [
+            "Kim",
+            "Abercrombie"
+          ],
+          [
+            "Frances",
+            "Adams"
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q06",
+      "number": 6,
+      "title": "Quiz 5 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tên và chi phí tiêu chuẩn (StandardCost) của các sản phẩm có chi phí nằm trong khoảng từ 50 đến 100. Sắp xếp theo chi phí tăng dần, giới hạn 5 dòng.",
+      "promptVn": "Lấy tên và chi phí tiêu chuẩn (StandardCost) của các sản phẩm có chi phí nằm trong khoảng từ 50 đến 100. Sắp xếp theo chi phí tăng dần, giới hạn 5 dòng.",
+      "promptEn": "Select the name and standard cost where the cost is between 50 and 100. Order by cost ascending, limit to 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "StandardCost"
+          ]
+        }
+      ],
+      "examples": [],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "StandardCost"
+        ],
+        "rows": [
+          [
+            "Touring-Panniers, Large",
+            51.5625
+          ],
+          [
+            "HL Mountain Handlebars",
+            53.3999
+          ],
+          [
+            "HL Road Handlebars",
+            53.3999
+          ],
+          [
+            "Rear Derailleur",
+            53.9282
+          ],
+          [
+            "HL Bottom Bracket",
+            53.9416
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q07",
+      "number": 7,
+      "title": "Quiz 5 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Liệt kê tất cả các màu sắc khác nhau của sản phẩm (loại bỏ giá trị NULL). Sắp xếp theo bảng chữ cái, giới hạn 5 dòng.",
+      "promptVn": "Liệt kê tất cả các màu sắc khác nhau của sản phẩm (loại bỏ giá trị NULL). Sắp xếp theo bảng chữ cái, giới hạn 5 dòng.",
+      "promptEn": "Select all unique color values from products (exclude NULLs). Order alphabetically, limit to 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Color"
+          ]
+        }
+      ],
+      "examples": [],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Color"
+        ],
+        "rows": [
+          [
+            "Black"
+          ],
+          [
+            "Blue"
+          ],
+          [
+            "Grey"
+          ],
+          [
+            "Multi"
+          ],
+          [
+            "Red"
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q08",
+      "number": 8,
+      "title": "Quiz 5 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tên và màu sắc của các sản phẩm có màu đen ('Black'). Sắp xếp theo mã sản phẩm tăng dần, giới hạn 5 dòng.",
+      "promptVn": "Lấy tên và màu sắc của các sản phẩm có màu đen ('Black'). Sắp xếp theo mã sản phẩm tăng dần, giới hạn 5 dòng.",
+      "promptEn": "Select the name and color of products where the color is 'Black'. Order by ProductID, limit to 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "Color",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Color"
+        ],
+        "rows": [
+          [
+            "HL Road Frame - Black, 58",
+            "Black"
+          ],
+          [
+            "Sport-100 Helmet, Black",
+            "Black"
+          ],
+          [
+            "LL Road Frame - Black, 58",
+            "Black"
+          ],
+          [
+            "LL Road Frame - Black, 60",
+            "Black"
+          ],
+          [
+            "LL Road Frame - Black, 62",
+            "Black"
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q09",
+      "number": 9,
+      "title": "Quiz 5 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tất cả các cột từ bảng sản phẩm. Sắp xếp kết quả theo ProductID tăng dần và giới hạn ở 5 dòng đầu tiên. (Sử dụng cú pháp LIMIT).",
+      "promptVn": "Lấy tất cả các cột từ bảng sản phẩm. Sắp xếp kết quả theo ProductID tăng dần và giới hạn ở 5 dòng đầu tiên. (Sử dụng cú pháp LIMIT).",
+      "promptEn": "Select all columns from the product table. Order by ProductID ascending and limit to 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "*"
+          ]
+        }
+      ],
+      "examples": [],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "Name",
+          "ProductNumber",
+          "Color",
+          "StandardCost",
+          "ListPrice",
+          "Size",
+          "Weight",
+          "ProductCategoryID",
+          "ProductModelID",
+          "SellStartDate",
+          "SellEndDate",
+          "DiscontinuedDate",
+          "ThumbNailPhoto",
+          "ThumbnailPhotoFileName",
+          "rowguid",
+          "ModifiedDate"
+        ],
+        "rows": [
+          [
+            680,
+            "HL Road Frame - Black, 58",
+            "FR-R92B-58",
+            "Black",
+            1059.31,
+            1431.5,
+            "58",
+            1016.04,
+            18,
+            6,
+            "2002-06-01 00:00:00",
+            null,
+            null,
+            null,
+            "no_image_available_small.gif",
+            "43dd68d6-14a4-461f-9069-55309d90ea7e",
+            "2008-03-11 10:01:36.827"
+          ],
+          [
+            706,
+            "HL Road Frame - Red, 58",
+            "FR-R92R-58",
+            "Red",
+            1059.31,
+            1431.5,
+            "58",
+            1016.04,
+            18,
+            6,
+            "2002-06-01 00:00:00",
+            null,
+            null,
+            null,
+            "no_image_available_small.gif",
+            "9540ff17-2712-4c90-a3d1-8ce5568b2462",
+            "2008-03-11 10:01:36.827"
+          ],
+          [
+            707,
+            "Sport-100 Helmet, Red",
+            "HL-U509-R",
+            "Red",
+            13.0863,
+            34.99,
+            null,
+            null,
+            35,
+            33,
+            "2005-07-01 00:00:00",
+            null,
+            null,
+            null,
+            "no_image_available_small.gif",
+            "2e1ef41a-c08a-4ff6-8ada-bde58b64a712",
+            "2008-03-11 10:01:36.827"
+          ],
+          [
+            708,
+            "Sport-100 Helmet, Black",
+            "HL-U509",
+            "Black",
+            13.0863,
+            34.99,
+            null,
+            null,
+            35,
+            33,
+            "2005-07-01 00:00:00",
+            null,
+            null,
+            null,
+            "no_image_available_small.gif",
+            "a25a44fb-c2de-4268-958f-110b8d7621e2",
+            "2008-03-11 10:01:36.827"
+          ],
+          [
+            709,
+            "Mountain Bike Socks, M",
+            "SO-B909-M",
+            "White",
+            3.3963,
+            9.5,
+            "M",
+            null,
+            27,
+            18,
+            "2005-07-01 00:00:00",
+            "2006-06-30 00:00:00",
+            null,
+            null,
+            "no_image_available_small.gif",
+            "18f95f47-1540-4e02-8f1f-cc1bcb6828d0",
+            "2008-03-11 10:01:36.827"
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    },
+    {
+      "id": "db-quiz5-q10",
+      "number": 10,
+      "title": "Quiz 5 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy tên và họ của khách hàng không có hậu tố (Suffix là NULL). Sắp xếp theo CustomerID, giới hạn 5 dòng.",
+      "promptVn": "Lấy tên và họ của khách hàng không có hậu tố (Suffix là NULL). Sắp xếp theo CustomerID, giới hạn 5 dòng.",
+      "promptEn": "Select the first and last name of customers where Suffix is NULL. Order by CustomerID, limit to 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FirstName",
+            "LastName",
+            "Suffix",
+            "CustomerID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "LastName"
+          ],
+          "rows": [
+            [
+              "Orlando",
+              "Gee"
+            ],
+            [
+              "Keith",
+              "Harris"
+            ],
+            [
+              "Donna",
+              "Carreras"
+            ],
+            [
+              "Janet",
+              "Gates"
+            ],
+            [
+              "Lucy",
+              "Harrington"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "LastName"
+        ],
+        "rows": [
+          [
+            "Orlando",
+            "Gee"
+          ],
+          [
+            "Keith",
+            "Harris"
+          ],
+          [
+            "Donna",
+            "Carreras"
+          ],
+          [
+            "Janet",
+            "Gates"
+          ],
+          [
+            "Lucy",
+            "Harrington"
+          ]
+        ]
+      },
+      "source": "quiz5.md"
+    }
+  ]
+}

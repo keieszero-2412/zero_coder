@@ -175,7 +175,7 @@ export function Dashboard() {
 
   // Reset active Database Mock Test full-viewport state on navigation / popstate / context switch
   useEffect(() => {
-    if (!isWorkspaceOpen || currentCourse !== 'database' || currentTool !== 'tests' || currentTerm !== 'final') {
+    if (!isWorkspaceOpen || currentCourse !== 'database' || currentTool !== 'tests') {
       setIsActiveDatabaseTest(false);
     }
   }, [isWorkspaceOpen, currentCourse, currentTerm, currentTool]);
@@ -1527,10 +1527,10 @@ export function Dashboard() {
                     <DatabaseCheatsheetViewLazy />
                   </Suspense>
                 </DatabaseChunkErrorBoundary>
-              ) : currentTool === 'tests' && currentTerm === 'final' ? (
-                <DatabaseChunkErrorBoundary title="Unable to load Database Mock Test">
-                  <Suspense fallback={<div className="glass-panel" style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>Loading Database Mock Test 1...</div>}>
-                    <DatabaseTestsViewLazy onActiveTestChange={setIsActiveDatabaseTest} />
+              ) : currentTool === 'tests' ? (
+                <DatabaseChunkErrorBoundary title="Unable to load Database Tests">
+                  <Suspense fallback={<div className="glass-panel" style={{ padding: '1.25rem', color: 'var(--text-secondary)' }}>Loading Database Tests...</div>}>
+                    <DatabaseTestsViewLazy key={currentTerm} term={currentTerm} onActiveTestChange={setIsActiveDatabaseTest} />
                   </Suspense>
                 </DatabaseChunkErrorBoundary>
               ) : (

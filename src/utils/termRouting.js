@@ -210,12 +210,10 @@ export const DESTINATION_METADATA = {
     tool: 'tests',
     toolLabel: 'Tests',
     pathLabel: 'Database / Mid-term / Tests',
-    title: 'Database Mid-term Tests',
-    subtitle: 'Database workspace is ready for future content.',
-    emptyMessage: 'No tests available yet.',
-    scaffoldDir: 'public/database/mid-term/tests',
-    badge: 'Empty Scaffold',
-    isEmptyScaffold: true
+    title: 'Database Mid-term Quizzes',
+    subtitle: 'Quiz 1, Quiz 2, Quiz 3 & Quiz 7 — Conceptual Modeling, ER Diagrams, Normalization & SQL Fundamentals.',
+    badge: '4 Quizzes',
+    isEmptyScaffold: false
   },
   'database:final:cheatsheet': {
     course: 'database',

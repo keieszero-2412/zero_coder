@@ -39,7 +39,7 @@ export function SqlMockTestWorkspace({
 }) {
   const { theme } = useSettings();
   const ws = useSqlWorkspace();
-  const { activeDbId, loadingDbId, selectDatabase, activeDbEntry, executionResult, dbError } = ws;
+  const { activeDbId, loadedDbId, loadingDbId, selectDatabase, resetDatabase, activeDbEntry, executionResult, dbError } = ws;
   const [verdictState, setVerdictState] = useState(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [stagedFixState, setStagedFixState] = useState(null);
@@ -49,6 +49,7 @@ export function SqlMockTestWorkspace({
   const editorViewRef = useRef(null);
   const splitBodyRef = useRef(null);
   const editorPaneRef = useRef(null);
+  const syncedQuestionRef = useRef(null);
 
   useEffect(() => {
     const el = splitBodyRef.current;
@@ -153,10 +154,17 @@ export function SqlMockTestWorkspace({
   const checkVerdict = verdictState?.questionId === question?.id ? verdictState.verdict : null;
 
   useEffect(() => {
-    if (question?.databaseId && activeDbId !== question.databaseId && !loadingDbId) {
-      selectDatabase(question.databaseId);
+    if (!question?.id || loadingDbId || !ws.catalog?.length) return;
+    const desiredDb = question.databaseId || 'adventureworks';
+    if (syncedQuestionRef.current !== question.id) {
+      syncedQuestionRef.current = question.id;
+      if (activeDbId !== desiredDb || loadedDbId !== desiredDb) {
+        selectDatabase(desiredDb);
+      } else {
+        resetDatabase();
+      }
     }
-  }, [question?.databaseId, activeDbId, loadingDbId, selectDatabase]);
+  }, [question?.id, question?.databaseId, ws.catalog, activeDbId, loadedDbId, loadingDbId, selectDatabase, resetDatabase]);
 
   const cmTheme = useMemo(() => getCodeTheme(theme), [theme]);
   const cmSchema = useMemo(() => buildCodeMirrorSchema(activeDbEntry), [activeDbEntry]);
@@ -239,9 +247,16 @@ export function SqlMockTestWorkspace({
     setStagedFixState(null);
     onChangeDraft(question.id, '');
     setVerdictState(null);
+    const desiredDb = question?.databaseId || 'adventureworks';
+    if (activeDbId !== desiredDb || loadedDbId !== desiredDb) {
+      selectDatabase(desiredDb);
+    } else {
+      resetDatabase();
+    }
   };
 
-  const canCheck = question.keyStatus !== 'unverified-key' && Boolean(question.expectedResultSet);
+  const isPractice = question?.mode === 'practice';
+  const canCheck = !isPractice && question.keyStatus !== 'unverified-key' && Boolean(question.expectedResultSet);
   const examples = Array.isArray(question.examples) ? question.examples : [];
   const metadataBullets = Array.isArray(question.metadataBullets) ? question.metadataBullets : [];
 
@@ -264,6 +279,11 @@ export function SqlMockTestWorkspace({
           <span className="zc-db-test-badge">
             Q{question.number} / {totalQuestions}
           </span>
+          {isPractice && (
+            <span className="zc-db-test-badge is-bonus" data-testid="db-test-practice-badge">
+              Practice (Run SQL only)
+            </span>
+          )}
           {isSolved && (
             <span className="zc-db-test-badge is-pass" data-testid="db-test-solved-badge">
               <CheckCircle size={12} />

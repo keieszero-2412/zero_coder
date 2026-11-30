@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { splitTsqlBatches, tokenizeTsql } from '../../src/utils/sql/tsqlTokenizer.js';
 import { splitSqlStatements, transpileTsql } from '../../src/utils/sql/tsqlTranspiler.js';
+import { resolveSqlDatabaseAlias } from '../../src/utils/sql/sqlDatabaseAliases.js';
 
 test('tokenizer preserves keywords inside strings, comments, and bracketed identifiers', () => {
   const sql = [
@@ -95,4 +96,45 @@ test('splitSqlStatements ignores semicolons inside quotes and comments', () => {
   assert.equal(stmts.length, 2);
   assert.equal(stmts[0], "SELECT 'a;b' AS x");
   assert.match(stmts[1], /SELECT "col;2" FROM t/);
+});
+
+test('P1: resolveSqlDatabaseAlias handles case-insensitivity, brackets, and unknown DB errors', () => {
+  assert.equal(resolveSqlDatabaseAlias('AdventureWorks').dbId, 'adventureworks');
+  assert.equal(resolveSqlDatabaseAlias('[AdventureWorksLT2019]').dbId, 'adventureworks');
+  assert.equal(resolveSqlDatabaseAlias('  "AdventureWorksDW2019"  ').dbId, 'adventureworksdw2019');
+  assert.equal(resolveSqlDatabaseAlias('adventureworksdw2020').dbId, 'adventureworksdw2020');
+
+  const bad = resolveSqlDatabaseAlias('UnknownDB');
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /Unknown database "UnknownDB"/);
+  assert.match(bad.error, /adventureworks/);
+  assert.match(bad.error, /adventureworksdw2019/);
+});
+
+test('P1: GO inside strings/identifiers/comments never splits, GO <n> validates bounds, and USE [db] strips cleanly', () => {
+  const safeSql = [
+    "SELECT 'line1\nGO\nline3' AS s, [GO] AS g1, \"GO\" AS g2;",
+    '-- GO',
+    '/* block',
+    'GO',
+    '*/',
+    'GO 3',
+  ].join('\n');
+  const res = transpileTsql(safeSql);
+  assert.equal(res.error, null);
+  assert.equal(res.batches.length, 1);
+  assert.equal(res.batches[0].repeatCount, 3);
+
+  const zeroGo = transpileTsql('SELECT 1;\nGO 0');
+  assert.match(zeroGo.error, /GO repeat count must be an integer between 1 and 50/);
+
+  const overGo = transpileTsql('SELECT 1;\nGO 51');
+  assert.match(overGo.error, /GO repeat count must be an integer between 1 and 50/);
+
+  const useBracketed = transpileTsql('USE [AdventureWorksDW2019]\nGO\nSELECT TOP 2 ProductKey FROM dbo.DimProduct;');
+  assert.equal(useBracketed.error, null);
+  assert.equal(useBracketed.batches.length, 2);
+  assert.equal(useBracketed.batches[0].useDatabase, 'AdventureWorksDW2019');
+  assert.equal(useBracketed.batches[0].sqlAfterUse, '');
+  assert.match(useBracketed.batches[1].translatedSql, /LIMIT 2/);
 });

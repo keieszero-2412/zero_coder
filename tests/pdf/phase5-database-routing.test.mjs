@@ -95,10 +95,10 @@ test('TC-13: Database lectures and Database Learn destination metadata and URLs 
   assert.equal(finalTestsMeta.isEmptyScaffold, false);
   assert.equal(getDestinationUrl('database', 'final', 'tests'), '/?course=database&term=final&tool=tests');
 
-  // Switching from Final-term -> Tests to Mid-term stays on Mid-term Tests empty scaffold per termRouting conventions
+  // Mid-term Database Tests is now active with Quizzes 1, 2, 3, and 7
   const midTestsMeta = getDestinationMeta('database', 'mid', 'tests');
   assert.equal(midTestsMeta.term, 'mid');
-  assert.equal(midTestsMeta.isEmptyScaffold, true);
+  assert.equal(midTestsMeta.isEmptyScaffold, false);
   assert.equal(getDestinationUrl('database', 'mid', 'tests'), '/?course=database&term=mid&tool=tests');
 });
 

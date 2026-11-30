@@ -1,0 +1,1414 @@
+{
+  "term": "mid",
+  "quizzes": [
+    {
+      "id": "database-quiz-1",
+      "title": "Quiz 1 — Review Lecture 01 (DBMS & Relational Concepts)",
+      "sourceFile": "quiz1.md",
+      "questions": [
+        {
+          "id": "db-quiz1-q01",
+          "quizId": "database-quiz-1",
+          "number": 1,
+          "title": "Quiz 1 · Câu 1",
+          "type": "single",
+          "prompt": "Thuật ngữ nào đề cập đến việc tổ chức dữ liệu để giảm sự trùng lặp và cải thiện tính toàn vẹn của dữ liệu? / *Which term refers to organizing data to reduce redundancy and improve data integrity?*",
+          "options": [
+            {
+              "id": "db-quiz1-q01-o2",
+              "text": "Tổng hợp / Aggregation"
+            },
+            {
+              "id": "db-quiz1-q01-o4",
+              "text": "Sự phi chuẩn hóa / Denormalization"
+            },
+            {
+              "id": "db-quiz1-q01-o3",
+              "text": "Giao dịch hóa / Transactionalization"
+            },
+            {
+              "id": "db-quiz1-q01-o1",
+              "text": "Chuẩn hóa / Normalization"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q02",
+          "quizId": "database-quiz-1",
+          "number": 2,
+          "title": "Quiz 1 · Câu 2",
+          "type": "text",
+          "prompt": "Trong cơ sở dữ liệu quan hệ, tên chính thức của một cột là gì? / *In relational databases, what is the formal name for a column? (English answer only)*",
+          "placeholder": "Enter English term...",
+          "status": "active",
+          "confidence": "high",
+          "answerRuleNote": "Exact single-word match (case-insensitive)."
+        },
+        {
+          "id": "db-quiz1-q03",
+          "quizId": "database-quiz-1",
+          "number": 3,
+          "title": "Quiz 1 · Câu 3",
+          "type": "single",
+          "prompt": "Cái nào sau đây mô tả tốt nhất về Xử lý phân tích trực tuyến (OLAP)? / *Which of the following best describes Online Analytical Processing (OLAP)?*",
+          "options": [
+            {
+              "id": "db-quiz1-q03-o4",
+              "text": "Lưu trữ một giao dịch tại một thời điểm / Stores one transaction at a time"
+            },
+            {
+              "id": "db-quiz1-q03-o2",
+              "text": "Không hỗ trợ truy vấn / Does not support queries"
+            },
+            {
+              "id": "db-quiz1-q03-o1",
+              "text": "Giới hạn tương tác với khách hàng / Limited to customer interactions"
+            },
+            {
+              "id": "db-quiz1-q03-o3",
+              "text": "Tải và tổng hợp dữ liệu định kỳ / Periodically loads and aggregates data"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q04",
+          "quizId": "database-quiz-1",
+          "number": 4,
+          "title": "Quiz 1 · Câu 4",
+          "type": "single",
+          "prompt": "Hệ quản trị cơ sở dữ liệu (DBMS) là gì? / *What is Database management systems (DBMS)?*",
+          "options": [
+            {
+              "id": "db-quiz1-q04-o2",
+              "text": "DBMS để lưu trữ, sửa đổi và truy xuất dữ liệu / DBMS stores, modifies and retrieves data"
+            },
+            {
+              "id": "db-quiz1-q04-o3",
+              "text": "DBMS là một ngôn ngữ cấp cao / DBMS is a high-level language"
+            },
+            {
+              "id": "db-quiz1-q04-o1",
+              "text": "DBMS là một tập hợp các truy vấn / DBMS is a collection of queries"
+            },
+            {
+              "id": "db-quiz1-q04-o4",
+              "text": "DBMS là một ngôn ngữ lập trình / DBMS is a programming language"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q05",
+          "quizId": "database-quiz-1",
+          "number": 5,
+          "title": "Quiz 1 · Câu 5",
+          "type": "single",
+          "prompt": "Mục đích của khóa ngoại là gì? / *What is the purpose of foreign keys?*",
+          "options": [
+            {
+              "id": "db-quiz1-q05-o4",
+              "text": "Để chuyển đổi các kiểu dữ liệu / To convert data types"
+            },
+            {
+              "id": "db-quiz1-q05-o2",
+              "text": "Để lưu trữ hình ảnh / To store images"
+            },
+            {
+              "id": "db-quiz1-q05-o1",
+              "text": "Để xác định mối quan hệ giữa các bảng / To define relations between tables"
+            },
+            {
+              "id": "db-quiz1-q05-o3",
+              "text": "Để lập chỉ mục toàn bộ cơ sở dữ liệu / To index the entire database"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q06",
+          "quizId": "database-quiz-1",
+          "number": 6,
+          "title": "Quiz 1 · Câu 6",
+          "type": "single",
+          "prompt": "Cái nào sau đây không phải là một loại DBMS? / *Which of the following is not an example of DBMS?*",
+          "options": [
+            {
+              "id": "db-quiz1-q06-o4",
+              "text": "IBM DB2"
+            },
+            {
+              "id": "db-quiz1-q06-o3",
+              "text": "MySQL"
+            },
+            {
+              "id": "db-quiz1-q06-o1",
+              "text": "Microsoft Access"
+            },
+            {
+              "id": "db-quiz1-q06-o2",
+              "text": "Google Clouds"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q07",
+          "quizId": "database-quiz-1",
+          "number": 7,
+          "title": "Quiz 1 · Câu 7",
+          "type": "single",
+          "prompt": "Vai trò của khóa chính trong cơ sở dữ liệu quan hệ là gì? / *What is the role of a primary key in a relational database?*",
+          "options": [
+            {
+              "id": "db-quiz1-q07-o4",
+              "text": "Để nén dữ liệu / To compress data"
+            },
+            {
+              "id": "db-quiz1-q07-o2",
+              "text": "Để biểu diễn dữ liệu ngoại / To represent foreign data"
+            },
+            {
+              "id": "db-quiz1-q07-o3",
+              "text": "Để xác định duy nhất các hàng / To uniquely identify rows"
+            },
+            {
+              "id": "db-quiz1-q07-o1",
+              "text": "Để xử lý giao dịch / To process transactions"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q08",
+          "quizId": "database-quiz-1",
+          "number": 8,
+          "title": "Quiz 1 · Câu 8",
+          "type": "single",
+          "prompt": "Dữ liệu được lưu trữ trong hệ quản trị cơ sở dữ liệu theo định dạng nào sau đây? / *In which of the following formats data is stored in the database management system?*",
+          "options": [
+            {
+              "id": "db-quiz1-q08-o4",
+              "text": "Hình ảnh / Image"
+            },
+            {
+              "id": "db-quiz1-q08-o1",
+              "text": "Đồ thị / Graph"
+            },
+            {
+              "id": "db-quiz1-q08-o3",
+              "text": "Văn bản / Text"
+            },
+            {
+              "id": "db-quiz1-q08-o2",
+              "text": "Bảng / Table"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q09",
+          "quizId": "database-quiz-1",
+          "number": 9,
+          "title": "Quiz 1 · Câu 9",
+          "type": "single",
+          "prompt": "Loại dữ liệu nào được lưu trữ theo hàng và cột theo cấu trúc? / *What type of data is stored in rows and columns in a structured way?*",
+          "options": [
+            {
+              "id": "db-quiz1-q09-o1",
+              "text": "Dữ liệu quan hệ / Relational data"
+            },
+            {
+              "id": "db-quiz1-q09-o2",
+              "text": "Dữ liệu đồ thị / Graph data"
+            },
+            {
+              "id": "db-quiz1-q09-o4",
+              "text": "Dữ liệu bán cấu trúc / Semi-structured data"
+            },
+            {
+              "id": "db-quiz1-q09-o3",
+              "text": "Dữ liệu phi cấu trúc / Unstructured data"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q10",
+          "quizId": "database-quiz-1",
+          "number": 10,
+          "title": "Quiz 1 · Câu 10",
+          "type": "single",
+          "prompt": "Tính năng nào sau đây KHÔNG phải là tính năng chính của hệ thống cơ sở dữ liệu? / *Which of the following is NOT a key feature of a database system?*",
+          "options": [
+            {
+              "id": "db-quiz1-q10-o2",
+              "text": "Bảo mật / Security"
+            },
+            {
+              "id": "db-quiz1-q10-o3",
+              "text": "Sự không nhất quán / Inconsistency"
+            },
+            {
+              "id": "db-quiz1-q10-o1",
+              "text": "Sự bền bỉ / Persistence"
+            },
+            {
+              "id": "db-quiz1-q10-o4",
+              "text": "Khả năng sẵn có cao / High availability"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-2",
+      "title": "Quiz 2 — Lecture 02 (Logical Design & ER Mapping)",
+      "sourceFile": "quiz2.md",
+      "questions": [
+        {
+          "id": "db-quiz2-q01",
+          "quizId": "database-quiz-2",
+          "number": 1,
+          "title": "Quiz 2 · Câu 1",
+          "type": "single",
+          "prompt": "In a logical design, what is the main focus? / Trong thiết kế logic, trọng tâm chính là gì?",
+          "options": [
+            {
+              "id": "db-quiz2-q01-o4",
+              "text": "Translating conceptual models into DBMS-specific models / Chuyển đổi mô hình khái niệm thành mô hình đặc thù cho hệ quản trị cơ sở dữ liệu (DBMS)"
+            },
+            {
+              "id": "db-quiz2-q01-o2",
+              "text": "Writing frontend applications / Viết ứng dụng giao diện người dùng"
+            },
+            {
+              "id": "db-quiz2-q01-o1",
+              "text": "ER diagram creation / Tạo sơ đồ ER"
+            },
+            {
+              "id": "db-quiz2-q01-o3",
+              "text": "Hardware configuration / Cấu hình phần cứng"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q02",
+          "quizId": "database-quiz-2",
+          "number": 2,
+          "title": "Quiz 2 · Câu 2",
+          "type": "single",
+          "prompt": "What is the first step in mapping an ER model to relations? / Bước đầu tiên trong việc ánh xạ mô hình ER sang các quan hệ là gì?",
+          "options": [
+            {
+              "id": "db-quiz2-q02-o2",
+              "text": "Write SQL queries / Viết câu truy vấn SQL"
+            },
+            {
+              "id": "db-quiz2-q02-o3",
+              "text": "Create views / Tạo các khung nhìn"
+            },
+            {
+              "id": "db-quiz2-q02-o1",
+              "text": "Map regular entities to relations / Map regular entities to relations"
+            },
+            {
+              "id": "db-quiz2-q02-o4",
+              "text": "Create stored procedures / Tạo các thủ tục lưu trữ"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q03",
+          "quizId": "database-quiz-2",
+          "number": 3,
+          "title": "Quiz 2 · Câu 3",
+          "type": "single",
+          "prompt": "Which of the following is NOT a level of data modeling? / Mức độ nào sau đây KHÔNG phải là một cấp độ của mô hình hóa dữ liệu?",
+          "options": [
+            {
+              "id": "db-quiz2-q03-o4",
+              "text": "Conceptual / Khái niệm"
+            },
+            {
+              "id": "db-quiz2-q03-o1",
+              "text": "Physical / Vật lý"
+            },
+            {
+              "id": "db-quiz2-q03-o2",
+              "text": "Statistical / Thống kê"
+            },
+            {
+              "id": "db-quiz2-q03-o3",
+              "text": "Logical / Logic"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q04",
+          "quizId": "database-quiz-2",
+          "number": 4,
+          "title": "Quiz 2 · Câu 4",
+          "type": "single",
+          "prompt": "What is the main purpose of data modeling? / Mục đích chính của việc mô hình hóa dữ liệu là gì?",
+          "options": [
+            {
+              "id": "db-quiz2-q04-o3",
+              "text": "Speed up data entry / Tăng tốc nhập dữ liệu"
+            },
+            {
+              "id": "db-quiz2-q04-o4",
+              "text": "Replace physical data storage / Thay thế lưu trữ dữ liệu vật lý"
+            },
+            {
+              "id": "db-quiz2-q04-o1",
+              "text": "Ensure data consistency and structure / Đảm bảo tính nhất quán và cấu trúc của dữ liệu"
+            },
+            {
+              "id": "db-quiz2-q04-o2",
+              "text": "Visualize business growth / Trực quan hóa sự phát triển của doanh nghiệp"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q05",
+          "quizId": "database-quiz-2",
+          "number": 5,
+          "title": "Quiz 2 · Câu 5",
+          "type": "single",
+          "prompt": "What is an associative entity used for? / Thực thể liên kết được dùng để làm gì?",
+          "options": [
+            {
+              "id": "db-quiz2-q05-o3",
+              "text": "Representing many-to-many relationships / Biểu diễn mối quan hệ nhiều-nhiều"
+            },
+            {
+              "id": "db-quiz2-q05-o2",
+              "text": "Storing metadata / Lưu trữ siêu dữ liệu"
+            },
+            {
+              "id": "db-quiz2-q05-o1",
+              "text": "Connecting unrelated entities / Kết nối các thực thể không liên quan"
+            },
+            {
+              "id": "db-quiz2-q05-o4",
+              "text": "Encrypting data / Mã hóa dữ liệu"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q06",
+          "quizId": "database-quiz-2",
+          "number": 6,
+          "title": "Quiz 2 · Câu 6",
+          "type": "single",
+          "prompt": "What does a conceptual data model include? / Mô hình dữ liệu khái niệm bao gồm những gì?",
+          "options": [
+            {
+              "id": "db-quiz2-q06-o3",
+              "text": "SQL queries / Câu truy vấn SQL"
+            },
+            {
+              "id": "db-quiz2-q06-o4",
+              "text": "Physical table structures / Cấu trúc bảng vật lý"
+            },
+            {
+              "id": "db-quiz2-q06-o1",
+              "text": "Database triggers and stored procedures / Các trigger và thủ tục lưu trữ trong cơ sở dữ liệu"
+            },
+            {
+              "id": "db-quiz2-q06-o2",
+              "text": "Entities, attributes, and relationships / Thực thể, thuộc tính và các mối quan hệ"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q07",
+          "quizId": "database-quiz-2",
+          "number": 7,
+          "title": "Quiz 2 · Câu 7",
+          "type": "single",
+          "prompt": "What is a primary key? / Khóa chính (primary key) là gì?",
+          "options": [
+            {
+              "id": "db-quiz2-q07-o4",
+              "text": "A randomly generated ID / ID được tạo ngẫu nhiên"
+            },
+            {
+              "id": "db-quiz2-q07-o3",
+              "text": "A summary column / Một cột tổng hợp"
+            },
+            {
+              "id": "db-quiz2-q07-o2",
+              "text": "An attribute that uniquely identifies each row / Một thuộc tính xác định duy nhất mỗi dòng (bản ghi)"
+            },
+            {
+              "id": "db-quiz2-q07-o1",
+              "text": "A key used for backup / Khóa dùng để sao lưu"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q08",
+          "quizId": "database-quiz-2",
+          "number": 8,
+          "title": "Quiz 2 · Câu 8",
+          "type": "single",
+          "prompt": "In a one-to-many relationship, where is the foreign key placed? / Trong mối quan hệ một-nhiều, khóa ngoại được đặt ở đâu?",
+          "options": [
+            {
+              "id": "db-quiz2-q08-o3",
+              "text": "On the many side / Ở thực thể phía \"nhiều\""
+            },
+            {
+              "id": "db-quiz2-q08-o1",
+              "text": "In both entities / Trong cả hai thực thể"
+            },
+            {
+              "id": "db-quiz2-q08-o2",
+              "text": "In a separate table / Trong một bảng riêng biệt"
+            },
+            {
+              "id": "db-quiz2-q08-o4",
+              "text": "On the one side / Ở thực thể phía \"một\""
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q09",
+          "quizId": "database-quiz-2",
+          "number": 9,
+          "title": "Quiz 2 · Câu 9",
+          "type": "single",
+          "prompt": "How are many-to-many relationships handled in relational databases? / Mối quan hệ nhiều-nhiều được xử lý như thế nào trong cơ sở dữ liệu quan hệ?",
+          "options": [
+            {
+              "id": "db-quiz2-q09-o1",
+              "text": "By creating an associative relation / Tạo một quan hệ liên kết (bảng trung gian)"
+            },
+            {
+              "id": "db-quiz2-q09-o3",
+              "text": "By ignoring one side / Bỏ qua một phía"
+            },
+            {
+              "id": "db-quiz2-q09-o2",
+              "text": "By removing the relationship / Loại bỏ mối quan hệ"
+            },
+            {
+              "id": "db-quiz2-q09-o4",
+              "text": "By duplicating data / Nhân bản dữ liệu"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q10",
+          "quizId": "database-quiz-2",
+          "number": 10,
+          "title": "Quiz 2 · Câu 10",
+          "type": "single",
+          "prompt": "In unary relationships, what is used to represent a one-to-many relationship? / Trong mối quan hệ đơn (unary), cái gì được dùng để biểu diễn mối quan hệ một-nhiều?",
+          "options": [
+            {
+              "id": "db-quiz2-q10-o1",
+              "text": "A recursive foreign key / Một khóa ngoại đệ quy"
+            },
+            {
+              "id": "db-quiz2-q10-o4",
+              "text": "A composite entity / Một thực thể tổng hợp"
+            },
+            {
+              "id": "db-quiz2-q10-o2",
+              "text": "A cross join / Một phép nối chéo"
+            },
+            {
+              "id": "db-quiz2-q10-o3",
+              "text": "A new table / Một bảng mới"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-3",
+      "title": "Quiz 3 — ER Modeling, Relationships & Normalization",
+      "sourceFile": "quiz3.md",
+      "questions": [
+        {
+          "id": "db-quiz3-q01",
+          "quizId": "database-quiz-3",
+          "number": 1,
+          "title": "Quiz 3 · Câu 1",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q01-o2",
+              "text": "Nó chứa phụ thuộc bắc cầu *(It contains transitive dependencies)*"
+            },
+            {
+              "id": "db-quiz3-q01-o4",
+              "text": "Nó chỉ có một khóa dự tuyển *(It has only one candidate key)*"
+            },
+            {
+              "id": "db-quiz3-q01-o3",
+              "text": "Nó đạt 1NF và không có phụ thuộc một phần *(It is in 1NF and has no partial dependencies)*"
+            },
+            {
+              "id": "db-quiz3-q01-o1",
+              "text": "Nó có khóa thay thế *(It has surrogate keys)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q02",
+          "quizId": "database-quiz-3",
+          "number": 2,
+          "title": "Quiz 3 · Câu 2",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q02-o2",
+              "text": "Tăng dư thừa dữ liệu *(Increase data redundancy)*"
+            },
+            {
+              "id": "db-quiz3-q02-o4",
+              "text": "Loại bỏ dị thường dữ liệu *(Eliminate data anomalies)*"
+            },
+            {
+              "id": "db-quiz3-q02-o3",
+              "text": "Tăng dư thừa dữ liệu *(Increase data redundancy)*"
+            },
+            {
+              "id": "db-quiz3-q02-o1",
+              "text": "Giảm dung lượng lưu trữ *(Minimize storage)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q03",
+          "quizId": "database-quiz-3",
+          "number": 3,
+          "title": "Quiz 3 · Câu 3",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q03-o2",
+              "text": "Sinh viên *(Student)*"
+            },
+            {
+              "id": "db-quiz3-q03-o3",
+              "text": "Khóa học *(Course)*"
+            },
+            {
+              "id": "db-quiz3-q03-o4",
+              "text": "Giáo sư *(Professor)*"
+            },
+            {
+              "id": "db-quiz3-q03-o1",
+              "text": "Đăng ký học *(Enrollment)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q04",
+          "quizId": "database-quiz-3",
+          "number": 4,
+          "title": "Quiz 3 · Câu 4",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q04-o4",
+              "text": "Hình chữ nhật có viền đôi *(Rectangle with double lines)*"
+            },
+            {
+              "id": "db-quiz3-q04-o3",
+              "text": "Hình elip *(Ellipse)*"
+            },
+            {
+              "id": "db-quiz3-q04-o1",
+              "text": "Hình thoi có viền đứt nét *(Diamond with a dashed border)*"
+            },
+            {
+              "id": "db-quiz3-q04-o2",
+              "text": "Hình chữ nhật có hình thoi bên trong *(Rectangle with a diamond inside)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q05",
+          "quizId": "database-quiz-3",
+          "number": 5,
+          "title": "Quiz 3 · Câu 5",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q05-o3",
+              "text": "Khi hai thực thể không liên quan *(When two entities are unrelated)*"
+            },
+            {
+              "id": "db-quiz3-q05-o4",
+              "text": "Khi mối quan hệ nhiều-nhiều có thuộc tính *(When a many-to-many relationship includes attributes)*"
+            },
+            {
+              "id": "db-quiz3-q05-o1",
+              "text": "Khi chuẩn hóa thất bại *(When normalization fails)*"
+            },
+            {
+              "id": "db-quiz3-q05-o2",
+              "text": "Khi khóa ngoại bị dư thừa *(When foreign keys are redundant)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q06",
+          "quizId": "database-quiz-3",
+          "number": 6,
+          "title": "Quiz 3 · Câu 6",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q06-o2",
+              "text": "Sử dụng khóa thay thế *(Use surrogate keys)*"
+            },
+            {
+              "id": "db-quiz3-q06-o3",
+              "text": "Loại bỏ phụ thuộc bắc cầu *(Remove transitive dependencies)*"
+            },
+            {
+              "id": "db-quiz3-q06-o4",
+              "text": "Loại bỏ mọi giá trị null *(Remove all null values)*"
+            },
+            {
+              "id": "db-quiz3-q06-o1",
+              "text": "Loại bỏ nhóm lặp và đảm bảo tính nguyên tử *(Eliminate repeating groups and ensure atomicity)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q07",
+          "quizId": "database-quiz-3",
+          "number": 7,
+          "title": "Quiz 3 · Câu 7",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q07-o1",
+              "text": "3NF"
+            },
+            {
+              "id": "db-quiz3-q07-o2",
+              "text": "1NF"
+            },
+            {
+              "id": "db-quiz3-q07-o4",
+              "text": "2NF"
+            },
+            {
+              "id": "db-quiz3-q07-o3",
+              "text": "BCNF"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q08",
+          "quizId": "database-quiz-3",
+          "number": 8,
+          "title": "Quiz 3 · Câu 8",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q08-o3",
+              "text": "Các thực thể độc lập *(Entities are independent)*"
+            },
+            {
+              "id": "db-quiz3-q08-o1",
+              "text": "Thuộc tính được tạo mới *(Attributes are derived)*"
+            },
+            {
+              "id": "db-quiz3-q08-o2",
+              "text": "Hai thực thể có mối quan hệ một-nhiều *(Two entities have a one-to-many relationship)*"
+            },
+            {
+              "id": "db-quiz3-q08-o4",
+              "text": "Một mối quan hệ có thuộc tính cần lưu trữ *(A relationship has attributes that need to be stored)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q09",
+          "quizId": "database-quiz-3",
+          "number": 9,
+          "title": "Quiz 3 · Câu 9",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q09-o4",
+              "text": "Đạt 1NF và không có khóa tổ hợp *(In 1NF and have no composite keys)*"
+            },
+            {
+              "id": "db-quiz3-q09-o1",
+              "text": "Đạt 2NF và không có phụ thuộc bắc cầu *(In 2NF and have no transitive dependencies)*"
+            },
+            {
+              "id": "db-quiz3-q09-o3",
+              "text": "Không có khóa ngoại *(Without foreign keys)*"
+            },
+            {
+              "id": "db-quiz3-q09-o2",
+              "text": "Được phi chuẩn hóa hoàn toàn *(Fully denormalized)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q10",
+          "quizId": "database-quiz-3",
+          "number": 10,
+          "title": "Quiz 3 · Câu 10",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q10-o1",
+              "text": "Thay thế thực thể yếu *(Replacing weak entities)*"
+            },
+            {
+              "id": "db-quiz3-q10-o4",
+              "text": "Lưu trữ thuộc tính suy diễn *(Storing derived attributes)*"
+            },
+            {
+              "id": "db-quiz3-q10-o3",
+              "text": "Biểu diễn mối quan hệ có thuộc tính giữa hai thực thể *(Capturing relationships with attributes between two entities)*"
+            },
+            {
+              "id": "db-quiz3-q10-o2",
+              "text": "Biểu diễn thuộc tính đa trị *(Multivalued attributes)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q11",
+          "quizId": "database-quiz-3",
+          "number": 11,
+          "title": "Quiz 3 · Câu 11",
+          "type": "multi",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q11-o1",
+              "text": "Cần thuật ngữ chung đã được thống nhất *(Need unified common terminology)*"
+            },
+            {
+              "id": "db-quiz3-q11-o3",
+              "text": "Cần diễn tả quy tắc kinh doanh dưới dạng mô hình *(Need to express business rules in model form)*"
+            },
+            {
+              "id": "db-quiz3-q11-o2",
+              "text": "Để phục vụ TRỰC TIẾP cho việc thiết kế mô hình vật lý *(To serve DIRECTLY for physical model design)*"
+            },
+            {
+              "id": "db-quiz3-q11-o4",
+              "text": "Cho đầy đủ quy trình *(To complete the formal process)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q12",
+          "quizId": "database-quiz-3",
+          "number": 12,
+          "title": "Quiz 3 · Câu 12",
+          "type": "multi",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q12-o5",
+              "text": "Giảng viên *(Lecturer)*"
+            },
+            {
+              "id": "db-quiz3-q12-o3",
+              "text": "Lớp học *(Class)*"
+            },
+            {
+              "id": "db-quiz3-q12-o2",
+              "text": "Phụ huynh học sinh *(Parent)*"
+            },
+            {
+              "id": "db-quiz3-q12-o4",
+              "text": "Sinh viên *(Student)*"
+            },
+            {
+              "id": "db-quiz3-q12-o1",
+              "text": "Một ca học *(A class session)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q13",
+          "quizId": "database-quiz-3",
+          "number": 13,
+          "title": "Quiz 3 · Câu 13",
+          "type": "matching",
+          "prompt": "Diễn giải các sơ đồ quan hệ dưới đây (Interpret the relationship diagrams) — Ghép mỗi sơ đồ với diễn giải đúng tương ứng.",
+          "slots": [
+            {
+              "id": "db-quiz3-q13-s1",
+              "label": "Sơ đồ 1",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"380\" height=\"105\" viewBox=\"0 0 380 105\"><rect x=\"2\" y=\"2\" width=\"376\" height=\"101\" fill=\"#edf7fc\" rx=\"4\"/><rect x=\"12\" y=\"18\" width=\"110\" height=\"68\" fill=\"#ffffff\" stroke=\"#555555\" stroke-width=\"1.5\"/><text x=\"67\" y=\"38\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#222222\">EMPLOYEE</text><text x=\"20\" y=\"56\" font-family=\"Arial, sans-serif\" font-size=\"11\" text-decoration=\"underline\" fill=\"#222222\">Employee_ID</text><text x=\"20\" y=\"72\" font-family=\"Arial, sans-serif\" font-size=\"11\" fill=\"#222222\">Name</text><line x1=\"122\" y1=\"52\" x2=\"232\" y2=\"52\" stroke=\"#18b0e8\" stroke-width=\"2\"/><line x1=\"138\" y1=\"52\" x2=\"122\" y2=\"43\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"138\" y1=\"52\" x2=\"122\" y2=\"61\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><circle cx=\"145\" cy=\"52\" r=\"4\" fill=\"#edf7fc\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"216\" y1=\"52\" x2=\"232\" y2=\"43\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"216\" y1=\"52\" x2=\"232\" y2=\"61\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><circle cx=\"209\" cy=\"52\" r=\"4\" fill=\"#edf7fc\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><text x=\"177\" y=\"42\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"11\" fill=\"#222222\">Completes</text><rect x=\"232\" y=\"12\" width=\"136\" height=\"82\" fill=\"#ffffff\" stroke=\"#555555\" stroke-width=\"1.5\"/><text x=\"300\" y=\"30\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#222222\">COURSE</text><text x=\"240\" y=\"47\" font-family=\"Arial, sans-serif\" font-size=\"11\" text-decoration=\"underline\" fill=\"#222222\">Course_ID</text><text x=\"240\" y=\"64\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#c0392b\">Complete_Date</text><text x=\"240\" y=\"80\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#c0392b\">Grade</text></svg>"
+            },
+            {
+              "id": "db-quiz3-q13-s2",
+              "label": "Sơ đồ 2",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"380\" height=\"105\" viewBox=\"0 0 380 105\"><rect x=\"2\" y=\"2\" width=\"376\" height=\"101\" fill=\"#edf7fc\" rx=\"4\"/><rect x=\"12\" y=\"12\" width=\"136\" height=\"82\" fill=\"#ffffff\" stroke=\"#555555\" stroke-width=\"1.5\"/><text x=\"80\" y=\"30\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#222222\">EMPLOYEE</text><text x=\"20\" y=\"47\" font-family=\"Arial, sans-serif\" font-size=\"11\" text-decoration=\"underline\" fill=\"#222222\">Employee_ID</text><text x=\"20\" y=\"64\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#c0392b\">Complete_Date</text><text x=\"20\" y=\"80\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#c0392b\">Grade</text><line x1=\"148\" y1=\"52\" x2=\"258\" y2=\"52\" stroke=\"#18b0e8\" stroke-width=\"2\"/><line x1=\"164\" y1=\"52\" x2=\"148\" y2=\"43\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"164\" y1=\"52\" x2=\"148\" y2=\"61\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><circle cx=\"171\" cy=\"52\" r=\"4\" fill=\"#edf7fc\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"242\" y1=\"52\" x2=\"258\" y2=\"43\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"242\" y1=\"52\" x2=\"258\" y2=\"61\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><circle cx=\"235\" cy=\"52\" r=\"4\" fill=\"#edf7fc\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><text x=\"203\" y=\"42\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"11\" fill=\"#222222\">Completes</text><rect x=\"258\" y=\"18\" width=\"110\" height=\"68\" fill=\"#ffffff\" stroke=\"#555555\" stroke-width=\"1.5\"/><text x=\"313\" y=\"38\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#222222\">COURSE</text><text x=\"266\" y=\"56\" font-family=\"Arial, sans-serif\" font-size=\"11\" text-decoration=\"underline\" fill=\"#222222\">Course_ID</text><text x=\"266\" y=\"72\" font-family=\"Arial, sans-serif\" font-size=\"11\" fill=\"#222222\">Course_Title</text></svg>"
+            },
+            {
+              "id": "db-quiz3-q13-s3",
+              "label": "Sơ đồ 3",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"380\" height=\"125\" viewBox=\"0 0 380 125\"><rect x=\"2\" y=\"2\" width=\"376\" height=\"121\" fill=\"#edf7fc\" rx=\"4\"/><rect x=\"130\" y=\"10\" width=\"120\" height=\"38\" fill=\"#ffffff\" stroke=\"#333333\" stroke-width=\"1.5\"/><text x=\"190\" y=\"26\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#333333\">Complete_Date</text><text x=\"190\" y=\"41\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#333333\">Grade</text><line x1=\"190\" y1=\"48\" x2=\"190\" y2=\"82\" stroke=\"#18b0e8\" stroke-width=\"1.8\" stroke-dasharray=\"4,3\"/><rect x=\"12\" y=\"50\" width=\"104\" height=\"62\" fill=\"#ffffff\" stroke=\"#555555\" stroke-width=\"1.5\"/><text x=\"64\" y=\"70\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#222222\">EMPLOYEE</text><text x=\"20\" y=\"88\" font-family=\"Arial, sans-serif\" font-size=\"11\" text-decoration=\"underline\" fill=\"#222222\">Employee_ID</text><line x1=\"116\" y1=\"82\" x2=\"264\" y2=\"82\" stroke=\"#18b0e8\" stroke-width=\"2\"/><line x1=\"132\" y1=\"82\" x2=\"116\" y2=\"73\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"132\" y1=\"82\" x2=\"116\" y2=\"91\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><circle cx=\"139\" cy=\"82\" r=\"4\" fill=\"#edf7fc\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"248\" y1=\"82\" x2=\"264\" y2=\"73\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><line x1=\"248\" y1=\"82\" x2=\"264\" y2=\"91\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><circle cx=\"241\" cy=\"82\" r=\"4\" fill=\"#edf7fc\" stroke=\"#18b0e8\" stroke-width=\"1.8\"/><text x=\"190\" y=\"102\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"11\" fill=\"#222222\">Completes</text><rect x=\"264\" y=\"50\" width=\"104\" height=\"62\" fill=\"#ffffff\" stroke=\"#555555\" stroke-width=\"1.5\"/><text x=\"316\" y=\"70\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#222222\">COURSE</text><text x=\"272\" y=\"88\" font-family=\"Arial, sans-serif\" font-size=\"11\" text-decoration=\"underline\" fill=\"#222222\">Course_ID</text></svg>"
+            }
+          ],
+          "items": [
+            {
+              "id": "db-quiz3-q13-m1",
+              "text": "Tất cả nhân viên hoàn thành một khoá"
+            },
+            {
+              "id": "db-quiz3-q13-m3",
+              "text": "Mỗi nhân viên có thể hoàn thành các khoá học ở các Complete_Date khác nhau. Mỗi khóa học có thể được học bởi những nhân viên khác nhau ở các lớp và Complete_Date khác nhau"
+            },
+            {
+              "id": "db-quiz3-q13-m2",
+              "text": "Mỗi nhân viên cùng chung Complete_Date và cùng chung Grade cho tất cả các khóa học mà họ hoàn thành"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q14",
+          "quizId": "database-quiz-3",
+          "number": 14,
+          "title": "Quiz 3 · Câu 14",
+          "type": "single",
+          "prompt": "Thêm ký hiệu thuộc tính tối đa và tối thiểu phù hợp với yêu cầu: \"Một nhân viên được quản lý bởi không/một quản lý\" (An employee is managed by zero/one manager).",
+          "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"460\" height=\"220\" viewBox=\"0 0 460 220\">\n  <rect x=\"6\" y=\"6\" width=\"448\" height=\"208\" fill=\"#ffffff\" stroke=\"#333333\" stroke-width=\"1.5\" />\n  <rect x=\"14\" y=\"14\" width=\"432\" height=\"192\" fill=\"#d4effa\" />\n  <polyline points=\"155,95 155,34 290,34 290,130 225,130\" fill=\"none\" stroke=\"#18b0e8\" stroke-width=\"2\" />\n  <line x1=\"155\" y1=\"68\" x2=\"138\" y2=\"95\" stroke=\"#18b0e8\" stroke-width=\"2\" />\n  <line x1=\"155\" y1=\"68\" x2=\"172\" y2=\"95\" stroke=\"#18b0e8\" stroke-width=\"2\" />\n  <rect x=\"225\" y=\"102\" width=\"76\" height=\"60\" fill=\"rgba(255,255,255,0.45)\" stroke=\"#888888\" stroke-width=\"1\" />\n  <rect x=\"38\" y=\"95\" width=\"187\" height=\"100\" fill=\"#ffffff\" stroke=\"#666666\" stroke-width=\"2\" />\n  <text x=\"131\" y=\"153\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"24\" fill=\"#222222\">EMPLOYEE</text>\n  <text x=\"304\" y=\"88\" font-family=\"Arial, sans-serif\" font-size=\"22\" fill=\"#222222\">Manages</text>\n</svg>",
+          "options": [
+            {
+              "id": "db-quiz3-q14-o3",
+              "text": "Hình 3 (Tròn + Vạch O|)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"145\" height=\"90\" viewBox=\"0 0 145 90\"><rect x=\"2\" y=\"2\" width=\"141\" height=\"86\" fill=\"#ffffff\" stroke=\"#333333\" stroke-width=\"1.5\"/><rect x=\"10\" y=\"10\" width=\"125\" height=\"70\" fill=\"#d8f1fa\"/><line x1=\"10\" y1=\"45\" x2=\"135\" y2=\"45\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><circle cx=\"52\" cy=\"45\" r=\"15\" fill=\"#d8f1fa\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"110\" y1=\"22\" x2=\"110\" y2=\"68\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            },
+            {
+              "id": "db-quiz3-q14-o4",
+              "text": "Hình 4 (Tròn + Nhiều O<)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"145\" height=\"90\" viewBox=\"0 0 145 90\"><rect x=\"2\" y=\"2\" width=\"141\" height=\"86\" fill=\"#ffffff\" stroke=\"#333333\" stroke-width=\"1.5\"/><rect x=\"10\" y=\"10\" width=\"125\" height=\"70\" fill=\"#d8f1fa\"/><line x1=\"10\" y1=\"45\" x2=\"135\" y2=\"45\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><circle cx=\"48\" cy=\"45\" r=\"15\" fill=\"#d8f1fa\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"82\" y1=\"45\" x2=\"135\" y2=\"20\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"82\" y1=\"45\" x2=\"135\" y2=\"70\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            },
+            {
+              "id": "db-quiz3-q14-o1",
+              "text": "Hình 1 (Hai vạch ||)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"145\" height=\"90\" viewBox=\"0 0 145 90\"><rect x=\"2\" y=\"2\" width=\"141\" height=\"86\" fill=\"#ffffff\" stroke=\"#333333\" stroke-width=\"1.5\"/><rect x=\"10\" y=\"10\" width=\"125\" height=\"70\" fill=\"#d8f1fa\"/><line x1=\"10\" y1=\"45\" x2=\"135\" y2=\"45\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"62\" y1=\"22\" x2=\"62\" y2=\"68\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"83\" y1=\"22\" x2=\"83\" y2=\"68\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            },
+            {
+              "id": "db-quiz3-q14-o2",
+              "text": "Hình 2 (Một vạch + Nhiều |<)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"145\" height=\"90\" viewBox=\"0 0 145 90\"><rect x=\"2\" y=\"2\" width=\"141\" height=\"86\" fill=\"#ffffff\" stroke=\"#333333\" stroke-width=\"1.5\"/><rect x=\"10\" y=\"10\" width=\"125\" height=\"70\" fill=\"#d8f1fa\"/><line x1=\"10\" y1=\"45\" x2=\"135\" y2=\"45\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"45\" y1=\"22\" x2=\"45\" y2=\"68\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"77\" y1=\"45\" x2=\"135\" y2=\"20\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"77\" y1=\"45\" x2=\"135\" y2=\"70\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            },
+            {
+              "id": "db-quiz3-q14-o5",
+              "text": "Hình 5 (Vạch + Tròn |O)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"145\" height=\"90\" viewBox=\"0 0 145 90\"><rect x=\"2\" y=\"2\" width=\"141\" height=\"86\" fill=\"#ffffff\" stroke=\"#333333\" stroke-width=\"1.5\"/><rect x=\"10\" y=\"10\" width=\"125\" height=\"70\" fill=\"#d8f1fa\"/><line x1=\"10\" y1=\"45\" x2=\"135\" y2=\"45\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"35\" y1=\"22\" x2=\"35\" y2=\"68\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><circle cx=\"93\" cy=\"45\" r=\"15\" fill=\"#d8f1fa\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            }
+          ],
+          "status": "active",
+          "confidence": "low"
+        },
+        {
+          "id": "db-quiz3-q15",
+          "quizId": "database-quiz-3",
+          "number": 15,
+          "title": "Quiz 3 · Câu 15",
+          "type": "single",
+          "prompt": "Ánh xạ thực thể quan hệ nhị phân sau đây sẽ tạo ra mấy bảng? (How many tables will the following binary entity relationship mapping create?)",
+          "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"580\" height=\"215\" viewBox=\"0 0 580 215\">\n  <rect x=\"4\" y=\"4\" width=\"572\" height=\"207\" fill=\"#d4effa\" rx=\"4\" />\n  <rect x=\"220\" y=\"18\" width=\"140\" height=\"40\" fill=\"#ffffff\" stroke=\"#777777\" stroke-width=\"1.5\" />\n  <text x=\"290\" y=\"43\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#222222\">Date_Completed</text>\n  <line x1=\"290\" y1=\"58\" x2=\"290\" y2=\"138\" stroke=\"#24b3e6\" stroke-width=\"2\" stroke-dasharray=\"6,4\" />\n  <line x1=\"175\" y1=\"138\" x2=\"405\" y2=\"138\" stroke=\"#24b3e6\" stroke-width=\"2\" />\n  <line x1=\"198\" y1=\"138\" x2=\"175\" y2=\"124\" stroke=\"#24b3e6\" stroke-width=\"2\" />\n  <line x1=\"198\" y1=\"138\" x2=\"175\" y2=\"152\" stroke=\"#24b3e6\" stroke-width=\"2\" />\n  <circle cx=\"209\" cy=\"138\" r=\"6\" fill=\"#d4effa\" stroke=\"#24b3e6\" stroke-width=\"2\" />\n  <line x1=\"382\" y1=\"138\" x2=\"405\" y2=\"124\" stroke=\"#24b3e6\" stroke-width=\"2\" />\n  <line x1=\"382\" y1=\"138\" x2=\"405\" y2=\"152\" stroke=\"#24b3e6\" stroke-width=\"2\" />\n  <circle cx=\"371\" cy=\"138\" r=\"6\" fill=\"#d4effa\" stroke=\"#24b3e6\" stroke-width=\"2\" />\n  <text x=\"290\" y=\"159\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#222222\">Completes</text>\n  <rect x=\"25\" y=\"88\" width=\"150\" height=\"102\" fill=\"#ffffff\" stroke=\"#777777\" stroke-width=\"1.5\" />\n  <text x=\"100\" y=\"110\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#222222\">EMPLOYEE</text>\n  <text x=\"38\" y=\"133\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" text-decoration=\"underline\" fill=\"#222222\">Employee_ID</text>\n  <text x=\"38\" y=\"154\" font-family=\"Arial, sans-serif\" font-size=\"14\" fill=\"#222222\">Employee_Name</text>\n  <text x=\"38\" y=\"175\" font-family=\"Arial, sans-serif\" font-size=\"14\" fill=\"#222222\">Birth_Date</text>\n  <rect x=\"405\" y=\"88\" width=\"150\" height=\"102\" fill=\"#ffffff\" stroke=\"#777777\" stroke-width=\"1.5\" />\n  <text x=\"480\" y=\"110\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#222222\">COURSE</text>\n  <text x=\"418\" y=\"133\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" text-decoration=\"underline\" fill=\"#222222\">Course_ID</text>\n  <text x=\"418\" y=\"154\" font-family=\"Arial, sans-serif\" font-size=\"14\" fill=\"#222222\">Course_Title</text>\n</svg>",
+          "options": [
+            {
+              "id": "db-quiz3-q15-o2",
+              "text": "1"
+            },
+            {
+              "id": "db-quiz3-q15-o1",
+              "text": "4"
+            },
+            {
+              "id": "db-quiz3-q15-o3",
+              "text": "3"
+            },
+            {
+              "id": "db-quiz3-q15-o4",
+              "text": "2"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q16",
+          "quizId": "database-quiz-3",
+          "number": 16,
+          "title": "Quiz 3 · Câu 16",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q16-o5",
+              "text": "Một ca học *(A class session)*"
+            },
+            {
+              "id": "db-quiz3-q16-o3",
+              "text": "Lớp học *(Class)*"
+            },
+            {
+              "id": "db-quiz3-q16-o2",
+              "text": "Phụ huynh học sinh *(Parent)*"
+            },
+            {
+              "id": "db-quiz3-q16-o1",
+              "text": "Giảng viên *(Lecturer)*"
+            },
+            {
+              "id": "db-quiz3-q16-o4",
+              "text": "Sinh viên *(Student)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q17",
+          "quizId": "database-quiz-3",
+          "number": 17,
+          "title": "Quiz 3 · Câu 17",
+          "type": "matching",
+          "prompt": "Giải thích ý nghĩa ký hiệu mối quan hệ thuộc tính (Explain the meaning of relationship attribute symbols) — Ghép từng ký hiệu với ý nghĩa đúng.",
+          "slots": [
+            {
+              "id": "db-quiz3-q17-s1",
+              "label": "Một vạch (One dash)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"84\" height=\"36\" viewBox=\"0 0 84 36\"><rect x=\"1\" y=\"1\" width=\"82\" height=\"34\" fill=\"#d8f1fa\" rx=\"4\"/><line x1=\"10\" y1=\"18\" x2=\"74\" y2=\"18\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"42\" y1=\"6\" x2=\"42\" y2=\"30\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            },
+            {
+              "id": "db-quiz3-q17-s2",
+              "label": "Hình tròn (Circle)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"84\" height=\"36\" viewBox=\"0 0 84 36\"><rect x=\"1\" y=\"1\" width=\"82\" height=\"34\" fill=\"#d8f1fa\" rx=\"4\"/><line x1=\"10\" y1=\"18\" x2=\"74\" y2=\"18\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><circle cx=\"42\" cy=\"18\" r=\"9\" fill=\"#d8f1fa\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            },
+            {
+              "id": "db-quiz3-q17-s3",
+              "label": "Ba que (Three dash)",
+              "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"84\" height=\"36\" viewBox=\"0 0 84 36\"><rect x=\"1\" y=\"1\" width=\"82\" height=\"34\" fill=\"#d8f1fa\" rx=\"4\"/><line x1=\"10\" y1=\"18\" x2=\"74\" y2=\"18\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"42\" y1=\"18\" x2=\"74\" y2=\"6\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/><line x1=\"42\" y1=\"18\" x2=\"74\" y2=\"30\" stroke=\"#1eb6d1\" stroke-width=\"2.5\"/></svg>"
+            }
+          ],
+          "items": [
+            {
+              "id": "db-quiz3-q17-m2",
+              "text": "Số lượng tối thiểu là 0 (Optional / Zero)"
+            },
+            {
+              "id": "db-quiz3-q17-m3",
+              "text": "Số lượng tối đa là nhiều (Many)"
+            },
+            {
+              "id": "db-quiz3-q17-m1",
+              "text": "Số lượng tối đa / tối thiểu là 1 (Mandatory / One)"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q18",
+          "quizId": "database-quiz-3",
+          "number": 18,
+          "title": "Quiz 3 · Câu 18",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q18-o1",
+              "text": "Một ca học *(A class session)*"
+            },
+            {
+              "id": "db-quiz3-q18-o5",
+              "text": "Giảng viên *(Lecturer)*"
+            },
+            {
+              "id": "db-quiz3-q18-o2",
+              "text": "Lớp học *(Class)*"
+            },
+            {
+              "id": "db-quiz3-q18-o3",
+              "text": "Giảng viên *(Lecturer)*"
+            },
+            {
+              "id": "db-quiz3-q18-o4",
+              "text": "Sinh viên *(Student)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q19",
+          "quizId": "database-quiz-3",
+          "number": 19,
+          "title": "Quiz 3 · Câu 19",
+          "type": "text",
+          "prompt": "Diễn tả mối quan hệ (lưu ý chiều của sơ đồ, tối đa, tối thiểu) / Describe the relationship (note the direction of the diagram, maximum, minimum).",
+          "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"580\" height=\"205\" viewBox=\"0 0 580 205\">\n  <rect x=\"2\" y=\"2\" width=\"576\" height=\"201\" fill=\"#ffffff\" stroke=\"#e5e7eb\" stroke-width=\"1\" />\n  <rect x=\"18\" y=\"18\" width=\"166\" height=\"168\" fill=\"#dcdcdc\" stroke=\"#222222\" stroke-width=\"2\" />\n  <text x=\"101\" y=\"44\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#111111\">STUDENT</text>\n  <text x=\"101\" y=\"88\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" text-decoration=\"underline\" fill=\"#111111\">StudentID</text>\n  <text x=\"101\" y=\"114\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Name</text>\n  <text x=\"101\" y=\"140\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Major</text>\n  <text x=\"101\" y=\"166\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Campus_Address</text>\n  <line x1=\"184\" y1=\"108\" x2=\"404\" y2=\"108\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"204\" y1=\"108\" x2=\"184\" y2=\"92\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"204\" y1=\"108\" x2=\"184\" y2=\"124\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"210\" y1=\"90\" x2=\"210\" y2=\"126\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"382\" y1=\"108\" x2=\"404\" y2=\"92\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"382\" y1=\"108\" x2=\"404\" y2=\"124\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <ellipse cx=\"374\" cy=\"108\" rx=\"6\" ry=\"15\" fill=\"#ffffff\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <circle cx=\"385\" cy=\"108\" r=\"24\" fill=\"none\" stroke=\"#e61919\" stroke-width=\"1.8\" />\n  <polygon points=\"248,68 338,68 338,60 356,74 338,88 338,80 248,80\" fill=\"#e61919\" />\n  <text x=\"285\" y=\"132\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#222222\">Registed_for</text>\n  <rect x=\"404\" y=\"42\" width=\"154\" height=\"122\" fill=\"#dcdcdc\" stroke=\"#222222\" stroke-width=\"2\" />\n  <text x=\"481\" y=\"72\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#111111\">COURSE</text>\n  <text x=\"481\" y=\"114\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" text-decoration=\"underline\" fill=\"#111111\">CourseID</text>\n  <text x=\"481\" y=\"142\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Title</text>\n</svg>",
+          "status": "inactive",
+          "confidence": "low",
+          "inactiveReason": "Câu diễn giải tự luận dài (fill-in-the-blank) chưa có rubric chấm tự động đơn trị — cô lập chờ Owner xác nhận."
+        },
+        {
+          "id": "db-quiz3-q20",
+          "quizId": "database-quiz-3",
+          "number": 20,
+          "title": "Quiz 3 · Câu 20",
+          "type": "text",
+          "prompt": "Diễn tả mối quan hệ (lưu ý chiều của sơ đồ, tối đa, tối thiểu) / Describe the relationship (note the direction of the diagram, maximum, minimum).",
+          "svgHtml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"580\" height=\"205\" viewBox=\"0 0 580 205\">\n  <rect x=\"2\" y=\"2\" width=\"576\" height=\"201\" fill=\"#ffffff\" stroke=\"#e5e7eb\" stroke-width=\"1\" />\n  <rect x=\"18\" y=\"18\" width=\"166\" height=\"168\" fill=\"#dcdcdc\" stroke=\"#222222\" stroke-width=\"2\" />\n  <text x=\"101\" y=\"44\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#111111\">STUDENT</text>\n  <text x=\"101\" y=\"88\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" text-decoration=\"underline\" fill=\"#111111\">StudentID</text>\n  <text x=\"101\" y=\"114\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Name</text>\n  <text x=\"101\" y=\"140\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Major</text>\n  <text x=\"101\" y=\"166\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Campus_Address</text>\n  <line x1=\"184\" y1=\"108\" x2=\"404\" y2=\"108\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"204\" y1=\"108\" x2=\"184\" y2=\"92\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"204\" y1=\"108\" x2=\"184\" y2=\"124\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"210\" y1=\"90\" x2=\"210\" y2=\"126\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <circle cx=\"201\" cy=\"108\" r=\"24\" fill=\"none\" stroke=\"#e61919\" stroke-width=\"1.8\" />\n  <line x1=\"382\" y1=\"108\" x2=\"404\" y2=\"92\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <line x1=\"382\" y1=\"108\" x2=\"404\" y2=\"124\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <ellipse cx=\"374\" cy=\"108\" rx=\"6\" ry=\"15\" fill=\"#ffffff\" stroke=\"#6f84c2\" stroke-width=\"1.8\" />\n  <polygon points=\"356,68 266,68 266,60 248,74 266,88 266,80 356,80\" fill=\"#e61919\" />\n  <text x=\"285\" y=\"132\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#222222\">Registed_for</text>\n  <rect x=\"404\" y=\"42\" width=\"154\" height=\"122\" fill=\"#dcdcdc\" stroke=\"#222222\" stroke-width=\"2\" />\n  <text x=\"481\" y=\"72\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#111111\">COURSE</text>\n  <text x=\"481\" y=\"114\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" text-decoration=\"underline\" fill=\"#111111\">CourseID</text>\n  <text x=\"481\" y=\"142\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"15\" fill=\"#111111\">Title</text>\n</svg>",
+          "status": "inactive",
+          "confidence": "low",
+          "inactiveReason": "Câu diễn giải tự luận dài (fill-in-the-blank) chưa có rubric chấm tự động đơn trị — cô lập chờ Owner xác nhận."
+        },
+        {
+          "id": "db-quiz3-q21",
+          "quizId": "database-quiz-3",
+          "number": 21,
+          "title": "Quiz 3 · Câu 21",
+          "type": "multi",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q21-o1",
+              "text": "Yêu cầu về sự thay đổi của quy tắc trong tương lai *(Requirements for future rule changes)*"
+            },
+            {
+              "id": "db-quiz3-q21-o3",
+              "text": "Các thuật ngữ sử dụng *(Terminology used)*"
+            },
+            {
+              "id": "db-quiz3-q21-o2",
+              "text": "Tính hợp lệ của các quy tắc *(Validity of the rules)*"
+            },
+            {
+              "id": "db-quiz3-q21-o4",
+              "text": "Độ phức tạp của quy tắc *(Complexity of the rules)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q22",
+          "quizId": "database-quiz-3",
+          "number": 22,
+          "title": "Quiz 3 · Câu 22",
+          "type": "single",
+          "prompt": "",
+          "options": [
+            {
+              "id": "db-quiz3-q22-o2",
+              "text": "Chuyển đổi TRỰC TIẾP từ mô hình vật lý sang mô hình logic *(Convert DIRECTLY from physical model to logical model)*"
+            },
+            {
+              "id": "db-quiz3-q22-o3",
+              "text": "Chuyển đổi TRỰC TIẾP từ mô hình logic sang mô hình khái niệm *(Convert DIRECTLY from logical model to conceptual model)*"
+            },
+            {
+              "id": "db-quiz3-q22-o4",
+              "text": "Chuyển đổi TRỰC TIẾP từ mô hình khái niệm sang mô hình logic *(Convert DIRECTLY from conceptual model to logical model)*"
+            },
+            {
+              "id": "db-quiz3-q22-o1",
+              "text": "Chuyển đổi TRỰC TIẾP từ mô hình khái niệm sang mô hình vật lý *(Convert DIRECTLY from conceptual model to physical model)*"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-7",
+      "title": "Quiz 7 — SQL Fundamentals & Query Clauses",
+      "sourceFile": "quiz7.md",
+      "questions": [
+        {
+          "id": "db-quiz7-q01",
+          "quizId": "database-quiz-7",
+          "number": 1,
+          "title": "Quiz 7 · Câu 1",
+          "type": "single",
+          "prompt": "Ngôn ngữ định nghĩa dữ liệu (DDL) có thể gồm những lệnh nào sau đây?",
+          "options": [
+            {
+              "id": "db-quiz7-q01-o3",
+              "text": "GRANT, ALTER"
+            },
+            {
+              "id": "db-quiz7-q01-o1",
+              "text": "DROP, CREATE"
+            },
+            {
+              "id": "db-quiz7-q01-o2",
+              "text": "COMMIT, DENY"
+            },
+            {
+              "id": "db-quiz7-q01-o4",
+              "text": "COMMIT, DELETE"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q02",
+          "quizId": "database-quiz-7",
+          "number": 2,
+          "title": "Quiz 7 · Câu 2",
+          "type": "single",
+          "prompt": "Khi chọn dữ liệu và dùng điều kiện, chúng ta có thể dùng",
+          "options": [
+            {
+              "id": "db-quiz7-q02-o1",
+              "text": "GROUP BY"
+            },
+            {
+              "id": "db-quiz7-q02-o2",
+              "text": "HAVING"
+            },
+            {
+              "id": "db-quiz7-q02-o4",
+              "text": "WHERE"
+            },
+            {
+              "id": "db-quiz7-q02-o3",
+              "text": "ORDER BY"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q03",
+          "quizId": "database-quiz-7",
+          "number": 3,
+          "title": "Quiz 7 · Câu 3",
+          "type": "single",
+          "prompt": "Phát biểu nào sau đây SAI?",
+          "options": [
+            {
+              "id": "db-quiz7-q03-o3",
+              "text": "IN chọn các giá trị trong một phạm vi nhất định. Các giá trị có thể là số, văn bản hoặc ngày tháng"
+            },
+            {
+              "id": "db-quiz7-q03-o1",
+              "text": "LIKE dùng để tìm chuỗi theo mô tả, có 4 ký tự đại diện %, _, [], [^]"
+            },
+            {
+              "id": "db-quiz7-q03-o2",
+              "text": "BETWEEN xác định xem một giá trị đã xác định có khớp với bất kỳ giá trị nào trong truy vấn con hoặc danh sách hay không"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q04",
+          "quizId": "database-quiz-7",
+          "number": 4,
+          "title": "Quiz 7 · Câu 4",
+          "type": "single",
+          "prompt": "Phát biểu nào sau đây đúng?",
+          "options": [
+            {
+              "id": "db-quiz7-q04-o1",
+              "text": "Chẳng câu nào đúng cả"
+            },
+            {
+              "id": "db-quiz7-q04-o2",
+              "text": "Common Table Expression - CTE là một truy vấn trong một truy vấn khác"
+            },
+            {
+              "id": "db-quiz7-q04-o4",
+              "text": "Temporary table là tập kết quả của một truy vấn tồn tại tạm thời và chỉ để sử dụng trong ngữ cảnh của một truy vấn lớn hơn"
+            },
+            {
+              "id": "db-quiz7-q04-o3",
+              "text": "Subquery là các bảng tồn tại tạm thời"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q05",
+          "quizId": "database-quiz-7",
+          "number": 5,
+          "title": "Quiz 7 · Câu 5",
+          "type": "ordering",
+          "prompt": "Sắp xếp thứ tự các câu lệnh theo một cách hợp lý",
+          "items": [
+            {
+              "id": "db-quiz7-q05-i7",
+              "text": "DESC"
+            },
+            {
+              "id": "db-quiz7-q05-i3",
+              "text": "WHERE"
+            },
+            {
+              "id": "db-quiz7-q05-i1",
+              "text": "SELECT"
+            },
+            {
+              "id": "db-quiz7-q05-i5",
+              "text": "HAVING"
+            },
+            {
+              "id": "db-quiz7-q05-i6",
+              "text": "ORDER BY"
+            },
+            {
+              "id": "db-quiz7-q05-i4",
+              "text": "GROUP BY"
+            },
+            {
+              "id": "db-quiz7-q05-i2",
+              "text": "AS"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q06",
+          "quizId": "database-quiz-7",
+          "number": 6,
+          "title": "Quiz 7 · Câu 6",
+          "type": "single",
+          "prompt": "Phát biểu nào sau đây đúng?",
+          "options": [
+            {
+              "id": "db-quiz7-q06-o2",
+              "text": "Chỉ có 2 loại dữ liệu là chuỗi (string) và số (numbers)"
+            },
+            {
+              "id": "db-quiz7-q06-o3",
+              "text": "Bất kỳ giá trị nào + NULL cũng sẽ thành NULL"
+            },
+            {
+              "id": "db-quiz7-q06-o4",
+              "text": "Toán tử != mô tả mối quan hệ khác nhau"
+            },
+            {
+              "id": "db-quiz7-q06-o1",
+              "text": "Toán tử <> mô tả mối quan hệ ngược nhau"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q07",
+          "quizId": "database-quiz-7",
+          "number": 7,
+          "title": "Quiz 7 · Câu 7",
+          "type": "single",
+          "prompt": "Ngôn ngữ thao tác dữ liệu (DML) có thể gồm những lệnh nào sau đây?",
+          "options": [
+            {
+              "id": "db-quiz7-q07-o4",
+              "text": "UPDATE, INSERT"
+            },
+            {
+              "id": "db-quiz7-q07-o2",
+              "text": "REVOKE, DELETE"
+            },
+            {
+              "id": "db-quiz7-q07-o3",
+              "text": "CREATE, DELETE"
+            },
+            {
+              "id": "db-quiz7-q07-o1",
+              "text": "COMMIT, DENY"
+            }
+          ],
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    }
+  ]
+}

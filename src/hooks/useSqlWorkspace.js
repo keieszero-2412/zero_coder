@@ -4,6 +4,8 @@ import { createSqlEngineAdapter } from '../utils/sql/sqlEngineAdapter';
 import { sqlDatasetClient } from '../utils/sql/sqlDatasetClient';
 import { sqlWorkspaceStorage, DEFAULT_ACTIVE_DB_ID } from '../utils/sql/sqlWorkspaceDb';
 import { analyzeCollationHint, formatDatabaseDisplayName } from '../utils/sql/sqlUiHelpers';
+import { transpileTsql } from '../utils/sql/tsqlTranspiler';
+import { resolveSqlDatabaseAlias } from '../utils/sql/sqlDatabaseAliases';
 
 const INITIAL_SQL_BY_DB = {
   adventureworks: 'SELECT TOP 10 ProductID, Name, Color, ListPrice\nFROM SalesLT.Product\nORDER BY ProductID ASC;',
@@ -333,14 +335,110 @@ export function useSqlWorkspace({
       setRawState((prev) => (prev.ownerUid === currentUid ? { ...prev, isRunning: true } : prev));
 
       try {
-        const res = await getAdapter().execute(sqlToRun);
+        let currentDbId = dbId;
+        const activeManifest = stateRef.current.catalog.find((d) => d.id === currentDbId) || null;
+        const parsed = transpileTsql(sqlToRun, { manifestEntry: activeManifest, strictUnsupported: true });
+
+        let res;
+        if (parsed.error) {
+          res = {
+            ok: false,
+            resultSets: [],
+            messages: [{ type: 'error', text: parsed.error, line: parsed.diagnostics?.[0]?.line || 1 }],
+            translatedSql: '',
+            error: parsed.error,
+          };
+        } else if (parsed.batches.some((b) => Boolean(b.useDatabase))) {
+          const allResultSets = [];
+          const allMessages = [];
+          const allTranslated = [];
+          let batchError = '';
+          const adapter = getAdapter();
+
+          for (const batch of parsed.batches) {
+            if (batch.useDatabase) {
+              const resolved = resolveSqlDatabaseAlias(batch.useDatabase, stateRef.current.catalog);
+              if (!resolved.ok) {
+                batchError = resolved.error;
+                allMessages.push({ type: 'error', text: resolved.error });
+                break;
+              }
+              if (resolved.dbId !== currentDbId) {
+                const targetEntry = stateRef.current.catalog.find((d) => d.id === resolved.dbId);
+                if (!targetEntry) {
+                  batchError = `Database "${resolved.dbId}" is not available in catalog.`;
+                  allMessages.push({ type: 'error', text: batchError });
+                  break;
+                }
+                const downloaded = await datasetClient.fetchDataset(targetEntry.id, {
+                  expectedSha256: targetEntry.sha256,
+                });
+                if (sessionSeqRef.current !== sessionSeq || querySeqRef.current !== runSeq) {
+                  return null;
+                }
+                await adapter.loadDataset(downloaded.bytes, targetEntry);
+                const objects = await adapter.listObjects();
+                if (sessionSeqRef.current !== sessionSeq || querySeqRef.current !== runSeq) {
+                  return null;
+                }
+                currentDbId = targetEntry.id;
+                setRawState((prev) => {
+                  if (prev.ownerUid !== currentUid) return prev;
+                  return {
+                    ...prev,
+                    activeDbId: targetEntry.id,
+                    loadedDbId: targetEntry.id,
+                    dbError: '',
+                    runtimeObjectsByDb: {
+                      ...prev.runtimeObjectsByDb,
+                      [targetEntry.id]: objects,
+                    },
+                  };
+                });
+              }
+              allMessages.push({
+                type: 'info',
+                text: `Switched database to ${resolved.displayName} (${resolved.dbId}).`,
+              });
+            }
+
+            if (batch.sqlAfterUse) {
+              const repeatCount = Math.max(1, batch.repeatCount || 1);
+              for (let rep = 0; rep < repeatCount; rep += 1) {
+                const stepRes = await adapter.execute(batch.sqlAfterUse);
+                if (sessionSeqRef.current !== sessionSeq || querySeqRef.current !== runSeq) {
+                  return null;
+                }
+                if (Array.isArray(stepRes.resultSets)) allResultSets.push(...stepRes.resultSets);
+                if (Array.isArray(stepRes.messages)) allMessages.push(...stepRes.messages);
+                if (stepRes.translatedSql) allTranslated.push(stepRes.translatedSql);
+                if (!stepRes.ok || stepRes.error) {
+                  batchError = stepRes.error || 'SQL execution failed.';
+                  break;
+                }
+              }
+              if (batchError) break;
+            }
+          }
+
+          res = {
+            ok: !batchError,
+            resultSets: allResultSets,
+            messages: allMessages,
+            translatedSql: allTranslated.join('\n\n'),
+            error: batchError,
+          };
+        } else {
+          res = await getAdapter().execute(sqlToRun);
+        }
+
         if (sessionSeqRef.current !== sessionSeq || querySeqRef.current !== runSeq) {
           return null;
         }
         const totalRows = (res.resultSets || []).reduce((acc, rs) => acc + (rs.rowCount || 0), 0);
         const collationHint = analyzeCollationHint(sqlToRun, res.resultSets);
         const updatedWs = await workspaceStorage.appendHistory(currentUid, {
-          dbId,
+          dbId: currentDbId,
           sql: sqlToRun,
           executedAt: Date.now(),
           durationMs: res.totalElapsedMs ?? 0,
@@ -392,7 +490,7 @@ export function useSqlWorkspace({
         return null;
       }
     },
-    [currentUid, getAdapter, refreshSchema, workspaceStorage]
+    [currentUid, datasetClient, getAdapter, refreshSchema, workspaceStorage]
   );
 
   const cancelQuery = useCallback(async () => {

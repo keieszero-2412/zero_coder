@@ -205,7 +205,7 @@ async function main() {
       req.on('data', (c) => chunks.push(c));
       req.on('end', () => {
         let body = {};
-        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch {}
+        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { }
         const reqPath = String(req.url || '');
         const isGemini = reqPath.includes(':generateContent');
         const isOpenRouter = reqPath.startsWith('/api/v1/chat/completions');
@@ -829,8 +829,8 @@ async function main() {
       `AI_PANEL_E2E: PASS — capturedAiRequests=${capturedAiRequests.length}, dbReqs=${dbReqs.length}, progReqs=${progReqs.length}, waterfallModels=${waterfallReqs.map((r) => r.modelId).join('->')}, typeB=0, themes=${THEMES.length}x${VIEWPORTS.length}`
     );
   } finally {
-    if (browser) await browser.close().catch(() => {});
-    if (mockUpstreamServer) await new Promise((r) => mockUpstreamServer.close(() => r())).catch(() => {});
+    if (browser) await browser.close().catch(() => { });
+    if (mockUpstreamServer) await new Promise((r) => mockUpstreamServer.close(() => r())).catch(() => { });
     killProc(viteProc);
     killProc(wranglerProc);
     killProc(emuProc);

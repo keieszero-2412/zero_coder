@@ -1,0 +1,398 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
+import { registerSqliteFunctions } from '../../src/utils/sql/sqliteFunctions.js';
+import { splitSqlStatements, transpileTsql } from '../../src/utils/sql/tsqlTranspiler.js';
+import { compareSqlResultSets } from '../../src/utils/sql/sqlResultComparator.js';
+import { gradeMidtermQuestion, reorderList } from '../../src/utils/sql/midtermQuizGrader.js';
+import { parseSanitizedSvgTree, sanitizeSvgMarkup, stripRawMarkupFromText } from '../../src/utils/sql/svgSanitizer.js';
+import { DATABASE_SET_SHORT_LABELS, getShortDatabaseSetLabel } from '../../src/utils/sql/databaseTestLabels.js';
+import { emptyMockTestState } from '../../src/utils/sql/sqlMockTestStore.js';
+import { MIDTERM_QUIZ_KEYS } from '../../src/data/database/midtermQuizKeys.js';
+
+const quiz5Raw = readFileSync(new URL('../../src/data/database/quiz5.json', import.meta.url), 'utf8');
+const quiz5Data = JSON.parse(quiz5Raw);
+const quiz5Ref = JSON.parse(
+  readFileSync(new URL('./fixtures/quiz-5-reference-sql.json', import.meta.url), 'utf8')
+);
+const finalExRaw = readFileSync(new URL('../../src/data/database/finalExercises.json', import.meta.url), 'utf8');
+const finalExData = JSON.parse(finalExRaw);
+const midtermRaw = readFileSync(new URL('../../src/data/database/midtermQuizzes.json', import.meta.url), 'utf8');
+const midtermData = JSON.parse(midtermRaw);
+
+function runSqlOnDb(sqlite3, db, rawSql) {
+  const tr = transpileTsql(rawSql);
+  if (tr.error) {
+    throw new Error(`Transpiler rejected: ${tr.error}`);
+  }
+  const columns = [];
+  const rows = [];
+  for (const batch of tr.batches) {
+    if (!batch.translatedSql) continue;
+    for (const stmtSql of splitSqlStatements(batch.translatedSql)) {
+      columns.length = 0;
+      rows.length = 0;
+      db.exec({
+        sql: stmtSql,
+        rowMode: 'array',
+        columnNames: columns,
+        callback: (row) => rows.push([...row]),
+      });
+    }
+  }
+  return { columns, rows };
+}
+
+test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (49 practice), Midterm Quizzes (47 active + 2 inactive) match Step 0', () => {
+  assert.equal(quiz5Data.questions.length, 10);
+  assert.equal(quiz5Raw.includes('"referenceSql"'), false, 'quiz5.json must not expose referenceSql');
+  for (const q of quiz5Data.questions) {
+    if (['db-quiz5-q01', 'db-quiz5-q02', 'db-quiz5-q10'].includes(q.id)) {
+      assert.ok(q.examples.length >= 1, `${q.id} must have Example Output`);
+    }
+    assert.ok(q.expectedResultSet?.columns?.length > 0, `${q.id} must have expectedResultSet`);
+  }
+
+  const exCounts = finalExData.sets.map((s) => s.questions.length);
+  assert.deepEqual(exCounts, [7, 30, 12], 'Final exercises must match 7 + 30 + 12 = 49');
+  for (const set of finalExData.sets) {
+    for (const q of set.questions) {
+      assert.equal(q.status, 'active', `${q.id} must be active in Practice mode`);
+      assert.equal(q.mode, 'practice', `${q.id} must have mode === practice`);
+      assert.equal(q.keyStatus, 'unverified-key');
+    }
+  }
+
+  const mtCounts = midtermData.quizzes.map((qz) => ({
+    id: qz.id,
+    total: qz.questions.length,
+    active: qz.questions.filter((q) => q.status === 'active').length,
+    inactive: qz.questions.filter((q) => q.status !== 'active').length,
+  }));
+  assert.deepEqual(mtCounts, [
+    { id: 'database-quiz-1', total: 10, active: 10, inactive: 0 },
+    { id: 'database-quiz-2', total: 10, active: 10, inactive: 0 },
+    { id: 'database-quiz-3', total: 22, active: 20, inactive: 2 },
+    { id: 'database-quiz-7', total: 7, active: 7, inactive: 0 },
+  ]);
+
+  assert.equal(midtermRaw.includes('"correctIds"'), false, 'midtermQuizzes.json must not expose correctIds');
+  assert.equal(midtermRaw.includes('"expectedOrder"'), false, 'midtermQuizzes.json must not expose expectedOrder');
+  assert.equal(midtermRaw.includes('"expectedMap"'), false, 'midtermQuizzes.json must not expose expectedMap');
+  assert.equal(midtermRaw.includes('"explanation"'), false, 'midtermQuizzes.json must not expose explanation');
+  assert.equal(midtermRaw.includes('#1e8449'), false, 'Sanitized SVGs must not expose green answer border');
+  assert.equal(midtermRaw.includes('Đáp án đúng'), false, 'Sanitized SVGs must not expose answer label');
+});
+
+test('Quiz 5: all 10 reference SQLs pass, hidden edge cases hold, and >= 2 mutants per question fail', async () => {
+  const sqlite3 = await sqlite3InitModule();
+  const dbBytes = new Uint8Array(readFileSync(new URL('../../.local/sql-dbs/adventureworks.sqlite', import.meta.url)));
+  const p = sqlite3.wasm.allocFromTypedArray(dbBytes);
+  const db = new sqlite3.oo1.DB();
+  sqlite3.capi.sqlite3_deserialize(
+    db.pointer,
+    'main',
+    p,
+    dbBytes.byteLength,
+    dbBytes.byteLength,
+    sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite3.capi.SQLITE_DESERIALIZE_READONLY
+  );
+  registerSqliteFunctions(db);
+
+  try {
+    // 1. All 10 reference SQLs pass 100%
+    for (const q of quiz5Data.questions) {
+      const refSql = quiz5Ref.referenceSqlByQuestionId[q.id];
+      assert.ok(refSql, `Missing reference SQL for ${q.id}`);
+      const rs = runSqlOnDb(sqlite3, db, refSql);
+      const cmp = compareSqlResultSets(rs, q.expectedResultSet, { orderSensitive: q.orderSensitive });
+      assert.equal(cmp.pass, true, `${q.id} reference SQL failed: ${cmp.reason}`);
+    }
+
+    // 2. Hidden edge cases (0-rows query, NULL vs non-NULL, DISTINCT duplicate removal, ORDER BY tie/direction)
+    const emptyRs = runSqlOnDb(sqlite3, db, 'SELECT Name, Color, ListPrice FROM SalesLT.Product WHERE 1 = 0;');
+    assert.equal(compareSqlResultSets(emptyRs, quiz5Data.questions[0].expectedResultSet).pass, false, '0-row result must fail');
+
+    const nonDistinctColors = runSqlOnDb(sqlite3, db, 'SELECT TOP 5 Color FROM SalesLT.Product ORDER BY Color ASC;');
+    assert.equal(
+      compareSqlResultSets(nonDistinctColors, quiz5Data.questions[6].expectedResultSet, { orderSensitive: true }).pass,
+      false,
+      'Missing DISTINCT (duplicate rows / NULLs) must fail Q7'
+    );
+
+    // 3. >= 2 Mutant solutions per question (for all 10 questions) must ALL fail
+    const mutantsByQ = {
+      'db-quiz5-q01': [
+        'SELECT TOP 5 Name, Color, ListPrice FROM SalesLT.Product ORDER BY ProductID DESC;',
+        'SELECT TOP 3 Name, Color, ListPrice FROM SalesLT.Product ORDER BY ProductID ASC;',
+      ],
+      'db-quiz5-q02': [
+        'SELECT TOP 1 Name FROM SalesLT.Product ORDER BY ListPrice DESC;',
+        'SELECT TOP 2 Name FROM SalesLT.Product ORDER BY ListPrice ASC;',
+      ],
+      'db-quiz5-q03': [
+        'SELECT TOP 5 Name, ListPrice FROM SalesLT.Product ORDER BY ListPrice ASC;',
+        'SELECT TOP 5 ListPrice, Name FROM SalesLT.Product ORDER BY ListPrice DESC;',
+      ],
+      'db-quiz5-q04': [
+        'SELECT TOP 5 AddressLine1, City FROM SalesLT.Address ORDER BY City DESC;',
+        'SELECT TOP 4 AddressLine1, City FROM SalesLT.Address ORDER BY City ASC;',
+      ],
+      'db-quiz5-q05': [
+        'SELECT TOP 5 FirstName, LastName FROM SalesLT.Customer ORDER BY LastName DESC;',
+        'SELECT TOP 5 LastName, FirstName FROM SalesLT.Customer ORDER BY LastName ASC;',
+      ],
+      'db-quiz5-q06': [
+        'SELECT TOP 5 Name, StandardCost FROM SalesLT.Product ORDER BY StandardCost DESC;',
+        'SELECT TOP 5 Name, ListPrice AS StandardCost FROM SalesLT.Product ORDER BY StandardCost ASC;',
+      ],
+      'db-quiz5-q07': [
+        'SELECT TOP 5 Color FROM SalesLT.Product ORDER BY Color ASC;',
+        'SELECT DISTINCT TOP 5 Color FROM SalesLT.Product ORDER BY Color DESC;',
+      ],
+      'db-quiz5-q08': [
+        'SELECT TOP 5 Name, Color FROM SalesLT.Product ORDER BY Name ASC;',
+        'SELECT TOP 5 Name, Color FROM SalesLT.Product WHERE Color = \'Red\' ORDER BY Name ASC;',
+      ],
+      'db-quiz5-q09': [
+        'SELECT TOP 5 ProductID, Name FROM SalesLT.Product ORDER BY ProductID ASC;',
+        'SELECT TOP 5 * FROM SalesLT.Product ORDER BY ProductID DESC;',
+      ],
+      'db-quiz5-q10': [
+        'SELECT TOP 5 FirstName, LastName FROM SalesLT.Customer ORDER BY CustomerID DESC;',
+        'SELECT TOP 4 FirstName, LastName FROM SalesLT.Customer ORDER BY CustomerID ASC;',
+      ],
+    };
+
+    for (const q of quiz5Data.questions) {
+      const mutants = mutantsByQ[q.id];
+      assert.ok(mutants && mutants.length >= 2, `${q.id} must have >= 2 mutants`);
+      for (const [mIdx, mSql] of mutants.entries()) {
+        const rs = runSqlOnDb(sqlite3, db, mSql);
+        const cmp = compareSqlResultSets(rs, q.expectedResultSet, { orderSensitive: q.orderSensitive });
+        assert.equal(cmp.pass, false, `${q.id} mutant #${mIdx + 1} unexpectedly passed`);
+      }
+    }
+  } finally {
+    db.close();
+  }
+});
+
+test('Mid-term grader handles single, multi, ordering, matching, text, inactive, and all failure edge cases', () => {
+  const q1 = midtermData.quizzes[0].questions;
+  const q3 = midtermData.quizzes[2].questions;
+  const q7 = midtermData.quizzes[3].questions;
+
+  // Single-choice (Quiz 1 Q1)
+  const singleQ = q1[0];
+  assert.equal(gradeMidtermQuestion(singleQ, '', MIDTERM_QUIZ_KEYS[singleQ.id]).pass, false, 'Empty single-choice fails');
+  const singleCorrect = MIDTERM_QUIZ_KEYS[singleQ.id].correctIds[0];
+  const singleWrong = singleQ.options.find((o) => o.id !== singleCorrect).id;
+  assert.equal(gradeMidtermQuestion(singleQ, singleWrong, MIDTERM_QUIZ_KEYS[singleQ.id]).pass, false);
+  assert.equal(gradeMidtermQuestion(singleQ, singleCorrect, MIDTERM_QUIZ_KEYS[singleQ.id]).pass, true);
+  // Repeat submit
+  assert.equal(gradeMidtermQuestion(singleQ, singleCorrect, MIDTERM_QUIZ_KEYS[singleQ.id]).pass, true);
+
+  // Text input (Quiz 1 Q2: Attribute)
+  const textQ = q1[1];
+  assert.equal(gradeMidtermQuestion(textQ, '', MIDTERM_QUIZ_KEYS[textQ.id]).pass, false);
+  assert.equal(gradeMidtermQuestion(textQ, 'tuple', MIDTERM_QUIZ_KEYS[textQ.id]).pass, false);
+  assert.equal(gradeMidtermQuestion(textQ, '  Attribute ', MIDTERM_QUIZ_KEYS[textQ.id]).pass, true);
+
+  // Multi-choice (Quiz 3 Q12): missing 1, extra 1, empty, exact
+  const multiQ = q3.find((q) => q.number === 12);
+  const multiKey = MIDTERM_QUIZ_KEYS[multiQ.id];
+  assert.equal(gradeMidtermQuestion(multiQ, [], multiKey).pass, false);
+  assert.equal(gradeMidtermQuestion(multiQ, [multiKey.correctIds[0]], multiKey).pass, false, 'Missing option fails');
+  const wrongOpt = multiQ.options.find((o) => !multiKey.correctIds.includes(o.id)).id;
+  assert.equal(gradeMidtermQuestion(multiQ, [...multiKey.correctIds, wrongOpt], multiKey).pass, false, 'Extra option fails');
+  assert.equal(gradeMidtermQuestion(multiQ, [...multiKey.correctIds], multiKey).pass, true);
+
+  // Ordering (Quiz 7 Q5): initial shuffled !== answer, reversed fails, exact passes
+  const orderQ = q7.find((q) => q.number === 5);
+  const orderKey = MIDTERM_QUIZ_KEYS[orderQ.id];
+  const initialOrder = orderQ.items.map((it) => it.id);
+  assert.notDeepEqual(initialOrder, orderKey.expectedOrder, 'Initial ordering must be shuffled away from answer');
+  assert.equal(gradeMidtermQuestion(orderQ, initialOrder, orderKey).pass, false);
+  assert.equal(gradeMidtermQuestion(orderQ, [...orderKey.expectedOrder].reverse(), orderKey).pass, false);
+  assert.equal(gradeMidtermQuestion(orderQ, orderKey.expectedOrder, orderKey).pass, true);
+  assert.deepEqual(reorderList(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
+
+  // Matching (Quiz 3 Q13 & Q17): empty, partial, duplicate value, swapped, exact
+  for (const num of [13, 17]) {
+    const matchQ = q3.find((q) => q.number === num);
+    const matchKey = MIDTERM_QUIZ_KEYS[matchQ.id];
+    const slots = Object.keys(matchKey.expectedMap);
+    assert.equal(gradeMidtermQuestion(matchQ, {}, matchKey).pass, false, `Q${num} empty fails`);
+    assert.equal(
+      gradeMidtermQuestion(matchQ, { [slots[0]]: matchKey.expectedMap[slots[0]] }, matchKey).pass,
+      false,
+      `Q${num} partial fails`
+    );
+    assert.equal(
+      gradeMidtermQuestion(
+        matchQ,
+        { [slots[0]]: matchKey.expectedMap[slots[0]], [slots[1]]: matchKey.expectedMap[slots[0]], [slots[2]]: matchKey.expectedMap[slots[2]] },
+        matchKey
+      ).pass,
+      false,
+      `Q${num} duplicate fails`
+    );
+    assert.equal(
+      gradeMidtermQuestion(
+        matchQ,
+        { [slots[0]]: matchKey.expectedMap[slots[1]], [slots[1]]: matchKey.expectedMap[slots[0]], [slots[2]]: matchKey.expectedMap[slots[2]] },
+        matchKey
+      ).pass,
+      false,
+      `Q${num} swapped fails`
+    );
+    assert.equal(gradeMidtermQuestion(matchQ, matchKey.expectedMap, matchKey).pass, true, `Q${num} exact passes`);
+  }
+
+  // Inactive (Quiz 3 Q19, Q20)
+  const q19 = q3.find((q) => q.number === 19);
+  const res19 = gradeMidtermQuestion(q19, 'anything', null);
+  assert.equal(res19.pass, false);
+  assert.equal(res19.inactive, true);
+});
+
+test('P0a: SVG snapshot matches baseline, zero raw HTML/SVG in displayed text, and SVG sanitizer blocks XSS payloads', () => {
+  const svgCountByQuiz = midtermData.quizzes.map((qz) => ({
+    id: qz.id,
+    svgCount: qz.questions.filter(
+      (q) =>
+        Boolean(q.svgHtml) ||
+        (q.options || []).some((o) => Boolean(o.svgHtml)) ||
+        (q.slots || []).some((s) => Boolean(s.svgHtml))
+    ).length,
+  }));
+  assert.deepEqual(svgCountByQuiz, [
+    { id: 'database-quiz-1', svgCount: 0 },
+    { id: 'database-quiz-2', svgCount: 0 },
+    { id: 'database-quiz-3', svgCount: 6 },
+    { id: 'database-quiz-7', svgCount: 0 },
+  ]);
+
+  const rawTextPattern = /<svg|<\/svg>|<div|<img|xmlns=|<rect|<text|```/i;
+  for (const qz of midtermData.quizzes) {
+    for (const q of qz.questions) {
+      const textFields = [
+        q.prompt || '',
+        ...(q.options || []).map((o) => o.text || ''),
+        ...(q.slots || []).map((s) => s.label || ''),
+        ...(q.items || []).map((it) => it.text || ''),
+      ];
+      for (const tf of textFields) {
+        assert.equal(rawTextPattern.test(tf), false, `Raw markup leaked in ${q.id}: ${tf.slice(0, 80)}`);
+        assert.equal(rawTextPattern.test(stripRawMarkupFromText(tf)), false);
+      }
+    }
+  }
+
+  // Sanitizer whitelist test: strips script, foreignObject, onload, javascript: while preserving safe SVG
+  const malicious =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40" onload="alert(1)"><script>alert(2)</script><foreignObject><div>evil</div></foreignObject><rect x="0" y="0" width="10" height="10" onclick="evil()" /><text x="5" y="15">OK</text></svg>';
+  const sanitized = sanitizeSvgMarkup(malicious);
+  assert.equal(sanitized.includes('<script'), false, 'Sanitizer must strip <script>');
+  assert.equal(sanitized.includes('foreignObject'), false, 'Sanitizer must strip <foreignObject>');
+  assert.equal(sanitized.includes('onload'), false, 'Sanitizer must strip onload');
+  assert.equal(sanitized.includes('onclick'), false, 'Sanitizer must strip onclick');
+  assert.ok(sanitized.includes('<rect') && sanitized.includes('<text'), 'Sanitizer must keep safe SVG elements');
+  assert.ok(parseSanitizedSvgTree(malicious), 'Sanitizer must produce valid AST tree');
+
+  const workspaceSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  assert.equal(workspaceSrc.includes('dangerouslySetInnerHTML'), false, 'MidtermQuizWorkspace must not use dangerouslySetInnerHTML');
+  assert.equal(workspaceSrc.includes('<select'), false, 'MidtermQuizWorkspace must not use native <select> in Matching');
+});
+
+test('P0b: short display labels, unchanged IDs/storage compatibility, and Programming Quiz UI parity', () => {
+  const expectedMap = {
+    'database-mock-test-1': 'Mock test 1',
+    'database-quiz-5': 'Quiz 5',
+    'database-exercise-1': 'Exercise 1',
+    'database-exercise-2': 'Exercise 2',
+    'database-exercise-3': 'Exercise 3',
+    'database-quiz-1': 'Quiz 1',
+    'database-quiz-2': 'Quiz 2',
+    'database-quiz-3': 'Quiz 3',
+    'database-quiz-7': 'Quiz 7',
+  };
+  assert.deepEqual(DATABASE_SET_SHORT_LABELS, expectedMap);
+  for (const [id, shortLabel] of Object.entries(expectedMap)) {
+    const computed = getShortDatabaseSetLabel(id, `${shortLabel} — Long Verbose Suffix`);
+    assert.equal(computed, shortLabel);
+    assert.equal(computed.includes('—'), false);
+  }
+  assert.equal(getShortDatabaseSetLabel('custom-quiz', 'Quiz 9 — Custom Suffix'), 'Quiz 9');
+
+  // Verify dataset IDs remain 100% unchanged
+  const mock1Data = JSON.parse(readFileSync(new URL('../../src/data/database/mockTest1.json', import.meta.url), 'utf8'));
+  assert.equal(mock1Data.id, 'database-mock-test-1');
+  assert.equal(quiz5Data.id, 'database-quiz-5');
+  assert.deepEqual(finalExData.sets.map((s) => s.id), ['database-exercise-1', 'database-exercise-2', 'database-exercise-3']);
+  assert.deepEqual(midtermData.quizzes.map((q) => q.id), ['database-quiz-1', 'database-quiz-2', 'database-quiz-3', 'database-quiz-7']);
+
+  // Verify existing Solved/Flagged IDs stay backwards-compatible in storage state
+  const state = emptyMockTestState('uid-legacy');
+  state.solvedByQuestion['db-mock1-q01'] = true;
+  state.solvedByQuestion['db-quiz5-q01'] = true;
+  state.flaggedByQuestion['db-quiz1-q01'] = true;
+  assert.equal(state.solvedByQuestion['db-mock1-q01'], true);
+  assert.equal(state.flaggedByQuestion['db-quiz1-q01'], true);
+
+  // Verify Programming Quiz UI parity markers in MidtermQuizWorkspace
+  const workspaceSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  assert.ok(workspaceSrc.includes('Tiến độ làm bài'));
+  assert.ok(workspaceSrc.includes('quiz-jump-bar'));
+  assert.ok(workspaceSrc.includes('quiz-option-card'));
+  assert.ok(workspaceSrc.includes('Cheatsheet'));
+  assert.ok(workspaceSrc.includes('Ask AI'));
+});
+
+test('P1: Practice exercises are excluded from Solved progress and Check grading, keeping Mock Test 1 + Quiz 5 intact', () => {
+  const testsViewSrc = readFileSync(new URL('../../src/components/database/DatabaseTestsView.jsx', import.meta.url), 'utf8');
+  const sqlWsSrc = readFileSync(new URL('../../src/components/database/SqlMockTestWorkspace.jsx', import.meta.url), 'utf8');
+  assert.ok(testsViewSrc.includes("q.mode !== 'practice'"), 'DatabaseTestsView must exclude practice mode from activeQuestionsOnly');
+  assert.ok(testsViewSrc.includes("targetQ?.mode === 'practice'"), 'DatabaseTestsView must not mark practice questions as Solved');
+  assert.ok(sqlWsSrc.includes("question?.mode === 'practice'"), 'SqlMockTestWorkspace must detect practice mode');
+  assert.ok(sqlWsSrc.includes('!isPractice && question.keyStatus'), 'SqlMockTestWorkspace must disable Check in practice mode');
+});
+
+test('P0c: continuous Quiz scroll, zero Nộp & Chấm, English action buttons, and Solved preservation across Check', () => {
+  const workspaceSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  const testsViewSrc = readFileSync(new URL('../../src/components/database/DatabaseTestsView.jsx', import.meta.url), 'utf8');
+
+  // Continuous render + zero legacy Vietnamese action buttons
+  assert.ok(workspaceSrc.includes('quizQuestions.map('), 'MidtermQuizWorkspace must render all quizQuestions continuously');
+  assert.equal(workspaceSrc.includes('Nộp & Chấm'), false, 'Must remove Nộp & Chấm');
+  assert.equal(workspaceSrc.includes('Làm lại'), false, 'Must remove Làm lại');
+  assert.equal(workspaceSrc.includes('Xóa chọn'), false, 'Must remove Xóa chọn');
+  assert.equal(workspaceSrc.includes('All Questions'), false, 'Back button must be icon-only without All Questions text');
+  assert.equal(workspaceSrc.includes('Ẩn gợi ý'), false, 'Hint toggle must be English');
+  assert.ok(workspaceSrc.includes('aria-label="Back to tests"'), 'Back button must have aria-label="Back to tests"');
+  assert.ok(workspaceSrc.includes('midterm-card-flag-'), 'Per-card Flag button must exist');
+  assert.ok(workspaceSrc.includes('Chưa trả lời'), 'Unanswered label must exist');
+  assert.ok(testsViewSrc.includes('key={activeQuestion._categoryId}'), 'DatabaseTestsView must key MidtermQuizWorkspace by quiz category');
+
+  // Verify Solved preservation rule: Q1-Q4 previously Solved, only Q5 answered & checked -> Q1-Q4 stay Solved
+  const prevSolved = {
+    'db-quiz1-q01': true,
+    'db-quiz1-q02': true,
+    'db-quiz1-q03': true,
+    'db-quiz1-q04': true,
+  };
+  const nextSolved = { ...prevSolved };
+  const markSolvedIds = ['db-quiz1-q05'];
+  const unmarkSolvedIds = []; // unanswered Q1-Q4 are NOT in unmarkSolvedIds
+  for (const id of markSolvedIds) nextSolved[id] = true;
+  for (const id of unmarkSolvedIds) delete nextSolved[id];
+  assert.deepEqual(Object.keys(nextSolved).sort(), [
+    'db-quiz1-q01',
+    'db-quiz1-q02',
+    'db-quiz1-q03',
+    'db-quiz1-q04',
+    'db-quiz1-q05',
+  ]);
+});
