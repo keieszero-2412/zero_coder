@@ -1,35 +1,15 @@
 // =============================================
-// Multi-Provider AI Service with Auto-Fallback
+// Worker-Proxied Multi-Provider AI Service
 // =============================================
-// Single-point P0 probe snapshot (2026-11-30):
-//   ALIVE: Groq (qwen/qwen3.8-27b, openai/gpt-oss-120b), Gemini (gemini-3-flash-preview)
-//   RATE_LIMITED (429 upstream): OpenRouter (google/gemma-4-31b-it:free, google/gemma-4-26b-a4b-it:free)
-//   DEAD (excluded): Mistral (402 billing_no_api_budget_configured), gemini-3.6-flash (timeout),
-//     gemini-2.5-flash (404 deprecated), openrouter qwen/qwen3.8-27b:free (404 paid-only).
-// Runtime availability fluctuates under classroom load; waterfall + per-slot cooldown handle 429s dynamically.
+// All live AI API keys and provider failovers live strictly server-side
+// in the Cloudflare Worker (POST /v1/ai/chat). Zero AI keys are bundled into src/.
 
-// --- Provider Configuration ---
-const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
-
-const DEFAULT_GROQ_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
-const GROQ_DISPLAY_NAMES = {
-  'qwen/qwen3.8-27b': 'Groq (Qwen 27B)',
-  'openai/gpt-oss-120b': 'Groq (GPT-OSS 120B)',
-};
+export const AI_FALLBACK_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
 export const DEFAULT_GEMINI_MODELS = ['gemini-3-flash-preview'];
 export const DEFAULT_OPENROUTER_MODELS = [
   'google/gemma-4-31b-it:free',
   'google/gemma-4-26b-a4b-it:free',
 ];
-
-function resolveVerifiedGroqModels(overrideStr) {
-  const raw = String(overrideStr || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (raw.length === 0) return [...DEFAULT_GROQ_MODELS];
-  return [...new Set(raw)];
-}
 
 export function splitApiKeys(rawValue) {
   return String(rawValue || '')
@@ -39,7 +19,10 @@ export function splitApiKeys(rawValue) {
 }
 
 export function isLocalRouterAllowed({ isDev, hostname } = {}) {
-  const devFlag = isDev !== undefined ? Boolean(isDev) : Boolean(env?.DEV);
+  const devFlag =
+    isDev !== undefined
+      ? Boolean(isDev)
+      : Boolean(typeof import.meta !== 'undefined' && import.meta.env?.DEV);
   if (!devFlag) return false;
   const host = String(
     hostname !== undefined ? hostname : (globalThis?.location?.hostname || '')
@@ -47,81 +30,154 @@ export function isLocalRouterAllowed({ isDev, hostname } = {}) {
   return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
 }
 
-export const AI_FALLBACK_MODELS = resolveVerifiedGroqModels(env.VITE_GROQ_FALLBACK_MODELS);
-
-export function buildProvidersFromEnv(envObj = env, { includeLocalRouter = false } = {}) {
-  const list = [];
-  const groqModels = resolveVerifiedGroqModels(envObj?.VITE_GROQ_FALLBACK_MODELS);
-  const groqKeys = splitApiKeys(envObj?.VITE_GROQ_API_KEY);
-  const geminiKeys = splitApiKeys(envObj?.VITE_GEMINI_API_KEY);
-  const openRouterKeys = splitApiKeys(envObj?.VITE_OPENROUTER_API_KEY);
-
-  // 1. Groq (LPU ultra-fast inference; rotate all keySlots per model before falling back)
-  for (const modelId of groqModels) {
-    groqKeys.forEach((apiKey, keySlot) => {
-      list.push({
-        name: GROQ_DISPLAY_NAMES[modelId] || `Groq (${modelId})`,
-        type: 'openai-compatible',
-        providerId: 'groq',
-        model: modelId,
-        keySlot,
-        apiKey,
-        baseUrl: 'https://api.groq.com/openai/v1/chat/completions',
-        timeout: 8000,
-      });
-    });
+function validateWorkerBaseUrl(rawUrl, allowLoopback = false) {
+  if (!rawUrl) return '';
+  const parsed = new URL(rawUrl);
+  const isLoopback =
+    allowLoopback && parsed.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !isLoopback) {
+    throw new Error('AI Worker API requires HTTPS (or an explicit local loopback endpoint).');
   }
-
-  // 2. Gemini (Google GenAI REST v1beta with x-goog-api-key header)
-  for (const modelId of DEFAULT_GEMINI_MODELS) {
-    geminiKeys.forEach((apiKey, keySlot) => {
-      list.push({
-        name: `Gemini (${modelId})`,
-        type: 'gemini',
-        providerId: 'gemini',
-        model: modelId,
-        keySlot,
-        apiKey,
-        baseUrl: `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`,
-        timeout: 12000,
-      });
-    });
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('Invalid AI Worker API URL.');
   }
-
-  // 3. OpenRouter (Free tier fallback models)
-  for (const modelId of DEFAULT_OPENROUTER_MODELS) {
-    openRouterKeys.forEach((apiKey, keySlot) => {
-      list.push({
-        name: `OpenRouter (${modelId})`,
-        type: 'openai-compatible',
-        providerId: 'openrouter',
-        model: modelId,
-        keySlot,
-        apiKey,
-        baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
-        timeout: 12000,
-      });
-    });
-  }
-
-  // 4. Optional local router (dev + loopback only — never probed in production builds)
-  if (includeLocalRouter && isLocalRouterAllowed()) {
-    list.push({
-      name: 'Local Router',
-      type: 'openai-compatible',
-      providerId: 'local-router',
-      model: 'local-default',
-      keySlot: 0,
-      apiKey: 'local',
-      baseUrl: 'http://127.0.0.1:20128/v1/chat/completions',
-      timeout: 4000,
-    });
-  }
-
-  return list;
+  return rawUrl.replace(/\/$/, '');
 }
 
-const providers = buildProvidersFromEnv(env);
+async function resolveWorkerContext({ workerUrl = '', getIdToken = null } = {}) {
+  if (workerUrl && typeof getIdToken === 'function') {
+    return {
+      root: validateWorkerBaseUrl(workerUrl, true),
+      getIdToken,
+    };
+  }
+  const { auth, envConfig } = await import('./firebase.js');
+  const allowLoopback = Boolean(envConfig?.useEmulator || isLocalRouterAllowed());
+  const viteAiUrl = typeof import.meta !== 'undefined' ? (import.meta.env?.VITE_AI_WORKER_URL || '') : '';
+  const viteImgUrl = typeof import.meta !== 'undefined' ? (import.meta.env?.VITE_IMAGES_WORKER_URL || '') : '';
+  const rawUrl = workerUrl || viteAiUrl || envConfig?.workerUrl || viteImgUrl || '';
+  if (!rawUrl) {
+    throw new Error('AI Worker proxy chưa được cấu hình (VITE_IMAGES_WORKER_URL).');
+  }
+  const root = validateWorkerBaseUrl(rawUrl, allowLoopback);
+  const tokenResolver =
+    typeof getIdToken === 'function'
+      ? getIdToken
+      : async (forceRefresh = false) => {
+          if (!auth?.currentUser?.getIdToken) {
+            const err = new Error('Vui lòng đăng nhập để sử dụng Trợ lý AI.');
+            err.status = 401;
+            throw err;
+          }
+          return await auth.currentUser.getIdToken(forceRefresh);
+        };
+  return { root, getIdToken: tokenResolver };
+}
+
+export async function callAiViaWorker({
+  systemPrompt = '',
+  chatHistory = [],
+  userMessage = '',
+  workerUrl = '',
+  getIdToken = null,
+  fetcher = (...args) => globalThis.fetch(...args),
+  inFlightMap = inFlightRequests,
+  dedupKey = null,
+  maxHistoryTurns = 8,
+  maxHistoryChars = 6000,
+} = {}) {
+  if (dedupKey && inFlightMap.has(dedupKey)) {
+    return inFlightMap.get(dedupKey);
+  }
+
+  const trimmedHistory = trimChatHistory(chatHistory, {
+    maxTurns: maxHistoryTurns,
+    maxChars: maxHistoryChars,
+  });
+
+  const execute = async () => {
+    const { root, getIdToken: resolveToken } = await resolveWorkerContext({ workerUrl, getIdToken });
+    const body = buildOpenAIRequestBody('auto', systemPrompt, trimmedHistory, userMessage);
+    body.stream = false;
+
+    const sendOnce = async (forceRefresh) => {
+      const token = await resolveToken(forceRefresh);
+      if (!token) {
+        const authErr = new Error('Vui lòng đăng nhập để sử dụng Trợ lý AI.');
+        authErr.status = 401;
+        throw authErr;
+      }
+      return await fetcher(`${root}/v1/ai/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(25000),
+        redirect: 'error',
+      });
+    };
+
+    let response = await sendOnce(false);
+    if (response.status === 401) {
+      response = await sendOnce(true);
+    }
+
+    if (!response.ok) {
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
+      if (response.status === 401) {
+        const authErr = new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để sử dụng Trợ lý AI.');
+        authErr.status = 401;
+        throw authErr;
+      }
+      if (response.status === 429) {
+        const retryMs = Number(data?.retryAfterMs) || parseRetryAfterMs(response.headers?.get?.('retry-after'));
+        const waitSecs = Math.max(1, Math.ceil(retryMs / 1000));
+        const rateErr = new Error(
+          data?.error ||
+            `Bạn hoặc hệ thống AI đang chạm giới hạn 429. Vui lòng đợi khoảng ${waitSecs} giây rồi thử lại.`
+        );
+        rateErr.status = 429;
+        rateErr.code = data?.code || 'RATE_LIMITED';
+        rateErr.retryAfterMs = retryMs;
+        throw rateErr;
+      }
+      const apiErr = new Error(data?.error || `Không thể kết nối AI proxy (${response.status}).`);
+      apiErr.status = response.status;
+      apiErr.code = data?.code || 'AI_PROXY_ERROR';
+      throw apiErr;
+    }
+
+    const data = await response.json();
+    const text = String(data?.content || '');
+    if (!text.trim()) {
+      const emptyErr = new Error('AI proxy trả về phản hồi rỗng. Vui lòng thử lại.');
+      emptyErr.status = 502;
+      throw emptyErr;
+    }
+
+    return {
+      text,
+      providerName: data?.provider || 'worker',
+      modelName: data?.model || 'proxy',
+    };
+  };
+
+  const promise = execute().finally(() => {
+    if (dedupKey) inFlightMap.delete(dedupKey);
+  });
+
+  if (dedupKey) {
+    inFlightMap.set(dedupKey, promise);
+  }
+  return promise;
+}
 
 export function parseRetryAfterMs(headerValue, defaultMs = 15000) {
   if (headerValue === null || headerValue === undefined || headerValue === '') return defaultMs;
@@ -232,7 +288,7 @@ function isRateLimitError(err) {
 }
 
 export async function callAiWithFallback({
-  providersList = providers,
+  providersList = [],
   systemPrompt = '',
   chatHistory = [],
   userMessage = '',
@@ -246,7 +302,7 @@ export async function callAiWithFallback({
 } = {}) {
   const list = Array.isArray(providersList) ? providersList : [];
   if (list.length === 0) {
-    throw new Error('Chưa cấu hình API Key nào. Vui lòng thêm ít nhất 1 key vào file .env.');
+    throw new Error('Không có cấu hình provider khả dụng.');
   }
 
   if (dedupKey && inFlightMap.has(dedupKey)) {
@@ -453,8 +509,10 @@ async function callOpenAICompatible(provider, systemPrompt, chatHistory, lastMes
 // --- Gemini API Call via x-goog-api-key Header & AbortController ---
 async function callGemini(provider, systemPrompt, chatHistory, lastMessage) {
   const requestBody = buildGeminiRequestBody(systemPrompt, chatHistory, lastMessage);
-  const endpoint = provider.baseUrl
-    || `https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent`;
+  const endpoint = provider.baseUrl;
+  if (!endpoint) {
+    throw Object.assign(new Error('Missing Gemini endpoint'), { status: 500 });
+  }
 
   const controller = new AbortController();
   const timeoutMs = provider.timeout || 12000;
@@ -543,10 +601,6 @@ async function getWebsiteContext() {
 
 // --- Main Export ---
 export async function askAIForHelp(problem, userCode, testResults, chatHistory = [], isFixMode = false) {
-  if (providers.length === 0) {
-    throw new Error('Chưa cấu hình API Key nào. Vui lòng thêm ít nhất 1 key vào file .env (VITE_GEMINI_API_KEY, VITE_GROQ_API_KEY, VITE_MISTRAL_API_KEY, hoặc VITE_CEREBRAS_API_KEY).');
-  }
-
   // --- Build prompt ---
   const isMCQ = problem.type === 'multiple_choice';
   const failingTests = testResults.filter(r => !r.passed);
@@ -722,8 +776,7 @@ You MUST implement or preserve the EXACT function name(s) above. DO NOT change t
   }
 
   const dedupKey = `help:${problem?.id || problem?.title || 'unknown'}:${isFixMode}:${userMessage}`;
-  return callAiWithFallback({
-    providersList: providers,
+  return callAiViaWorker({
     systemPrompt,
     chatHistory,
     userMessage: userMessageForModel,
@@ -920,10 +973,6 @@ export async function askAIForLearning(
   chatHistory = [],
   options = {}
 ) {
-  if (providers.length === 0) {
-    throw new Error('Chưa cấu hình API Key nào. Vui lòng thêm ít nhất 1 key vào file .env.');
-  }
-
   const course = options?.course || 'programming';
   const mode = options?.mode || 'learn';
   const websiteContext = course === 'database' ? '' : await getWebsiteContext();
@@ -952,8 +1001,7 @@ export async function askAIForLearning(
   }
 
   const dedupKey = `learn:${course}:${mode}:${notebookTitle || 'unknown'}:${userMessage}`;
-  return callAiWithFallback({
-    providersList: providers,
+  return callAiViaWorker({
     systemPrompt,
     chatHistory,
     userMessage,

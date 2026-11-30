@@ -10,8 +10,8 @@ import {
   buildHelpSystemPrompt,
   buildLearningSystemPrompt,
   buildOpenAIRequestBody,
-  buildProvidersFromEnv,
   calculateCapacityFormula,
+  callAiViaWorker,
   callAiWithFallback,
   detectPromptLeaks,
   estimateRequestTokens,
@@ -325,95 +325,60 @@ test('trimChatHistory, estimateRequestTokens, and calculateCapacityFormula behav
   assert.equal(capSplit.estimatedActiveUsers, 10);
 });
 
-test('buildProvidersFromEnv restores multi-key same-model rotation before next model/provider', async () => {
-  const list = buildProvidersFromEnv({
-    VITE_GROQ_API_KEY: 'key-slot-0, key-slot-1',
-    VITE_GEMINI_API_KEY: 'gem-key-0',
-    VITE_OPENROUTER_API_KEY: 'or-key-0',
-  });
+test('src/config/aiService.js contains zero client-side AI key refs or direct third-party AI URLs', () => {
+  const aiServiceSource = readFileSync(join(process.cwd(), 'src', 'config', 'aiService.js'), 'utf8');
+  assert.equal(/VITE_(GROQ|GEMINI|OPENROUTER|MISTRAL|CEREBRAS|9ROUTER)_API_KEY/.test(aiServiceSource), false);
+  assert.equal(/api\.groq\.com|generativelanguage\.googleapis\.com|openrouter\.ai|api\.mistral\.ai/.test(aiServiceSource), false);
+  assert.ok(DEFAULT_GEMINI_MODELS.includes('gemini-3-flash-preview'));
+  assert.ok(DEFAULT_OPENROUTER_MODELS.includes('google/gemma-4-31b-it:free'));
+});
 
-  assert.equal(list[0].providerId, 'groq');
-  assert.equal(list[0].model, 'qwen/qwen3.8-27b');
-  assert.equal(list[0].keySlot, 0);
-  assert.equal(list[1].providerId, 'groq');
-  assert.equal(list[1].model, 'qwen/qwen3.8-27b');
-  assert.equal(list[1].keySlot, 1);
-  assert.equal(list[2].model, 'openai/gpt-oss-120b');
-  assert.equal(list.some((p) => p.providerId === 'gemini' && p.model === DEFAULT_GEMINI_MODELS[0]), true);
-  assert.equal(list.some((p) => p.providerId === 'openrouter' && p.model === DEFAULT_OPENROUTER_MODELS[0]), true);
-
-  const cooldownMap = new Map();
-  let fakeNow = 50000;
-  const attempts = [];
-  const res = await callAiWithFallback({
-    providersList: list,
-    systemPrompt: 'sys',
-    userMessage: 'test key rotation',
-    cooldownMap,
-    inFlightMap: new Map(),
-    now: () => fakeNow,
-    callProviderFn: async (p) => {
-      attempts.push(`${p.providerId}:${p.model}:k${p.keySlot}`);
-      if (p.keySlot === 0 && p.model === 'qwen/qwen3.8-27b') {
-        const err = new Error('rate limit');
-        err.status = 429;
-        err.retryAfterMs = 1000;
-        throw err;
+test('callAiViaWorker sends POST /v1/ai/chat with Bearer token, retries 401 once, and surfaces 429 retryAfterMs', async () => {
+  const seen = [];
+  let tokenCall = 0;
+  const res = await callAiViaWorker({
+    workerUrl: 'http://127.0.0.1:18787',
+    systemPrompt: 'System SQL',
+    chatHistory: [{ role: 'user', content: 'Hi' }],
+    userMessage: 'Help',
+    getIdToken: async (forceRefresh) => {
+      tokenCall += 1;
+      return forceRefresh ? 'fresh-jwt' : 'stale-jwt';
+    },
+    fetcher: async (url, init) => {
+      seen.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+      if (init.headers.Authorization === 'Bearer stale-jwt') {
+        return new Response(JSON.stringify({ error: 'expired' }), { status: 401 });
       }
-      return 'Rotated to keySlot 1';
+      return new Response(
+        JSON.stringify({ content: 'Worker proxy OK', provider: 'groq', model: 'qwen/qwen3.8-27b' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
     },
   });
 
-  assert.equal(res.text, 'Rotated to keySlot 1');
-  assert.deepEqual(attempts, ['groq:qwen/qwen3.8-27b:k0', 'groq:qwen/qwen3.8-27b:k1']);
-  assert.ok(cooldownMap.get('groq:qwen/qwen3.8-27b:k0') > fakeNow, 'Only keySlot 0 is cooled down');
-  assert.equal(cooldownMap.has('groq:qwen/qwen3.8-27b:k1'), false, 'keySlot 1 remains active');
-});
+  assert.equal(tokenCall, 2);
+  assert.equal(seen[0].url, 'http://127.0.0.1:18787/v1/ai/chat');
+  assert.equal(seen[1].headers.Authorization, 'Bearer fresh-jwt');
+  assert.equal(seen[1].body.stream, false);
+  assert.equal(res.text, 'Worker proxy OK');
+  assert.equal(res.providerName, 'groq');
+  assert.equal(res.modelName, 'qwen/qwen3.8-27b');
 
-test('multi-provider fetch normalizes OpenAI-compatible and Gemini x-goog-api-key header cleanly', async () => {
-  const list = buildProvidersFromEnv({
-    VITE_GROQ_API_KEY: 'mock-groq-key',
-    VITE_GEMINI_API_KEY: 'mock-gemini-key',
-    VITE_OPENROUTER_API_KEY: 'mock-or-key',
-  });
-
-  const origFetch = globalThis.fetch;
-  const seenCalls = [];
-  globalThis.fetch = async (url, init = {}) => {
-    seenCalls.push({ url: String(url), headers: init.headers || {}, body: JSON.parse(init.body || '{}') });
-    if (String(url).includes('api.groq.com')) {
-      return new Response(JSON.stringify({ error: { message: '429' } }), {
-        status: 429,
-        headers: { 'retry-after': '1', 'content-type': 'application/json' },
-      });
-    }
-    if (String(url).includes('generativelanguage.googleapis.com')) {
-      assert.equal(String(url).includes('?key='), false, 'Gemini URL must NEVER contain ?key=');
-      assert.equal(init.headers['x-goog-api-key'], 'mock-gemini-key', 'Gemini must receive x-goog-api-key header');
-      return new Response(
-        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Gemini normalized OK' }] } }] }),
-        { status: 200, headers: { 'content-type': 'application/json' } }
-      );
-    }
-    return new Response(JSON.stringify({ error: { message: 'unexpected' } }), { status: 500 });
-  };
-
-  try {
-    const res = await callAiWithFallback({
-      providersList: list,
-      systemPrompt: 'System SQL',
-      chatHistory: [{ role: 'user', content: 'Hi' }],
-      userMessage: 'Help',
-      cooldownMap: new Map(),
-      inFlightMap: new Map(),
-    });
-    assert.equal(res.providerName, 'Gemini (gemini-3-flash-preview)');
-    assert.equal(res.text, 'Gemini normalized OK');
-    assert.equal(seenCalls.length, 3, '2 Groq models (429) -> Gemini (200)');
-    assert.equal(seenCalls[2].body.systemInstruction.parts[0].text, 'System SQL');
-  } finally {
-    globalThis.fetch = origFetch;
-  }
+  await assert.rejects(
+    callAiViaWorker({
+      workerUrl: 'http://127.0.0.1:18787',
+      systemPrompt: 'sys',
+      userMessage: 'rate limit',
+      getIdToken: async () => 'jwt',
+      fetcher: async () =>
+        new Response(JSON.stringify({ code: 'USER_RATE_LIMITED', retryAfterMs: 3000 }), {
+          status: 429,
+          headers: { 'Retry-After': '3', 'Content-Type': 'application/json' },
+        }),
+    }),
+    (err) => err.status === 429 && err.retryAfterMs === 3000
+  );
 });
 
 test('isLocalRouterAllowed enforces both dev and loopback hostname branches', () => {
@@ -421,9 +386,6 @@ test('isLocalRouterAllowed enforces both dev and loopback hostname branches', ()
   assert.equal(isLocalRouterAllowed({ isDev: true, hostname: '127.0.0.1' }), true);
   assert.equal(isLocalRouterAllowed({ isDev: false, hostname: 'localhost' }), false);
   assert.equal(isLocalRouterAllowed({ isDev: true, hostname: 'zerocoder.pages.dev' }), false);
-
-  const prodList = buildProvidersFromEnv({ VITE_GROQ_API_KEY: 'k' }, { includeLocalRouter: true });
-  assert.equal(prodList.some((p) => p.providerId === 'local-router'), false, 'Non-browser/non-dev skips local router');
 });
 
 test('cross-provider payload builders pass normalized leak check with positive control', () => {

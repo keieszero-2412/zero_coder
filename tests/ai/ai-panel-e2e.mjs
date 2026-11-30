@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -32,12 +33,14 @@ const ISO_FS_PORT = 18080;
 const ISO_HUB_PORT = 14400;
 const ISO_LOG_PORT = 14500;
 const ISO_WORKER_PORT = 18787;
+const ISO_MOCK_UPSTREAM_PORT = 18888;
 const ISO_WRANGLER_INSPECTOR_PORT = 19229;
 const ISO_VITE_PORT = 4177;
 
 const AUTH_URL = `http://127.0.0.1:${ISO_AUTH_PORT}`;
 const FS_URL = `http://127.0.0.1:${ISO_FS_PORT}`;
 const WORKER_URL = `http://127.0.0.1:${ISO_WORKER_PORT}`;
+const MOCK_UPSTREAM_URL = `http://127.0.0.1:${ISO_MOCK_UPSTREAM_PORT}`;
 const BASE_URL = `http://127.0.0.1:${ISO_VITE_PORT}`;
 const PASSWORD = 'AiPanelE2eUser123!';
 const USER_BLUE = { uid: 'ai-blue-e2e-0001', email: 'blue.ai.e2e@example.com', code: 'Blue' };
@@ -188,11 +191,84 @@ async function main() {
   });
 
   let emuProc = null;
+  let mockUpstreamServer = null;
   let wranglerProc = null;
   let viteProc = null;
   let browser = null;
 
+  const capturedAiRequests = [];
+  let mockSeq = 0;
+
   try {
+    mockUpstreamServer = http.createServer((req, res) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        let body = {};
+        try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch {}
+        const reqPath = String(req.url || '');
+        const isGemini = reqPath.includes(':generateContent');
+        const isOpenRouter = reqPath.startsWith('/api/v1/chat/completions');
+        const providerId = isGemini ? 'gemini' : isOpenRouter ? 'openrouter' : 'groq';
+        let modelId = body?.model || '';
+        let sys = '';
+        let user = '';
+        if (isGemini) {
+          assert.equal(reqPath.includes('?key='), false, 'Gemini upstream URL must NEVER contain ?key=');
+          assert.equal(req.headers['x-goog-api-key'], 'e2e-mock-gemini-key', 'Worker must send x-goog-api-key header');
+          const m = reqPath.match(/models\/([^:]+):generateContent/);
+          modelId = m ? m[1] : 'gemini';
+          sys = (body?.systemInstruction?.parts || []).map((p) => p?.text || '').join('\n');
+          user = (body?.contents || []).filter((c) => c.role === 'user').map((c) => (c.parts || []).map((p) => p?.text || '').join('')).join('\n');
+        } else {
+          sys = (body?.messages || []).find((m) => m.role === 'system')?.content || '';
+          user = (body?.messages || []).filter((m) => m.role === 'user').map((m) => m.content).join('\n');
+        }
+        mockSeq += 1;
+        capturedAiRequests.push({ seq: mockSeq, providerId, modelId, systemPrompt: sys, userPrompt: user, raw: JSON.stringify(body) });
+
+        if (user.includes('TRIGGER_CROSS_PROVIDER_429') && providerId === 'groq') {
+          res.writeHead(429, { 'Retry-After': '1', 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: { message: `Mock 429 on Groq ${modelId}` } }));
+          return;
+        }
+        if (user.includes('TRIGGER_429_WATERFALL') && modelId === 'qwen/qwen3.8-27b') {
+          res.writeHead(429, { 'Retry-After': '1', 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: { message: 'Mock 429 on primary model' } }));
+          return;
+        }
+
+        const isDatabase = sys.includes('AI SQL & Database assistant');
+        let reply;
+        if (user.includes('TRIGGER_CROSS_PROVIDER_429')) {
+          reply = `Cross-Provider Fallback Reply #${mockSeq} from ${modelId}: Đã chuyển sang Gemini thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (user.includes('TRIGGER_429_WATERFALL')) {
+          reply = `Waterfall Fallback Reply #${mockSeq} from ${modelId}: Đã tự động chuyển model thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (sys.includes('WIDE_MOBILE_DIFF')) {
+          reply = `Wide mobile diff test:\n\`\`\`sql\nSELECT ProductID, Name, ProductNumber, Color, ListPrice, StandardCost, SellStartDate FROM SalesLT.Product WHERE Name = 'VERRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRY_LONG_TOKEN';\n\`\`\``;
+        } else if (sys.includes('OVERSIZED_REWRITE_MARKER')) {
+          reply = `Oversized SQL rewrite:\n\`\`\`sql\nSELECT a.col1\nFROM tbl_a a\nJOIN tbl_b b ON a.id = b.id\nJOIN tbl_c c ON b.id = c.id\nJOIN tbl_d d ON c.id = d.id\nWHERE a.x > 1\n  AND b.y < 2\n  AND c.z = 3\n  AND d.w IS NOT NULL\nGROUP BY a.col1;\n\`\`\``;
+        } else if (sys.includes('SQL_LOCAL_EDIT_MARKER')) {
+          reply = `Localized fix #${mockSeq} for SQL_LOCAL_EDIT_MARKER:\n\`\`\`sql\nSELECT TOP 5 ProductID, Name\nFROM SalesLT.Product -- SQL_LOCAL_EDIT_MARKER\nWHERE ListPrice >= 500;\n\`\`\``;
+        } else if (isDatabase) {
+          reply = `Mock SQL Reply #${mockSeq}: Kiểm tra lại cột và điều kiện WHERE trong truy vấn T-SQL hiện tại.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (sys.includes('PY_LIVE_TURN1')) {
+          reply = `Mock Python Reply #${mockSeq}: Sửa giá trị trả về tối thiểu.\n\`\`\`python\ndef demo():\n    return 42  # PY_LIVE_TURN1_FIXED\n\`\`\``;
+        } else if (sys.includes('PY_LIVE_TURN2')) {
+          reply = `Mock Python Reply #${mockSeq}: Sửa bước 2 tối thiểu.\n\`\`\`python\ndef demo():\n    return 99  # PY_LIVE_TURN2_FIXED\n\`\`\``;
+        } else {
+          reply = `Mock Python Reply #${mockSeq}: Đây là gợi ý sửa tối thiểu cho đoạn code hiện tại của bạn.\n\`\`\`python\ndef fixed_fn():\n    return 42\n\`\`\``;
+        }
+
+        const responseBody = isGemini
+          ? { candidates: [{ content: { parts: [{ text: reply }] } }] }
+          : { choices: [{ message: { content: reply } }] };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(responseBody));
+      });
+    });
+    await new Promise((resolve) => mockUpstreamServer.listen(ISO_MOCK_UPSTREAM_PORT, '127.0.0.1', resolve));
+
     const firebaseCli = resolveFirebaseCli();
     let emuLogs = '';
     emuProc = spawn(
@@ -227,6 +303,12 @@ async function main() {
         '--var', `FIREBASE_AUTH_EMULATOR_HOST:127.0.0.1:${ISO_AUTH_PORT}`,
         '--var', `FIRESTORE_EMULATOR_HOST:127.0.0.1:${ISO_FS_PORT}`,
         '--var', `ALLOWED_ORIGINS:${BASE_URL}`,
+        '--var', 'ENVIRONMENT:local',
+        '--var', `AI_UPSTREAM_MOCK_ORIGIN:${MOCK_UPSTREAM_URL}`,
+        '--var', 'AI_RATE_LIMIT_PER_MIN:60',
+        '--var', 'GROQ_API_KEY:e2e-mock-groq-key',
+        '--var', 'GEMINI_API_KEY:e2e-mock-gemini-key',
+        '--var', 'OPENROUTER_API_KEY:e2e-mock-or-key',
       ],
       { stdio: 'pipe', env: { ...process.env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' } }
     );
@@ -253,9 +335,6 @@ async function main() {
           VITE_IMAGES_ENABLED: 'true',
           VITE_IMAGES_WORKER_URL: WORKER_URL,
           VITE_LOCAL_PREAUTH_URL: '',
-          VITE_GROQ_API_KEY: 'e2e-mock-groq-key',
-          VITE_GEMINI_API_KEY: 'e2e-mock-gemini-key',
-          VITE_OPENROUTER_API_KEY: 'e2e-mock-or-key',
         },
       }
     );
@@ -263,12 +342,18 @@ async function main() {
     viteProc.stderr.on('data', (d) => { viteLogs += d.toString(); });
     await waitForCheck('Isolated Vite', () => isReachable(`${BASE_URL}/auth`), 45000, () => viteLogs);
 
+    // Verify unauthenticated direct call to Worker /v1/ai/chat returns 401
+    const unauthAiRes = await fetch(`${WORKER_URL}/v1/ai/chat`, {
+      method: 'POST',
+      headers: { Origin: BASE_URL, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+    });
+    assert.equal(unauthAiRes.status, 401, 'Unauthenticated /v1/ai/chat must return 401');
+
     browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 
     const networkPolicy = { typeA: 0, typeB: [], typeC: [] };
-    const capturedAiRequests = [];
-    let mockSeq = 0;
 
     await context.route('**/*', async (route) => {
       const reqUrl = route.request().url();
@@ -281,77 +366,6 @@ async function main() {
       }
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
         await route.continue();
-        return;
-      }
-      const isGroq = parsed.hostname === 'api.groq.com' && parsed.pathname === '/openai/v1/chat/completions';
-      const isOpenRouter = parsed.hostname === 'openrouter.ai' && parsed.pathname === '/api/v1/chat/completions';
-      const isGemini = parsed.hostname === 'generativelanguage.googleapis.com' && parsed.pathname.includes(':generateContent');
-      if (isGroq || isOpenRouter || isGemini) {
-        mockSeq += 1;
-        const body = route.request().postDataJSON();
-        let modelId = body?.model || '';
-        let sys = '';
-        let user = '';
-        if (isGemini) {
-          const m = parsed.pathname.match(/models\/([^:]+):generateContent/);
-          modelId = m ? m[1] : 'gemini';
-          sys = (body?.systemInstruction?.parts || []).map((p) => p?.text || '').join('\n');
-          user = (body?.contents || []).filter((c) => c.role === 'user').map((c) => (c.parts || []).map((p) => p?.text || '').join('')).join('\n');
-        } else {
-          sys = (body?.messages || []).find((m) => m.role === 'system')?.content || '';
-          user = (body?.messages || []).filter((m) => m.role === 'user').map((m) => m.content).join('\n');
-        }
-        capturedAiRequests.push({ seq: mockSeq, providerHost: parsed.hostname, modelId, systemPrompt: sys, userPrompt: user, raw: JSON.stringify(body) });
-
-        // D3 429 Waterfall simulation (same-provider + cross-provider)
-        if (user.includes('TRIGGER_CROSS_PROVIDER_429') && isGroq) {
-          await route.fulfill({
-            status: 429,
-            headers: { 'Retry-After': '1', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ error: { message: `Mock 429 on Groq ${modelId}` } }),
-          });
-          return;
-        }
-        if (user.includes('TRIGGER_429_WATERFALL') && modelId === 'qwen/qwen3.8-27b') {
-          await route.fulfill({
-            status: 429,
-            headers: { 'Retry-After': '1', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ error: { message: 'Mock 429 on primary model' } }),
-          });
-          return;
-        }
-
-        const isDatabase = sys.includes('AI SQL & Database assistant');
-        let reply;
-        if (user.includes('TRIGGER_CROSS_PROVIDER_429')) {
-          reply = `Cross-Provider Fallback Reply #${mockSeq} from ${modelId}: Đã chuyển sang Gemini thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
-        } else if (user.includes('TRIGGER_429_WATERFALL')) {
-          reply = `Waterfall Fallback Reply #${mockSeq} from ${modelId}: Đã tự động chuyển model thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
-        } else if (sys.includes('WIDE_MOBILE_DIFF')) {
-          reply = `Wide mobile diff test:\n\`\`\`sql\nSELECT ProductID, Name, ProductNumber, Color, ListPrice, StandardCost, SellStartDate FROM SalesLT.Product WHERE Name = 'VERRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRY_LONG_TOKEN';\n\`\`\``;
-        } else if (sys.includes('OVERSIZED_REWRITE_MARKER')) {
-          reply = `Oversized SQL rewrite:\n\`\`\`sql\nSELECT a.col1\nFROM tbl_a a\nJOIN tbl_b b ON a.id = b.id\nJOIN tbl_c c ON b.id = c.id\nJOIN tbl_d d ON c.id = d.id\nWHERE a.x > 1\n  AND b.y < 2\n  AND c.z = 3\n  AND d.w IS NOT NULL\nGROUP BY a.col1;\n\`\`\``;
-        } else if (sys.includes('SQL_LOCAL_EDIT_MARKER')) {
-          reply = `Localized fix #${mockSeq} for SQL_LOCAL_EDIT_MARKER:\n\`\`\`sql\nSELECT TOP 5 ProductID, Name\nFROM SalesLT.Product -- SQL_LOCAL_EDIT_MARKER\nWHERE ListPrice >= 500;\n\`\`\``;
-        } else if (isDatabase) {
-          reply = `Mock SQL Reply #${mockSeq}: Kiểm tra lại cột và điều kiện WHERE trong truy vấn T-SQL hiện tại.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
-        } else if (sys.includes('PY_LIVE_TURN1')) {
-          reply = `Mock Python Reply #${mockSeq}: Sửa giá trị trả về tối thiểu.\n\`\`\`python\ndef demo():\n    return 42  # PY_LIVE_TURN1_FIXED\n\`\`\``;
-        } else if (sys.includes('PY_LIVE_TURN2')) {
-          reply = `Mock Python Reply #${mockSeq}: Sửa bước 2 tối thiểu.\n\`\`\`python\ndef demo():\n    return 99  # PY_LIVE_TURN2_FIXED\n\`\`\``;
-        } else {
-          reply = `Mock Python Reply #${mockSeq}: Đây là gợi ý sửa tối thiểu cho đoạn code hiện tại của bạn.\n\`\`\`python\ndef fixed_fn():\n    return 42\n\`\`\``;
-        }
-
-        const responseBody = isGemini
-          ? { candidates: [{ content: { parts: [{ text: reply }] } }] }
-          : { choices: [{ message: { content: reply } }] };
-
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(responseBody),
-        });
         return;
       }
 
@@ -444,12 +458,16 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
 
     await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
-    await page.waitForTimeout(80);
+    await page.waitForSelector('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant, [data-testid="ai-chat-error"]', { timeout: 10000 });
+    const errVisible = await page.locator('[data-testid="ai-chat-error"]').isVisible();
+    if (errVisible) {
+      throw new Error(`AI chat error visible instead of reply: ${await page.locator('[data-testid="ai-chat-error"]').innerText()}`);
+    }
     const dbT1Len = await page.evaluate(() => {
       const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
       return bubbles[bubbles.length - 1]?.innerText.length || 0;
     });
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(250);
     const dbT2Len = await page.evaluate(() => {
       const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
       return bubbles[bubbles.length - 1]?.innerText.length || 0;
@@ -683,7 +701,7 @@ async function main() {
       { timeout: 10000 }
     );
     const crossReqs = capturedAiRequests.slice(seqBeforeCross);
-    assert.ok(crossReqs.some((r) => r.providerHost === 'generativelanguage.googleapis.com' && r.modelId === 'gemini-3-flash-preview'), 'Cross-provider 429 must fail over to Gemini');
+    assert.ok(crossReqs.some((r) => r.providerId === 'gemini' && r.modelId === 'gemini-3-flash-preview'), 'Cross-provider 429 must fail over to Gemini');
     assert.equal(await page.locator('[data-testid="ai-chat-error"]').isVisible(), false, 'Successful cross-provider waterfall must not show error banner');
 
     // D2: Drag horizontal & vertical splitters on SqlPlaygroundView
@@ -812,6 +830,7 @@ async function main() {
     );
   } finally {
     if (browser) await browser.close().catch(() => {});
+    if (mockUpstreamServer) await new Promise((r) => mockUpstreamServer.close(() => r())).catch(() => {});
     killProc(viteProc);
     killProc(wranglerProc);
     killProc(emuProc);

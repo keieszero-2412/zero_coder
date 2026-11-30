@@ -4,6 +4,7 @@ import { createTokenVerifier } from './firebaseToken.js';
 import { createFirestoreMetadata } from './metadata.js';
 import { handlePdfRequest } from './pdfs.js';
 import { handleSqlDbRequest } from './sqlDbs.js';
+import { handleAiChatRequest } from './aiProxy.js';
 
 const failure = (status, message) => Object.assign(new Error(message), { status });
 async function boundedBody(request) {
@@ -34,6 +35,7 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
   const bursts = new Map();
   const sqlDbBursts = new Map();
   const authBursts = new Map();
+  const aiStateMemory = new Map();
   const spentTurnstileTokens = new Map();
   return { async fetch(request, env) {
     const origin = request.headers.get('origin');
@@ -170,9 +172,11 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
       }
       const isPdfRoute = url.pathname === '/v1/pdfs' || url.pathname.startsWith('/v1/pdfs/');
       const isSqlDbRoute = url.pathname === '/v1/sql-dbs' || url.pathname.startsWith('/v1/sql-dbs/');
-      const match = (isPdfRoute || isSqlDbRoute) ? null : url.pathname.match(/^\/v1\/images\/([a-f0-9]{64})$/);
-      if (!isPdfRoute && !isSqlDbRoute && !match) throw failure(400, 'Invalid image identity.');
-      if (!isPdfRoute && !isSqlDbRoute && !['GET','PUT','DELETE'].includes(request.method)) throw failure(405, 'Method is not supported.');
+      const isAiRoute = url.pathname === '/v1/ai/chat';
+      const match = (isPdfRoute || isSqlDbRoute || isAiRoute) ? null : url.pathname.match(/^\/v1\/images\/([a-f0-9]{64})$/);
+      if (!isPdfRoute && !isSqlDbRoute && !isAiRoute && !match) throw failure(400, 'Invalid image identity.');
+      if (isAiRoute && request.method !== 'POST') throw failure(405, 'Method is not supported.');
+      if (!isPdfRoute && !isSqlDbRoute && !isAiRoute && !['GET','PUT','DELETE'].includes(request.method)) throw failure(405, 'Method is not supported.');
       const ip = request.headers.get('cf-connecting-ip') || 'unknown', minute = Math.floor(Date.now()/60000);
       if (isSqlDbRoute) {
         const sqlBurstKey = `sql-dbs:${ip}`;
@@ -181,7 +185,7 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
         const sqlBurst = sqlDbBursts.get(sqlBurstKey);
         if (sqlBurst?.minute === minute && sqlBurst.count >= 60) throw failure(429, 'Too many SQL database requests. Retry later.');
         sqlDbBursts.set(sqlBurstKey, { minute, count: sqlBurst?.minute === minute ? sqlBurst.count + 1 : 1 });
-      } else {
+      } else if (!isAiRoute) {
         if (bursts.size > 1000) for (const [key, value] of bursts) if (value.minute !== minute) bursts.delete(key);
         if (bursts.size > 1000 && !bursts.has(ip)) throw failure(429, 'Image service busy. Retry later.');
         const burst = bursts.get(ip);
@@ -196,6 +200,7 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
       const repository = makeRepository(env), identity = await repository.authorize(claims);
       if (identity.role === 'Admin' && claims.sub !== SOLE_ADMIN_UID) throw failure(403, 'Administrator access is restricted to the sole project owner.');
       if (!['Admin','User'].includes(identity.role)) throw failure(403, 'Workspace access is required.');
+      if (isAiRoute) return await handleAiChatRequest({ request, env, headers, json, claims, fetcher, isolateMemory: aiStateMemory });
       if (isPdfRoute) return await handlePdfRequest({ request, url, env, headers, json, claims, identity, repository });
       if (isSqlDbRoute) return await handleSqlDbRequest({ request, url, env, headers, json });
       const owner = url.searchParams.get('owner') || claims.sub, id = match[1];
