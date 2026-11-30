@@ -1272,7 +1272,7 @@ export function Dashboard() {
     isWorkspaceOpen &&
     currentCourse === 'database' &&
     (currentTool === 'interactive' ||
-      (currentTool === 'tests' && currentTerm === 'final' && isActiveDatabaseTest));
+      (currentTool === 'tests' && isActiveDatabaseTest));
 
   return (
     <div
@@ -1470,8 +1470,8 @@ export function Dashboard() {
             className={`zc-adaptive-workspace zc-fast-content-transition${isSqlFullBleed ? ' zc-adaptive-workspace--sql-full' : ''}`}
             data-testid={currentCourse === 'database' && (currentTool === 'lectures' || currentTool === 'interactive' || currentTool === 'cheatsheet') ? `workspace-database-${currentTool}` : `workspace-${currentCourse}-${currentTerm}-${currentTool}`}
           >
-            {/* Compact Cyber-Minimal Workspace Context Header (omitted in full-bleed SQL workspace) */}
-            {!isSqlFullBleed && (
+            {/* Compact Cyber-Minimal Workspace Context Header (omitted in full-bleed SQL & active Database Test workspaces) */}
+            {!isSqlFullBleed && !(currentCourse === 'database' && currentTool === 'tests' && isActiveDatabaseTest) && (
               <div className="zc-ws-header zc-ws-compact-header">
                 <div className="zc-ws-header-top">
                   <div className="zc-ws-terminal-line">

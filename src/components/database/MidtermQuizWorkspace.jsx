@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowDown,
   ArrowLeft,
@@ -146,28 +147,107 @@ export function MidtermQuizWorkspace({
   const [showHint, setShowHint] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
-  const userInteractedRef = useRef(false);
+  const workspaceRootRef = useRef(null);
+  const topbarRef = useRef(null);
+  const rightPaneRef = useRef(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const scrollUnlockCleanupRef = useRef(null);
+
+  useEffect(() => {
+    const rootEl = workspaceRootRef.current;
+    if (!rootEl) return undefined;
+    const syncStickyVars = () => {
+      const headerEl = document.querySelector('header.global-header, .global-header, header.header');
+      const appHeaderH = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 0;
+      const topbarH = topbarRef.current ? Math.round(topbarRef.current.getBoundingClientRect().height) : 0;
+      rootEl.style.setProperty('--app-header-h', `${appHeaderH}px`);
+      rootEl.style.setProperty('--quiz-topbar-h', `${topbarH}px`);
+    };
+    syncStickyVars();
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncStickyVars);
+      const headerEl = document.querySelector('header.global-header, .global-header, header.header');
+      if (headerEl) ro.observe(headerEl);
+      if (topbarRef.current) ro.observe(topbarRef.current);
+    }
+    window.addEventListener('resize', syncStickyVars);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncStickyVars);
+    };
+  }, []);
 
   const scrollToQuestion = (qId, { focus = true } = {}) => {
     setActiveQuestionId(qId);
     const el = document.getElementById(`midterm-question-${qId}`);
     if (!el || typeof window === 'undefined') return;
+
+    const pane = rightPaneRef.current;
+    const isDesktopPane = pane && window.innerWidth > 900 && pane.scrollHeight > pane.clientHeight + 2;
+    const scrollTarget = isDesktopPane ? pane : window;
+    const getPos = () => (isDesktopPane ? pane.scrollTop : window.scrollY);
+
+    scrollUnlockCleanupRef.current?.();
+    isProgrammaticScrollRef.current = true;
+
+    let rafId = null;
+    let lastPos = getPos();
+    let stableFrames = 0;
+    const unlock = () => {
+      isProgrammaticScrollRef.current = false;
+      scrollTarget.removeEventListener('scrollend', unlock);
+      if (rafId) cancelAnimationFrame(rafId);
+      clearTimeout(safetyTimer);
+      scrollUnlockCleanupRef.current = null;
+    };
+    const checkStable = () => {
+      const curPos = getPos();
+      if (Math.abs(curPos - lastPos) < 0.5) {
+        stableFrames += 1;
+        if (stableFrames >= 3) {
+          unlock();
+          return;
+        }
+      } else {
+        stableFrames = 0;
+        lastPos = curPos;
+      }
+      rafId = requestAnimationFrame(checkStable);
+    };
+    const safetyTimer = setTimeout(unlock, 1200);
+    scrollTarget.addEventListener('scrollend', unlock, { once: true });
+    rafId = requestAnimationFrame(checkStable);
+    scrollUnlockCleanupRef.current = unlock;
+
     const prefersReduced =
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    const topbar = document.querySelector('.zc-db-test-ws-topbar');
-    const offset = (topbar?.getBoundingClientRect().height || 56) + 16;
-    const y = el.getBoundingClientRect().top + window.scrollY - offset;
-    window.scrollTo({
-      top: Math.max(0, y),
-      behavior: prefersReduced ? 'auto' : 'smooth',
-    });
+    const behavior = prefersReduced ? 'auto' : 'smooth';
+
+    if (isDesktopPane) {
+      const paneRect = pane.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const nextTop = Math.max(0, Math.round(pane.scrollTop + (elRect.top - paneRect.top) - 12));
+      pane.scrollTo({ top: nextTop, behavior });
+    } else {
+      el.scrollIntoView({ behavior, block: 'start' });
+    }
     if (focus) {
       el.focus({ preventScroll: true });
     }
   };
 
   useEffect(() => {
-    if (initialQuestionId && quizQuestions.some((q) => q.id === initialQuestionId)) {
+    if (!initialQuestionId) return undefined;
+    if (initialQuestionId === quizQuestions[0]?.id) {
+      if (rightPaneRef.current && window.innerWidth > 900) {
+        rightPaneRef.current.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      return undefined;
+    }
+    if (quizQuestions.some((q) => q.id === initialQuestionId)) {
       const timer = setTimeout(() => {
         scrollToQuestion(initialQuestionId, { focus: true });
       }, 40);
@@ -178,29 +258,39 @@ export function MidtermQuizWorkspace({
   }, [quizId, initialQuestionId]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const onScroll = () => {
-      if (userInteractedRef.current) return;
-      const topbarHeight = document.querySelector('.zc-db-test-ws-topbar')?.getBoundingClientRect().height || 56;
-      let bestId = null;
-      let bestDist = Infinity;
-      for (const q of quizQuestions) {
-        const el = document.getElementById(`midterm-question-${q.id}`);
-        if (!el) continue;
-        const dist = Math.abs(el.getBoundingClientRect().top - topbarHeight - 16);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestId = q.id;
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const cards = quizQuestions
+      .map((q) => document.getElementById(`midterm-question-${q.id}`))
+      .filter(Boolean);
+    if (cards.length === 0) return undefined;
+
+    const pane = rightPaneRef.current;
+    const isDesktopPane = pane && typeof window !== 'undefined' && window.innerWidth > 900;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (isProgrammaticScrollRef.current) return;
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const qId = visible[0].target.getAttribute('data-midterm-question-id');
+          if (qId) setActiveQuestionId(qId);
         }
+      },
+      {
+        root: isDesktopPane ? pane : null,
+        rootMargin: isDesktopPane ? '-12px 0px -65% 0px' : '-18% 0px -65% 0px',
+        threshold: 0,
       }
-      if (bestId) setActiveQuestionId(bestId);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    );
+    cards.forEach((c) => observer.observe(c));
+    return () => observer.disconnect();
   }, [quizQuestions]);
 
+  useEffect(() => () => scrollUnlockCleanupRef.current?.(), []);
+
   const updateVal = (q, nextVal) => {
-    userInteractedRef.current = true;
     setActiveQuestionId(q.id);
     setLocalSubmissions((prev) => ({ ...prev, [q.id]: nextVal }));
     setTouchedByQuestion((prev) => ({ ...prev, [q.id]: true }));
@@ -284,8 +374,8 @@ export function MidtermQuizWorkspace({
   const activeCleanPrompt = stripRawMarkupFromText(activeQuestion?.prompt || '');
 
   return (
-    <div className="zc-db-test-workspace zc-midterm-quiz-workspace" data-testid="db-midterm-quiz-workspace">
-      <div className="zc-db-test-ws-topbar">
+    <div ref={workspaceRootRef} className="zc-db-test-workspace zc-midterm-quiz-workspace" data-testid="db-midterm-quiz-workspace">
+      <div ref={topbarRef} className="zc-db-test-ws-topbar">
         <div className="zc-db-test-ws-group">
           <button
             type="button"
@@ -326,6 +416,7 @@ export function MidtermQuizWorkspace({
             <span className="hide-on-mobile">Next</span>
             <ChevronRight size={14} />
           </button>
+          <span className="zc-topbar-divider" aria-hidden="true" />
           <button
             type="button"
             className={`zc-db-test-pill ${activeIsFlagged ? 'is-flagged' : ''}`}
@@ -365,6 +456,7 @@ export function MidtermQuizWorkspace({
             <Sparkles size={14} />
             <span className="hide-on-mobile">Ask AI</span>
           </button>
+          <span className="zc-topbar-divider" aria-hidden="true" />
           <button
             type="button"
             className="zc-db-test-pill"
@@ -380,7 +472,7 @@ export function MidtermQuizWorkspace({
       <div className={`zc-midterm-layout ${aiOpen ? 'has-ai-open' : ''}`}>
         <div className="zc-midterm-split-grid">
           {/* Left Column: PROBLEM DESCRIPTION + Hint */}
-          <aside className="zc-midterm-problem-pane glass-panel">
+          <aside className="zc-midterm-problem-pane" data-testid="midterm-problem-pane">
             <div className="zc-midterm-pane-eyebrow">PROBLEM DESCRIPTION</div>
             <h2 className="zc-midterm-title">{quizTitle}</h2>
             <p className="zc-midterm-prompt">
@@ -412,7 +504,7 @@ export function MidtermQuizWorkspace({
           </aside>
 
           {/* Right Column: Progress Card + Continuous Questions List */}
-          <section className="zc-midterm-answer-pane">
+          <section ref={rightPaneRef} className="zc-midterm-answer-pane zc-quiz-right-pane">
             <div className="quiz-header-card glass-panel" data-testid="midterm-progress-card">
               <div className="zc-midterm-progress-head">
                 <span>
@@ -464,7 +556,6 @@ export function MidtermQuizWorkspace({
                       className={btnClass}
                       aria-current={isCurrent ? 'step' : undefined}
                       onClick={() => {
-                        userInteractedRef.current = true;
                         scrollToQuestion(qItem.id);
                       }}
                       data-testid={`midterm-jump-btn-${idx + 1}`}
@@ -500,11 +591,11 @@ export function MidtermQuizWorkspace({
                 <article
                   key={q.id}
                   id={`midterm-question-${q.id}`}
+                  data-midterm-question-id={q.id}
                   tabIndex={-1}
                   className={cardClass}
                   data-testid={`midterm-question-card-${q.id}`}
                   onMouseDown={() => {
-                    userInteractedRef.current = true;
                     setActiveQuestionId(q.id);
                   }}
                   onFocusCapture={() => {
@@ -547,7 +638,6 @@ export function MidtermQuizWorkspace({
                         className={`zc-db-test-pill ${itemFlagged ? 'is-flagged' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          userInteractedRef.current = true;
                           setActiveQuestionId(q.id);
                           onToggleFlag?.(q.id);
                         }}
@@ -894,7 +984,7 @@ export function MidtermQuizWorkspace({
         )}
       </div>
 
-      {cheatsheetOpen && (
+      {cheatsheetOpen && typeof document !== 'undefined' && createPortal(
         <div
           className="zc-midterm-modal-backdrop"
           role="dialog"
@@ -905,7 +995,7 @@ export function MidtermQuizWorkspace({
         >
           <div className="zc-midterm-modal-card glass-panel" onClick={(e) => e.stopPropagation()}>
             <div className="zc-midterm-modal-head">
-              <strong>Database & T-SQL Cheatsheet</strong>
+              <strong>Database &amp; T-SQL Cheatsheet</strong>
               <button
                 type="button"
                 className="zc-db-test-pill"
@@ -921,7 +1011,8 @@ export function MidtermQuizWorkspace({
               </Suspense>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

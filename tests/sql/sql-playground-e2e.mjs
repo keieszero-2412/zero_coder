@@ -892,18 +892,63 @@ async function main() {
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
     assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 74, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 49 Exercises = 74 items');
-    assert.equal(await page.locator('[data-testid="db-test-engine-disclaimer"]').count(), 1, 'Engine disclaimer must be visible');
-    // Verify P0b horizontal pill bar & short display labels
+    assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
+    assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
+    // Verify P0b/P0d/P0e horizontal pill bar, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-mock-test-1"] .category-nav-label').innerText(), 'Mock test 1');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-5"] .category-nav-label').innerText(), 'Quiz 5');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-exercise-1"] .category-nav-label').innerText(), 'Exercise 1');
-    await page.click('[data-testid="db-cat-pill-database-quiz-5"]');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 10, 'Clicking Quiz 5 pill must filter to 10 Quiz 5 items');
+    for (const themeName of ['theme-midnight', 'theme-daylight']) {
+      await page.evaluate((t) => { document.body.className = t; }, themeName);
+      await page.click('[data-testid="db-cat-pill-database-exercise-2"]');
+      await page.evaluate(() => new Promise((resolve) => {
+        const scrollEl = document.querySelector('.zc-layout-scroll');
+        const getPos = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
+        let last = getPos();
+        let stable = 0;
+        let moved = last > 20;
+        const timer = setTimeout(resolve, 1600);
+        const tick = () => {
+          const cur = getPos();
+          if (cur > 20) moved = true;
+          if (moved && Math.abs(cur - last) < 0.5) {
+            stable += 1;
+            if (stable >= 3) { clearTimeout(timer); resolve(); return; }
+          } else { stable = 0; last = cur; }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }));
+      const finalStickyAudit = await page.evaluate(() => {
+        const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
+        const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
+        const secHeading = document.querySelector('#db-cat-section-database-exercise-2 .category-sticky-heading');
+        const hRect = header.getBoundingClientRect();
+        const nRect = nav.getBoundingClientRect();
+        const sRect = secHeading.getBoundingClientRect();
+        return {
+          gap: Math.abs(nRect.top - hRect.bottom),
+          bg: getComputedStyle(nav).backgroundColor,
+          headingTop: sRect.top,
+          navBottom: nRect.bottom,
+          isEx2Active: document.querySelector('[data-testid="db-cat-pill-database-exercise-2"]').classList.contains('active'),
+        };
+      });
+      assert.ok(finalStickyAudit.gap <= 2, `[${themeName}] Final pill bar sticky gap (${finalStickyAudit.gap}) must be <= 2px`);
+      assert.ok(finalStickyAudit.bg !== 'transparent' && finalStickyAudit.bg !== 'rgba(0, 0, 0, 0)', `[${themeName}] Pill bar bg must be opaque`);
+      assert.ok(finalStickyAudit.headingTop >= finalStickyAudit.navBottom - 2 && finalStickyAudit.headingTop <= finalStickyAudit.navBottom + 24, `[${themeName}] Exercise 2 heading (${finalStickyAudit.headingTop}) must align below pill bar (${finalStickyAudit.navBottom})`);
+      assert.equal(finalStickyAudit.isEx2Active, true, `[${themeName}] Exercise 2 pill must be active`);
+    }
+    await page.evaluate(() => { document.body.className = 'theme-midnight'; });
     await page.click('[data-testid="db-cat-pill-all"]');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 74, 'Clicking All pill must restore all 74 items');
+    await page.waitForFunction(() => {
+      const scrollEl = document.querySelector('.zc-layout-scroll');
+      return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
+    }, null, { timeout: 5000 });
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 74, 'Clicking All pill must keep all 74 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
-      ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-disclaimer', '.zc-cs-pill.active'],
+      ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
       ['.zc-cs-search-box', '.zc-cs-pill']
     );
 
@@ -911,6 +956,30 @@ async function main() {
     await page.evaluate(() => { document.body.className = 'theme-midnight'; });
     await page.click('[data-testid="db-test-item-db-mock1-q01"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
+    assert.equal(await page.locator('.zc-ws-compact-header').count(), 0, 'SqlMockTestWorkspace must hide Dashboard banner');
+    assert.equal(await page.locator('[data-testid="db-test-prev-btn"]').isDisabled(), true, 'Final Prev must be disabled on Q1');
+    assert.equal(await page.locator('[data-testid="db-test-next-btn"]').isVisible(), true, 'Final Next must be visible');
+    assert.equal(await page.locator('[data-testid="db-test-run-btn"]').isVisible(), true, 'Final Run must be visible');
+    const finalFullBleed = await page.evaluate(() => {
+      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
+      const topbar = document.querySelector('[data-testid="db-mock-test-workspace"] .zc-db-test-ws-topbar');
+      const leftPane = document.querySelector('[data-testid="db-mock-test-workspace"] .zc-db-test-prompt-pane');
+      const hRect = header.getBoundingClientRect();
+      const tRect = topbar.getBoundingClientRect();
+      const lRect = leftPane.getBoundingClientRect();
+      return {
+        topbarGap: Math.abs(tRect.top - hRect.bottom),
+        topbarLeft: tRect.left,
+        topbarRightDiff: Math.abs(tRect.right - window.innerWidth),
+        leftTopGap: Math.abs(lRect.top - tRect.bottom),
+        leftX: lRect.left,
+      };
+    });
+    assert.ok(finalFullBleed.topbarGap <= 2, `Final topbarGap=${finalFullBleed.topbarGap}`);
+    assert.ok(finalFullBleed.topbarLeft <= 2, `Final topbarLeft=${finalFullBleed.topbarLeft}`);
+    assert.ok(finalFullBleed.topbarRightDiff <= 2, `Final topbarRightDiff=${finalFullBleed.topbarRightDiff}`);
+    assert.ok(finalFullBleed.leftTopGap <= 2, `Final leftTopGap=${finalFullBleed.leftTopGap}`);
+    assert.ok(finalFullBleed.leftX <= 2, `Final leftX=${finalFullBleed.leftX}`);
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 45000 });
 
     // Verify Stage 4a: structured Problem Description, visible Example table, and ZERO answer/Moodle leakage
@@ -946,6 +1015,36 @@ async function main() {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+
+    // P0f Final: Run SQL -> topbar & left pane must stay locked; Ask AI & Cheatsheet must not be clipped
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('SELECT TOP 2 ProductID, Name FROM SalesLT.Product ORDER BY ProductID ASC;');
+    await page.click('[data-testid="db-test-run-btn"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 15000 });
+    const finalAfterRun = await page.evaluate(() => {
+      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
+      const topbar = document.querySelector('[data-testid="db-mock-test-workspace"] .zc-db-test-ws-topbar');
+      const leftPane = document.querySelector('[data-testid="db-mock-test-workspace"] .zc-db-test-prompt-pane');
+      return {
+        topbarGap: Math.abs(topbar.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
+        leftTopGap: Math.abs(leftPane.getBoundingClientRect().top - topbar.getBoundingClientRect().bottom),
+      };
+    });
+    assert.ok(finalAfterRun.topbarGap <= 2 && finalAfterRun.leftTopGap <= 2, 'Final topbar & left pane must not shift after Run');
+
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 5000 });
+    const finalAiRect = await page.locator('[data-testid="db-test-ai-panel"]').evaluate((el) => el.getBoundingClientRect());
+    assert.ok(finalAiRect.top >= -2 && finalAiRect.bottom <= 802 && finalAiRect.left >= -2 && finalAiRect.right <= 1282, 'Final Ask AI drawer must fit in viewport');
+    await page.click('[data-testid="db-test-ai-btn"]');
+
+    await page.click('[data-testid="db-test-cheatsheet-btn"]');
+    await page.waitForSelector('[data-testid="db-test-cheatsheet-modal"]', { timeout: 5000 });
+    const finalCsRect = await page.locator('[data-testid="db-test-cheatsheet-modal"] .zc-midterm-modal-card').evaluate((el) => el.getBoundingClientRect());
+    assert.ok(finalCsRect.top >= -2 && finalCsRect.bottom <= 802 && finalCsRect.left >= -2 && finalCsRect.right <= 1282, 'Final Cheatsheet modal must fit in viewport');
+    await page.click('[data-testid="db-test-cheatsheet-modal"] button[aria-label="Close Cheatsheet"]');
+
     // Negative Check: wrong SQL must fail
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
     await page.keyboard.press('Control+A');
@@ -981,6 +1080,7 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-item-db-quiz5-q01"]', { timeout: 10000 });
     await page.click('[data-testid="db-test-item-db-quiz5-q01"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
     await page.keyboard.press('Control+A');
     await page.keyboard.type('SELECT Name, Color, ListPrice FROM SalesLT.Product ORDER BY Color ASC, ListPrice DESC LIMIT 5;');
@@ -991,14 +1091,95 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="workspace-database-mid-tests"]', { timeout: 15000 });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 10000 });
+    assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Mid-term Tests must have 0 notice/disclaimer banner');
+    assert.equal((await page.locator('[data-testid="workspace-database-mid-tests"]').first().innerText()).includes('Hỗ trợ'), false, 'Mid-term must not contain Hỗ trợ');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-1"] .category-nav-label').innerText(), 'Quiz 1');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-7"] .category-nav-label').innerText(), 'Quiz 7');
     assert.equal(await page.locator('[data-testid="inactive-badge-db-quiz3-q19"]').isVisible(), true, 'Quiz 3 Q19 must show Chưa kích hoạt badge');
 
-    // Quiz 7 continuous render: verify 7 cards, 0 "Nộp & Chấm", English buttons, Check, Flag sync & Reset preserves Flagged
+    // P0e Mid-term: click Quiz 3 pill -> scroll alignment, then manual wheel/scroll to Quiz 3 middle -> scroll-spy activates Quiz 3
+    await page.click('[data-testid="db-cat-pill-database-quiz-3"]');
+    await page.evaluate(() => new Promise((resolve) => {
+      const scrollEl = document.querySelector('.zc-layout-scroll');
+      const getPos = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
+      let last = getPos();
+      let stable = 0;
+      let moved = last > 20;
+      const timer = setTimeout(resolve, 1600);
+      const tick = () => {
+        const cur = getPos();
+        if (cur > 20) moved = true;
+        if (moved && Math.abs(cur - last) < 0.5) {
+          stable += 1;
+          if (stable >= 3) { clearTimeout(timer); resolve(); return; }
+        } else { stable = 0; last = cur; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
+    const midClickAudit = await page.evaluate(() => {
+      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
+      const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
+      const secHeading = document.querySelector('#db-cat-section-database-quiz-3 .category-sticky-heading');
+      return {
+        gap: Math.abs(nav.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
+        headingTop: secHeading.getBoundingClientRect().top,
+        navBottom: nav.getBoundingClientRect().bottom,
+        isQ3Active: document.querySelector('[data-testid="db-cat-pill-database-quiz-3"]').classList.contains('active'),
+      };
+    });
+    assert.ok(midClickAudit.gap <= 2, `Mid-term pill bar sticky gap (${midClickAudit.gap}) must be <= 2px`);
+    assert.ok(midClickAudit.headingTop >= midClickAudit.navBottom - 2 && midClickAudit.headingTop <= midClickAudit.navBottom + 24, `Quiz 3 heading (${midClickAudit.headingTop}) must align below pill bar (${midClickAudit.navBottom})`);
+    assert.equal(midClickAudit.isQ3Active, true, 'Clicking Quiz 3 pill must activate Quiz 3');
+
+    // Manual scroll-spy check without clicking pill: scroll to Quiz 1, then manually scroll to middle of Quiz 3
+    await page.evaluate(() => {
+      const scrollEl = document.querySelector('.zc-layout-scroll');
+      if (scrollEl) scrollEl.scrollTop = 0; else window.scrollTo(0, 0);
+    });
+    await page.waitForFunction(() => document.querySelector('[data-testid="db-cat-pill-database-quiz-1"]')?.classList.contains('active'), null, { timeout: 5000 });
+    await page.evaluate(() => {
+      const scrollEl = document.querySelector('.zc-layout-scroll');
+      const target = document.querySelector('[data-testid="db-test-item-db-quiz3-q08"]');
+      if (scrollEl && target) {
+        const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
+        const navBottom = nav.getBoundingClientRect().bottom;
+        scrollEl.scrollTop += target.getBoundingClientRect().top - navBottom - 40;
+      } else if (target) {
+        target.scrollIntoView({ behavior: 'auto', block: 'center' });
+      }
+    });
+    await page.waitForFunction(() => document.querySelector('[data-testid="db-cat-pill-database-quiz-3"]')?.classList.contains('active'), null, { timeout: 5000 });
+
+    // Quiz 7 continuous render: verify P0f full-bleed 0px gap, narrow left pane <= 36%, 7 cards, 0 "Nộp & Chấm", 0 Run, Check, Flag sync & Reset
     await page.click('[data-testid="db-test-item-db-quiz7-q05"]');
     await page.waitForSelector('[data-testid="db-midterm-quiz-workspace"]', { timeout: 10000 });
     await page.waitForSelector('[data-testid="midterm-progress-card"]', { timeout: 5000 });
+    assert.equal(await page.locator('.zc-ws-compact-header').count(), 0, 'MidtermQuizWorkspace must hide Dashboard banner');
+    assert.equal(await page.locator('[data-testid="db-midterm-quiz-workspace"] button:has-text("Run")').count(), 0, 'MidtermQuizWorkspace must not have Run button');
+    assert.equal(await page.locator('[data-testid="midterm-prev-quiz-btn"]').isVisible(), true);
+    const midFullBleed = await page.evaluate(() => {
+      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
+      const topbar = document.querySelector('[data-testid="db-midterm-quiz-workspace"] .zc-db-test-ws-topbar');
+      const leftPane = document.querySelector('[data-testid="midterm-problem-pane"]');
+      const hRect = header.getBoundingClientRect();
+      const tRect = topbar.getBoundingClientRect();
+      const lRect = leftPane.getBoundingClientRect();
+      return {
+        topbarGap: Math.abs(tRect.top - hRect.bottom),
+        topbarLeft: tRect.left,
+        topbarRightDiff: Math.abs(tRect.right - window.innerWidth),
+        leftTopGap: Math.abs(lRect.top - tRect.bottom),
+        leftX: lRect.left,
+        leftRatio: lRect.width / window.innerWidth,
+      };
+    });
+    assert.ok(midFullBleed.topbarGap <= 2, `Midterm topbarGap=${midFullBleed.topbarGap}`);
+    assert.ok(midFullBleed.topbarLeft <= 2, `Midterm topbarLeft=${midFullBleed.topbarLeft}`);
+    assert.ok(midFullBleed.topbarRightDiff <= 2, `Midterm topbarRightDiff=${midFullBleed.topbarRightDiff}`);
+    assert.ok(midFullBleed.leftTopGap <= 2, `Midterm leftTopGap=${midFullBleed.leftTopGap}`);
+    assert.ok(midFullBleed.leftX <= 2, `Midterm leftX=${midFullBleed.leftX}`);
+    assert.ok(midFullBleed.leftRatio <= 0.36, `Midterm leftRatio=${midFullBleed.leftRatio.toFixed(2)} must be <= 0.36`);
     assert.equal(await page.locator('[data-testid^="midterm-jump-btn-"]').count(), 7, 'Quiz 7 must show 7 jump pills');
     assert.equal(await page.locator('[data-testid^="midterm-question-card-db-quiz7-"]').count(), 7, 'Quiz 7 must render all 7 cards continuously');
     assert.equal(await page.locator('[data-testid="db-test-back-btn"]').getAttribute('aria-label'), 'Back to tests');
@@ -1028,6 +1209,61 @@ async function main() {
     await page.click('[data-testid="midterm-prev-quiz-btn"]');
     await page.waitForSelector('[data-testid="midterm-question-card-db-quiz3-q15"]', { timeout: 10000 });
     await page.click('[data-testid="midterm-jump-btn-15"]');
+    await page.evaluate(() => new Promise((resolve) => {
+      const pane = document.querySelector('.zc-quiz-right-pane');
+      const getPos = () => (pane ? pane.scrollTop : window.scrollY);
+      let lastPos = getPos();
+      let stable = 0;
+      let moved = lastPos > 100;
+      const timer = setTimeout(resolve, 1800);
+      const tick = () => {
+        const curPos = getPos();
+        if (curPos > 100) moved = true;
+        if (moved && Math.abs(curPos - lastPos) < 0.5) {
+          stable += 1;
+          if (stable >= 3) { clearTimeout(timer); resolve(); return; }
+        } else {
+          stable = 0;
+          lastPos = curPos;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
+    const scrollAlignment = await page.evaluate(() => {
+      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
+      const topbar = document.querySelector('[data-testid="db-midterm-quiz-workspace"] .zc-db-test-ws-topbar');
+      const leftPane = document.querySelector('[data-testid="midterm-problem-pane"]');
+      const rightPane = document.querySelector('.zc-quiz-right-pane');
+      const card = document.querySelector('[data-testid="midterm-question-card-db-quiz3-q15"]');
+      const flagBtn = document.querySelector('[data-testid="midterm-card-flag-db-quiz3-q15"]');
+      return {
+        topbarGap: Math.abs(topbar.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
+        leftTopGap: Math.abs(leftPane.getBoundingClientRect().top - topbar.getBoundingClientRect().bottom),
+        topbarBottom: topbar.getBoundingClientRect().bottom,
+        cardTop: card.getBoundingClientRect().top,
+        flagRightOk: flagBtn.getBoundingClientRect().right <= rightPane.getBoundingClientRect().right + 2,
+      };
+    });
+    assert.ok(scrollAlignment.topbarGap <= 2 && scrollAlignment.leftTopGap <= 2, 'Midterm topbar & left pane must stay locked after right pane scroll');
+    assert.ok(
+      scrollAlignment.cardTop >= scrollAlignment.topbarBottom - 2 && scrollAlignment.cardTop <= scrollAlignment.topbarBottom + 32,
+      `Scrolled cardTop (${scrollAlignment.cardTop}) must align below topbarBottom (${scrollAlignment.topbarBottom})`
+    );
+    assert.equal(scrollAlignment.flagRightOk, true, 'Card Flag button must not be clipped by right pane');
+
+    // Open Ask AI & Cheatsheet in MidtermQuizWorkspace and verify neither is clipped
+    await page.click('[data-testid="midterm-ask-ai-btn"]');
+    await page.waitForSelector('.zc-midterm-ai-drawer', { timeout: 5000 });
+    const midAiRect = await page.locator('.zc-midterm-ai-drawer').evaluate((el) => el.getBoundingClientRect());
+    assert.ok(midAiRect.top >= -2 && midAiRect.bottom <= 802 && midAiRect.left >= -2 && midAiRect.right <= 1282, 'Midterm Ask AI drawer must fit in viewport');
+    await page.click('[data-testid="midterm-ask-ai-btn"]');
+
+    await page.click('[data-testid="midterm-cheatsheet-btn"]');
+    await page.waitForSelector('[data-testid="midterm-cheatsheet-modal"]', { timeout: 5000 });
+    const midCsRect = await page.locator('[data-testid="midterm-cheatsheet-modal"] .zc-midterm-modal-card').evaluate((el) => el.getBoundingClientRect());
+    assert.ok(midCsRect.top >= -2 && midCsRect.bottom <= 802 && midCsRect.left >= -2 && midCsRect.right <= 1282, 'Midterm Cheatsheet modal must fit in viewport');
+    await page.click('[data-testid="midterm-cheatsheet-modal"] button[aria-label="Close Cheatsheet"]');
     await page.waitForSelector('[data-testid="midterm-question-card-db-quiz3-q15"] svg', { timeout: 10000 });
     const q15PromptText = await page.locator('[data-testid="midterm-question-prompt-db-quiz3-q15"]').innerText();
     assert.equal(/<svg|<rect|xmlns=|<\/svg>/i.test(q15PromptText), false, `Quiz 3 Q15 prompt must not show raw SVG code: ${q15PromptText}`);
@@ -1044,6 +1280,44 @@ async function main() {
     await page.click('[data-testid="matching-slot-btn-db-quiz3-q17-s3-db-quiz3-q17-m3"]');
     await page.click('[data-testid="midterm-check-btn"]');
     await page.waitForSelector('[data-testid="midterm-verdict-db-quiz3-q17"].is-pass', { timeout: 5000 });
+
+    // P0f: Back to Mid-term list preserves P0e sticky pill bar
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-tests-category-nav"]', { timeout: 10000 });
+    await page.click('[data-testid="db-cat-pill-database-quiz-3"]');
+    await page.evaluate(() => new Promise((resolve) => {
+      const scrollEl = document.querySelector('.zc-layout-scroll');
+      const getPos = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
+      let last = getPos();
+      let stable = 0;
+      let moved = last > 20;
+      const timer = setTimeout(resolve, 1600);
+      const tick = () => {
+        const cur = getPos();
+        if (cur > 20) moved = true;
+        if (moved && Math.abs(cur - last) < 0.5) {
+          stable += 1;
+          if (stable >= 3) { clearTimeout(timer); resolve(); return; }
+        } else { stable = 0; last = cur; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
+    const backStickyGap = await page.evaluate(() => {
+      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
+      const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
+      return Math.abs(nav.getBoundingClientRect().top - header.getBoundingClientRect().bottom);
+    });
+    assert.ok(backStickyGap <= 2, `After exiting Midterm workspace, P0e pill bar sticky gap (${backStickyGap}) must remain <= 2px`);
+
+    // Verify Home Database course card is ACTIVE and About Project modal shows Database Available
+    await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="home-course-card-database"]', { timeout: 10000 });
+    assert.equal(await page.locator('[data-testid="home-course-card-database"] .zc-home-course-badge').innerText(), 'ACTIVE');
+    await page.click('button[aria-label="About Project"]');
+    await page.waitForSelector('[data-testid="about-modal"]', { timeout: 5000 });
+    assert.equal(await page.locator('[data-testid="about-course-database-badge"]').innerText(), 'Available');
+    await page.keyboard.press('Escape');
 
     assert.equal(sqlWorker4xx5xx.length, 0, `Worker >=400 responses: ${sqlWorker4xx5xx.join('; ')}`);
     assert.equal(http4xx5xx.length, 0, `Unexpected HTTP >=400 during SQL phase: ${http4xx5xx.join('; ')}`);

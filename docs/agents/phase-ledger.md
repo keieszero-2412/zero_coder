@@ -1,5 +1,49 @@
 # ZeroCoder sequential phase ledger
 
+## Stage 5 (P0f — Hotfix) — Full-bleed khóa viewport giống Programming cho cả Mid-term & Final-term Database Workspace (2026-12-01)
+
+- **Status:** **`PASS`** (Code-fix iterations: `2/2` trong E2E test harness — sửa thứ tự `q1Audit` trước test `Run`, chờ `db-test-run-btn` enabled trên `db-quiz5-q01`, và chờ `scrollTop` ổn định sau `Quiz 3` pill khi thoát workspace; **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**, **NO Production deploy**).
+- **Changes:**
+  - **Dashboard Full-Bleed Lock ([Dashboard.jsx](file:///d:/PROJECT/ZEROCODER/src/pages/Dashboard.jsx)):** Mở rộng `isSqlFullBleed` cho cả `currentTerm === 'mid'` và `'final'` khi `isActiveDatabaseTest === true`, kích hoạt `.zc-hub-main--sql-full` (`height: calc(100dvh - var(--zc-header-height, 50px))`, `overflow: hidden`, `padding: 0`) trên desktop và khôi phục cuộn dọc bình thường khi bấm `←` về danh sách Tests (`P0e` nguyên vẹn).
+  - **2-Column Independent Scroll & Topbar ([MidtermQuizWorkspace.jsx](file:///d:/PROJECT/ZEROCODER/src/components/database/MidtermQuizWorkspace.jsx), [SqlMockTestWorkspace.jsx](file:///d:/PROJECT/ZEROCODER/src/components/database/SqlMockTestWorkspace.jsx), [database-tests.css](file:///d:/PROJECT/ZEROCODER/src/styles/database-tests.css)):**
+    - Bỏ `position: sticky` phụ thuộc outer scroll trên desktop (`> 900px`); dùng flexbox `height: 100%; overflow: hidden` với topbar cố định (`flex-shrink: 0`), cột trái `PROBLEM DESCRIPTION` (`29%`, `260px–360px`, cuộn độc lập), cột phải cuộn độc lập (`.zc-quiz-right-pane` ở Mid-term; Editor + Output/Schema ở Final-term).
+    - Topbar có đường kẻ ngăn `.zc-topbar-divider`, `< Prev` + `Next >` luôn hiển thị (disable ở đầu/cuối), bổ sung `Cheatsheet` cho `SqlMockTestWorkspace`, và render modal `Cheatsheet` qua `ReactDOM.createPortal(..., document.body)` để không bị `overflow: hidden` cắt.
+    - Cập nhật `scrollToQuestion` và `IntersectionObserver` trong `MidtermQuizWorkspace` dùng `rightPaneRef.current` làm scroll container trên desktop (`<= 900px` tự động tắt khóa viewport để cuộn tự nhiên).
+- **Verification (`Type B = 0`, `ISOLATED_LISTEN_AFTER = 0`):**
+  - `node --test tests/sql/quiz5-and-midterm.test.mjs`: **`9/9` PASS**; `npm run test:offline`: **`15/15` PASS**; `npm run lint`: **`114` warnings, `0` errors**; `node tools/agents/check-config.mjs`: **`0` errors**.
+  - `VITE_APP_ENV=production npm run build`: **`PASS`** (`36.90s`, `index-DPJ2LUrc.js` `2,545.72 kB`, **`0` AI key prefixes** case-sensitive).
+  - `node tests/sql/sql-playground-e2e.mjs`: **`PASS`** (`typeB=0`, `sqlWorker4xx5xxCount=0`, `sqlPhaseConsoleErrorCount=0`, `pageErrorCount=0`, kiểm chứng full-bleed `0px` gap cả Final-term & Mid-term, `Run` SQL không dịch topbar/leftPane, cuộn cột phải Q15 không cắt nút `Flag`, `Ask AI` & `Cheatsheet` trọn trong viewport, thoát `←` giữ nguyên sticky `P0e`).
+
+## Stage 5 (P0e — Hotfix) — Xóa khung "Hỗ trợ...", sửa dứt điểm Sticky 0px gap, Click-to-scroll & Scroll-spy (2026-11-30)
+
+- **Status:** **`PASS`** (Code-fix iterations: `2/2` — Iter 1: `.first()` strict-mode locator trên `[data-testid="workspace-database-mid-tests"]` trong `sql-playground-e2e.mjs`; Iter 2: chờ `scrollTop <= 2` sau khi bấm `All` trước `runFixedSurfaceAudit`; **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**, **NO Production deploy**).
+- **Root Causes & Fixes (100% hồi quy từ `P0d` do lệch với chuẩn Programming trong `Dashboard.jsx`):**
+  1. **Xóa khung "Hỗ trợ..." (`DatabaseTestsView.jsx`, `database-tests.css`):** Xóa hoàn toàn khối `.zc-db-test-disclaimer` / `"Hỗ trợ..."` trên cả Mid-term & Final-term; chuyển badge `Solved` / `Flagged` gọn vào `.zc-tests-filter-bar`.
+  2. **Sticky hở khoảng trống (`0px` gap) & nền đặc:** `P0d` gán `--zc-cat-sticky-top = headerHeight` (~64px) trong khi container cuộn thực tế `.zc-layout-scroll` đã nằm ngay dưới `.zc-command-header` (`scrollRect.top ≈ headerRect.bottom`). Đồng bộ công thức Programming `catStickyTop = Math.max(0, Math.round(headerRect.bottom - scrollRect.top))` (`0px`) + `background-color: var(--bg-base)` cho `.zc-db-tests-view .category-nav-container`.
+  3. **Click pill không cuộn:** `P0d` gọi `window.scrollTo(...)` thay vì cuộn `.zc-layout-scroll`. Đồng bộ `scrollEl.scrollTo({ top: nextScrollTop, behavior })` theo đúng `Dashboard.jsx:717-726` và khóa/mở `isProgrammaticScrollRef` theo `scrollEl.scrollTop`.
+  4. **Scroll-spy lệch nhóm:** `P0d` dùng `IntersectionObserver` với `root: null` và `rootMargin: '-18% 0px -65% 0px'` nên trễ khi section cao. Đồng bộ `IntersectionObserver` (`root: scrollEl || null`, `rootMargin: -${sectionStickyTop + 16}px 0px -65% 0px`) kết hợp `activationLine = scrollRect.top + sectionStickyTop + 16` trên `scrollEl`.
+- **Verification (`Type B = 0`, `ISOLATED_LISTEN_AFTER = 0`):**
+  - `node --test tests/sql/quiz5-and-midterm.test.mjs`: **`9/9` PASS**; `npm run test:offline`: **`15/15` PASS**; `npm run lint`: **`114` warnings, `0` errors**; `node tools/agents/check-config.mjs`: **`0` errors**.
+  - `VITE_APP_ENV=production npm run build`: **`PASS`** (`9.64s`, `index-Cx_zNbRO.js` `2,545.73 kB`, **`0` AI key prefixes** case-sensitive).
+  - `node tests/sql/sql-playground-e2e.mjs`: **`PASS`** (`typeB=0`, `sqlWorker4xx5xxCount=0`, `sqlPhaseConsoleErrorCount=0`, `pageErrorCount=0`, gồm `0` `"Hỗ trợ"`, sticky gap `<= 2px` + nền đặc trên `theme-midnight` & `theme-daylight`, click `Exercise 2` / `Quiz 3` căn đúng dưới pill bar, và cuộn tay đến giữa `Quiz 3` tự kích hoạt pill `Quiz 3`).
+
+## Stage 5 (P0d + P2 Final) — Tối ưu Workspace, cuộn mượt danh sách Tests & kích hoạt `Database` + `About Project` (2026-11-30)
+
+- **Status:** **`PASS`** (Code-fix iterations: `1/2` — Iter 1: fix 40ms mount-scroll race on `initialQuestionId === quizQuestions[0]?.id` in `MidtermQuizWorkspace.jsx`; **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**, **NO Production deploy**).
+- **Phần 1 — Tối ưu Workspace (`Dashboard.jsx`, `MidtermQuizWorkspace.jsx`, `SqlMockTestWorkspace.jsx`, `database-tests.css`):**
+  - Ẩn hoàn toàn Dashboard banner (`.zc-ws-compact-header`) và Tests disclaimer khi đang mở `MidtermQuizWorkspace` hoặc `SqlMockTestWorkspace`.
+  - Đo động `--app-header-h` và `--quiz-topbar-h` qua `ResizeObserver`; `.zc-db-test-ws-topbar` sticky full-width (`position: sticky; top: var(--app-header-h, 0px)`).
+  - `MidtermQuizWorkspace` trên desktop (`> 900px`): cột trái `PROBLEM DESCRIPTION` thu gọn còn `~29%` (`minmax(270px, 29%)`), sticky dưới topbar + cuộn độc lập, ngăn cách bằng đường kẻ dọc; trên mobile (`<= 900px`) tắt sticky/overflow cột trái.
+  - 1 nguồn `activeQuestionId` duy nhất đồng bộ qua `IntersectionObserver` và `scrollToQuestion` (khóa tạm `isProgrammaticScrollRef`, mở khóa qua `scrollend` + 3 frame `rAF` ổn định + 1200ms safety timeout, `scroll-margin-top` bù topbar, tôn trọng `prefers-reduced-motion`).
+- **Phần 2 — Cuộn mượt & pill sticky danh sách Tests (`DatabaseTestsView.jsx`):**
+  - Luôn render liền mạch tất cả nhóm đề (chỉ ẩn nhóm còn 0 câu khi search/filter); bấm pill cuộn mượt tới đúng section (`scrollToListTarget`) mà không ẩn section khác; `.category-nav-container` sticky dưới `GlobalHeader` (`--zc-cat-sticky-top`) đồng bộ `IntersectionObserver`.
+- **Phần 3 — Kích hoạt `Database` `ACTIVE` & `About Project` (`index.css`, `termRouting.js`, `AboutModal.jsx`):**
+  - Đồng bộ `.badge-database` & `.tag-database` với `.badge-programming` / `.tag-programming` (`ACTIVE` accent trên cả 6 theme), cập nhật mô tả `COURSES` và `AboutModal.jsx` (`Database — Available`, gỡ `In Development`, mô tả đầy đủ SQLite WASM / Practice / Quizzes / Lectures). Route guard `/` (`ProtectedRoute`) áp dụng đồng nhất cho cả `programming` & `database`.
+- **Verification (`Type B = 0`, `ISOLATED_LISTEN_AFTER = 0`):**
+  - Offline `node --test` (`tests/sql`, `tests/ai`, `tests/ui`, `tests/security`, `tests/pdf/phase5-database-routing.test.mjs`): **`60/60` PASS**; `npm run test:offline`: **`15/15` PASS**; `npm run lint`: **`114` warnings, `0` errors**; `node tools/agents/check-config.mjs`: **`0` errors**.
+  - `VITE_APP_ENV=production npm run build`: **`PASS`**, **`0` AI key prefixes** (`gsk_|sk-or-|sk-ant-|AQ.A|hzVb|csk-|9router` case-sensitive).
+  - `node tests/sql/sql-playground-e2e.mjs`: **`PASS`** (`typeB=0`, `sqlWorker4xx5xxCount=0`, `sqlPhaseConsoleErrorCount=0`, `pageErrorCount=0`, gồm banner=0, sticky topbar, leftPane<=36%, aligned scroll `cardTop`, continuous list pill scroll, Home `Database ACTIVE`, `About Project` `Available`). `ai-panel-e2e.mjs` & `g3-e2e.mjs` `NOT RUN` (không chạm code AI/PDF; đã PASS ở P1).
+
 ## Stage 5 (P0c) — Đồng bộ luồng làm bài trắc nghiệm liền mạch, chấm `Check` & chuẩn hóa nút tiếng Anh (2026-11-30)
 
 - **Status:** **`PASS`** (Code-fix iterations: `0/2` — **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**, **NO Production deploy**).

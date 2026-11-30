@@ -9,7 +9,7 @@ export const COURSES = [
     id: 'database',
     label: 'Database',
     badge: 'ACTIVE',
-    description: 'Relational schemas, SQL querying, indexing, and shared PDF lecture workspace.'
+    description: 'PDF lectures, T-SQL/SQLite WASM playground, cheatsheet, mid-term quizzes, and final-term tests.'
   }
 ];
 

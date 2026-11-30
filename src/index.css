@@ -4847,9 +4847,9 @@ body.theme-amber {
 }
 
 .zc-home-course-badge.badge-database {
-  background-color: var(--bg-base);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  background-color: color-mix(in srgb, var(--accent-primary) 15%, var(--bg-base));
+  color: var(--accent-primary);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
 }
 
 .zc-home-course-title {
@@ -5015,9 +5015,8 @@ body.theme-amber {
 }
 
 .zc-cmd-course-opt-tag.tag-database {
-  background-color: var(--bg-base);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  background-color: color-mix(in srgb, var(--accent-primary) 16%, var(--bg-base));
+  color: var(--accent-primary);
 }
 
 .zc-cmd-course-opt-desc {

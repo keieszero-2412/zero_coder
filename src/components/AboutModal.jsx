@@ -51,6 +51,7 @@ export function AboutModal({ isOpen, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="zc-about-title"
+        data-testid="about-modal"
       >
         {/* Terminal Header */}
         <div className="zc-about-header">
@@ -88,7 +89,7 @@ export function AboutModal({ isOpen, onClose }) {
               <h3 className="zc-about-section-heading">Overview</h3>
             </div>
             <p className="zc-about-desc">
-              ZeroCoder is a coding workspace for learning, practicing, and preparing for exams.
+              ZeroCoder is a coding and SQL workspace for learning, practicing, and preparing for Programming and Database exams directly in the browser.
             </p>
             <div className="zc-about-courses-list">
               <div className="zc-about-course-item available">
@@ -97,11 +98,11 @@ export function AboutModal({ isOpen, onClose }) {
                 <span className="zc-about-course-sep">—</span>
                 <span className="zc-about-course-badge available">Available</span>
               </div>
-              <div className="zc-about-course-item dev">
-                <span className="zc-about-course-status-dot dev" />
+              <div className="zc-about-course-item available">
+                <span className="zc-about-course-status-dot available" />
                 <span className="zc-about-course-name">Database</span>
                 <span className="zc-about-course-sep">—</span>
-                <span className="zc-about-course-badge dev">In Development</span>
+                <span className="zc-about-course-badge available" data-testid="about-course-database-badge">Available</span>
               </div>
             </div>
           </section>
@@ -129,7 +130,7 @@ export function AboutModal({ isOpen, onClose }) {
               <li className="zc-about-guide-item">
                 <span className="zc-about-guide-num">3</span>
                 <div className="zc-about-guide-content">
-                  <strong>Open Tools</strong> <span className="zc-about-guide-sep">—</span> Access Cheatsheet, Tests, or Interactive Learning.
+                  <strong>Open Tools</strong> <span className="zc-about-guide-sep">—</span> Access Lectures, Cheatsheet, Tests (Quizzes, Mock Tests &amp; Practice Exercises), Interactive Learn (Python &amp; T-SQL/SQLite WASM), and AI Helper.
                 </div>
               </li>
               <li className="zc-about-guide-item">

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import CodeMirror from '@uiw/react-codemirror';
 import { MSSQL, sql } from '@codemirror/lang-sql';
 import {
@@ -7,9 +8,11 @@ import {
   CheckCircle,
   ChevronLeft,
   ChevronRight,
+  FileCode,
   Flag,
   Play,
   RotateCcw,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
@@ -22,6 +25,10 @@ import { AiFixReviewBar } from '../AiFixReviewBar';
 import { TerminalNodeAiIcon } from '../icons/TerminalNodeAiIcon';
 import { buildCodeMirrorSchema, buildSqlAiContext } from '../../utils/sql/sqlUiHelpers';
 import { compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
+
+const DatabaseCheatsheetViewLazy = lazy(() =>
+  import('./DatabaseCheatsheetView').then((m) => ({ default: m.DatabaseCheatsheetView }))
+);
 
 export function SqlMockTestWorkspace({
   exam,
@@ -42,6 +49,7 @@ export function SqlMockTestWorkspace({
   const { activeDbId, loadedDbId, loadingDbId, selectDatabase, resetDatabase, activeDbEntry, executionResult, dbError } = ws;
   const [verdictState, setVerdictState] = useState(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [stagedFixState, setStagedFixState] = useState(null);
   const [containerWidth, setContainerWidth] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1280
@@ -50,6 +58,33 @@ export function SqlMockTestWorkspace({
   const splitBodyRef = useRef(null);
   const editorPaneRef = useRef(null);
   const syncedQuestionRef = useRef(null);
+  const workspaceRootRef = useRef(null);
+  const topbarRef = useRef(null);
+
+  useEffect(() => {
+    const rootEl = workspaceRootRef.current;
+    if (!rootEl) return undefined;
+    const syncStickyVars = () => {
+      const headerEl = document.querySelector('header.global-header, .global-header, header.header');
+      const appHeaderH = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 0;
+      const topbarH = topbarRef.current ? Math.round(topbarRef.current.getBoundingClientRect().height) : 0;
+      rootEl.style.setProperty('--app-header-h', `${appHeaderH}px`);
+      rootEl.style.setProperty('--quiz-topbar-h', `${topbarH}px`);
+    };
+    syncStickyVars();
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncStickyVars);
+      const headerEl = document.querySelector('header.global-header, .global-header, header.header');
+      if (headerEl) ro.observe(headerEl);
+      if (topbarRef.current) ro.observe(topbarRef.current);
+    }
+    window.addEventListener('resize', syncStickyVars);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncStickyVars);
+    };
+  }, []);
 
   useEffect(() => {
     const el = splitBodyRef.current;
@@ -261,8 +296,8 @@ export function SqlMockTestWorkspace({
   const metadataBullets = Array.isArray(question.metadataBullets) ? question.metadataBullets : [];
 
   return (
-    <div className="zc-db-test-workspace" data-testid="db-mock-test-workspace">
-      <div className="zc-db-test-ws-topbar">
+    <div ref={workspaceRootRef} className="zc-db-test-workspace" data-testid="db-mock-test-workspace">
+      <div ref={topbarRef} className="zc-db-test-ws-topbar">
         <div className="zc-db-test-ws-group">
           <button
             type="button"
@@ -302,6 +337,7 @@ export function SqlMockTestWorkspace({
             onClick={() => onNavigateQuestion(questionIndex - 1)}
             disabled={questionIndex <= 0}
             title="Previous question"
+            data-testid="db-test-prev-btn"
           >
             <ChevronLeft size={14} />
             <span>Prev</span>
@@ -312,10 +348,12 @@ export function SqlMockTestWorkspace({
             onClick={() => onNavigateQuestion(questionIndex + 1)}
             disabled={questionIndex >= totalQuestions - 1}
             title="Next question"
+            data-testid="db-test-next-btn"
           >
             <span>Next</span>
             <ChevronRight size={14} />
           </button>
+          <span className="zc-topbar-divider" aria-hidden="true" />
           <button
             type="button"
             className={`zc-db-test-pill ${isFlagged ? 'is-flagged' : ''}`}
@@ -371,6 +409,16 @@ export function SqlMockTestWorkspace({
           >
             <TerminalNodeAiIcon size={14} />
             <span>Ask AI</span>
+          </button>
+          <span className="zc-topbar-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="zc-db-test-pill"
+            onClick={() => setCheatsheetOpen(true)}
+            data-testid="db-test-cheatsheet-btn"
+          >
+            <FileCode size={14} />
+            <span>Cheatsheet</span>
           </button>
         </div>
       </div>
@@ -598,6 +646,37 @@ export function SqlMockTestWorkspace({
           </>
         )}
       </div>
+
+      {cheatsheetOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          className="zc-midterm-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Database Cheatsheet"
+          data-testid="db-test-cheatsheet-modal"
+          onClick={() => setCheatsheetOpen(false)}
+        >
+          <div className="zc-midterm-modal-card glass-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="zc-midterm-modal-head">
+              <strong>Database &amp; T-SQL Cheatsheet</strong>
+              <button
+                type="button"
+                className="zc-db-test-pill"
+                onClick={() => setCheatsheetOpen(false)}
+                aria-label="Close Cheatsheet"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="zc-midterm-modal-body">
+              <Suspense fallback={<div style={{ padding: '1rem' }}>Loading Cheatsheet...</div>}>
+                <DatabaseCheatsheetViewLazy />
+              </Suspense>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

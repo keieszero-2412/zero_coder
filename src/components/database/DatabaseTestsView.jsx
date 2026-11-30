@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle, ChevronRight, Circle, Flag, Lock, Search, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import examData from '../../data/database/mockTest1.json';
@@ -27,6 +27,10 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
   const [activeQuestionId, setActiveQuestionId] = useState(null);
+  const listRootRef = useRef(null);
+  const catNavRef = useRef(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const scrollUnlockCleanupRef = useRef(null);
   const [loadedForUid, setLoadedForUid] = useState(null);
   const [persistedState, setPersistedState] = useState(EMPTY_PERSISTED);
 
@@ -211,13 +215,183 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
       ? selectedCategoryId
       : 'all';
 
-  const visibleCategories = useMemo(
-    () =>
-      effectiveSelectedCategory === 'all'
-        ? filteredCategories
-        : filteredCategories.filter((c) => c.id === effectiveSelectedCategory),
-    [filteredCategories, effectiveSelectedCategory]
-  );
+  useEffect(() => {
+    if (effectiveActiveQuestionId) return undefined;
+    const rootEl = listRootRef.current;
+    if (!rootEl) return undefined;
+    const scrollEl = rootEl.closest('.zc-layout-scroll');
+    const syncStickyTop = () => {
+      const headerEl = document.querySelector('.zc-command-header, header.global-header, .global-header, header.header');
+      const headerRect = headerEl ? headerEl.getBoundingClientRect() : { bottom: 0 };
+      const scrollRect = scrollEl ? scrollEl.getBoundingClientRect() : { top: 0 };
+      const catStickyTop = scrollEl
+        ? Math.max(0, Math.round(headerRect.bottom - scrollRect.top))
+        : Math.max(0, Math.round(headerRect.bottom));
+      const catBarHeight = catNavRef.current ? Math.ceil(catNavRef.current.getBoundingClientRect().height) : 52;
+      const sectionStickyTop = catStickyTop + catBarHeight;
+
+      rootEl.style.setProperty('--zc-cat-sticky-top', `${catStickyTop}px`);
+      rootEl.style.setProperty('--zc-cat-bar-height', `${catBarHeight}px`);
+      rootEl.style.setProperty('--zc-section-sticky-top', `${sectionStickyTop}px`);
+      rootEl.style.setProperty('--zc-section-scroll-margin', `${sectionStickyTop}px`);
+    };
+    syncStickyTop();
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncStickyTop);
+      const headerEl = document.querySelector('.zc-command-header, header.global-header, .global-header, header.header');
+      if (headerEl) ro.observe(headerEl);
+      if (catNavRef.current) ro.observe(catNavRef.current);
+      if (scrollEl) ro.observe(scrollEl);
+    }
+    const scrollTarget = scrollEl || window;
+    scrollTarget.addEventListener('scroll', syncStickyTop, { passive: true });
+    window.addEventListener('resize', syncStickyTop);
+    return () => {
+      ro?.disconnect();
+      scrollTarget.removeEventListener('scroll', syncStickyTop);
+      window.removeEventListener('resize', syncStickyTop);
+    };
+  }, [effectiveActiveQuestionId, filteredCategories]);
+
+  useEffect(() => {
+    if (effectiveActiveQuestionId || typeof IntersectionObserver === 'undefined') return undefined;
+    const rootEl = listRootRef.current;
+    if (!rootEl) return undefined;
+    const scrollEl = rootEl.closest('.zc-layout-scroll');
+    const sections = filteredCategories
+      .map((c) => document.getElementById(`db-cat-section-${c.id}`))
+      .filter(Boolean);
+    if (sections.length === 0) return undefined;
+
+    const getStickyMetrics = () => {
+      const headerEl = document.querySelector('.zc-command-header, header.global-header, .global-header, header.header');
+      const headerRect = headerEl ? headerEl.getBoundingClientRect() : { bottom: 0 };
+      const scrollRect = scrollEl ? scrollEl.getBoundingClientRect() : { top: 0 };
+      const catStickyTop = scrollEl
+        ? Math.max(0, Math.round(headerRect.bottom - scrollRect.top))
+        : Math.max(0, Math.round(headerRect.bottom));
+      const catBarHeight = catNavRef.current ? Math.ceil(catNavRef.current.getBoundingClientRect().height) : 52;
+      return { scrollRect, sectionStickyTop: catStickyTop + catBarHeight };
+    };
+
+    const syncActiveCategoryFromPositions = () => {
+      if (isProgrammaticScrollRef.current) return;
+      const { scrollRect, sectionStickyTop } = getStickyMetrics();
+      const activationLine = scrollRect.top + sectionStickyTop + 16;
+      let currentCat = sections[0].getAttribute('data-category-id') || 'all';
+
+      for (const sec of sections) {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top <= activationLine) {
+          currentCat = sec.getAttribute('data-category-id') || currentCat;
+        }
+      }
+
+      if (
+        scrollEl &&
+        scrollEl.scrollHeight - (scrollEl.scrollTop + scrollEl.clientHeight) <= 3 &&
+        scrollEl.scrollTop > 20
+      ) {
+        currentCat = sections[sections.length - 1].getAttribute('data-category-id') || currentCat;
+      }
+
+      setSelectedCategoryId((prev) => (prev === currentCat ? prev : currentCat));
+    };
+
+    const { sectionStickyTop } = getStickyMetrics();
+    const observer = new IntersectionObserver(
+      () => {
+        syncActiveCategoryFromPositions();
+      },
+      {
+        root: scrollEl || null,
+        rootMargin: `-${sectionStickyTop + 16}px 0px -65% 0px`,
+        threshold: 0,
+      }
+    );
+    sections.forEach((sec) => observer.observe(sec));
+    const scrollTarget = scrollEl || window;
+    scrollTarget.addEventListener('scroll', syncActiveCategoryFromPositions, { passive: true });
+    return () => {
+      observer.disconnect();
+      scrollTarget.removeEventListener('scroll', syncActiveCategoryFromPositions);
+    };
+  }, [effectiveActiveQuestionId, filteredCategories]);
+
+  useEffect(() => () => scrollUnlockCleanupRef.current?.(), []);
+
+  const scrollToListTarget = (targetEl, catId) => {
+    setSelectedCategoryId(catId);
+    if (!targetEl || typeof window === 'undefined') return;
+
+    const scrollEl = listRootRef.current?.closest('.zc-layout-scroll');
+    const getPos = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
+
+    scrollUnlockCleanupRef.current?.();
+    isProgrammaticScrollRef.current = true;
+
+    let rafId = null;
+    let lastPos = getPos();
+    let stableFrames = 0;
+    const unlock = () => {
+      isProgrammaticScrollRef.current = false;
+      (scrollEl || window).removeEventListener('scrollend', unlock);
+      if (rafId) cancelAnimationFrame(rafId);
+      clearTimeout(safetyTimer);
+      scrollUnlockCleanupRef.current = null;
+    };
+    const checkStable = () => {
+      const curPos = getPos();
+      if (Math.abs(curPos - lastPos) < 0.5) {
+        stableFrames += 1;
+        if (stableFrames >= 3) {
+          unlock();
+          return;
+        }
+      } else {
+        stableFrames = 0;
+        lastPos = curPos;
+      }
+      rafId = requestAnimationFrame(checkStable);
+    };
+    const safetyTimer = setTimeout(unlock, 1200);
+    (scrollEl || window).addEventListener('scrollend', unlock, { once: true });
+    rafId = requestAnimationFrame(checkStable);
+    scrollUnlockCleanupRef.current = unlock;
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const behavior = prefersReduced ? 'auto' : 'smooth';
+
+    if (scrollEl) {
+      if (catId === 'all') {
+        scrollEl.scrollTo({ top: 0, behavior });
+        return;
+      }
+      const headerEl = document.querySelector('.zc-command-header, header.global-header, .global-header, header.header');
+      const headerRect = headerEl ? headerEl.getBoundingClientRect() : { bottom: 0 };
+      const scrollRect = scrollEl.getBoundingClientRect();
+      const catStickyTop = Math.max(0, Math.round(headerRect.bottom - scrollRect.top));
+      const catBarHeight = catNavRef.current ? Math.ceil(catNavRef.current.getBoundingClientRect().height) : 52;
+      const desiredViewportTop = scrollRect.top + catStickyTop + catBarHeight;
+      const targetRect = targetEl.getBoundingClientRect();
+      const nextScrollTop = Math.max(
+        0,
+        Math.round(scrollEl.scrollTop + (targetRect.top - desiredViewportTop))
+      );
+      scrollEl.scrollTo({ top: nextScrollTop, behavior });
+    } else {
+      if (catId === 'all') {
+        window.scrollTo({ top: 0, behavior });
+        return;
+      }
+      const headerEl = document.querySelector('.zc-command-header, header.global-header, .global-header, header.header');
+      const headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
+      const navH = catNavRef.current ? catNavRef.current.getBoundingClientRect().height : 0;
+      const targetY = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - headerH - navH - 4);
+      window.scrollTo({ top: targetY, behavior });
+    }
+  };
 
   const activeIndex = useMemo(
     () => allQuestions.findIndex((q) => q.id === effectiveActiveQuestionId),
@@ -309,31 +483,14 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
 
   return (
     <div
+      ref={listRootRef}
       className="zc-ws-section zc-tests-ws-section zc-db-tests-view"
       data-testid={term === 'mid' ? 'workspace-database-mid-tests' : 'database-tests-view'}
     >
       <div
-        className="zc-db-test-disclaimer"
-        data-testid={term === 'mid' ? 'database-tests-view' : 'db-test-engine-disclaimer'}
+        className="zc-tests-filter-bar glass-panel"
+        data-testid={term === 'mid' ? 'database-tests-view' : undefined}
       >
-        <span>
-          {term === 'mid'
-            ? 'Database Mid-term Quizzes (Quiz 1, 2, 3 & 7) — Hỗ trợ chọn đáp án, kéo thả / ghép nối, sắp xếp (kéo thả hoặc nút ↑/↓) và điền từ.'
-            : examData.engineDisclaimer}
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-          <span className="zc-db-test-badge">
-            {solvedCount} / {activeQuestionsOnly.length} Solved
-          </span>
-          {flaggedCount > 0 && (
-            <span className="zc-db-test-badge is-bonus">
-              {flaggedCount} Flagged
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="zc-tests-filter-bar glass-panel">
         <div className="zc-tests-search-row">
           <div className="zc-cs-search-box">
             <Search size={15} className="zc-cs-search-icon" />
@@ -374,12 +531,21 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                 {st.label}
               </button>
             ))}
+            <span className="zc-db-test-badge" data-testid="db-tests-solved-badge">
+              {solvedCount} / {activeQuestionsOnly.length} Solved
+            </span>
+            {flaggedCount > 0 && (
+              <span className="zc-db-test-badge is-bonus" data-testid="db-tests-flagged-badge">
+                {flaggedCount} Flagged
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {filteredCategories.length > 0 && (
         <nav
+          ref={catNavRef}
           className="category-nav-container zc-tests-sticky-nav"
           aria-label={term === 'mid' ? 'Mid-term Quiz Sets' : 'Final-term Test Sets'}
           data-testid="db-tests-category-nav"
@@ -390,7 +556,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
             data-testid="db-cat-pill-all"
             aria-current={effectiveSelectedCategory === 'all' ? 'true' : undefined}
             className={`category-nav-btn ${effectiveSelectedCategory === 'all' ? 'active' : ''}`}
-            onClick={() => setSelectedCategoryId('all')}
+            onClick={() => scrollToListTarget(listRootRef.current, 'all')}
           >
             <span className="category-nav-label">All</span>
             <span className="category-nav-count">
@@ -409,7 +575,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                 data-testid={`db-cat-pill-${cat.id}`}
                 aria-current={isActive ? 'true' : undefined}
                 className={`category-nav-btn ${isActive ? 'active' : ''}`}
-                onClick={() => setSelectedCategoryId(cat.id)}
+                onClick={() => scrollToListTarget(document.getElementById(`db-cat-section-${cat.id}`), cat.id)}
               >
                 <span className="category-nav-label">{shortLabel}</span>
                 <span className="category-nav-count">({cat.items.length})</span>
@@ -419,13 +585,19 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         </nav>
       )}
 
-      {visibleCategories.length === 0 ? (
+      {filteredCategories.length === 0 ? (
         <div className="zc-empty-state glass-panel">No matching questions found.</div>
       ) : (
-        visibleCategories.map((cat) => {
+        filteredCategories.map((cat) => {
           const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
           return (
-          <div key={cat.id} className="category-section" data-category={shortLabel}>
+          <div
+            key={cat.id}
+            id={`db-cat-section-${cat.id}`}
+            className="category-section"
+            data-category={shortLabel}
+            data-category-id={cat.id}
+          >
             <div className="category-header-sticky">
               <h2 className="category-sticky-heading">{shortLabel}</h2>
             </div>

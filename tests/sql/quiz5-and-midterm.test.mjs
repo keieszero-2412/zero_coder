@@ -396,3 +396,23 @@ test('P0c: continuous Quiz scroll, zero Nộp & Chấm, English action buttons, 
     'db-quiz1-q05',
   ]);
 });
+
+test('P0d: dynamic sticky CSS vars, IntersectionObserver scroll-spy, and continuous Tests list structure', () => {
+  const midtermSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  const sqlWsSrc = readFileSync(new URL('../../src/components/database/SqlMockTestWorkspace.jsx', import.meta.url), 'utf8');
+  const testsViewSrc = readFileSync(new URL('../../src/components/database/DatabaseTestsView.jsx', import.meta.url), 'utf8');
+  const dashSrc = readFileSync(new URL('../../src/pages/Dashboard.jsx', import.meta.url), 'utf8');
+
+  assert.ok(midtermSrc.includes('--app-header-h') && midtermSrc.includes('--quiz-topbar-h'));
+  assert.ok(sqlWsSrc.includes('--app-header-h') && sqlWsSrc.includes('--quiz-topbar-h'));
+  assert.ok(midtermSrc.includes('IntersectionObserver') && midtermSrc.includes('ResizeObserver'));
+  assert.ok(testsViewSrc.includes('IntersectionObserver') && testsViewSrc.includes('scrollToListTarget'));
+  assert.ok(dashSrc.includes('isActiveDatabaseTest'));
+});
+
+test('P0e: notice banner and Hỗ trợ text are completely removed from DatabaseTestsView', () => {
+  const testsViewSrc = readFileSync(new URL('../../src/components/database/DatabaseTestsView.jsx', import.meta.url), 'utf8');
+  assert.equal(testsViewSrc.includes('Hỗ trợ'), false, 'DatabaseTestsView must have 0 occurrences of Hỗ trợ');
+  assert.equal(testsViewSrc.includes('zc-db-test-notice'), false, 'DatabaseTestsView must not render .zc-db-test-notice');
+  assert.equal(testsViewSrc.includes('zc-db-test-disclaimer'), false, 'DatabaseTestsView must not render .zc-db-test-disclaimer');
+});

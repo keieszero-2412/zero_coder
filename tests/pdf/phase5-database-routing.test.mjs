@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  COURSES,
   TOOLS_BY_TERM,
   getDestinationMeta,
   getDestinationUrl,
@@ -124,4 +125,16 @@ test('Dashboard, DatabaseLecturesView, and SqlPlaygroundView wire shared Databas
   assert.match(dashSrc, /\{currentTool === 'interactive' && renderInteractiveLearningWorkspace\(\)\}/);
   assert.match(viewSrc, /term = null/);
   assert.match(viewSrc, /listPublishedDatabaseLectures/);
+});
+
+test('P2 Final: Database course is ACTIVE like Programming and AboutModal reflects full availability', () => {
+  const prog = COURSES.find((c) => c.id === 'programming');
+  const db = COURSES.find((c) => c.id === 'database');
+  assert.equal(prog?.badge, 'ACTIVE');
+  assert.equal(db?.badge, 'ACTIVE');
+
+  const aboutSrc = readFileSync(new URL('../../src/components/AboutModal.jsx', import.meta.url), 'utf8');
+  assert.equal(aboutSrc.includes('In Development'), false, 'AboutModal must not show Database as In Development');
+  assert.ok(aboutSrc.includes('about-course-database-badge'), 'AboutModal must render Database badge');
+  assert.ok(aboutSrc.includes('T-SQL/SQLite WASM'), 'AboutModal must describe Database SQLite WASM & Practice tools');
 });
