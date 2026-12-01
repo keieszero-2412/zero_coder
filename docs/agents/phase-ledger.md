@@ -1,11 +1,155 @@
 # ZeroCoder sequential phase ledger
 
+## Stage 5 (P0g-1e — Khôi phục đề bài Quiz 3 & Render Inline Markdown Midterm) — Hoàn tất local & E2E cô lập (2026-12-02)
+
+- **HEAD:** `dce1f11daa3962fd159b54995469441e438d33f7` (nhánh `main`, chưa commit/push/deploy theo Owner Gate).
+- **Trạng thái chung:** `PASS` (toàn bộ `49/49` câu Mid-term hiển thị đầy đủ đề bài, inline Markdown không còn raw `*...*`, E2E cô lập + build + lint đều pass; chưa deploy).
+- **Số vòng sửa code đã dùng:** `1 / 2` (điều chỉnh regex trong `tests/regression/phase5-regression.test.mjs` khớp với định dạng multi-line Prettier CSS mà user vừa lưu trên `src/index.css`).
+- **Tóm tắt thay đổi trong Stage 5 (`P0g-1e`):**
+  1. **Khôi phục `16` đề bài Quiz 3 bị trống (`src/data/database/midtermQuizzes.json`):**
+     - Root cause: `16/22` câu thuộc `database-quiz-3` (`q01–q12`, `q16`, `q18`, `q21`, `q22`) bị lưu `"prompt": ""` từ lần import trước khi bỏ qua dòng đề bọc `**...**`.
+     - Khôi phục đầy đủ `16` trường `prompt` nguyên văn từ nguồn chuẩn `D:\FTU\3.1\DATABASE\Quiz\quiz3.md` (`49/49` câu Mid-term `Quiz 1, 2, 3, 7` đều có `prompt` khác rỗng).
+  2. **Render inline Markdown an toàn (`src/utils/sql/svgSanitizer.js`, `src/components/database/MidtermQuizWorkspace.jsx`, `src/styles/database-tests.css`):**
+     - Bổ sung `tokenizeInlineMarkdown` trong `svgSanitizer.js` (lọc thô `<svg>/<div/html` trước qua `stripRawMarkupFromText`, sau đó parse `` `code` ``, `**bold**`, `*italic*` thành token React thuần, không dùng `dangerouslySetInnerHTML`, tránh bắt nhầm toán tử `*` đơn lẻ).
+     - Thay thế render thô ở đề câu hỏi, lựa chọn `single`/`multi`, item `ordering`, và chip/slot `matching` bằng `renderInlineMarkdown(...)`; bổ sung style `.zc-midterm-inline-code` và `flex: 1; min-width: 0` cho `.zc-midterm-option-content`, giữ nguyên `Test Results` (`P0g-1b`) và `Tiến độ làm bài` ghim (`P0g-1`).
+  3. **Kiểm thử (`tests/sql/quiz5-and-midterm.test.mjs`, `tests/sql/sql-playground-e2e.mjs`, `tests/regression/phase5-regression.test.mjs`):**
+     - Bổ sung unit test `P0g-1e` xác nhận `49/49` câu có `prompt` khác rỗng và token inline Markdown; bổ sung E2E assertion trên `Quiz 7` và `Quiz 3` (tất cả `22` câu có `textContent.trim().length > 0`, `offsetHeight > 0`, đáp án `A–D` không lộ raw `*(...)*` và có thẻ `<em>`).
+- **Bảo toàn:** Giữ nguyên toàn bộ fix của `P0a–P0f`, `P0g-1`, `P0g-1b`, `P0g-1c`, `P0g-1d`, `P0g-3`.
+
+## Stage 5 (P0g-1d — Floating Notes Delete, Library Toggle & Top-Right New Note) — Hoàn tất local & E2E cô lập (2026-12-02)
+
+- **HEAD:** `dce1f11daa3962fd159b54995469441e438d33f7` (nhánh `main`, chưa commit/push/deploy theo Owner Gate).
+- **Trạng thái chung:** `PASS` (local code, offline/unit suites, isolated Notes Playwright E2E, production build & lint verified; chưa deploy).
+- **Số vòng sửa code đã dùng:** `1 / 2` (sửa `uidRef` cập nhật trong `useEffect` để giữ `oxlint <= 114` và điều chỉnh selector/lock rule `maintenance/image_cleanup` trong `tests/notes/notes-panel-e2e.mjs`).
+- **Tóm tắt thay đổi trong Stage 5 (`P0g-1d`):**
+  1. **Sửa `Delete` & an toàn dữ liệu (`src/context/NotificationContext.jsx`, `src/utils/notesStorage.js`, `src/pages/Notes.jsx`):**
+     - Nâng `zIndex` Confirm Modal lên `10050` và Toast lên `10055` (trên `.zc-notes-floating-panel` `10019` và `.zc-notes-floating-trigger` `10020`); bổ sung capture listener cho `Escape` (chỉ đóng confirm, không làm tắt Floating Notes) và `Enter` (xác nhận trừ khi focus đang ở `Cancel`).
+     - `deleteNoteInFirestore` trả về `{ ok: false, error }` thay vì nuốt lỗi ngoài `'not-found'`; `deleteNote` giữ phạm vi theo `uid`, chuyển focus về editor của note kế tiếp/trống, rollback UI + `localStorage` kèm Toast báo lỗi nếu xóa trên Firestore thất bại, và bảo toàn `deleteUnusedNoteImages` cùng cơ chế coalescing/429 của Stage 4.
+  2. **Sửa cơ chế đóng/mở Library (`src/index.css`, `src/pages/Notes.jsx`):**
+     - Hợp nhất rule `.zc-notes-floating-panel:not(.library-open) .zc-notes-sidebar { display: none; }` để nút `X` và nút toggle ở góc phải hoạt động đồng nhất trên compact, expanded desktop, và mobile `390x844`; nâng `z-index` overlay sidebar từ `5` lên `15` (trên toolbar `8`), bổ sung `aria-pressed={libraryOpen}` và style `.is-active` / `:focus-visible`.
+  3. **Chuyển `New note` lên góc trên bên phải (`src/pages/Notes.jsx`, `src/index.css`):**
+     - Gỡ nút `.zc-notes-new` khổ lớn khỏi `.zc-notes-sidebar-head`, đưa nút icon `New note` (`Plus`, `zc-notes-new-icon`) vào `.zc-notes-panel-controls`; khi sidebar đóng, bấm `New note` tạo note mới và focus thẳng vào editor mà không ép mở sidebar, bảo toàn `captureSource()` Database.
+  4. **Kiểm thử (`tests/regression/phase5-regression.test.mjs`, `tests/notes/notes-panel-e2e.mjs`):**
+     - Bổ sung unit regression `P0g-1d` và suite Playwright E2E cô lập trên cổng `19099 / 18080 / 4177` (bao gồm `elementFromPoint`, `Enter`/`Esc`, reload persistence, rollback via `maintenance/image_cleanup`, cô lập `uid`, responsive `820x1180` & `390x844`, 6 themes, và `captureSource()` Database).
+- **Bảo toàn:** Giữ nguyên toàn bộ fix của `P0a–P0f`, `P0g-1`, `P0g-1b`, `P0g-1c`, `P0g-3`.
+
+## Stage 5 (P0g-1c — Admin PDF Upload Form Cleanup & Multi-PDF Batch Upload) — Hoàn tất local, giữ nguyên working tree (2026-12-02)
+
+- **HEAD:** `dce1f11daa3962fd159b54995469441e438d33f7` (nhánh `main`, chưa commit/push/deploy theo Owner Gate).
+- **Trạng thái chung:** `PASS` (local code, build & PDF contract/unit suites verified; live browser E2E `tests/pdf/g3-e2e.mjs` chưa chạy riêng cho lượt sửa này — `NOT RUN`, chưa deploy).
+- **Số vòng sửa code đã dùng:** `0 / 2` (tất cả gate đều pass ngay lần đầu sau chỉnh sửa).
+- **Tóm tắt thay đổi trong Stage 5 (`P0g-1c`):**
+  1. **Xóa dropdown `Term` khỏi form upload (`src/components/database/AdminPdfManager.jsx`):**
+     - Gỡ `<select aria-label="Term">` (`mid-term` / `final-term`) khỏi UI form upload; gán ngầm `DEFAULT_LECTURE_TERM = 'mid-term'` khi gọi `api.uploadPdf(...)` để tương thích với validation của `workers/images/src/pdfs.js` (`PDF_TERMS`).
+  2. **Hỗ trợ chọn nhiều file PDF & upload tuần tự (`src/utils/databaseLectures.js`, `src/components/database/AdminPdfManager.jsx`):**
+     - Thêm helper `parseDatabaseLectureMetaFromFilename` và `buildDatabaseLectureUploadQueue` trong `src/utils/databaseLectures.js`: parse tự động `lectureId`, `title`, `chapter`, `order` tăng dần (sắp xếp file đánh số trước theo thứ tự tự nhiên, không đánh số theo sau, khử trùng lặp ID theo `LECTURE_ID_PATTERN`).
+     - Thêm thuộc tính `multiple` trên `<input aria-label="Select PDF file" type="file" accept="application/pdf,.pdf" multiple>`, hiển thị danh sách hàng đợi `data-testid="admin-pdf-batch-list"` với chỉnh sửa nhanh từng dòng, chọn chung trạng thái `published` / `draft` / `archived`, nút upload 1 lần (`Upload N PDFs`), chạy tuần tự từng file kèm badge tiến độ (`Queued` / `Uploading...` / `Uploaded vX` / `Failed`) và hỗ trợ retry file lỗi; giữ nguyên hoàn toàn luồng upload lẻ 1 file.
+  3. **Tests (`tests/pdf/phase3-database-lectures.test.mjs`, `tests/pdf/g3-admin-lifecycle.test.mjs`):**
+     - Bổ sung unit test cho `parseDatabaseLectureMetaFromFilename` và `buildDatabaseLectureUploadQueue`, kiểm tra bỏ `aria-label="Term"`, gán ngầm `'mid-term'`, bật `multiple`, và render `admin-pdf-batch-list`.
+- **Kết quả kiểm chứng (`P0g-1c`):**
+  - `tests/pdf/*.test.mjs` (`12` files mở rộng đầy đủ, `VITE_APP_ENV=local-emulator`, `VITE_USE_FIREBASE_EMULATOR=true`): `69/69` PASS (`0` fail, `0` skipped).
+  - `npm run test:offline`: `15/15` PASS (`0` fail, `0` skipped).
+  - `npm run lint`: `0` errors, `114` warnings (`176` files, không tăng warning).
+  - `VITE_APP_ENV=production npm run build`: PASS (`2447 modules transformed`, `15.72s`), `AI_KEY_PREFIX_HITS=0`.
+  - `node tools/agents/check-config.mjs`: kiểm tra sau cập nhật ledger.
+- **Bảo toàn:** Giữ nguyên toàn bộ thay đổi của `P0a–P0f`, `P0g-1`, `P0g-1b`, `P0g-3`, và các diff gốc trước đó.
+
+## Stage 5 (P0g-1b — Left Sidebar Test Results & P0g-4 Minor Parity Sync) — Hoàn tất local, giữ nguyên working tree (2026-12-02)
+
+- **HEAD:** `dce1f11daa3962fd159b54995469441e438d33f7` (nhánh `main`, chưa commit/push/deploy theo Owner Gate).
+- **Trạng thái chung:** `PASS` (local code, build & isolated E2E verified; chưa deploy).
+- **Số vòng sửa code đã dùng:** `1 / 2` (sửa race condition chờ CSS transition khi đổi theme trong `runFixedSurfaceAudit` của `tests/sql/sql-playground-e2e.mjs`).
+- **Tóm tắt thay đổi trong Stage 5 (`P0g-1b`):**
+  1. **B5 (`src/components/database/MidtermQuizWorkspace.jsx`, `src/styles/database-tests.css`):**
+     - Bổ sung thẻ tổng hợp `Test Results` (`data-testid="midterm-test-results"`) ngay dưới khối `Hint` ở cột trái (`.zc-midterm-problem-pane`); chỉ render khi `hasChecked === true`, ẩn trước khi `Check` và bị xóa sạch khi bấm `Reset` hoặc `Reset All`.
+     - Header gồm tiêu đề `Test Results` (icon `Activity`) + nút `Reset All` (`data-testid="midterm-results-reset-btn"`) gọi `handleResetQuiz`.
+     - Hiển thị điểm `X / N` (`correctCount / activeQuizCount`) kèm `%`, badge trạng thái (`Passed` / `Partial` / `Needs Review` theo token `--db-test-pass-*`, `--accent-primary`, `--db-test-fail-*`), và breakdown `Đúng · Sai · Chưa trả lời` (chỉ tính các câu active, không lặp danh sách dọc `Q1..QN`).
+     - Thẻ `Tiến độ làm bài` ghim ở cột phải trở về thanh progress thuần (`{answeredCount} / {activeQuizCount} câu`) + các nút nhảy `1..N`, bỏ dòng `Điểm số:`.
+  2. **P0g-4 #1 (`src/pages/Notes.jsx`):**
+     - Cập nhật `captureSource(location, course, term, tool)` để hỗ trợ route `/` khi `resolvedCourse === 'database'` và `resolvedTool` có mặt (`Learn` / `Test` / `Cheatsheet` / `Lectures` / `Workspace`), bảo toàn hành vi của Programming.
+  3. **P0g-4 #3 & #4 (`src/components/database/SqlMockTestWorkspace.jsx`, `src/styles/database-tests.css`):**
+     - Tách nút `Ask AI` sang class `.button-ai zc-db-test-ai-btn` (thay cho `.is-primary`), có trạng thái `.is-active` đồng bộ với Programming.
+     - Bọc nhãn các nút topbar (`Prev`, `Next`, `Flag`/`Flagged`, `Reset`, `Run`, `Check`, `Ask AI`, `Cheatsheet`) trong `<span className="hide-on-mobile">...</span>` kèm `aria-label` để không tràn ở mobile `<= 768px`.
+  4. **P0g-4 #5 (`src/components/database/DatabaseTestsView.jsx`):**
+     - Các dòng bài tập/bài thi Final-term active hiển thị cụm `<div className="problem-list-action"><span>Solve</span><ChevronRight /></div>` đồng bộ với Mid-term và Programming.
+  5. **Tests (`tests/sql/quiz5-and-midterm.test.mjs`, `tests/sql/sql-playground-e2e.mjs`):**
+     - Thêm test offline `P0g-1b` và assertion E2E cô lập kiểm tra ẩn/hiện `Test Results` theo `Check` / `Reset` / `Reset All`, `button-ai`, và nhãn `Solve` trên dòng Final-term; bổ sung chờ CSS `transitionProperty` hoàn tất trong `runFixedSurfaceAudit` sau khi đổi theme.
+- **Kết quả kiểm chứng (`P0g-1b`):**
+  - `node --test tests/sql/quiz5-and-midterm.test.mjs tests/sql/database-cheatsheet.test.mjs tests/regression/phase5-regression.test.mjs` (với `VITE_APP_ENV=local-emulator`, `VITE_USE_FIREBASE_EMULATOR=true`): `20/20` PASS (`0` fail, `0` skipped).
+  - `npm run test:offline`: `15/15` PASS (`0` fail, `0` skipped).
+  - `npm run lint`: `0` errors, `114` warnings (`176` files, không tăng warning).
+  - `node tests/sql/sql-playground-e2e.mjs` (chạy độc lập, port cô lập `4177/18080/18787/19099`, `ISOLATED_LISTEN_BEFORE=0` & `ISOLATED_LISTEN_AFTER=0`): `SQL_PLAYGROUND_E2E: PASS`, `typeB: 0`, `sqlWorker4xx5xxCount: 0`, `sqlPhaseConsoleErrorCount: 0`, `pageErrorCount: 0`, `wranglerLocalR2Seeded: 4`.
+  - `VITE_APP_ENV=production npm run build`: PASS (`2447 modules transformed`, `10.57s`), `AI_KEY_PREFIX_HITS=0`.
+  - `node tools/agents/check-config.mjs`: kiểm tra sau cập nhật ledger.
+- **Bảo toàn:** Toàn bộ fix `P0a–P0f`, `P0g-1` (`B3`, `B4`, `B6`, `B7`), `P0g-3`, và các diff gốc trước đó được giữ nguyên.
+
+## Stage 5 (P0g-5 — Read-Only Data Map & Integrity Inventory) — Kiểm kê toàn diện nguồn dữ liệu Database (2026-12-02)
+
+- **Status:** **`PASS`** (Chế độ Read-Only hoàn tất trong 1 lượt điều tra — **0** sửa code/data/config, **0** script tạm trong repo, **0** lệnh `wrangler`/Firebase Production; dữ liệu thực tế trên R2 & Firestore Production `zerocoder-8cb6b` giữ trạng thái **`NOT VERIFIED`** chờ Owner kiểm tra).
+- **Bản đồ nguồn & Kiểm kê (`123` câu hỏi `Tests`, `3` CSDL SQL, `11` Lecture PDFs, `11` Cheatsheet sections / `21` items):**
+  - **Lectures:** Firestore `database_lectures` (`status == 'published'`) + Worker `/v1/pdfs/*` + R2 `PRIVATE_R2` (`zerocoder-images-private`). Local có `11` PDF tại `D:\FTU\3.1\DATABASE\Lectures` và `.local/database-lectures-manifest.json` (`11` entries), nhưng script `tools/import-local-database-lectures.mjs` chỉ seed cho emulator; Production **`NOT VERIFIED`**.
+  - **Tests (`123` ID duy nhất, `0` trùng, `0` thiếu key, `0` raw SVG leak):**
+    - Mid-term (`src/data/database/midtermQuizzes.json` + lazy `midtermQuizKeys.js`): `Quiz 1` (`10/10`), `Quiz 2` (`10/10`), `Quiz 3` (`20` active + `2` `inactive` Q19–Q20 + `3` `confidence: "low"`), `Quiz 7` (`7/7`) = **`49` câu (`47` active + `2` inactive)**.
+    - Final-term: `mockTest1.json` (`15/15` active), `quiz5.json` (`10/10` active), `finalExercises.json` (`7 + 30 + 12 = 49` `mode: "practice"`, **`49/49`** có `databaseId` hợp lệ trong `manifest.json` & `0` bảng thiếu) = **`74` câu**.
+  - **Learn (`.local/sql-dbs/` ↔ R2 `PRIVATE_R2` `sql-dbs/*`):** `adventureworks` (`13` bảng), `adventureworksdw2019` (`31` bảng), `adventureworksdw2020` (`25` bảng); `SQL_DATABASE_ALIASES` (`13` alias -> `3` DB); script `tools/sql/upload-local-r2.mjs` chỉ upload `--local`; R2 Production **`NOT VERIFIED`**.
+  - **Cheatsheet:** `src/data/database/databaseCheatsheet.json` (`11` sections, `21` items, dùng chung Mid-term & Final-term qua `DatabaseCheatsheetView.jsx`); `src/data/databaseCheatsheets.js` giữ `{}` có chủ đích theo `phase6-cheatsheet-generalization.test.mjs`.
+  - **Tiến độ người dùng:** IndexedDB `zerocoder_sql_mock_tests_v1` (store `mock_tests`, key `uid`: `draftsByQuestion`, `solvedByQuestion`, `flaggedByQuestion`) + IndexedDB `zerocoder_sql_workspace_v1` (store `workspaces`) + Cache API `zerocoder-sql-dbs-v1` (fallback memory khi thiếu IndexedDB).
+- **Verification (Read-Only):** `node tools/agents/check-config.mjs`: **`0` errors**; `git status --porcelain` xác nhận chỉ bổ sung mục `P0g-5` trong `docs/agents/phase-ledger.md`.
+
+## Stage 5 (P0g-4 — Read-Only UI/UX Parity Audit) — So sánh đối xứng Database vs Programming sau `P0g-1` (2026-12-02)
+
+- **Status:** **`PASS`** (Chế độ Read-Only hoàn tất — **0** sửa code/CSS/config, **0** chạy full E2E, **0** đụng `.env*`/secrets, **0** `git commit`/`push`/deploy; đã loại trừ các hạng mục hoàn thành ở `P0g-1`: `B3`, `B7`, `B6`, `B4`).
+- **Phạm vi & Skills:**
+  - **GitNexus:** Truy vết bản đồ đối xứng `Dashboard.jsx` / `Workspace.jsx` / `LearningWorkspace.jsx` / `AIAssistant.jsx` / `TestResults.jsx` / `Notes.jsx` (Programming) ↔ `DatabaseLecturesView.jsx` / `DatabaseCheatsheetView.jsx` / `DatabaseTestsView.jsx` / `MidtermQuizWorkspace.jsx` / `SqlMockTestWorkspace.jsx` / `SqlPlaygroundView.jsx` / `LearningAIChat.jsx` / `SqlResultsPanel.jsx` (Database).
+  - **Impeccable (`craft-floor.md`):** Đánh giá UI/UX parity, hierarchy, responsive, empty/error states, và floating widgets across `Lectures`, `Cheatsheet`, `Tests`, `Learn`.
+- **15 điểm khác biệt chính (chi tiết trong báo cáo P0g-4):**
+  - **Nhóm đề xuất Đồng bộ (8 điểm ưu tiên cao–trung bình):** (1) `Notes.jsx:75-94` `captureSource()` trả `null` trên `/` khiến ghi chú ở Database mất `source` tag; (2) `SqlMockTestWorkspace` & `MidtermQuizWorkspace` (`B5` chờ duyệt) chưa đặt `TestResults` ở Left Sidebar như `Workspace.jsx`; (3) Topbar CTA hierarchy (`.zc-db-test-pill.is-primary` dùng chung cho `Run`, `Check`, `Ask AI` thay vì `.button-ai` riêng); (4) `SqlMockTestWorkspace` thiếu `.hide-on-mobile` ở nhãn nút topbar; (5) Final-term `Tests` list thiếu chữ `Solve` cạnh `<ChevronRight />`; (6) Vị trí badge `Solved`/`Flagged` lệch giữa `.zc-ws-title-row` và `.zc-tests-status-pills`; (7) `MidtermQuizWorkspace` thiếu draggable split handles như `Workspace`/`SqlMockTestWorkspace`; (8) `DatabaseTestsView` thiếu trạng thái loading/alert khi `store.load(uid)` lỗi.
+  - **Nhóm cân nhắc / Giữ khác biệt có chủ đích (7 điểm):** (9) Topbar score/Next category-Finish; (10) Cheatsheet dùng chung term + SQLite compatibility filter thay `Open Cheatsheet` modal; (11) Card footer PDF citation & `NOT VERIFIED` notice; (12) `Tests`/`Learn` route ở `/` vs route riêng `/workspace/:id` & `/learn/...`; (13) `SqlPlaygroundView` IDE 3 cột vs Jupyter Notebook labs; (14) Tab `Lectures` PDF riêng ở Database; (15) Empty/Error + `Retry` R2 catalog card.
+- **Verification (Read-Only):** `node tools/agents/check-config.mjs`: **`0` errors**; `git status --porcelain` xác nhận chỉ bổ sung mục `P0g-4` trong `docs/agents/phase-ledger.md`.
+
+## Stage 5 (P0g-3) — Đồng bộ Database Cheatsheet theo nguồn chuẩn `sql-database-cheatsheet.md` (2026-12-02)
+
+- **Status:** **`PASS`** (Code-fix iterations: `1/2` trong test file — sửa import/assert `transpileTsql` trả về `res.batches[0].translatedSql` trong `tests/sql/database-cheatsheet.test.mjs`; **NO `.env*` edits**, **NO `git commit`/`push`/deploy**, giữ nguyên 100% schema/IDs/keys của `databaseCheatsheet.json` và giữ nguyên `src/data/databaseCheatsheets.js` trống theo Phase 6).
+- **Nguồn chuẩn & Phạm vi:** Đọc toàn bộ `D:\FTU\3.1\DATABASE\Cheatsheet\sql-database-cheatsheet.md` (`418` dòng), đối chiếu 11 section / 21 item trong `src/data/database/databaseCheatsheet.json` (dùng chung cho cả Mid-term & Final-term qua `DatabaseCheatsheetView.jsx`) trước khi sửa.
+- **Changes (`src/data/database/databaseCheatsheet.json`, `tests/sql/database-cheatsheet.test.mjs`):**
+  - Đồng bộ toàn bộ 21 item theo `sql-database-cheatsheet.md`: tiêu chí OLTP vs OLAP (Mục 3.1), Schema & PK/FK (Mục 1.1 & 4.1), 3 loại thực thể & 4 loại thuộc tính (`Customer_Address`, `{Skill}`, `[Age]`), bậc/tỉ số & 4 ký hiệu bản số (`||`, `|{`, `O|`, `O{`), 5 quy tắc ánh xạ ER (`EMPLOYEE_SKILL`, `CERTIFICATE`, `Nurse_in_Charge`), 3 dị thường + phụ thuộc hàm `X -> Y` + tách bảng 2NF/3NF (`EMPLOYEE`, `COURSE`, `EMP_COURSE`), quy trình thiết kế Mục 1, Star vs Snowflake (`DimProduct -> DimProductSubcategory -> DimProductCategory`), 4 bước Kimball (`DimDate`, `DimProduct`, `DimSalesTerritory`; `SalesAmount`, `OrderQuantity`, `DiscountAmount`), Factless Fact (`Salesperson Region`) & Role-Playing `DimDate` trên `FactResellerSales` (`OrderDateKey`, `DueDateKey`, `ShipDateKey`), 4 nhóm lệnh (`DML`, `DDL`, `DCL` có `DENY`, `TCL` có `SAVEPOINT`) & kiểu dữ liệu T-SQL, toán tử + 4 wildcard `LIKE` (`%`, `_`, `[]`, `[^]`), 6 giai đoạn thực thi `SELECT`, `#calendar` trong `tempdb`, Subquery (`FactInternetSales`) + CTE `calendar`, `SELF JOIN` trên `DimOrganization` (xóa `DimEmployee`), `UNION ALL` + `CASE WHEN` 3 nhánh (`Cheap`/`Moderate`/`Expensive`), và hàm Ngày-Giờ/Ép kiểu/NULL Mục 8.2–8.3 (`DAY`, `MONTH`, `YEAR`, `DATEPART`, `CURRENT_TIMESTAMP`, `DATEADD`, `DATEDIFF`, `CAST`, `CONVERT`, `ISNULL`, `NULLIF`, `COALESCE`, và `tsql_only` cho `DATEFROMPARTS`, `STR`, `ISNUMERIC`; gỡ bỏ `PATINDEX`, `CHARINDEX`, `LEFT(`, `TotalProductCost`, `BEGIN TRAN`, `online shopping`).
+  - Mở rộng `tests/sql/database-cheatsheet.test.mjs` kiểm tra bảo toàn đúng 11 `section.id` + 21 `item.id`, không chứa chuỗi ngoài nguồn, đủ từ khóa chuẩn `.md`, và mọi snippet `sqlite_runnable` transpile sạch qua `transpileTsql(..., { strictUnsupported: true })`.
+- **Verification:**
+  - `node --test tests/sql/database-cheatsheet.test.mjs tests/pdf/phase6-cheatsheet-generalization.test.mjs tests/sql/quiz5-and-midterm.test.mjs`: **`15/15` PASS**; `npm run test:offline`: **`15/15` PASS**.
+  - `npm run lint`: **`0` errors, `114` warnings** (`<= 114`); `node tools/agents/check-config.mjs`: **`0` errors**.
+  - `VITE_APP_ENV=production npm run build`: **`PASS`** (`13.84s`, `DatabaseCheatsheetView-DDodNd_m.js` `29.09 kB`, `index-DPSrVOT6.js` `2,546.76 kB`, **`0` AI key prefixes** case-sensitive).
+
+## Stage 5 (P0g-2 — Read-Only Diagnostic) — Chẩn đoán A1 (SQL R2) & A2 (Database Lectures) trên Production (2026-12-01)
+
+- **Status:** **`PASS`** (Chẩn đoán read-only hoàn tất từ mã nguồn/cấu hình; trạng thái live trên Cloudflare R2 Production & Firestore Production `zerocoder-8cb6b` là **`NOT VERIFIED`** do Owner Gate cấm chạy lệnh `wrangler` và cấm chạm/ghi Production; **0 sửa đổi code/config/.env**).
+- **A1 — `SQL database file is unavailable.` (`workers/images/src/index.js`, `workers/images/src/sqlDbs.js`, `workers/images/wrangler.jsonc`, `src/utils/sql/sqlDatasetClient.js`, `src/hooks/useSqlWorkspace.js`):**
+  - Chuỗi gọi: `useSqlWorkspace` → `sqlDatasetClient.fetchCatalog()` (`GET /v1/sql-dbs`) → `sqlDatasetClient.fetchDataset(id)` (`GET /v1/sql-dbs/:id`) → `createImageWorker` (CORS `ALLOWED_ORIGINS`, `PRIVATE_R2` binding `zerocoder-images-private`, Firebase ID token `FIREBASE_PROJECT_ID = "zerocoder-8cb6b"`, `repository.authorize`) → `handleSqlDbRequest`.
+  - Thông báo chính xác `'SQL database file is unavailable.'` chỉ phát sinh tại `workers/images/src/sqlDbs.js:162, 168, 182` (HTTP `404`), tức **sau khi** CORS, Firebase Auth, R2 binding và `sql-dbs/manifest.json` (`loadCatalog`) đã thành công. Kết luận: **95% do dữ liệu `.sqlite` chưa upload đủ hoặc lệch chữ hoa/thường tên key trên R2 bucket `zerocoder-images-private`** (`sql-dbs/adventureworks.sqlite`, `sql-dbs/AdventureWorksDW2019.sqlite`, `sql-dbs/AdventureWorksDW2020.sqlite` — hiện có tại `.local/sql-dbs/`, còn `tools/sql/upload-local-r2.mjs` chỉ hỗ trợ `--local`).
+- **A2 — `No published Database lectures yet` (`src/pages/Dashboard.jsx`, `src/components/database/DatabaseLecturesView.jsx`, `src/utils/databaseLectures.js`, `firestore.rules`, `firestore.indexes.json`, `src/components/database/AdminPdfManager.jsx`):**
+  - `Dashboard.jsx:1517` gọi `<DatabaseLecturesView />` (`term = null`); `listPublishedDatabaseLectures` (`databaseLectures.js:53-67`) truy vấn `where('status', '==', 'published')` và sort phía client (không cần composite index — `firestore.indexes.json` rỗng). Điều kiện này khớp 1:1 với `firestore.rules:122-125`.
+  - Việc UI hiện trạng thái rỗng sạch (không hiện banner lỗi `role="alert"`) chứng minh query & rules hợp lệ và trả về `0` document. Kết luận: **95% do Firestore Production `database_lectures` chưa có bản ghi `status == 'published'`** (hoặc Admin upload qua `AdminPdfManager.jsx` vốn mặc định `INITIAL_FORM.status = 'draft'` ở dòng 15 mà chưa bấm Publish; `tools/import-local-database-lectures.mjs` chỉ chạy cho local emulator).
+- **Verification (Read-Only):** `node tools/agents/check-config.mjs`: **`0` errors**; `git status --porcelain` xác nhận chỉ bổ sung mục `P0g-2` trong `docs/agents/phase-ledger.md`.
+
+## Stage 5 (P0g-1) — Search Modal Backdrop, Ask AI Terminal Icon, Pinned Progress Bar, & Mid-term 1-Card Quiz List (`B3 → B7 → B6 → B4 → B5 Proposal`) (2026-12-01)
+
+- **Status:** **`PASS`** (Code-fix iterations: `1/2` — Iter 1: added `suppressScrollSpyForLayoutShift` and `>= 2px` scrollTop delta guard in `MidtermQuizWorkspace.jsx` so `Check`/`Reset` layout clamping does not shift `activeQuestionId` away from the active question; **NO `.env*` edits**, **NO secret printing**, **NO `git commit`/`push`/deploy**, **B5 held for Owner design approval**).
+- **Changes (`B3 → B7 → B6 → B4`):**
+  - **B3 — Search Modal Backdrop (`src/components/GlobalHeader.jsx`):** Portaled Quick Jump Search Modal (`.zc-cmd-overlay` / `.zc-cmd-modal`) to `document.body` via `createPortal` so `.zc-command-header` (`height: 50px; backdrop-filter: blur(12px)`) no longer traps `position: fixed; inset: 0`. Added `Tab`/`Shift+Tab` focus trap, global `Escape` close, focus restoration on close, and `data-testid="global-search-backdrop"` / `"global-search-modal"`.
+  - **B7 — Ask AI Icon Parity (`src/components/database/MidtermQuizWorkspace.jsx`):** Replaced `Sparkles` with `TerminalNodeAiIcon` (`>_`); verified `SqlMockTestWorkspace.jsx`, `SqlPlaygroundView.jsx`, `LearningAIChat.jsx`, and `Workspace.jsx` all share `TerminalNodeAiIcon`.
+  - **B6 — Pinned Progress Bar & Scroll-Spy (`src/components/database/MidtermQuizWorkspace.jsx`, `src/styles/database-tests.css`):** Separated `.zc-midterm-progress-pinned` (`flex: 0 0 auto`) above `.zc-midterm-questions-scroll` (`flex: 1 1 auto; overflow-y: auto`) on desktop (and sticky below topbar on `<= 900px`), deduplicated `.zc-midterm-answer-pane`, and added scroll-position sync with layout-shift suppression.
+  - **B4 — Mid-term 1 Card per Quiz (`src/components/database/DatabaseTestsView.jsx`):** Changed `term === 'mid'` outer `Tests` list to 1 summary card per Quiz (`Quiz 1`, `Quiz 2`, `Quiz 3`, `Quiz 7`) with topic + question count, read-only aggregated `Solved`/`Flagged` badges, and `Solve >` action matching Programming (`Dashboard.jsx`). Removed Mid-term pill bar (entry to specific questions is via `Solve >` -> pinned `1..N` jump bar / continuous scroll). Kept Final-term (`Mock test 1`, `Quiz 5`, `Exercise 1–3`) 100% unchanged and preserved all `P0a–P0f` fixes and storage keys.
+  - **B5 — Test Result Left Sidebar (Design Proposal Only):** Not coded in this turn; detailed proposal submitted in P0g-1 report for Owner sign-off.
+- **Verification (`Type B = 0`, `ISOLATED_LISTEN_AFTER = 0`):**
+  - `node --test tests/sql/quiz5-and-midterm.test.mjs`: **`10/10` PASS**; `npm run test:offline`: **`15/15` PASS**; `npm run lint`: **`0` errors, `114` warnings** (`<= 114`); `node tools/agents/check-config.mjs`: **`0` errors** (also replaced 4 nonportable `file://` URIs in P0f entry below).
+  - `VITE_APP_ENV=production npm run build`: **`PASS`** (`12.81s`, `index-CQ6yLV0q.js` `2,546.76 kB`, **`0` AI key prefixes** case-sensitive).
+  - `node tests/sql/sql-playground-e2e.mjs`: **`PASS`** (`isolatedPorts: {19099, 18080, 18787, 4177}`, `typeB=0`, `sqlWorker4xx5xxCount=0`, `sqlPhaseConsoleErrorCount=0`, `pageErrorCount=0`, covering B3 full-viewport backdrop + Esc/click-close in Database & Programming, B7 `terminal-node-ai-icon`, B6 pinned `midterm-progress-card` + Q10 scroll-spy, and B4 4 summary cards + aggregated `1 / 20 Solved` & `1 Flagged`).
+
 ## Stage 5 (P0f — Hotfix) — Full-bleed khóa viewport giống Programming cho cả Mid-term & Final-term Database Workspace (2026-12-01)
 
 - **Status:** **`PASS`** (Code-fix iterations: `2/2` trong E2E test harness — sửa thứ tự `q1Audit` trước test `Run`, chờ `db-test-run-btn` enabled trên `db-quiz5-q01`, và chờ `scrollTop` ổn định sau `Quiz 3` pill khi thoát workspace; **NO Git writes**, **NO installs**, **NO `.env*` edits**, **NO ID/route/storage-key changes**, **NO Production deploy**).
 - **Changes:**
-  - **Dashboard Full-Bleed Lock ([Dashboard.jsx](file:///d:/PROJECT/ZEROCODER/src/pages/Dashboard.jsx)):** Mở rộng `isSqlFullBleed` cho cả `currentTerm === 'mid'` và `'final'` khi `isActiveDatabaseTest === true`, kích hoạt `.zc-hub-main--sql-full` (`height: calc(100dvh - var(--zc-header-height, 50px))`, `overflow: hidden`, `padding: 0`) trên desktop và khôi phục cuộn dọc bình thường khi bấm `←` về danh sách Tests (`P0e` nguyên vẹn).
-  - **2-Column Independent Scroll & Topbar ([MidtermQuizWorkspace.jsx](file:///d:/PROJECT/ZEROCODER/src/components/database/MidtermQuizWorkspace.jsx), [SqlMockTestWorkspace.jsx](file:///d:/PROJECT/ZEROCODER/src/components/database/SqlMockTestWorkspace.jsx), [database-tests.css](file:///d:/PROJECT/ZEROCODER/src/styles/database-tests.css)):**
+  - **Dashboard Full-Bleed Lock (`src/pages/Dashboard.jsx`):** Mở rộng `isSqlFullBleed` cho cả `currentTerm === 'mid'` và `'final'` khi `isActiveDatabaseTest === true`, kích hoạt `.zc-hub-main--sql-full` (`height: calc(100dvh - var(--zc-header-height, 50px))`, `overflow: hidden`, `padding: 0`) trên desktop và khôi phục cuộn dọc bình thường khi bấm `←` về danh sách Tests (`P0e` nguyên vẹn).
+  - **2-Column Independent Scroll & Topbar (`src/components/database/MidtermQuizWorkspace.jsx`, `src/components/database/SqlMockTestWorkspace.jsx`, `src/styles/database-tests.css`):**
     - Bỏ `position: sticky` phụ thuộc outer scroll trên desktop (`> 900px`); dùng flexbox `height: 100%; overflow: hidden` với topbar cố định (`flex-shrink: 0`), cột trái `PROBLEM DESCRIPTION` (`29%`, `260px–360px`, cuộn độc lập), cột phải cuộn độc lập (`.zc-quiz-right-pane` ở Mid-term; Editor + Output/Schema ở Final-term).
     - Topbar có đường kẻ ngăn `.zc-topbar-divider`, `< Prev` + `Next >` luôn hiển thị (disable ở đầu/cuối), bổ sung `Cheatsheet` cho `SqlMockTestWorkspace`, và render modal `Cheatsheet` qua `ReactDOM.createPortal(..., document.body)` để không bị `overflow: hidden` cắt.
     - Cập nhật `scrollToQuestion` và `IntersectionObserver` trong `MidtermQuizWorkspace` dùng `rightPaneRef.current` làm scroll container trên desktop (`<= 900px` tự động tắt khóa viewport để cuộn tự nhiên).

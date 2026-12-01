@@ -774,7 +774,7 @@ export function syncNoteToFirestore(db, uid, note) {
 }
 
 export function deleteNoteInFirestore(db, uid, noteId) {
-  if (!uid || uid === 'guest' || !db || !noteId) return Promise.resolve();
+  if (!uid || uid === 'guest' || !db || !noteId) return Promise.resolve({ ok: true, skipped: true });
   return enqueueNoteSync(`${uid}:${noteId}`, async () => {
     const noteRef = doc(db, 'users', uid, 'notes', noteId);
     try {
@@ -783,8 +783,13 @@ export function deleteNoteInFirestore(db, uid, noteId) {
         revision: increment(1),
         updatedAt: Date.now()
       });
+      return { ok: true };
     } catch (err) {
+      if (err?.code === 'not-found') {
+        return { ok: true, notFound: true };
+      }
       console.warn('Could not soft-delete note in Firestore:', err);
+      return { ok: false, error: err };
     }
   });
 }

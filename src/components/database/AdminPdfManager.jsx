@@ -2,14 +2,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Upload, RefreshCw, Trash2, AlertTriangle, CheckCircle2, FileText } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SOLE_ADMIN_UID } from '../../utils/accessPolicy';
-import { listAllDatabaseLectures } from '../../utils/databaseLectures';
+import {
+  buildDatabaseLectureUploadQueue,
+  LECTURE_ID_PATTERN,
+  listAllDatabaseLectures,
+  parseDatabaseLectureMetaFromFilename,
+} from '../../utils/databaseLectures';
 import { pdfApi, MAX_PDF_BYTES } from '../../utils/pdfService';
+
+const DEFAULT_LECTURE_TERM = 'mid-term';
 
 const INITIAL_FORM = {
   lectureId: '',
   title: '',
   description: '',
-  term: 'mid-term',
   chapter: 'Chapter 1',
   order: '1',
   status: 'draft',
@@ -33,6 +39,7 @@ export function AdminPdfManager({ api = pdfApi, listLectures = listAllDatabaseLe
   const [loadingList, setLoadingList] = useState(true);
   const [form, setForm] = useState(INITIAL_FORM);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [batchItems, setBatchItems] = useState([]);
   const [busyKey, setBusyKey] = useState('');
   const [progressMsg, setProgressMsg] = useState('');
   const [errorBanner, setErrorBanner] = useState(null);
@@ -97,10 +104,158 @@ export function AdminPdfManager({ api = pdfApi, listLectures = listAllDatabaseLe
 
   if (!isVerifiedSoleAdmin) return null;
 
+  const updateBatchItem = (key, patch) => {
+    setBatchItems((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  };
+
+  const clearBatchQueue = () => {
+    setBatchItems([]);
+    setSelectedFile(null);
+    if (uploadFileRef.current) uploadFileRef.current.value = '';
+  };
+
+  const handleFileSelectionChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    setErrorBanner(null);
+    setSuccessMsg('');
+    if (files.length === 0) {
+      setSelectedFile(null);
+      setBatchItems([]);
+      return;
+    }
+    if (files.length === 1) {
+      const file = files[0];
+      setSelectedFile(file);
+      setBatchItems([]);
+      const parsed = parseDatabaseLectureMetaFromFilename(file.name, Number(form.order) || 1, form.chapter || 'Chapter 1');
+      setForm((prev) => ({
+        ...prev,
+        lectureId: prev.lectureId.trim() ? prev.lectureId : (parsed.hasNumber ? parsed.lectureId : prev.lectureId),
+        title: prev.title.trim() ? prev.title : parsed.title,
+        chapter: prev.title.trim() ? prev.chapter : parsed.chapter,
+        order: prev.title.trim() ? prev.order : String(parsed.order),
+      }));
+      return;
+    }
+    setSelectedFile(null);
+    setBatchItems(buildDatabaseLectureUploadQueue(files, { defaultChapter: form.chapter.trim() || 'Chapter 1' }));
+  };
+
   const handleUpload = async (e) => {
     e.preventDefault();
     setErrorBanner(null);
     setSuccessMsg('');
+
+    if (batchItems.length > 1) {
+      setBusyKey('batch-upload');
+      let uploadedCount = 0;
+      let skippedCount = 0;
+      let failedCount = 0;
+      const snapshot = [...batchItems];
+
+      try {
+        for (let i = 0; i < snapshot.length; i += 1) {
+          const item = snapshot[i];
+          if (item.status === 'success') {
+            skippedCount += 1;
+            continue;
+          }
+
+          const cleanId = String(item.lectureId || '').trim();
+          const cleanTitle = String(item.title || '').trim();
+          const cleanChapter = String(item.chapter || '').trim() || 'General';
+          const cleanOrder = Number(item.order);
+
+          if (!LECTURE_ID_PATTERN.test(cleanId)) {
+            failedCount += 1;
+            updateBatchItem(item.key, {
+              status: 'error',
+              progressMessage: '',
+              errorMessage: 'Invalid Lecture ID (3-64 lowercase alphanumeric or hyphen characters).',
+            });
+            continue;
+          }
+          if (!cleanTitle) {
+            failedCount += 1;
+            updateBatchItem(item.key, {
+              status: 'error',
+              progressMessage: '',
+              errorMessage: 'Title is required.',
+            });
+            continue;
+          }
+          if (!Number.isInteger(cleanOrder) || cleanOrder < 0 || cleanOrder > 10000) {
+            failedCount += 1;
+            updateBatchItem(item.key, {
+              status: 'error',
+              progressMessage: '',
+              errorMessage: 'Order must be an integer between 0 and 10000.',
+            });
+            continue;
+          }
+
+          updateBatchItem(item.key, {
+            status: 'uploading',
+            progressMessage: 'Preparing PDF...',
+            errorMessage: '',
+          });
+          setProgressMsg(`Uploading ${i + 1}/${snapshot.length}: ${item.file.name}...`);
+
+          try {
+            const created = await api.uploadPdf({
+              file: item.file,
+              metadata: {
+                lectureId: cleanId,
+                title: cleanTitle,
+                description: form.description.trim(),
+                term: DEFAULT_LECTURE_TERM,
+                chapter: cleanChapter,
+                order: cleanOrder,
+                status: form.status,
+              },
+              onProgress: ({ message }) => updateBatchItem(item.key, { progressMessage: message || 'Uploading...' }),
+            });
+            uploadedCount += 1;
+            updateBatchItem(item.key, {
+              status: 'success',
+              progressMessage: `Uploaded v${created.version}`,
+              errorMessage: '',
+              version: created.version,
+            });
+          } catch (err) {
+            failedCount += 1;
+            updateBatchItem(item.key, {
+              status: 'error',
+              progressMessage: '',
+              errorMessage: err?.message || 'Upload failed.',
+            });
+          }
+        }
+
+        const totalHandled = uploadedCount + skippedCount;
+        if (failedCount === 0 && uploadFileRef.current) {
+          uploadFileRef.current.value = '';
+        }
+        if (uploadedCount > 0) {
+          setProgressMsg('Refreshing lecture list from Firestore...');
+          await refreshLectures();
+        }
+        if (uploadedCount > 0) {
+          setSuccessMsg(`Uploaded ${uploadedCount} PDF${uploadedCount === 1 ? '' : 's'} (${totalHandled}/${snapshot.length} complete, status: ${form.status}).`);
+        }
+        if (failedCount > 0) {
+          setErrorBanner({
+            status: 0,
+            message: `${failedCount} of ${snapshot.length} files failed. Review row errors and click Upload to retry remaining files.`,
+          });
+        }
+      } finally {
+        setBusyKey('');
+        setProgressMsg('');
+      }
+      return;
+    }
+
     if (!selectedFile) {
       setErrorBanner({ status: 400, message: 'Select a PDF file before uploading.' });
       return;
@@ -116,7 +271,7 @@ export function AdminPdfManager({ api = pdfApi, listLectures = listAllDatabaseLe
         ...(form.lectureId.trim() ? { lectureId: form.lectureId.trim() } : {}),
         title: form.title.trim(),
         description: form.description.trim(),
-        term: form.term,
+        term: DEFAULT_LECTURE_TERM,
         chapter: form.chapter.trim() || 'General',
         order: Number(form.order) || 1,
         status: form.status,
@@ -337,26 +492,191 @@ export function AdminPdfManager({ api = pdfApi, listLectures = listAllDatabaseLe
           Upload Database Lecture PDF (max {Math.round(MAX_PDF_BYTES / (1024 * 1024))} MiB provisional)
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
-          <input aria-label="Lecture ID" placeholder="Lecture ID (e.g. db-sql-01, optional)" value={form.lectureId} onChange={(e) => setForm((f) => ({ ...f, lectureId: e.target.value }))} style={fieldStyle} />
-          <input aria-label="Title" placeholder="Title *" required value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} style={fieldStyle} />
-          <input aria-label="Chapter" placeholder="Chapter (e.g. Chapter 1)" value={form.chapter} onChange={(e) => setForm((f) => ({ ...f, chapter: e.target.value }))} style={fieldStyle} />
-          <input aria-label="Order" type="number" min="1" placeholder="Order" value={form.order} onChange={(e) => setForm((f) => ({ ...f, order: e.target.value }))} style={fieldStyle} />
-          <select aria-label="Term" value={form.term} onChange={(e) => setForm((f) => ({ ...f, term: e.target.value }))} style={fieldStyle}>
-            <option value="mid-term">mid-term</option>
-            <option value="final-term">final-term</option>
-          </select>
-          <select aria-label="Status" value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))} style={fieldStyle}>
+          <input
+            aria-label="Lecture ID"
+            placeholder={batchItems.length > 1 ? 'Auto-parsed per file below' : 'Lecture ID (e.g. db-sql-01, optional)'}
+            value={form.lectureId}
+            disabled={batchItems.length > 1}
+            onChange={(e) => setForm((f) => ({ ...f, lectureId: e.target.value }))}
+            style={{ ...fieldStyle, opacity: batchItems.length > 1 ? 0.55 : 1 }}
+          />
+          <input
+            aria-label="Title"
+            placeholder={batchItems.length > 1 ? 'Auto-parsed per file below' : 'Title *'}
+            required={batchItems.length <= 1}
+            disabled={batchItems.length > 1}
+            value={form.title}
+            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+            style={{ ...fieldStyle, opacity: batchItems.length > 1 ? 0.55 : 1 }}
+          />
+          <input
+            aria-label="Chapter"
+            placeholder="Chapter (e.g. Chapter 1)"
+            disabled={batchItems.length > 1}
+            value={form.chapter}
+            onChange={(e) => setForm((f) => ({ ...f, chapter: e.target.value }))}
+            style={{ ...fieldStyle, opacity: batchItems.length > 1 ? 0.55 : 1 }}
+          />
+          <input
+            aria-label="Order"
+            type="number"
+            min="1"
+            placeholder="Order"
+            disabled={batchItems.length > 1}
+            value={form.order}
+            onChange={(e) => setForm((f) => ({ ...f, order: e.target.value }))}
+            style={{ ...fieldStyle, opacity: batchItems.length > 1 ? 0.55 : 1 }}
+          />
+          <select aria-label="Status" value={form.status} disabled={Boolean(busyKey)} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))} style={fieldStyle}>
             <option value="draft">draft</option>
             <option value="published">published</option>
             <option value="archived">archived</option>
           </select>
         </div>
-        <input aria-label="Description" placeholder="Description (optional)" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} style={fieldStyle} />
+        <input aria-label="Description" placeholder="Description (optional, shared for batch)" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} style={fieldStyle} />
+
+        {batchItems.length > 1 && (
+          <div
+            data-testid="admin-pdf-batch-list"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.55rem',
+              padding: '0.75rem',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border-color)',
+              backgroundColor: 'var(--bg-base)',
+              maxHeight: '320px',
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Batch Queue ({batchItems.length} PDFs · Status: <code>{form.status}</code>)
+              </span>
+              <button
+                type="button"
+                onClick={clearBatchQueue}
+                disabled={Boolean(busyKey)}
+                className="button-secondary"
+                style={{ padding: '0.25rem 0.65rem', fontSize: '0.75rem' }}
+              >
+                Clear Queue
+              </button>
+            </div>
+            {batchItems.map((item, idx) => {
+              const isLocked = Boolean(busyKey) || item.status === 'success';
+              const badgeColor =
+                item.status === 'success'
+                  ? 'var(--success)'
+                  : item.status === 'error'
+                    ? 'var(--error)'
+                    : item.status === 'uploading'
+                      ? 'var(--accent-primary)'
+                      : 'var(--text-secondary)';
+              const badgeLabel =
+                item.status === 'success'
+                  ? `Uploaded v${item.version || 1}`
+                  : item.status === 'error'
+                    ? 'Failed'
+                    : item.status === 'uploading'
+                      ? (item.progressMessage || 'Uploading...')
+                      : 'Queued';
+
+              return (
+                <div
+                  key={item.key}
+                  data-testid={`admin-pdf-batch-item-${idx}`}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.45rem',
+                    padding: '0.6rem',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border-color)',
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
+                      {item.file.name} <span style={{ color: 'var(--text-secondary)', fontWeight: 400 }}>({formatBytes(item.file.size)})</span>
+                    </span>
+                    <span
+                      data-testid={`admin-pdf-batch-status-${idx}`}
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        padding: '0.1rem 0.45rem',
+                        borderRadius: '99px',
+                        border: `1px solid ${badgeColor}`,
+                        color: badgeColor,
+                      }}
+                    >
+                      {badgeLabel}
+                    </span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.45rem' }}>
+                    <input
+                      aria-label={`Batch Lecture ID ${idx + 1}`}
+                      value={item.lectureId}
+                      disabled={isLocked}
+                      onChange={(e) => updateBatchItem(item.key, { lectureId: e.target.value })}
+                      style={{ ...fieldStyle, padding: '0.35rem 0.55rem', fontSize: '0.78rem' }}
+                    />
+                    <input
+                      aria-label={`Batch Title ${idx + 1}`}
+                      value={item.title}
+                      disabled={isLocked}
+                      onChange={(e) => updateBatchItem(item.key, { title: e.target.value })}
+                      style={{ ...fieldStyle, padding: '0.35rem 0.55rem', fontSize: '0.78rem' }}
+                    />
+                    <input
+                      aria-label={`Batch Chapter ${idx + 1}`}
+                      value={item.chapter}
+                      disabled={isLocked}
+                      onChange={(e) => updateBatchItem(item.key, { chapter: e.target.value })}
+                      style={{ ...fieldStyle, padding: '0.35rem 0.55rem', fontSize: '0.78rem' }}
+                    />
+                    <input
+                      aria-label={`Batch Order ${idx + 1}`}
+                      type="number"
+                      min="1"
+                      value={item.order}
+                      disabled={isLocked}
+                      onChange={(e) => updateBatchItem(item.key, { order: e.target.value })}
+                      style={{ ...fieldStyle, padding: '0.35rem 0.55rem', fontSize: '0.78rem' }}
+                    />
+                  </div>
+                  {item.errorMessage && (
+                    <div style={{ fontSize: '0.74rem', color: 'var(--error)' }}>{item.errorMessage}</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <input ref={uploadFileRef} aria-label="Select PDF file" type="file" accept="application/pdf,.pdf" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }} />
+          <input
+            ref={uploadFileRef}
+            aria-label="Select PDF file"
+            type="file"
+            accept="application/pdf,.pdf"
+            multiple
+            onChange={handleFileSelectionChange}
+            style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}
+          />
           <button type="submit" disabled={Boolean(busyKey)} className="button-primary" style={{ padding: '0.6rem 1.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem', opacity: busyKey ? 0.6 : 1 }}>
             <Upload size={16} />
-            <span>{busyKey === 'upload' ? 'Uploading...' : 'Upload PDF'}</span>
+            <span>
+              {busyKey === 'batch-upload'
+                ? 'Uploading Batch...'
+                : busyKey === 'upload'
+                  ? 'Uploading...'
+                  : batchItems.length > 1
+                    ? `Upload ${batchItems.filter((item) => item.status !== 'success').length || batchItems.length} PDFs`
+                    : 'Upload PDF'}
+            </span>
           </button>
         </div>
       </form>

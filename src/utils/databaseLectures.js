@@ -93,3 +93,115 @@ export async function getDatabaseLecture(lectureId, { dbInstance = db, sdk = DEF
   return normalizeDatabaseLecture(snap.id, snap.data());
 }
 
+/**
+ * Parses lecture metadata (`lectureId`, `title`, `chapter`, `order`) from a PDF filename.
+ */
+export function parseDatabaseLectureMetaFromFilename(
+  filename = '',
+  fallbackOrder = 1,
+  defaultChapter = 'Chapter 1'
+) {
+  const stem = String(filename || '').trim().replace(/\.pdf$/i, '').trim();
+  const title = stem.replace(/_/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Untitled Lecture';
+
+  const namedNumMatch = stem.match(/^(?:lecture|lec|chapter|chap|bai|bài)\s*0*(\d+)(?:\s*[-_.:]\s*|\s+)(.+)$/i);
+  const leadingNumMatch = !namedNumMatch ? stem.match(/^0*(\d+)(?:\s*[-_.:]\s*|\s+)(.+)$/) : null;
+  const parsedNumRaw = namedNumMatch?.[1] || leadingNumMatch?.[1] || '';
+  const parsedNum = parsedNumRaw ? Number(parsedNumRaw) : NaN;
+  const hasNumber = Number.isInteger(parsedNum) && parsedNum >= 1 && parsedNum <= 10000;
+
+  let lectureId;
+  let chapter;
+  if (hasNumber) {
+    const numStr = String(parsedNum).padStart(2, '0');
+    lectureId = `db-lecture-${numStr}`;
+    chapter = `Lecture ${numStr}`;
+  } else {
+    const asciiSlug = stem
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    const base = asciiSlug.length >= 3 && /^[a-z0-9]/.test(asciiSlug)
+      ? asciiSlug
+      : `lec-${asciiSlug || 'pdf'}`;
+    lectureId = base.slice(0, 63).replace(/-+$/g, '');
+    if (!LECTURE_ID_PATTERN.test(lectureId)) {
+      lectureId = 'lec-pdf';
+    }
+    chapter = String(defaultChapter || '').trim().slice(0, 120) || 'General';
+  }
+
+  const order = hasNumber
+    ? parsedNum
+    : Math.max(1, Math.min(10000, Math.trunc(Number(fallbackOrder) || 1)));
+
+  return {
+    lectureId,
+    title,
+    chapter,
+    order,
+    hasNumber,
+  };
+}
+
+/**
+ * Builds a deterministic, uniquely keyed sequential upload queue from selected PDF files.
+ */
+export function buildDatabaseLectureUploadQueue(
+  files = [],
+  { startOrder = 1, defaultChapter = 'Chapter 1' } = {}
+) {
+  const entries = Array.from(files || []).map((file, rawIndex) => ({
+    file,
+    rawIndex,
+    parsed: parseDatabaseLectureMetaFromFilename(file?.name, startOrder + rawIndex, defaultChapter),
+  }));
+
+  entries.sort((a, b) => {
+    if (a.parsed.hasNumber !== b.parsed.hasNumber) return a.parsed.hasNumber ? -1 : 1;
+    if (a.parsed.hasNumber && b.parsed.hasNumber && a.parsed.order !== b.parsed.order) {
+      return a.parsed.order - b.parsed.order;
+    }
+    return String(a.file?.name || '').localeCompare(String(b.file?.name || ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    });
+  });
+
+  const usedIds = new Set();
+  let nextOrder = Math.max(1, Math.trunc(Number(startOrder) || 1));
+
+  return entries.map(({ file, parsed }, idx) => {
+    const order = parsed.hasNumber && parsed.order >= nextOrder
+      ? parsed.order
+      : Math.min(10000, nextOrder);
+    nextOrder = Math.min(10000, order + 1);
+
+    let candidateId = parsed.lectureId;
+    if (usedIds.has(candidateId)) {
+      let suffixIdx = 2;
+      while (usedIds.has(candidateId)) {
+        const suffix = `-${suffixIdx}`;
+        candidateId = `${parsed.lectureId.slice(0, 63 - suffix.length).replace(/-+$/g, '')}${suffix}`;
+        suffixIdx += 1;
+      }
+    }
+    usedIds.add(candidateId);
+
+    return {
+      key: `${file?.name || 'file'}-${file?.size || 0}-${idx}`,
+      file,
+      lectureId: candidateId,
+      title: parsed.title,
+      chapter: parsed.chapter,
+      order,
+      status: 'pending',
+      progressMessage: '',
+      errorMessage: '',
+      version: null,
+    };
+  });
+}
+

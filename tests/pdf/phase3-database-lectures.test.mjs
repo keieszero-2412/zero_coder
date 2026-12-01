@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  buildDatabaseLectureUploadQueue,
   DATABASE_LECTURES_COLLECTION,
   getDatabaseLecture,
+  LECTURE_ID_PATTERN,
   listAllDatabaseLectures,
   listPublishedDatabaseLectures,
   normalizeDatabaseLecture,
+  parseDatabaseLectureMetaFromFilename,
 } from '../../src/utils/databaseLectures.js';
 
 function createMockSdk(docsMap = {}) {
@@ -94,5 +97,48 @@ test('firestore.rules defines database_lectures read-only client contract and pr
     /match \/database_lectures\/\{lectureId\}\s*\{[\s\S]*allow read:\s*if admin\(\) \|\| \(signedIn\(\) && member\(\) && resource\.data\.status == 'published'\);[\s\S]*allow create, update, delete:\s*if false;[\s\S]*\}/
   );
   assert.match(rules, /match \/\{document=\*\*\}\s*\{\s*allow read, write:\s*if false;\s*\}/);
+});
+
+test('P0g-1c: parseDatabaseLectureMetaFromFilename & buildDatabaseLectureUploadQueue parse multi-PDF batches deterministically', () => {
+  const lec1 = parseDatabaseLectureMetaFromFilename('Lecture 01 - Course objectives and overview.pdf', 1, 'Chapter 1');
+  assert.deepEqual(lec1, {
+    lectureId: 'db-lecture-01',
+    title: 'Lecture 01 - Course objectives and overview',
+    chapter: 'Lecture 01',
+    order: 1,
+    hasNumber: true,
+  });
+
+  const lec10 = parseDatabaseLectureMetaFromFilename('Lecture 10_SQL Query practice_For student.pdf', 1, 'Chapter 1');
+  assert.deepEqual(lec10, {
+    lectureId: 'db-lecture-10',
+    title: 'Lecture 10 SQL Query practice For student',
+    chapter: 'Lecture 10',
+    order: 10,
+    hasNumber: true,
+  });
+
+  const queue = buildDatabaseLectureUploadQueue([
+    { name: 'Lecture 10_SQL Query practice_For student.pdf', size: 2048 },
+    { name: 'Lecture 02 - Introduction to data modeling.pdf', size: 1024 },
+    { name: 'Lecture 01 - Course objectives and overview.pdf', size: 512 },
+    { name: 'Extra Notes.pdf', size: 256 },
+    { name: 'Extra Notes.pdf', size: 300 },
+  ]);
+
+  assert.deepEqual(
+    queue.map((item) => [item.lectureId, item.chapter, item.order]),
+    [
+      ['db-lecture-01', 'Lecture 01', 1],
+      ['db-lecture-02', 'Lecture 02', 2],
+      ['db-lecture-10', 'Lecture 10', 10],
+      ['extra-notes', 'Chapter 1', 11],
+      ['extra-notes-2', 'Chapter 1', 12],
+    ]
+  );
+  queue.forEach((item) => {
+    assert.ok(LECTURE_ID_PATTERN.test(item.lectureId), `Invalid generated lectureId: ${item.lectureId}`);
+    assert.equal(item.status, 'pending');
+  });
 });
 

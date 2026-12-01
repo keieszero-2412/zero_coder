@@ -570,7 +570,7 @@
           "number": 1,
           "title": "Quiz 3 · Câu 1",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Một bảng đạt 2NF nếu...** *(A table is in 2NF if:)*",
           "options": [
             {
               "id": "db-quiz3-q01-o2",
@@ -598,7 +598,7 @@
           "number": 2,
           "title": "Quiz 3 · Câu 2",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Mục tiêu chính của chuẩn hóa (normalization) là gì?** *(What is the main goal of normalization?)*",
           "options": [
             {
               "id": "db-quiz3-q02-o2",
@@ -626,7 +626,7 @@
           "number": 3,
           "title": "Quiz 3 · Câu 3",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Ví dụ đúng về associative entity?** *(Which is a correct example of an associative entity?)*",
           "options": [
             {
               "id": "db-quiz3-q03-o2",
@@ -654,7 +654,7 @@
           "number": 4,
           "title": "Quiz 3 · Câu 4",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Trong sơ đồ ER, associative entity thường được biểu diễn như thế nào?** *(In an ER diagram, how is an associative entity typically represented?)*",
           "options": [
             {
               "id": "db-quiz3-q04-o4",
@@ -682,7 +682,7 @@
           "number": 5,
           "title": "Quiz 3 · Câu 5",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Khi nào associative entity trở nên cần thiết?** *(When does an associative entity become necessary?)*",
           "options": [
             {
               "id": "db-quiz3-q05-o3",
@@ -710,7 +710,7 @@
           "number": 6,
           "title": "Quiz 3 · Câu 6",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Để đạt 1NF, bạn phải...** *(To achieve 1NF, you must:)*",
           "options": [
             {
               "id": "db-quiz3-q06-o2",
@@ -738,7 +738,7 @@
           "number": 7,
           "title": "Quiz 3 · Câu 7",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Dạng chuẩn nào đảm bảo mọi thuộc tính không khóa không phụ thuộc bắc cầu vào khóa chính?** *(Which normal form ensures that every non-prime attribute is non-transitively dependent on the primary key?)*",
           "options": [
             {
               "id": "db-quiz3-q07-o1",
@@ -766,7 +766,7 @@
           "number": 8,
           "title": "Quiz 3 · Câu 8",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Associative entity được tạo khi nào?** *(An associative entity is created when:)*",
           "options": [
             {
               "id": "db-quiz3-q08-o3",
@@ -794,7 +794,7 @@
           "number": 9,
           "title": "Quiz 3 · Câu 9",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Để đạt 3NF, một quan hệ phải...** *(To achieve 3NF, a relation must be:)*",
           "options": [
             {
               "id": "db-quiz3-q09-o4",
@@ -822,7 +822,7 @@
           "number": 10,
           "title": "Quiz 3 · Câu 10",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Associative entity dùng để làm gì?** *(What is an associative entity used for?)*",
           "options": [
             {
               "id": "db-quiz3-q10-o1",
@@ -850,7 +850,7 @@
           "number": 11,
           "title": "Quiz 3 · Câu 11",
           "type": "multi",
-          "prompt": "",
+          "prompt": "**Tại sao chúng ta cần mô hình khái niệm?** *(Why do we need a conceptual model?)* — *(Chọn nhiều đáp án)*",
           "options": [
             {
               "id": "db-quiz3-q11-o1",
@@ -878,7 +878,7 @@
           "number": 12,
           "title": "Quiz 3 · Câu 12",
           "type": "multi",
-          "prompt": "",
+          "prompt": "**Ví dụ nào sau đây là thực thể mạnh? (VD: Trong một lớp học)** *(Which of the following examples are strong entities?)* — *(Chọn nhiều đáp án)*",
           "options": [
             {
               "id": "db-quiz3-q12-o5",
@@ -1018,7 +1018,7 @@
           "number": 16,
           "title": "Quiz 3 · Câu 16",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Ví dụ nào sau đây là thực thể yếu? (VD: Trong một lớp học)** *(Which of the following examples are Weak entities?)*",
           "options": [
             {
               "id": "db-quiz3-q16-o5",
@@ -1091,7 +1091,7 @@
           "number": 18,
           "title": "Quiz 3 · Câu 18",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Ví dụ nào sau đây là thực thể liên kết? (VD: Trong một lớp học)** *(Which of the following examples are Weak, Strong, or Associative entities?)*",
           "options": [
             {
               "id": "db-quiz3-q18-o1",
@@ -1147,7 +1147,7 @@
           "number": 21,
           "title": "Quiz 3 · Câu 21",
           "type": "multi",
-          "prompt": "",
+          "prompt": "**Khi thiết kế quy tắc kinh doanh cần lưu ý điều gì sau đây?** *(What should be considered when designing business rules?)* — *(Chọn nhiều đáp án)*",
           "options": [
             {
               "id": "db-quiz3-q21-o1",
@@ -1175,7 +1175,7 @@
           "number": 22,
           "title": "Quiz 3 · Câu 22",
           "type": "single",
-          "prompt": "",
+          "prompt": "**Ánh xạ thực thể quan hệ (ER) có nhiệm vụ gì?** *(What is the task of Entity-Relationship (ER) mapping?)*",
           "options": [
             {
               "id": "db-quiz3-q22-o2",

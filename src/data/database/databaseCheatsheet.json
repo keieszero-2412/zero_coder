@@ -14,11 +14,11 @@
       "items": [
         {
           "id": "lec01-oltp-olap",
-          "categoryName": "Database Fundamentals",
-          "title": "OLTP vs Analytical Data Processing",
-          "syntax": "OLTP (Transactional) vs Analytics (Decision Support)",
-          "description": "OLTP handles high-frequency transactional updates (e.g., orders); analytical workloads summarize historical data for business decisions.",
-          "code": "-- OLTP: small, frequent transactional records (Orders, Customers)\n-- Analytics: aggregations & trends over historical datasets",
+          "categoryName": "Data Warehouse vs OLTP",
+          "title": "So sánh hệ thống giao dịch (OLTP) và Kho dữ liệu (OLAP)",
+          "syntax": "OLTP (3NF, giao dịch hàng ngày) vs OLAP (Star Schema, Batch ETL)",
+          "description": "OLTP phục vụ vận hành giao dịch hàng ngày, chuẩn hóa cao (3NF), nhiều bảng nối phức tạp và cập nhật liên tục từng giao dịch nhỏ. OLAP tối ưu tổng hợp/phân tích ra quyết định, chấp nhận phi chuẩn hóa (Fact ở trung tâm nối Dim - mô hình sao), nạp định kỳ theo lô (Batch ETL), với Fact lưu số đo định lượng và Dim lưu bối cảnh lọc/phân tích.",
+          "code": "-- OLTP: 3NF, tránh dư thừa/dị thường ghi, cập nhật liên tục từng giao dịch nhỏ\n-- OLAP (Data Warehouse): Phi chuẩn hóa (Star Schema), nạp Batch ETL định kỳ\n--   * Bảng Fact: chứa số đo định lượng (Measures) + khóa ngoại tới Dim\n--   * Bảng Dim: chứa thuộc tính bối cảnh dùng để lọc và phân tích",
           "compatibility": "concept",
           "source": {
             "file": "Lecture 01 - Course objectives and overview.pdf",
@@ -27,11 +27,11 @@
         },
         {
           "id": "lec01-relational-model",
-          "categoryName": "Relational Database",
-          "title": "Relational Tables, Keys & Data Lifecycle",
-          "syntax": "Table (Rows / Columns) + Primary Key / Foreign Key",
-          "description": "Relational databases store structured data in tables linked by keys. Slide 11 covers the Data Lifecycle diagram (image-only slide).",
-          "code": "-- Example relational structure (SalesLT.Customer -> SalesLT.SalesOrderHeader)\nSELECT TOP 5 CustomerID, FirstName, LastName FROM SalesLT.Customer;",
+          "categoryName": "Relational Database & Schema",
+          "title": "Bảng quan hệ, Khóa (PK/FK) và Cấu trúc Schema",
+          "syntax": "ten_luoc_do.ten_doi_tuong (Primary Key / Foreign Key)",
+          "description": "Cơ sở dữ liệu quan hệ tổ chức bảng theo Schema (không gian định danh, định dạng đầy đủ: tên_lược_đồ.tên_đối_tượng như dbo.DimProduct, SalesLT.Customer). Mỗi bảng có Mã định danh / Khóa chính (Primary Key) duy nhất phân biệt từng bản ghi và Khóa ngoại (Foreign Key) tham chiếu tới khóa chính bảng khác.",
+          "code": "-- Định dạng đầy đủ: ten_luoc_do.ten_doi_tuong\n-- Ví dụ từ bài giảng: dbo.DimProduct, SalesLT.Customer\nSELECT TOP 5 CustomerID, FirstName, LastName\nFROM SalesLT.Customer;",
           "compatibility": "concept",
           "visualStatus": "NOT VERIFIED",
           "source": {
@@ -52,11 +52,11 @@
       "items": [
         {
           "id": "lec02-entities-attrs",
-          "categoryName": "Conceptual Data Model",
-          "title": "Entities, Attributes & Identifiers",
-          "syntax": "Entity -> Single / Multivalued Attributes + Identifier (Key)",
-          "description": "Business rules define entities (people, places, objects, events), their attributes (simple vs multivalued), and unique identifiers.",
-          "code": "-- Entity: STUDENT (Id [Identifier], Name, Courses)\n-- Cardinality: 1-1, 1-N, N-N (Unary, Binary, Ternary degrees)",
+          "categoryName": "Mô hình ER (Mục 1.1)",
+          "title": "Thực thể (Mạnh/Yếu/Kết hợp) & 4 Loại thuộc tính",
+          "syntax": "Simple | Composite | Multivalued {Skill} | Derived [Age] + Identifier (PK)",
+          "description": "Kiểu thực thể gồm: Thực thể mạnh (độc lập), Thực thể yếu (phụ thuộc thực thể mạnh), Thực thể kết hợp (hình thành từ quan hệ M:N). Thuộc tính gồm: Đơn giản (Giới tính, Tuổi), Phức hợp (Customer_Address gồm Street, City, State, Postal_Code), Đa giá trị ({Skill}), Phái sinh ([Age] tính từ ngày sinh) và Khóa chính.",
+          "code": "-- Thực thể (Entity): Customer, Employee, Course\n-- Bản ghi thực thể (Entity Instance): Sinh viên \"Nguyễn Văn A\", Khách hàng \"Jack\"\n-- Thuộc tính phức hợp: Customer_Address (Street, City, State, Postal_Code)\n-- Thuộc tính đa giá trị: {Skill} | Thuộc tính phái sinh: [Age]",
           "compatibility": "concept",
           "source": {
             "file": "Lecture 02 - Introduction to data modeling.pdf",
@@ -65,11 +65,11 @@
         },
         {
           "id": "lec02-cardinality-erd",
-          "categoryName": "ER Notation",
-          "title": "Relationship Degree & Cardinality Constraints",
-          "syntax": "1:1 | 1:N | N:N + Min/Max Cardinality",
-          "description": "Combines relationship degree (unary, binary) with minimum/maximum cardinality constraints (e.g., a student registers for 0 or many courses). Visual crow's-foot notation diagrams on slides 20-21 and 42-43 require viewing the PDF.",
-          "code": "-- Binary 1:N -> FK placed on the N-side table\n-- Binary N:N -> Resolved via associative/junction table",
+          "categoryName": "Quan hệ & Bản số (Mục 1.2)",
+          "title": "Bậc quan hệ, Tỉ số bản số & Ràng buộc bản số",
+          "syntax": "Unary / Binary / Ternary | 1:1, 1:N, M:N | || , |{ , O| , O{",
+          "description": "Bậc quan hệ: Đơn nhất (Unary: Manages, Is Married To), Nhị phân (Binary: Customer Submits Order), Bậc ba (Ternary). Bản số: 1:1 (Is_assigned), 1:N (Product Line -> Product), M:N (Student Registers_for Course). Ràng buộc bản số: Bắt buộc một (||: min 1, max 1), Bắt buộc nhiều (|{ : min 1, max nhiều), Tùy chọn một (O|: min 0, max 1), Tùy chọn nhiều (O{: min 0, max nhiều).",
+          "code": "-- Bắt buộc một (Mandatory One):  ||  (tối thiểu 1, tối đa 1)\n-- Bắt buộc nhiều (Mandatory Many): |{ (tối thiểu 1, tối đa nhiều)\n-- Tùy chọn một (Optional One):   O|  (tối thiểu 0, tối đa 1)\n-- Tùy chọn nhiều (Optional Many): O{  (tối thiểu 0, tối đa nhiều)",
           "compatibility": "concept",
           "visualStatus": "NOT VERIFIED",
           "source": {
@@ -90,11 +90,11 @@
       "items": [
         {
           "id": "lec03-er-mapping",
-          "categoryName": "Logical Design",
-          "title": "Mapping Associative, Unary & Ternary Relationships",
-          "syntax": "Composite PK (e.g., ORDER_LINE) or Surrogate Identifier (SHIPMENT)",
-          "description": "Maps associative entities (with or without explicit identifier), unary 1:N / N:N relationships, and ternary relationships into relational tables.",
-          "code": "-- Ternary relationship composite key example from Lecture 03:\n-- PRIMARY KEY (Patient_ID, Physician_ID, Treatment_Date, Treatment_Time)",
+          "categoryName": "Ánh xạ ER -> Quan hệ (Mục 1.3)",
+          "title": "5 Quy tắc ánh xạ ER sang mô hình quan hệ",
+          "syntax": "Composite -> Cột đơn | {Skill} -> EMPLOYEE_SKILL | 1:N -> FK bên N | M:N -> Junction | 1:1 -> FK bên Tùy chọn",
+          "description": "1) Thuộc tính phức hợp: phân rã thành các cột đơn giản trong cùng bảng. 2) Đa giá trị: tách bảng độc lập với PK kết hợp (FK + giá trị). 3) Nhị phân 1:N: PK bên Một đưa vào bên Nhiều làm FK. 4) Nhị phân M:N: tạo bảng trung gian (PK kết hợp 2 PK). 5) Nhị phân 1:1: PK phía bắt buộc chuyển làm FK phía tùy chọn.",
+          "code": "-- Phức hợp: CUSTOMER(Street, City, State, Postal_Code)\n-- Đa giá trị: EMPLOYEE_SKILL(Employee_ID, Skill)\n-- 1:N (CUSTOMER đặt ORDER): đưa Customer_ID vào ORDER làm FK\n-- M:N (EMPLOYEE hoàn thành COURSE): CERTIFICATE(Employee_ID, Course_ID)\n-- 1:1 (NURSE phụ trách CARE CENTER): đưa Nurse_ID vào CARE CENTER làm FK Nurse_in_Charge",
           "compatibility": "concept",
           "source": {
             "file": "Lecture 03 - Data normalization.pdf",
@@ -103,11 +103,11 @@
         },
         {
           "id": "lec03-1nf-2nf-3nf",
-          "categoryName": "Normalization",
-          "title": "Normal Forms: 1NF, 2NF & 3NF",
-          "syntax": "1NF (Atomic) -> 2NF (No Partial FD) -> 3NF (No Transitive FD)",
-          "description": "1NF eliminates repeating groups; 2NF requires full functional dependency on the primary key; 3NF removes transitive dependencies (e.g., splitting Customer_Name/Address out of Order).",
-          "code": "-- 3NF decomposition from Lecture 03 p.29-30:\n-- Order(Order_ID [PK], Order_Date, Customer_ID [FK])\n-- Customer(Customer_ID [PK], Customer_Name, Customer_Address)",
+          "categoryName": "Chuẩn hóa dữ liệu (Mục 2)",
+          "title": "Phụ thuộc hàm (X -> Y) & 3 Dạng chuẩn (1NF, 2NF, 3NF)",
+          "syntax": "1NF (Nguyên tử) -> 2NF (Không phụ thuộc bộ phận) -> 3NF (Không phụ thuộc bắc cầu)",
+          "description": "Chuẩn hóa giảm trùng lặp và loại bỏ dị thường cập nhật (Update), chèn (Insertion) và xóa (Deletion). Phụ thuộc hàm X -> Y: X quyết định duy nhất Y. 1NF: mọi thuộc tính nguyên tử, không nhóm lặp. 2NF: đạt 1NF và không còn phụ thuộc bộ phận vào một phần khóa chính tổng hợp. 3NF: đạt 2NF và không còn phụ thuộc bắc cầu giữa các thuộc tính không khóa.",
+          "code": "-- 2NF từ (Emp_ID, Course_ID): tách Emp_ID -> Name, Dept_Name, Salary\n--   EMPLOYEE(Emp_ID, Name, Dept_Name, Salary) | COURSE(Course_ID, Course_Title) | EMP_COURSE(Emp_ID, Course_ID, Date_Completed)\n-- 3NF từ Order_ID -> Order_Date, Customer_ID, Customer_Name, Customer_Address:\n--   ORDER(Order_ID, Order_Date, Customer_ID) | CUSTOMER(Customer_ID, Customer_Name, Customer_Address)",
           "compatibility": "concept",
           "source": {
             "file": "Lecture 03 - Data normalization.pdf",
@@ -127,11 +127,11 @@
       "items": [
         {
           "id": "lec04-erd-workflow",
-          "categoryName": "Design Workflow",
-          "title": "Requirements -> Business Rules -> ERD -> Relational Schema",
-          "syntax": "Requirements Gathering -> Conceptual ERD -> Logical Relational Tables",
-          "description": "Practice workflow for selecting a business process (e.g., online shopping), extracting business rules, and drawing the ERD before mapping to tables.",
-          "code": "-- Workflow: Business Process -> Entities & Rules -> ERD -> Normalized Tables",
+          "categoryName": "Quy trình thiết kế (Mục 1)",
+          "title": "Chuyển quy tắc nghiệp vụ -> ERD -> Lược đồ quan hệ",
+          "syntax": "Quy tắc vận hành -> Thực thể & Bản số (ERD) -> Ánh xạ bảng (1.3) -> Chuẩn hóa 1NF–3NF",
+          "description": "Quy trình chuyển dịch yêu cầu và quy tắc vận hành kinh doanh thành cấu trúc dữ liệu logic và vật lý nhất quán: xác định kiểu thực thể/thuộc tính, mối quan hệ & ràng buộc bản số trên ERD, ánh xạ sang bảng quan hệ và kiểm tra chuẩn hóa.",
+          "code": "-- 1. Xác định Thực thể (Strong/Weak/Associative) & Thuộc tính (Simple/Composite/Multivalued/Derived)\n-- 2. Xác định Bậc & Ràng buộc bản số (||, |{, O|, O{)\n-- 3. Ánh xạ ERD sang bảng quan hệ (5 quy tắc) & chuẩn hóa 1NF -> 2NF -> 3NF",
           "compatibility": "concept",
           "source": {
             "file": "Lecture 04 - Practice select and draw an ERD.pdf",
@@ -151,11 +151,11 @@
       "items": [
         {
           "id": "lec05-dw-star-schema",
-          "categoryName": "Data Warehouse",
-          "title": "Dimensional Modeling & Star Schema",
-          "syntax": "Central Fact Table + Surrounding Dimension Tables",
-          "description": "Compares relational (3NF) vs multi-dimensional design and introduces Star Schema layers for analytical reporting.",
-          "code": "-- Star Schema query on AdventureWorksDW2019:\nSELECT TOP 5 d.CalendarYear, SUM(f.SalesAmount) AS TotalSales\nFROM dbo.FactInternetSales f\nJOIN dbo.DimDate d ON f.OrderDateKey = d.DateKey\nGROUP BY d.CalendarYear;",
+          "categoryName": "Data Warehouse (Mục 3.1 & 3.3)",
+          "title": "Lược đồ sao (Star Schema) vs Bông tuyết (Snowflake Schema)",
+          "syntax": "Star: Fact nối trực tiếp Dim | Snowflake: Dim phân cấp nhiều tầng",
+          "description": "Bảng Fact lưu khóa ngoại + số đo (Measures), số dòng rất lớn và tăng liên tục. Bảng Dim lưu thuộc tính mô tả để lọc, gom nhóm, gắn nhãn (ít dòng). Lược đồ sao nối trực tiếp Fact-Dim nên chuỗi nối ngắn và hiệu năng cao nhất; Lược đồ bông tuyết chuẩn hóa sâu Dim (DimProduct -> DimProductSubcategory -> DimProductCategory) làm chuỗi nối dài và giảm hiệu suất SQL/Power BI.",
+          "code": "-- Star Schema trên AdventureWorksDW2019 (Fact nối trực tiếp DimDate):\nSELECT TOP 5 d.CalendarYear, SUM(f.SalesAmount) AS TotalSales\nFROM dbo.FactInternetSales f\nJOIN dbo.DimDate d ON f.OrderDateKey = d.DateKey\nGROUP BY d.CalendarYear;",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 05 - Introduction to Data Warehouse.pdf",
@@ -175,11 +175,11 @@
       "items": [
         {
           "id": "lec06-4-steps",
-          "categoryName": "Kimball 4-Step Process",
-          "title": "4-Step Dimensional Modeling Process",
-          "syntax": "1. Business Process -> 2. Grain -> 3. Dimensions -> 4. Facts",
-          "description": "Defines the exact grain of each Fact row, chooses descriptive Dimensions (who, what, where, when, why), and selects numeric Facts (measures).",
-          "code": "-- 1. Business Process (e.g., Retail Sales)\n-- 2. Grain (1 row per order line item)\n-- 3. Dimensions (DimDate, DimProduct, DimCustomer)\n-- 4. Facts (OrderQuantity, SalesAmount, TotalProductCost)",
+          "categoryName": "Quy trình Ralph Kimball (Mục 3.2)",
+          "title": "Quy trình 4 bước thiết kế mô hình đa chiều",
+          "syntax": "1. Business Process -> 2. Declare the Grain -> 3. Identify Dimensions -> 4. Identify Facts",
+          "description": "1) Chọn quy trình kinh doanh (bán lẻ POS, quản lý đơn hàng đại lý). 2) Xác định mức độ chi tiết (Grain): mỗi dòng Fact đại diện cho đối tượng gì (1 sản phẩm quét trong đơn hàng, hoặc số dư tài khoản hàng tháng). 3) Xác định các chiều Dim trả lời Ai/Cái gì/Ở đâu/Khi nào (DimDate, DimProduct, DimSalesTerritory). 4) Xác định số đo định lượng (SalesAmount, OrderQuantity, DiscountAmount).",
+          "code": "-- 1. Business Process: Bán lẻ tại quầy POS / Quản lý đơn hàng đại lý\n-- 2. Grain: Mỗi dòng Fact biểu diễn 1 sản phẩm quét trong đơn hàng\n-- 3. Dimensions: DimDate, DimProduct, DimSalesTerritory\n-- 4. Facts/Measures: SalesAmount, OrderQuantity, DiscountAmount",
           "compatibility": "concept",
           "source": {
             "file": "Lecture 06 - Multi-dimensional model design.pdf",
@@ -188,11 +188,11 @@
         },
         {
           "id": "lec06-factless-roleplaying",
-          "categoryName": "Fact & Dimension Patterns",
+          "categoryName": "Kỹ thuật mô hình chiều (Mục 3.3)",
           "title": "Factless Fact Tables & Role-Playing Dimensions",
-          "syntax": "Factless Fact (no measure) | Single DimDate -> OrderDateKey, DueDateKey, ShipDateKey",
-          "description": "Covers Factless Fact tables and Role-Playing Dimensions (one Dim table referenced via multiple FKs). Diagram examples on slides 23 & 25 are image-only.",
-          "code": "-- Role-Playing DimDate in AdventureWorksDW2019:\nSELECT TOP 5 f.SalesOrderNumber, od.FullDateAlternateKey AS OrderDate, sd.FullDateAlternateKey AS ShipDate\nFROM dbo.FactInternetSales f\nJOIN dbo.DimDate od ON f.OrderDateKey = od.DateKey\nJOIN dbo.DimDate sd ON f.ShipDateKey = sd.DateKey;",
+          "syntax": "Factless Fact (chỉ có FK) | DimDate -> OrderDateKey, DueDateKey, ShipDateKey",
+          "description": "Bảng Fact không mang số đo (Factless Fact Tables) chỉ chứa khóa ngoại để theo dõi sự kiện/quan hệ M:N giữa các chiều (VD: phân công nhân viên kinh doanh theo khu vực Salesperson Region). Role-Playing Dimensions: một chiều duy nhất được tham chiếu nhiều lần với ngữ cảnh khác nhau trong cùng bảng Fact (VD: DimDate nối FactResellerSales qua OrderDateKey, DueDateKey, ShipDateKey).",
+          "code": "-- Role-Playing DimDate với FactResellerSales (AdventureWorksDW2019):\nSELECT TOP 5\n  f.SalesOrderNumber,\n  od.FullDateAlternateKey AS OrderDate,\n  dd.FullDateAlternateKey AS DueDate,\n  sd.FullDateAlternateKey AS ShipDate\nFROM dbo.FactResellerSales f\nJOIN dbo.DimDate od ON f.OrderDateKey = od.DateKey\nJOIN dbo.DimDate dd ON f.DueDateKey = dd.DateKey\nJOIN dbo.DimDate sd ON f.ShipDateKey = sd.DateKey;",
           "compatibility": "sqlite_runnable",
           "visualStatus": "NOT VERIFIED",
           "source": {
@@ -213,11 +213,11 @@
       "items": [
         {
           "id": "lec07-practice",
-          "categoryName": "Star Schema Lab",
-          "title": "Applying Dimensional Design to Business Processes",
-          "syntax": "Identify Grain -> Map Dim Keys -> Verify Fact Measures",
-          "description": "Hands-on exercise designing a multi-dimensional database schema for a real business workflow.",
-          "code": "-- Checklist: Grain defined? Surrogate keys on Dim? Additive measures in Fact?",
+          "categoryName": "Thực hành mô hình chiều (Mục 3.2–3.3)",
+          "title": "Kiểm tra thiết kế Star Schema theo 4 bước Kimball",
+          "syntax": "Business Process -> Grain -> Dim (lọc/nhóm) -> Fact (Measures) + Star Schema",
+          "description": "Áp dụng quy trình 4 bước của Ralph Kimball cho bài toán thực tế: chọn quy trình kinh doanh, khai báo đúng Grain cho từng dòng bảng Fact, chọn Dim bối cảnh (DimDate, DimProduct, DimSalesTerritory) nối trực tiếp theo Star Schema và chọn các số đo định lượng.",
+          "code": "-- Checklist thiết kế đa chiều:\n-- 1. Đã chọn đúng Business Process?\n-- 2. Đã khai báo nhất quán Grain của mỗi dòng bảng Fact?\n-- 3. Các Dim nối trực tiếp theo Star Schema (tránh Snowflake khi không cần)?\n-- 4. Đã tách rõ khóa ngoại Dim và các Measures định lượng (SalesAmount, OrderQuantity, DiscountAmount)?",
           "compatibility": "concept",
           "source": {
             "file": "Lecture 07 - Practice multi-dimensional design.pdf",
@@ -237,11 +237,11 @@
       "items": [
         {
           "id": "lec08-dcl-tcl",
-          "categoryName": "SQL Sub-languages",
-          "title": "DCL (GRANT / REVOKE) & TCL (BEGIN TRAN / COMMIT / ROLLBACK)",
-          "syntax": "GRANT SELECT ON table TO user; | REVOKE ...",
-          "description": "DCL manages database permissions (GRANT, REVOKE) and TCL controls transactions. DCL permission commands are SQL Server / T-SQL only and not supported in the browser SQLite sandbox.",
-          "code": "-- T-SQL only (SQL Server permissions):\nGRANT SELECT ON SalesLT.Product TO analyst_role;\nREVOKE SELECT ON SalesLT.Product FROM analyst_role;",
+          "categoryName": "Nhóm lệnh & Kiểu dữ liệu (Mục 4.1–4.2)",
+          "title": "4 Nhóm lệnh (DML, DDL, DCL, TCL) & Kiểu dữ liệu T-SQL",
+          "syntax": "DML (SELECT/INSERT/UPDATE/DELETE) | DDL (CREATE/ALTER/DROP) | DCL (GRANT/REVOKE/DENY) | TCL (COMMIT/ROLLBACK/SAVEPOINT)",
+          "description": "DML: thao tác dữ liệu (SELECT, INSERT, UPDATE, DELETE). DDL: định nghĩa cấu trúc (CREATE, ALTER, DROP). DCL: cấp/thu hồi/từ chối quyền (GRANT, REVOKE, DENY). TCL: quản lý giao dịch (COMMIT, ROLLBACK, SAVEPOINT). Kiểu dữ liệu: ASCII (char/varchar/varchar(max)/text), Unicode (nchar/nvarchar/nvarchar(max)/ntext), Nhị phân (binary/varbinary/image), Số nguyên (bit, tinyint 0..255, smallint, int, bigint), Số thực/Tiền (decimal(p,s)/numeric, money/smallmoney, float/real), Ngày-giờ (date, time, datetime, datetime2, smalldatetime, datetimeoffset).",
+          "code": "-- T-SQL only (DCL / TCL không chạy trong sandbox SQLite):\nGRANT SELECT ON SalesLT.Product TO analyst_role;\nREVOKE SELECT ON SalesLT.Product FROM analyst_role;\nDENY DELETE ON SalesLT.Product TO analyst_role;\n-- TCL: COMMIT; ROLLBACK; SAVEPOINT sp1;",
           "compatibility": "tsql_only",
           "source": {
             "file": "Lecture 08 - Introduction to SQL.pdf",
@@ -250,11 +250,11 @@
         },
         {
           "id": "lec08-operators",
-          "categoryName": "Operators & NULL",
-          "title": "BETWEEN, IN, LIKE & NULL Semantics",
-          "syntax": "WHERE col BETWEEN a AND b | col IN (...) | col LIKE '%pattern%' | col IS NOT NULL",
-          "description": "Filters ranges (BETWEEN), discrete sets (IN), wildcard patterns (LIKE), and missing values (IS NULL / IS NOT NULL).",
-          "code": "SELECT TOP 5 Name, Color, ListPrice\nFROM SalesLT.Product\nWHERE Color IN ('Red', 'Black')\n  AND ListPrice BETWEEN 500 AND 2000\n  AND Color IS NOT NULL\nORDER BY ListPrice DESC;",
+          "categoryName": "Toán tử & Ký tự đại diện LIKE (Mục 5.4)",
+          "title": "So sánh, Logic (AND/OR/NOT), BETWEEN, IN, IS NULL & LIKE",
+          "syntax": "= <> != > < >= <= | AND OR NOT | BETWEEN v1 AND v2 | IN (...) | IS [NOT] NULL | LIKE (% _ [] [^])",
+          "description": "Toán tử so sánh (=, <>, !=, >, <, >=, <=), logic (AND, OR, NOT), khoảng kín BETWEEN v1 AND v2, danh sách IN (...), kiểm tra khuyết thiếu IS [NOT] NULL (không được dùng = NULL). LIKE hỗ trợ: % (0+ ký tự), _ (đúng 1 ký tự như '_ean'), [] (1 ký tự trong tập như '[C-P]arsen' trong T-SQL), [^] (1 ký tự ngoài tập như 'de[^l]%' trong T-SQL).",
+          "code": "SELECT TOP 5 Name, Color, ListPrice\nFROM SalesLT.Product\nWHERE Color IN ('Red', 'Black')\n  AND ListPrice BETWEEN 500 AND 2000\n  AND Name LIKE '%Mountain%'\n  AND Weight IS NOT NULL\nORDER BY ListPrice DESC;",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 08 - Introduction to SQL.pdf",
@@ -274,11 +274,11 @@
       "items": [
         {
           "id": "lec09-select-clauses",
-          "categoryName": "SELECT Structure",
-          "title": "SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY",
-          "syntax": "SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ...",
-          "description": "Core query clauses with table/column aliases (AS) and inline/block comments (--, /* */).",
-          "code": "SELECT Color, COUNT(*) AS ProductCount, ROUND(AVG(ListPrice), 2) AS AvgPrice\nFROM SalesLT.Product\nWHERE Color IS NOT NULL\nGROUP BY Color\nHAVING COUNT(*) >= 10\nORDER BY ProductCount DESC;",
+          "categoryName": "Thứ tự thực thi logic SELECT (Mục 5.1–5.3)",
+          "title": "6 Giai đoạn thực thi SELECT, Alias (AS) & Comment (--, /* */)",
+          "syntax": "1. FROM -> 2. WHERE -> 3. GROUP BY -> 4. HAVING -> 5. SELECT -> 6. ORDER BY",
+          "description": "Thứ tự xử lý logic của SELECT: 1) FROM xác định nguồn bảng, 2) WHERE lọc từng dòng thô, 3) GROUP BY gom nhóm, 4) HAVING lọc nhóm theo hàm tổng hợp, 5) SELECT chọn cột/tính biểu thức/gán bí danh AS, 6) ORDER BY sắp xếp ASC/DESC. Dùng -- cho chú thích 1 dòng và /* ... */ cho chú thích nhiều dòng.",
+          "code": "-- Cú pháp chuẩn: FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY\nSELECT Color, COUNT(*) AS ProductCount, ROUND(AVG(ListPrice), 2) AS AvgPrice\nFROM SalesLT.Product\nWHERE Color IS NOT NULL\nGROUP BY Color\nHAVING COUNT(*) >= 10\nORDER BY ProductCount DESC;",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 09 - SELECT statement practice.pdf",
@@ -287,11 +287,11 @@
         },
         {
           "id": "lec09-temp-table",
-          "categoryName": "Temporary Objects",
-          "title": "T-SQL Local Temporary Tables (#TempTable)",
-          "syntax": "SELECT ... INTO #TempTable FROM ...;",
-          "description": "T-SQL local temporary tables prefixed with # (SELECT INTO #temp) are specific to SQL Server; use CTEs (WITH ...) for portable queries in SQL Playground.",
-          "code": "-- T-SQL only (#TempTable syntax):\nSELECT ProductKey, SalesAmount\nINTO #HighSales\nFROM dbo.FactResellerSales\nWHERE SalesAmount > 1000;",
+          "categoryName": "Bảng tạm thời (Mục 6.2)",
+          "title": "T-SQL Temporary Table (SELECT ... INTO #Temp)",
+          "syntax": "SELECT ... INTO #ten_bang FROM ...;",
+          "description": "Bảng tạm (#Temp) là bảng dữ liệu vật lý lưu tạm trong tempdb, tồn tại trong phiên làm việc hiện tại và tự động hủy khi đóng phiên; có thể đánh chỉ mục và tái sử dụng nhiều lần trong cùng phiên. Đặc thù SQL Server (T-SQL only); trong SQL Playground hãy dùng CTE (WITH).",
+          "code": "-- Ví dụ chuẩn #calendar từ AdventureWorksDW2019 (T-SQL only):\nSELECT DISTINCT\n    YEAR(FullDateAlternateKey) AS calendar_year,\n    MONTH(FullDateAlternateKey) AS calendar_month\nINTO #calendar\nFROM DimDate;\n\nSELECT calendar_year, calendar_month\nFROM #calendar\nORDER BY calendar_year DESC;",
           "compatibility": "tsql_only",
           "source": {
             "file": "Lecture 09 - SELECT statement practice.pdf",
@@ -300,11 +300,11 @@
         },
         {
           "id": "lec09-cte",
-          "categoryName": "Subqueries & CTEs",
-          "title": "Common Table Expressions (WITH ... AS)",
-          "syntax": "WITH CteName AS (SELECT ...) SELECT * FROM CteName;",
-          "description": "Defines a named temporary result set scoped to a single SELECT statement for clearer multi-step analytics.",
-          "code": "WITH ExpensiveProducts AS (\n  SELECT Name, ListPrice\n  FROM SalesLT.Product\n  WHERE ListPrice > 2000\n)\nSELECT TOP 5 Name, ListPrice\nFROM ExpensiveProducts\nORDER BY ListPrice DESC;",
+          "categoryName": "Subqueries & CTEs (Mục 6.1 & 6.3)",
+          "title": "Subquery & Common Table Expression (WITH ... AS)",
+          "syntax": "WHERE col IN (SELECT ...) | WITH cte AS (SELECT ...) SELECT * FROM cte;",
+          "description": "Subquery là SELECT lồng trong SELECT/INSERT/UPDATE/DELETE (trả giá trị đơn, danh sách cho IN, hoặc bảng dẫn xuất). CTE (WITH) tạo tập kết quả tạm thời chỉ tồn tại cho câu lệnh ngay sau nó, giúp tách bước phân tích mạch lạc hơn Subquery lồng nhiều cấp.",
+          "code": "-- Ví dụ CTE calendar trên AdventureWorksDW2019:\nWITH calendar AS (\n  SELECT DISTINCT\n    YEAR(FullDateAlternateKey) AS calendar_year,\n    MONTH(FullDateAlternateKey) AS calendar_month\n  FROM DimDate\n)\nSELECT calendar_year, calendar_month\nFROM calendar\nWHERE calendar_year >= 2012;",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 09 - SELECT statement practice.pdf",
@@ -324,11 +324,11 @@
       "items": [
         {
           "id": "lec10-practice-sets",
-          "categoryName": "Practice Exercises",
-          "title": "Guided SQL Practice Sets 01, 02 & 03",
-          "syntax": "SELECT + Filter + Aggregation Practice",
-          "description": "Student practice session applying SELECT, WHERE, GROUP BY, and ORDER BY across Exercises 01, 02, and 03.",
-          "code": "SELECT TOP 5 ProductCategoryID, COUNT(*) AS Cnt, MAX(ListPrice) AS MaxPrice\nFROM SalesLT.Product\nGROUP BY ProductCategoryID\nORDER BY MaxPrice DESC;",
+          "categoryName": "Thực hành truy vấn (Mục 5.2 & 6.1)",
+          "title": "Truy vấn lọc Subquery & Gom nhóm HAVING",
+          "syntax": "SELECT ... FROM ... WHERE col IN (SELECT ...) | GROUP BY ... HAVING ...",
+          "description": "Thực hành kết hợp Subquery với toán tử IN (lấy danh sách sản phẩm trong DimProduct có doanh số bán lẻ trên 1.000 từ FactInternetSales trên AdventureWorksDW2019) và truy vấn tổng hợp FROM -> WHERE -> GROUP BY -> HAVING -> ORDER BY.",
+          "code": "-- Ví dụ Subquery từ mục 6.1 (AdventureWorksDW2019):\nSELECT ProductKey, EnglishProductName, Color\nFROM DimProduct\nWHERE ProductKey IN (\n  SELECT ProductKey\n  FROM FactInternetSales\n  WHERE SalesAmount > 1000\n);",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 10_SQL Query practice_For student.pdf",
@@ -348,11 +348,11 @@
       "items": [
         {
           "id": "lec11-joins",
-          "categoryName": "JOINs",
-          "title": "INNER JOIN, LEFT JOIN & SELF JOIN",
-          "syntax": "FROM t1 [INNER | LEFT | RIGHT | FULL OUTER] JOIN t2 ON t1.k = t2.k",
-          "description": "Combines rows across related tables (multi-table joins, multi-condition joins, and SELF JOIN on DimEmployee).",
-          "code": "SELECT TOP 5 p.Name, pc.Name AS CategoryName\nFROM SalesLT.Product p\nINNER JOIN SalesLT.ProductCategory pc\n  ON p.ProductCategoryID = pc.ProductCategoryID\nORDER BY p.Name;",
+          "categoryName": "Phép ghép bảng (Mục 7.1)",
+          "title": "INNER, LEFT, RIGHT, FULL OUTER & SELF JOIN",
+          "syntax": "FROM A [INNER | LEFT | RIGHT | FULL OUTER] JOIN B ON A.id = B.id",
+          "description": "INNER JOIN: chỉ lấy dòng khớp cả hai bảng. LEFT/RIGHT JOIN: giữ toàn bộ bảng trái/phải, bên không khớp nhận NULL. FULL OUTER JOIN: giữ toàn bộ dòng khi xuất hiện ở một trong hai bảng. SELF JOIN: bảng tự nối với chính nó qua 2 bí danh để thể hiện phân cấp (VD: DimOrganization với child và parent).",
+          "code": "-- SELF JOIN tra cứu tổ chức con & tổ chức mẹ (DimOrganization):\nSELECT TOP 5\n  child.OrganizationKey AS child_key,\n  child.OrganizationName AS child_name,\n  parent.OrganizationKey AS parent_key,\n  parent.OrganizationName AS parent_name\nFROM DimOrganization AS child\nLEFT JOIN DimOrganization AS parent\n  ON parent.OrganizationKey = child.ParentOrganizationKey;",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 11_JOINS and CTEs_For student.pdf",
@@ -361,11 +361,11 @@
         },
         {
           "id": "lec11-union-case",
-          "categoryName": "Set Operators & Logic",
-          "title": "UNION / UNION ALL & CASE WHEN",
+          "categoryName": "Toán tử tập hợp & CASE WHEN (Mục 7.2 & 8.1)",
+          "title": "UNION / UNION ALL & Biểu thức CASE WHEN",
           "syntax": "SELECT ... UNION [ALL] SELECT ... | CASE WHEN cond THEN val ELSE other END",
-          "description": "UNION deduplicates rows while UNION ALL preserves duplicates. CASE WHEN evaluates conditional branches.",
-          "code": "SELECT TOP 5 Name, ListPrice,\n  CASE WHEN ListPrice > 2000 THEN 'Premium' ELSE 'Standard' END AS Tier\nFROM SalesLT.Product\nORDER BY ListPrice DESC;",
+          "description": "UNION / UNION ALL ghép kết quả theo chiều dọc (các SELECT phải cùng số cột, cùng thứ tự và kiểu tương thích): UNION khử trùng lặp (chậm hơn), UNION ALL giữ toàn bộ (nhanh hơn). CASE WHEN đánh giá tuần tự như IF-THEN-ELSE và trả kết quả cho nhánh đúng đầu tiên.",
+          "code": "-- UNION ALL địa chỉ khách hàng & địa chỉ giao hàng:\nSELECT TOP 5 CustomerID, AddressID FROM SalesLT.CustomerAddress\nUNION ALL\nSELECT TOP 5 CustomerID, ShipToAddressID FROM SalesLT.SalesOrderHeader;\n\n-- CASE WHEN phân nhóm giá (trên AdventureWorks dùng SalesLT.Product):\nSELECT TOP 5 ProductNumber, Name, ListPrice,\n  (CASE WHEN ListPrice < 50 THEN 'Cheap'\n        WHEN ListPrice BETWEEN 50 AND 500 THEN 'Moderate'\n        ELSE 'Expensive' END) AS PriceBracket\nFROM SalesLT.Product;",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 11_JOINS and CTEs_For student.pdf",
@@ -374,11 +374,11 @@
         },
         {
           "id": "lec11-string-date-fns",
-          "categoryName": "Scalar Functions",
-          "title": "Date, Cast & String Functions (CHARINDEX, LEFT, SUBSTRING, PATINDEX)",
-          "syntax": "DAY(d), CAST(x AS type), CHARINDEX(sub, s), LEFT(s, n), SUBSTRING(s, start, len)",
-          "description": "1-based string and date functions in SQL Server. CHARINDEX, LEFT, SUBSTRING, DAY, and CAST work in SQL Playground; PATINDEX is T-SQL only.",
-          "code": "SELECT TOP 5 Name, LEFT(Name, 8) AS Prefix, CHARINDEX('-', Name) AS DashPos\nFROM SalesLT.Product\nWHERE CHARINDEX('-', Name) > 0;",
+          "categoryName": "Hàm Ngày-Giờ, Ép kiểu & NULL (Mục 8.2–8.3)",
+          "title": "Hàm Ngày-Giờ (DAY/MONTH/YEAR/DATEPART/DATEADD/DATEDIFF) & CAST/CONVERT/NULL",
+          "syntax": "DAY/MONTH/YEAR | DATEPART | CURRENT_TIMESTAMP | DATEADD | DATEDIFF | CAST | CONVERT | ISNULL | NULLIF | COALESCE",
+          "description": "Ngày-giờ: DAY(), MONTH(), YEAR(), DATEPART(part, d), CURRENT_TIMESTAMP, DATEADD(interval, n, d), DATEDIFF(interval, d1, d2). Ép kiểu & NULL: CAST(expr AS type) chuẩn ANSI, CONVERT(type, expr [, style]) chuẩn T-SQL, ISNULL(expr, val), NULLIF(e1, e2) (trả NULL nếu e1 = e2), COALESCE(v1, v2, ...) (giá trị đầu khác NULL).",
+          "code": "SELECT\n  DAY('2018-03-10') AS Ngay,\n  MONTH('2018-03-10') AS Thang,\n  YEAR('2018-03-10') AS Nam,\n  DATEPART(year, '2018-03-10') AS Nam_Nguyen,\n  DATEDIFF(year, '2017-03-10', '2018-03-10') AS Diff,\n  CAST('2018' AS INT) AS KieuSo,\n  ISNULL(NULL, 'FTU') AS ThayNull,\n  NULLIF(10, 10) AS BangNhauNull,\n  COALESCE(NULL, NULL, 'Default') AS DauTienKhacNull;",
           "compatibility": "sqlite_runnable",
           "source": {
             "file": "Lecture 11_JOINS and CTEs_For student.pdf",
@@ -387,11 +387,11 @@
         },
         {
           "id": "lec11-patindex-tsql",
-          "categoryName": "Scalar Functions",
-          "title": "PATINDEX Pattern Matching (T-SQL only)",
-          "syntax": "PATINDEX('%pattern%', expression)",
-          "description": "Returns the starting position of a wildcard pattern in a string. PATINDEX is supported in SQL Server (T-SQL) only, not in the SQLite WASM sandbox.",
-          "code": "-- T-SQL only:\nSELECT Name, PATINDEX('%[0-9][0-9]%', Name) AS NumPos\nFROM SalesLT.Product;",
+          "categoryName": "Hàm T-SQL đặc thù (Mục 8.2–8.3)",
+          "title": "DATEFROMPARTS, STR, ISNUMERIC & CONVERT(..., GETDATE(), style) (T-SQL only)",
+          "syntax": "DATEFROMPARTS(y, m, d) | STR(number) | ISNUMERIC(expr) | CONVERT(VARCHAR, GETDATE(), 21)",
+          "description": "Các hàm T-SQL trong mục 8.2–8.3 chưa được SQLite sandbox giả lập đầy đủ: DATEFROMPARTS(year, month, day) khởi tạo kiểu Date từ 3 số nguyên, STR(number) đổi số sang chuỗi, ISNUMERIC(expression) kiểm tra biểu thức số hợp lệ (1 hoặc 0).",
+          "code": "-- T-SQL only (SQL Server):\nSELECT DATEFROMPARTS(2018, 03, 10) AS NgayTao;\nSELECT CONVERT(VARCHAR, GETDATE(), 21) AS ChuoiNgay;\nSELECT STR(2018) AS ChuoiSo;\nSELECT ISNUMERIC('2018') AS LaSo;",
           "compatibility": "tsql_only",
           "source": {
             "file": "Lecture 11_JOINS and CTEs_For student.pdf",

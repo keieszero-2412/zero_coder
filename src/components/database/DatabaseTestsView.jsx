@@ -210,6 +210,56 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
       .filter((cat) => cat.items.length > 0);
   }, [categories, searchQuery, statusFilter, persisted.solvedByQuestion, persisted.flaggedByQuestion]);
 
+  const filteredMidtermQuizzes = useMemo(() => {
+    if (term !== 'mid') return [];
+    const qLower = searchQuery.trim().toLowerCase();
+    return categories
+      .map((cat) => {
+        const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
+        const topicTitle = (cat.title || '')
+          .replace(/^Quiz\s*\d+\s*[—-]\s*/i, '')
+          .trim();
+        const activeItems = cat.questions.filter((q) => q.status !== 'inactive');
+        const inactiveCount = cat.questions.length - activeItems.length;
+        const quizSolvedCount = activeItems.filter((q) =>
+          Boolean(persisted.solvedByQuestion[q.id])
+        ).length;
+        const quizFlaggedCount = cat.questions.filter((q) =>
+          Boolean(persisted.flaggedByQuestion[q.id])
+        ).length;
+        const isCompleted = activeItems.length > 0 && quizSolvedCount === activeItems.length;
+        return {
+          cat,
+          shortLabel,
+          topicTitle,
+          totalCount: cat.questions.length,
+          activeCount: activeItems.length,
+          inactiveCount,
+          quizSolvedCount,
+          quizFlaggedCount,
+          isCompleted,
+        };
+      })
+      .filter((entry) => {
+        if (statusFilter === 'solved' && !entry.isCompleted) return false;
+        if (statusFilter === 'unsolved' && entry.isCompleted) return false;
+        if (statusFilter === 'flagged' && entry.quizFlaggedCount === 0) return false;
+        if (!qLower) return true;
+        if (
+          entry.shortLabel.toLowerCase().includes(qLower) ||
+          (entry.cat.title || '').toLowerCase().includes(qLower)
+        ) {
+          return true;
+        }
+        return entry.cat.questions.some(
+          (item) =>
+            (item.title || '').toLowerCase().includes(qLower) ||
+            (item.summary || '').toLowerCase().includes(qLower) ||
+            (item.prompt || '').toLowerCase().includes(qLower)
+        );
+      });
+  }, [term, categories, searchQuery, statusFilter, persisted.solvedByQuestion, persisted.flaggedByQuestion]);
+
   const effectiveSelectedCategory =
     selectedCategoryId !== 'all' && filteredCategories.some((c) => c.id === selectedCategoryId)
       ? selectedCategoryId
@@ -543,127 +593,213 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         </div>
       </div>
 
-      {filteredCategories.length > 0 && (
-        <nav
-          ref={catNavRef}
-          className="category-nav-container zc-tests-sticky-nav"
-          aria-label={term === 'mid' ? 'Mid-term Quiz Sets' : 'Final-term Test Sets'}
-          data-testid="db-tests-category-nav"
-        >
-          <button
-            type="button"
-            data-category="all"
-            data-testid="db-cat-pill-all"
-            aria-current={effectiveSelectedCategory === 'all' ? 'true' : undefined}
-            className={`category-nav-btn ${effectiveSelectedCategory === 'all' ? 'active' : ''}`}
-            onClick={() => scrollToListTarget(listRootRef.current, 'all')}
-          >
-            <span className="category-nav-label">All</span>
-            <span className="category-nav-count">
-              ({filteredCategories.reduce((sum, c) => sum + c.items.length, 0)})
-            </span>
-          </button>
-
-          {filteredCategories.map((cat) => {
-            const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
-            const isActive = effectiveSelectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                data-category={cat.id}
-                data-testid={`db-cat-pill-${cat.id}`}
-                aria-current={isActive ? 'true' : undefined}
-                className={`category-nav-btn ${isActive ? 'active' : ''}`}
-                onClick={() => scrollToListTarget(document.getElementById(`db-cat-section-${cat.id}`), cat.id)}
-              >
-                <span className="category-nav-label">{shortLabel}</span>
-                <span className="category-nav-count">({cat.items.length})</span>
-              </button>
-            );
-          })}
-        </nav>
-      )}
-
-      {filteredCategories.length === 0 ? (
-        <div className="zc-empty-state glass-panel">No matching questions found.</div>
-      ) : (
-        filteredCategories.map((cat) => {
-          const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
-          return (
-          <div
-            key={cat.id}
-            id={`db-cat-section-${cat.id}`}
-            className="category-section"
-            data-category={shortLabel}
-            data-category-id={cat.id}
-          >
-            <div className="category-header-sticky">
-              <h2 className="category-sticky-heading">{shortLabel}</h2>
-            </div>
-
-            <div className="category-problems-list">
-              {cat.items.map((item) => {
-                const isInactive = item.status === 'inactive';
-                const isSolved = Boolean(persisted.solvedByQuestion[item.id]);
-                const isFlagged = Boolean(persisted.flaggedByQuestion[item.id]);
-                const shortDesc = (item.summary || item.prompt || item.promptVn || item.promptEn || '').slice(0, 180);
+      {term === 'mid' ? (
+        filteredMidtermQuizzes.length === 0 ? (
+          <div className="zc-empty-state glass-panel">No matching quizzes found.</div>
+        ) : (
+          <div className="category-problems-list" data-testid="db-midterm-quiz-list">
+            {filteredMidtermQuizzes.map(
+              ({
+                cat,
+                shortLabel,
+                topicTitle,
+                totalCount,
+                activeCount,
+                inactiveCount,
+                quizSolvedCount,
+                quizFlaggedCount,
+                isCompleted,
+              }) => {
+                const countDesc =
+                  inactiveCount > 0
+                    ? `${totalCount} câu hỏi (${activeCount} câu kích hoạt, ${inactiveCount} câu chưa kích hoạt)`
+                    : `${totalCount} câu hỏi trắc nghiệm`;
+                const cardDesc = topicTitle ? `${topicTitle} · ${countDesc}` : countDesc;
                 return (
-                  <div key={item.id} className="zc-problem-row-wrapper">
+                  <div key={cat.id} className="zc-problem-row-wrapper">
                     <button
                       type="button"
-                      className={`problem-list-item glass-panel zc-db-test-row-btn ${isInactive ? 'is-inactive-item' : ''}`}
+                      className="problem-list-item glass-panel zc-db-test-row-btn"
                       onClick={() => {
-                        if (!isInactive || term === 'mid') {
-                          setActiveQuestionId(item.id);
+                        if (cat.questions[0]?.id) {
+                          setActiveQuestionId(cat.questions[0].id);
                         }
                       }}
-                      disabled={isInactive && term !== 'mid'}
-                      data-testid={`db-test-item-${item.id}`}
+                      data-testid={`db-quiz-card-${cat.id}`}
                     >
                       <div className="problem-list-icon">
-                        {isInactive ? (
-                          <Lock size={18} color="var(--text-tertiary)" />
-                        ) : isSolved ? (
+                        {isCompleted ? (
                           <CheckCircle size={20} color="var(--accent-primary)" />
                         ) : (
                           <Circle size={20} color="var(--text-tertiary)" />
                         )}
                       </div>
                       <div className="problem-list-content">
-                        <h3 className="problem-list-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <span>{item.title}</span>
-                          {item.mode === 'practice' && (
-                            <span className="zc-db-test-badge is-bonus" data-testid={`practice-badge-${item.id}`}>
-                              Practice (Run SQL only)
+                        <h3
+                          className="problem-list-title"
+                          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}
+                        >
+                          <span>{shortLabel}</span>
+                          <span className="zc-db-test-badge" data-testid={`db-quiz-progress-${cat.id}`}>
+                            {quizSolvedCount} / {activeCount} Solved
+                          </span>
+                          {quizFlaggedCount > 0 && (
+                            <span
+                              className="zc-db-test-badge is-bonus"
+                              data-testid={`db-quiz-flagged-${cat.id}`}
+                            >
+                              <Flag size={12} fill="#fbbf24" color="#fbbf24" title="Flagged for review" />
+                              {quizFlaggedCount} Flagged
                             </span>
-                          )}
-                          {item.isBonus && <span className="zc-db-test-badge is-bonus">Bonus</span>}
-                          {item.confidence === 'low' && (
-                            <span className="zc-db-test-badge is-bonus">Độ tin cậy thấp</span>
-                          )}
-                          {isInactive && (
-                            <span className="zc-db-test-badge is-inactive" data-testid={`inactive-badge-${item.id}`}>
-                              Chưa kích hoạt
-                            </span>
-                          )}
-                          {isFlagged && (
-                            <Flag size={14} fill="#fbbf24" color="#fbbf24" title="Flagged for review" />
                           )}
                         </h3>
-                        <p className="problem-list-desc">
-                          {isInactive && item.inactiveReason ? `${shortDesc} — ${item.inactiveReason}` : shortDesc}
-                        </p>
+                        <p className="problem-list-desc">{cardDesc}</p>
                       </div>
-                      {!isInactive && <ChevronRight size={18} color="var(--text-tertiary)" />}
+                      <div className="problem-list-action">
+                        <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                          Solve
+                        </span>
+                        <ChevronRight size={18} color="var(--text-secondary)" />
+                      </div>
                     </button>
                   </div>
                 );
-              })}
-            </div>
+              }
+            )}
           </div>
-          );
-        })
+        )
+      ) : (
+        <>
+          {filteredCategories.length > 0 && (
+            <nav
+              ref={catNavRef}
+              className="category-nav-container zc-tests-sticky-nav"
+              aria-label="Final-term Test Sets"
+              data-testid="db-tests-category-nav"
+            >
+              <button
+                type="button"
+                data-category="all"
+                data-testid="db-cat-pill-all"
+                aria-current={effectiveSelectedCategory === 'all' ? 'true' : undefined}
+                className={`category-nav-btn ${effectiveSelectedCategory === 'all' ? 'active' : ''}`}
+                onClick={() => scrollToListTarget(listRootRef.current, 'all')}
+              >
+                <span className="category-nav-label">All</span>
+                <span className="category-nav-count">
+                  ({filteredCategories.reduce((sum, c) => sum + c.items.length, 0)})
+                </span>
+              </button>
+
+              {filteredCategories.map((cat) => {
+                const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
+                const isActive = effectiveSelectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-category={cat.id}
+                    data-testid={`db-cat-pill-${cat.id}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`category-nav-btn ${isActive ? 'active' : ''}`}
+                    onClick={() => scrollToListTarget(document.getElementById(`db-cat-section-${cat.id}`), cat.id)}
+                  >
+                    <span className="category-nav-label">{shortLabel}</span>
+                    <span className="category-nav-count">({cat.items.length})</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
+          {filteredCategories.length === 0 ? (
+            <div className="zc-empty-state glass-panel">No matching questions found.</div>
+          ) : (
+            filteredCategories.map((cat) => {
+              const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
+              return (
+              <div
+                key={cat.id}
+                id={`db-cat-section-${cat.id}`}
+                className="category-section"
+                data-category={shortLabel}
+                data-category-id={cat.id}
+              >
+                <div className="category-header-sticky">
+                  <h2 className="category-sticky-heading">{shortLabel}</h2>
+                </div>
+
+                <div className="category-problems-list">
+                  {cat.items.map((item) => {
+                    const isInactive = item.status === 'inactive';
+                    const isSolved = Boolean(persisted.solvedByQuestion[item.id]);
+                    const isFlagged = Boolean(persisted.flaggedByQuestion[item.id]);
+                    const shortDesc = (item.summary || item.prompt || item.promptVn || item.promptEn || '').slice(0, 180);
+                    return (
+                      <div key={item.id} className="zc-problem-row-wrapper">
+                        <button
+                          type="button"
+                          className={`problem-list-item glass-panel zc-db-test-row-btn ${isInactive ? 'is-inactive-item' : ''}`}
+                          onClick={() => {
+                            if (!isInactive) {
+                              setActiveQuestionId(item.id);
+                            }
+                          }}
+                          disabled={isInactive}
+                          data-testid={`db-test-item-${item.id}`}
+                        >
+                          <div className="problem-list-icon">
+                            {isInactive ? (
+                              <Lock size={18} color="var(--text-tertiary)" />
+                            ) : isSolved ? (
+                              <CheckCircle size={20} color="var(--accent-primary)" />
+                            ) : (
+                              <Circle size={20} color="var(--text-tertiary)" />
+                            )}
+                          </div>
+                          <div className="problem-list-content">
+                            <h3 className="problem-list-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <span>{item.title}</span>
+                              {item.mode === 'practice' && (
+                                <span className="zc-db-test-badge is-bonus" data-testid={`practice-badge-${item.id}`}>
+                                  Practice (Run SQL only)
+                                </span>
+                              )}
+                              {item.isBonus && <span className="zc-db-test-badge is-bonus">Bonus</span>}
+                              {item.confidence === 'low' && (
+                                <span className="zc-db-test-badge is-bonus">Độ tin cậy thấp</span>
+                              )}
+                              {isInactive && (
+                                <span className="zc-db-test-badge is-inactive" data-testid={`inactive-badge-${item.id}`}>
+                                  Chưa kích hoạt
+                                </span>
+                              )}
+                              {isFlagged && (
+                                <Flag size={14} fill="#fbbf24" color="#fbbf24" title="Flagged for review" />
+                              )}
+                            </h3>
+                            <p className="problem-list-desc">
+                              {isInactive && item.inactiveReason ? `${shortDesc} — ${item.inactiveReason}` : shortDesc}
+                            </p>
+                          </div>
+                          {!isInactive && (
+                            <div className="problem-list-action">
+                              <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                                Solve
+                              </span>
+                              <ChevronRight size={18} color="var(--text-secondary)" />
+                            </div>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              );
+            })
+          )}
+        </>
       )}
     </div>
   );

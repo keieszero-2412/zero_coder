@@ -416,3 +416,82 @@ test('P0e: notice banner and Hỗ trợ text are completely removed from Databas
   assert.equal(testsViewSrc.includes('zc-db-test-notice'), false, 'DatabaseTestsView must not render .zc-db-test-notice');
   assert.equal(testsViewSrc.includes('zc-db-test-disclaimer'), false, 'DatabaseTestsView must not render .zc-db-test-disclaimer');
 });
+
+test('P0g-1: Search Modal portal (B3), Terminal Ask AI icon (B7), pinned progress bar (B6), and Mid-term 1 card/Quiz (B4)', () => {
+  const headerSrc = readFileSync(new URL('../../src/components/GlobalHeader.jsx', import.meta.url), 'utf8');
+  const midtermSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  const sqlWsSrc = readFileSync(new URL('../../src/components/database/SqlMockTestWorkspace.jsx', import.meta.url), 'utf8');
+  const playgroundSrc = readFileSync(new URL('../../src/components/database/SqlPlaygroundView.jsx', import.meta.url), 'utf8');
+  const testsViewSrc = readFileSync(new URL('../../src/components/database/DatabaseTestsView.jsx', import.meta.url), 'utf8');
+
+  assert.match(headerSrc, /createPortal\(\s*<div[\s\S]*className="zc-cmd-overlay"/, 'Search Modal must be portaled to document.body');
+  assert.ok(headerSrc.includes('data-testid="global-search-backdrop"'), 'Search Modal backdrop must expose testid');
+
+  assert.ok(midtermSrc.includes('TerminalNodeAiIcon'), 'MidtermQuizWorkspace must use TerminalNodeAiIcon');
+  assert.equal(midtermSrc.includes('Sparkles'), false, 'MidtermQuizWorkspace must not import or render Sparkles');
+  assert.ok(sqlWsSrc.includes('TerminalNodeAiIcon'), 'SqlMockTestWorkspace must use TerminalNodeAiIcon');
+  assert.ok(playgroundSrc.includes('TerminalNodeAiIcon'), 'SqlPlaygroundView must use TerminalNodeAiIcon');
+
+  assert.ok(midtermSrc.includes('zc-midterm-progress-pinned'), 'MidtermQuizWorkspace must pin progress card outside question scroll container');
+  assert.ok(midtermSrc.includes('zc-midterm-questions-scroll'), 'MidtermQuizWorkspace must isolate question list scroll container');
+
+  assert.ok(testsViewSrc.includes('db-quiz-card-'), 'DatabaseTestsView must render 1 summary card per Mid-term Quiz');
+  assert.ok(testsViewSrc.includes('Solve'), 'Midterm summary cards must show Solve action');
+  assert.equal(testsViewSrc.includes('localStorage.setItem'), false, 'DatabaseTestsView must not write new localStorage keys for B4');
+});
+
+test('P0g-1b: Midterm left sidebar Test Results (B5) and P0g-4 #1/#3/#4/#5 parity fixes', () => {
+  const midtermSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  const sqlWsSrc = readFileSync(new URL('../../src/components/database/SqlMockTestWorkspace.jsx', import.meta.url), 'utf8');
+  const testsViewSrc = readFileSync(new URL('../../src/components/database/DatabaseTestsView.jsx', import.meta.url), 'utf8');
+  const notesSrc = readFileSync(new URL('../../src/pages/Notes.jsx', import.meta.url), 'utf8');
+  const dbCssSrc = readFileSync(new URL('../../src/styles/database-tests.css', import.meta.url), 'utf8');
+
+  assert.ok(midtermSrc.includes('data-testid="midterm-test-results"'), 'MidtermQuizWorkspace must render left sidebar Test Results block');
+  assert.ok(midtermSrc.includes('data-testid="midterm-results-reset-btn"'), 'Test Results must expose Reset All button');
+  assert.ok(midtermSrc.includes('data-testid="midterm-results-score"'), 'Test Results must expose score');
+  assert.ok(midtermSrc.includes('data-testid="midterm-results-status-badge"'), 'Test Results must expose status badge');
+  assert.ok(midtermSrc.includes('data-testid="midterm-results-breakdown"'), 'Test Results must expose Đúng/Sai/Chưa trả lời breakdown');
+  assert.equal(midtermSrc.includes('Điểm số:'), false, 'Right progress card must stay pure progress + jump bar without Điểm số line');
+  assert.ok(dbCssSrc.includes('.zc-midterm-test-results'), 'database-tests.css must style left sidebar Test Results');
+
+  assert.ok(notesSrc.includes("resolvedCourse !== 'database'"), 'Notes captureSource must support root Database route when course=database and tool is set');
+  assert.ok(sqlWsSrc.includes('button-ai zc-db-test-ai-btn'), 'SqlMockTestWorkspace Ask AI must use dedicated .button-ai style');
+  assert.match(sqlWsSrc, /className="hide-on-mobile">Ask AI<\/span>/, 'SqlMockTestWorkspace topbar labels must wrap in hide-on-mobile');
+  assert.match(testsViewSrc, /className="problem-list-action"[\s\S]*Solve/, 'DatabaseTestsView Final-term rows must include Solve action parity');
+});
+
+test('P0g-1e: All 49 Midterm questions have non-empty stems and inline Markdown renders safely without raw stars', async () => {
+  const { tokenizeInlineMarkdown } = await import('../../src/utils/sql/svgSanitizer.js');
+  const workspaceSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+
+  let totalQuestions = 0;
+  for (const qz of midtermData.quizzes) {
+    for (const q of qz.questions) {
+      totalQuestions += 1;
+      assert.ok(typeof q.prompt === 'string' && q.prompt.trim().length > 0, `${q.id} must have a non-empty prompt stem`);
+    }
+  }
+  assert.equal(totalQuestions, 49, 'Midterm JSON must contain all 49 questions');
+  assert.ok(workspaceSrc.includes('q.prompt'), 'MidtermQuizWorkspace must read q.prompt');
+  assert.ok(workspaceSrc.includes('renderInlineMarkdown(q.prompt'), 'MidtermQuizWorkspace must format question stem');
+  assert.ok(workspaceSrc.includes('renderInlineMarkdown(opt.text'), 'MidtermQuizWorkspace must format option text');
+
+  const optTokens = tokenizeInlineMarkdown('Nó chứa phụ thuộc bắc cầu *(It contains transitive dependencies)*');
+  assert.deepEqual(optTokens, [
+    { type: 'text', text: 'Nó chứa phụ thuộc bắc cầu ' },
+    { type: 'italic', text: '(It contains transitive dependencies)' },
+  ]);
+
+  const stemTokens = tokenizeInlineMarkdown('**Một bảng đạt 2NF nếu...** *(A table is in 2NF if:)* `SELECT * FROM t`');
+  assert.deepEqual(stemTokens, [
+    { type: 'bold', text: 'Một bảng đạt 2NF nếu...' },
+    { type: 'text', text: ' ' },
+    { type: 'italic', text: '(A table is in 2NF if:)' },
+    { type: 'text', text: ' ' },
+    { type: 'code', text: 'SELECT * FROM t' },
+  ]);
+
+  const spacedTokens = tokenizeInlineMarkdown('A * B <svg><script>alert(1)</script></svg>');
+  assert.deepEqual(spacedTokens, [{ type: 'text', text: 'A * B' }]);
+});

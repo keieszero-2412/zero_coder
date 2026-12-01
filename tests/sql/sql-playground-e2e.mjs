@@ -808,7 +808,12 @@ async function main() {
       for (const combo of stage4Matrix) {
         await page.evaluate((t) => { document.body.className = `theme-${t}`; }, combo.theme);
         await page.setViewportSize({ width: combo.width, height: combo.height });
-        await page.waitForTimeout(260);
+        await page.waitForTimeout(300);
+        await page.evaluate(() => Promise.all(
+          document.getAnimations()
+            .filter((anim) => 'transitionProperty' in anim)
+            .map((anim) => anim.finished.catch(() => { }))
+        ));
         const res = await page.evaluate(({ tSels, uSels }) => {
           function parseColor(str) {
             if (!str || str === 'transparent') return [0, 0, 0, 0];
@@ -954,12 +959,20 @@ async function main() {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+    assert.ok(
+      (await page.locator('[data-testid="db-test-item-db-mock1-q01"] .problem-list-action').textContent() || '').includes('Solve'),
+      'Final-term active rows must show Solve action parity'
+    );
     await page.click('[data-testid="db-test-item-db-mock1-q01"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
     assert.equal(await page.locator('.zc-ws-compact-header').count(), 0, 'SqlMockTestWorkspace must hide Dashboard banner');
     assert.equal(await page.locator('[data-testid="db-test-prev-btn"]').isDisabled(), true, 'Final Prev must be disabled on Q1');
     assert.equal(await page.locator('[data-testid="db-test-next-btn"]').isVisible(), true, 'Final Next must be visible');
     assert.equal(await page.locator('[data-testid="db-test-run-btn"]').isVisible(), true, 'Final Run must be visible');
+    assert.ok(
+      ((await page.locator('[data-testid="db-test-ai-btn"]').getAttribute('class')) || '').includes('button-ai'),
+      'Final Ask AI button must use button-ai styling'
+    );
     const finalFullBleed = await page.evaluate(() => {
       const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
       const topbar = document.querySelector('[data-testid="db-mock-test-workspace"] .zc-db-test-ws-topbar');
@@ -1087,74 +1100,26 @@ async function main() {
     await page.click('[data-testid="db-test-check-btn"]');
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
 
-    // Verify Mid-term -> Tests renders Quiz 1, 2, 3 & 7 with interactive Ordering & Matching
+    // Verify Mid-term -> Tests renders 1 summary card per Quiz (B4) with zero notice/Hỗ trợ & zero pill bar
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="workspace-database-mid-tests"]', { timeout: 15000 });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 10000 });
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Mid-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="workspace-database-mid-tests"]').first().innerText()).includes('Hỗ trợ'), false, 'Mid-term must not contain Hỗ trợ');
-    assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-1"] .category-nav-label').innerText(), 'Quiz 1');
-    assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-7"] .category-nav-label').innerText(), 'Quiz 7');
-    assert.equal(await page.locator('[data-testid="inactive-badge-db-quiz3-q19"]').isVisible(), true, 'Quiz 3 Q19 must show Chưa kích hoạt badge');
+    assert.equal(await page.locator('[data-testid="db-tests-category-nav"]').count(), 0, 'Mid-term summary list must omit pill bar');
+    assert.equal(await page.locator('[data-testid^="db-test-item-db-quiz"]').count(), 0, 'Mid-term must not expand individual questions on outer Tests list');
+    assert.equal(await page.locator('[data-testid^="db-quiz-card-"]').count(), 4, 'Mid-term must render exactly 4 Quiz summary cards');
+    assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-1"]').innerText(), '0 / 10 Solved');
+    assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-2"]').innerText(), '0 / 10 Solved');
+    assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-3"]').innerText(), '0 / 20 Solved');
+    assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-7"]').innerText(), '0 / 7 Solved');
+    assert.ok((await page.locator('[data-testid="db-quiz-card-database-quiz-7"]').innerText()).includes('Solve'), 'Mid-term Quiz card must show Solve action');
 
-    // P0e Mid-term: click Quiz 3 pill -> scroll alignment, then manual wheel/scroll to Quiz 3 middle -> scroll-spy activates Quiz 3
-    await page.click('[data-testid="db-cat-pill-database-quiz-3"]');
-    await page.evaluate(() => new Promise((resolve) => {
-      const scrollEl = document.querySelector('.zc-layout-scroll');
-      const getPos = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
-      let last = getPos();
-      let stable = 0;
-      let moved = last > 20;
-      const timer = setTimeout(resolve, 1600);
-      const tick = () => {
-        const cur = getPos();
-        if (cur > 20) moved = true;
-        if (moved && Math.abs(cur - last) < 0.5) {
-          stable += 1;
-          if (stable >= 3) { clearTimeout(timer); resolve(); return; }
-        } else { stable = 0; last = cur; }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }));
-    const midClickAudit = await page.evaluate(() => {
-      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
-      const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
-      const secHeading = document.querySelector('#db-cat-section-database-quiz-3 .category-sticky-heading');
-      return {
-        gap: Math.abs(nav.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
-        headingTop: secHeading.getBoundingClientRect().top,
-        navBottom: nav.getBoundingClientRect().bottom,
-        isQ3Active: document.querySelector('[data-testid="db-cat-pill-database-quiz-3"]').classList.contains('active'),
-      };
-    });
-    assert.ok(midClickAudit.gap <= 2, `Mid-term pill bar sticky gap (${midClickAudit.gap}) must be <= 2px`);
-    assert.ok(midClickAudit.headingTop >= midClickAudit.navBottom - 2 && midClickAudit.headingTop <= midClickAudit.navBottom + 24, `Quiz 3 heading (${midClickAudit.headingTop}) must align below pill bar (${midClickAudit.navBottom})`);
-    assert.equal(midClickAudit.isQ3Active, true, 'Clicking Quiz 3 pill must activate Quiz 3');
-
-    // Manual scroll-spy check without clicking pill: scroll to Quiz 1, then manually scroll to middle of Quiz 3
-    await page.evaluate(() => {
-      const scrollEl = document.querySelector('.zc-layout-scroll');
-      if (scrollEl) scrollEl.scrollTop = 0; else window.scrollTo(0, 0);
-    });
-    await page.waitForFunction(() => document.querySelector('[data-testid="db-cat-pill-database-quiz-1"]')?.classList.contains('active'), null, { timeout: 5000 });
-    await page.evaluate(() => {
-      const scrollEl = document.querySelector('.zc-layout-scroll');
-      const target = document.querySelector('[data-testid="db-test-item-db-quiz3-q08"]');
-      if (scrollEl && target) {
-        const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
-        const navBottom = nav.getBoundingClientRect().bottom;
-        scrollEl.scrollTop += target.getBoundingClientRect().top - navBottom - 40;
-      } else if (target) {
-        target.scrollIntoView({ behavior: 'auto', block: 'center' });
-      }
-    });
-    await page.waitForFunction(() => document.querySelector('[data-testid="db-cat-pill-database-quiz-3"]')?.classList.contains('active'), null, { timeout: 5000 });
-
-    // Quiz 7 continuous render: verify P0f full-bleed 0px gap, narrow left pane <= 36%, 7 cards, 0 "Nộp & Chấm", 0 Run, Check, Flag sync & Reset
-    await page.click('[data-testid="db-test-item-db-quiz7-q05"]');
+    // Quiz 7 continuous render via B4 card: verify P0f full-bleed 0px gap, B7 Terminal icon, 7 cards, Check, Flag sync & Reset
+    await page.click('[data-testid="db-quiz-card-database-quiz-7"]');
     await page.waitForSelector('[data-testid="db-midterm-quiz-workspace"]', { timeout: 10000 });
     await page.waitForSelector('[data-testid="midterm-progress-card"]', { timeout: 5000 });
+    assert.equal(await page.locator('[data-testid="midterm-ask-ai-btn"] [data-testid="terminal-node-ai-icon"]').count(), 1, 'Midterm Ask AI button must use Terminal (>_) icon');
     assert.equal(await page.locator('.zc-ws-compact-header').count(), 0, 'MidtermQuizWorkspace must hide Dashboard banner');
     assert.equal(await page.locator('[data-testid="db-midterm-quiz-workspace"] button:has-text("Run")').count(), 0, 'MidtermQuizWorkspace must not have Run button');
     assert.equal(await page.locator('[data-testid="midterm-prev-quiz-btn"]').isVisible(), true);
@@ -1186,7 +1151,14 @@ async function main() {
     assert.equal(await page.locator('button:has-text("Nộp & Chấm")').count(), 0, 'Must have 0 Nộp & Chấm buttons');
     assert.equal(await page.locator('[data-testid="midterm-next-quiz-btn"]').isDisabled(), true, 'Next quiz must be disabled on last quiz');
     assert.equal(await page.locator('[data-testid^="midterm-verdict-"]').count(), 0, 'Verdict/explanation must not leak before Check');
+    assert.equal(await page.locator('[data-testid="midterm-test-results"]').count(), 0, 'Left sidebar Test Results must remain hidden before Check');
+    const q7StemCheck = await page.locator('[data-testid="midterm-question-prompt-db-quiz7-q01"]').evaluate((el) => ({
+      textLen: (el.textContent || '').trim().length,
+      offsetHeight: el.offsetHeight,
+    }));
+    assert.ok(q7StemCheck.textLen > 0 && q7StemCheck.offsetHeight > 0, `Quiz 7 Q1 stem must be visible: ${JSON.stringify(q7StemCheck)}`);
 
+    await page.click('[data-testid="midterm-jump-btn-5"]');
     const firstOrderItem = page.locator('[data-testid="quiz-ordering-list"] [data-testid^="ordering-item-"]').first();
     const secondOrderItem = page.locator('[data-testid="quiz-ordering-list"] [data-testid^="ordering-item-"]').nth(1);
     const secondTestId = await secondOrderItem.getAttribute('data-testid');
@@ -1196,18 +1168,60 @@ async function main() {
     await page.keyboard.press('ArrowDown');
     await page.click('[data-testid="midterm-check-btn"]');
     await page.waitForSelector('[data-testid="midterm-verdict-db-quiz7-q05"].is-fail', { timeout: 5000 });
+    await page.waitForSelector('[data-testid="midterm-test-results"]', { timeout: 5000 });
+    assert.ok(
+      ((await page.locator('[data-testid="midterm-results-score"]').textContent()) || '').includes('0 / 7'),
+      'Left sidebar Test Results score must show 0 / 7'
+    );
+    assert.equal(
+      (await page.locator('[data-testid="midterm-results-status-badge"]').textContent())?.trim(),
+      'Needs Review',
+      'Left sidebar Test Results status must show Needs Review'
+    );
+    const breakdownText = (await page.locator('[data-testid="midterm-results-breakdown"]').textContent()) || '';
+    assert.ok(breakdownText.includes('Đúng: 0') && breakdownText.includes('Sai: 1') && breakdownText.includes('Chưa trả lời: 6'), `Unexpected Test Results breakdown: ${breakdownText}`);
     assert.equal(await page.locator('[data-testid="midterm-unanswered-db-quiz7-q01"]').isVisible(), true, 'Unanswered Q1 must show Chưa trả lời');
 
-    // Card Flag syncs with topbar Flag, and Reset clears verdicts while keeping Flagged
+    // Card Flag syncs with topbar Flag, and Reset clears verdicts + Test Results while keeping Flagged
     await page.click('[data-testid="midterm-card-flag-db-quiz7-q05"]');
     assert.equal(await page.locator('[data-testid="midterm-topbar-flag-btn"]').getAttribute('aria-pressed'), 'true');
     await page.click('[data-testid="midterm-topbar-reset-btn"]');
     assert.equal(await page.locator('[data-testid^="midterm-verdict-"]').count(), 0, 'Reset must clear verdicts');
+    assert.equal(await page.locator('[data-testid="midterm-test-results"]').count(), 0, 'Topbar Reset must hide left sidebar Test Results');
     assert.equal(await page.locator('[data-testid="midterm-topbar-flag-btn"]').getAttribute('aria-pressed'), 'true', 'Reset must preserve Flagged');
 
-    // Prev quiz navigates from Quiz 7 -> Quiz 3 (where Q15 SVG & Q17 Matching live)
+    // Re-check and verify Test Results Reset All button also clears verdicts & hides Test Results
+    await page.click('[data-testid="midterm-check-btn"]');
+    await page.waitForSelector('[data-testid="midterm-test-results"]', { timeout: 5000 });
+    await page.click('[data-testid="midterm-results-reset-btn"]');
+    assert.equal(await page.locator('[data-testid^="midterm-verdict-"]').count(), 0, 'Test Results Reset All must clear verdicts');
+    assert.equal(await page.locator('[data-testid="midterm-test-results"]').count(), 0, 'Test Results Reset All must hide left sidebar Test Results');
+    assert.equal(await page.locator('[data-testid="midterm-topbar-flag-btn"]').getAttribute('aria-pressed'), 'true', 'Test Results Reset All must preserve Flagged');
+
+    // Prev quiz navigates from Quiz 7 -> Quiz 3 (where Q1..Q22 stems, option italics, Q15 SVG & Q17 Matching live)
     await page.click('[data-testid="midterm-prev-quiz-btn"]');
     await page.waitForSelector('[data-testid="midterm-question-card-db-quiz3-q15"]', { timeout: 10000 });
+    const q3Audit = await page.evaluate(() => {
+      const q1Prompt = document.querySelector('[data-testid="midterm-question-prompt-db-quiz3-q01"]');
+      const allPrompts = Array.from(document.querySelectorAll('[data-testid^="midterm-question-prompt-db-quiz3-"]'));
+      const q1Options = Array.from(document.querySelectorAll('[data-testid="midterm-question-card-db-quiz3-q01"] .zc-midterm-option-content span'));
+      return {
+        q1Text: (q1Prompt?.textContent || '').trim(),
+        q1Height: q1Prompt?.offsetHeight || 0,
+        q1HasRawStars: /\*\*|\*\(/.test(q1Prompt?.textContent || ''),
+        allNonEmptyVisible: allPrompts.length === 22 && allPrompts.every((el) => (el.textContent || '').trim().length > 0 && el.offsetHeight > 0),
+        optionCount: q1Options.length,
+        optionsHaveRawStars: q1Options.some((el) => /\*\(/.test(el.textContent || '')),
+        optionsHaveEmTag: q1Options.every((el) => Boolean(el.querySelector('em'))),
+      };
+    });
+    assert.ok(q3Audit.q1Text.length > 0 && q3Audit.q1Height > 0, `Quiz 3 Q1 prompt must be visible: ${JSON.stringify(q3Audit)}`);
+    assert.equal(q3Audit.q1HasRawStars, false, 'Quiz 3 Q1 prompt must not display raw ** or *(');
+    assert.equal(q3Audit.allNonEmptyVisible, true, 'All 22 Quiz 3 prompts must have non-empty visible stems');
+    assert.equal(q3Audit.optionCount, 4, 'Quiz 3 Q1 must display 4 A-D options');
+    assert.equal(q3Audit.optionsHaveRawStars, false, 'Quiz 3 Q1 options must not display raw *(');
+    assert.equal(q3Audit.optionsHaveEmTag, true, 'Quiz 3 Q1 options must render italicized <em> spans');
+    const progressBeforeScroll = await page.locator('[data-testid="midterm-progress-card"]').evaluate((el) => el.getBoundingClientRect());
     await page.click('[data-testid="midterm-jump-btn-15"]');
     await page.evaluate(() => new Promise((resolve) => {
       const pane = document.querySelector('.zc-quiz-right-pane');
@@ -1235,22 +1249,41 @@ async function main() {
       const topbar = document.querySelector('[data-testid="db-midterm-quiz-workspace"] .zc-db-test-ws-topbar');
       const leftPane = document.querySelector('[data-testid="midterm-problem-pane"]');
       const rightPane = document.querySelector('.zc-quiz-right-pane');
+      const progressCard = document.querySelector('[data-testid="midterm-progress-card"]');
       const card = document.querySelector('[data-testid="midterm-question-card-db-quiz3-q15"]');
       const flagBtn = document.querySelector('[data-testid="midterm-card-flag-db-quiz3-q15"]');
       return {
         topbarGap: Math.abs(topbar.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
         leftTopGap: Math.abs(leftPane.getBoundingClientRect().top - topbar.getBoundingClientRect().bottom),
         topbarBottom: topbar.getBoundingClientRect().bottom,
+        progressTop: progressCard.getBoundingClientRect().top,
+        progressBottom: progressCard.getBoundingClientRect().bottom,
         cardTop: card.getBoundingClientRect().top,
         flagRightOk: flagBtn.getBoundingClientRect().right <= rightPane.getBoundingClientRect().right + 2,
       };
     });
     assert.ok(scrollAlignment.topbarGap <= 2 && scrollAlignment.leftTopGap <= 2, 'Midterm topbar & left pane must stay locked after right pane scroll');
+    assert.ok(Math.abs(scrollAlignment.progressTop - progressBeforeScroll.top) <= 2, `B6: Pinned progress card must stay fixed on scroll (before=${progressBeforeScroll.top}, after=${scrollAlignment.progressTop})`);
     assert.ok(
-      scrollAlignment.cardTop >= scrollAlignment.topbarBottom - 2 && scrollAlignment.cardTop <= scrollAlignment.topbarBottom + 32,
-      `Scrolled cardTop (${scrollAlignment.cardTop}) must align below topbarBottom (${scrollAlignment.topbarBottom})`
+      scrollAlignment.cardTop >= scrollAlignment.progressBottom - 2 && scrollAlignment.cardTop <= scrollAlignment.progressBottom + 36,
+      `Scrolled cardTop (${scrollAlignment.cardTop}) must align below pinned progressBottom (${scrollAlignment.progressBottom})`
     );
     assert.equal(scrollAlignment.flagRightOk, true, 'Card Flag button must not be clipped by right pane');
+    assert.equal(await page.locator('[data-testid="midterm-jump-btn-15"]').evaluate((el) => el.classList.contains('is-current')), true, 'Jump pill 15 must be active');
+
+    // B6: Manual scroll-spy check inside Quiz 3 questions pane -> Q10 becomes current
+    await page.evaluate(() => {
+      const pane = document.querySelector('.zc-quiz-right-pane');
+      const q10 = document.getElementById('midterm-question-db-quiz3-q10');
+      if (pane && q10) {
+        pane.scrollTop += q10.getBoundingClientRect().top - pane.getBoundingClientRect().top - 8;
+      }
+    });
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="midterm-jump-btn-10"]')?.classList.contains('is-current'),
+      null,
+      { timeout: 5000 }
+    );
 
     // Open Ask AI & Cheatsheet in MidtermQuizWorkspace and verify neither is clipped
     await page.click('[data-testid="midterm-ask-ai-btn"]');
@@ -1264,6 +1297,7 @@ async function main() {
     const midCsRect = await page.locator('[data-testid="midterm-cheatsheet-modal"] .zc-midterm-modal-card').evaluate((el) => el.getBoundingClientRect());
     assert.ok(midCsRect.top >= -2 && midCsRect.bottom <= 802 && midCsRect.left >= -2 && midCsRect.right <= 1282, 'Midterm Cheatsheet modal must fit in viewport');
     await page.click('[data-testid="midterm-cheatsheet-modal"] button[aria-label="Close Cheatsheet"]');
+    await page.click('[data-testid="midterm-jump-btn-15"]');
     await page.waitForSelector('[data-testid="midterm-question-card-db-quiz3-q15"] svg', { timeout: 10000 });
     const q15PromptText = await page.locator('[data-testid="midterm-question-prompt-db-quiz3-q15"]').innerText();
     assert.equal(/<svg|<rect|xmlns=|<\/svg>/i.test(q15PromptText), false, `Quiz 3 Q15 prompt must not show raw SVG code: ${q15PromptText}`);
@@ -1281,34 +1315,51 @@ async function main() {
     await page.click('[data-testid="midterm-check-btn"]');
     await page.waitForSelector('[data-testid="midterm-verdict-db-quiz3-q17"].is-pass', { timeout: 5000 });
 
-    // P0f: Back to Mid-term list preserves P0e sticky pill bar
-    await page.click('[data-testid="db-test-back-btn"]');
-    await page.waitForSelector('[data-testid="db-tests-category-nav"]', { timeout: 10000 });
-    await page.click('[data-testid="db-cat-pill-database-quiz-3"]');
-    await page.evaluate(() => new Promise((resolve) => {
-      const scrollEl = document.querySelector('.zc-layout-scroll');
-      const getPos = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
-      let last = getPos();
-      let stable = 0;
-      let moved = last > 20;
-      const timer = setTimeout(resolve, 1600);
-      const tick = () => {
-        const cur = getPos();
-        if (cur > 20) moved = true;
-        if (moved && Math.abs(cur - last) < 0.5) {
-          stable += 1;
-          if (stable >= 3) { clearTimeout(timer); resolve(); return; }
-        } else { stable = 0; last = cur; }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }));
-    const backStickyGap = await page.evaluate(() => {
-      const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
-      const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
-      return Math.abs(nav.getBoundingClientRect().top - header.getBoundingClientRect().bottom);
+    // B3: Global Search Modal (Ctrl+K) in Database workspace must cover full viewport, close via Esc & backdrop click
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('[data-testid="global-search-backdrop"]', { timeout: 5000 });
+    const dbBackdropAudit = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="global-search-backdrop"]');
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, width: r.width, height: r.height, vw: window.innerWidth, vh: window.innerHeight };
     });
-    assert.ok(backStickyGap <= 2, `After exiting Midterm workspace, P0e pill bar sticky gap (${backStickyGap}) must remain <= 2px`);
+    assert.ok(
+      dbBackdropAudit.top <= 1 && dbBackdropAudit.left <= 1 && dbBackdropAudit.width >= dbBackdropAudit.vw - 1 && dbBackdropAudit.height >= dbBackdropAudit.vh - 1,
+      `B3 Database Search backdrop must cover full viewport: ${JSON.stringify(dbBackdropAudit)}`
+    );
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('[data-testid="global-search-backdrop"]').count(), 0, 'Search modal must close on Escape in Database');
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('[data-testid="global-search-backdrop"]', { timeout: 5000 });
+    await page.locator('[data-testid="global-search-backdrop"]').click({ position: { x: 16, y: 400 } });
+    assert.equal(await page.locator('[data-testid="global-search-backdrop"]').count(), 0, 'Search modal must close on backdrop click in Database');
+
+    // B4: Back to Mid-term list verifies aggregated Solved & Flagged counts on Quiz summary cards
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-quiz-card-database-quiz-3"]', { timeout: 10000 });
+    assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-3"]').innerText(), '1 / 20 Solved');
+    assert.ok((await page.locator('[data-testid="db-quiz-flagged-database-quiz-7"]').innerText()).includes('1 Flagged'), 'Quiz 7 card must reflect 1 Flagged');
+
+    // B3: Global Search Modal (Ctrl+K) on Programming route must also cover full viewport & close cleanly
+    await page.goto(`${BASE_URL}${getDestinationUrl('programming', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.category-nav-container', { timeout: 15000 });
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('[data-testid="global-search-backdrop"]', { timeout: 5000 });
+    const progBackdropAudit = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="global-search-backdrop"]');
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, width: r.width, height: r.height, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    assert.ok(
+      progBackdropAudit.top <= 1 && progBackdropAudit.left <= 1 && progBackdropAudit.width >= progBackdropAudit.vw - 1 && progBackdropAudit.height >= progBackdropAudit.vh - 1,
+      `B3 Programming Search backdrop must cover full viewport: ${JSON.stringify(progBackdropAudit)}`
+    );
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('[data-testid="global-search-backdrop"]').count(), 0, 'Search modal must close on Escape in Programming');
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('[data-testid="global-search-backdrop"]', { timeout: 5000 });
+    await page.locator('[data-testid="global-search-backdrop"]').click({ position: { x: 16, y: 400 } });
+    assert.equal(await page.locator('[data-testid="global-search-backdrop"]').count(), 0, 'Search modal must close on backdrop click in Programming');
 
     // Verify Home Database course card is ACTIVE and About Project modal shows Database Available
     await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });

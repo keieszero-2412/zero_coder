@@ -156,9 +156,9 @@ export function SqlMockTestWorkspace({
 
   const effectiveAiWidth = aiOpen
     ? (() => {
-        const maxR = Math.max(AI_MIN, containerWidth - effectivePromptWidth - CENTER_MIN - SPLITTER_W);
-        return Math.min(aiResize.size, maxR);
-      })()
+      const maxR = Math.max(AI_MIN, containerWidth - effectivePromptWidth - CENTER_MIN - SPLITTER_W);
+      return Math.min(aiResize.size, maxR);
+    })()
     : 0;
 
   const gridTemplateColumns = aiOpen
@@ -337,10 +337,11 @@ export function SqlMockTestWorkspace({
             onClick={() => onNavigateQuestion(questionIndex - 1)}
             disabled={questionIndex <= 0}
             title="Previous question"
+            aria-label="Previous question"
             data-testid="db-test-prev-btn"
           >
             <ChevronLeft size={14} />
-            <span>Prev</span>
+            <span className="hide-on-mobile">Prev</span>
           </button>
           <button
             type="button"
@@ -348,9 +349,10 @@ export function SqlMockTestWorkspace({
             onClick={() => onNavigateQuestion(questionIndex + 1)}
             disabled={questionIndex >= totalQuestions - 1}
             title="Next question"
+            aria-label="Next question"
             data-testid="db-test-next-btn"
           >
-            <span>Next</span>
+            <span className="hide-on-mobile">Next</span>
             <ChevronRight size={14} />
           </button>
           <span className="zc-topbar-divider" aria-hidden="true" />
@@ -358,30 +360,33 @@ export function SqlMockTestWorkspace({
             type="button"
             className={`zc-db-test-pill ${isFlagged ? 'is-flagged' : ''}`}
             onClick={() => onToggleFlag(question.id)}
+            aria-label={isFlagged ? 'Unflag question' : 'Flag question'}
             data-testid="db-test-flag-btn"
           >
             <Flag size={13} />
-            <span>{isFlagged ? 'Flagged' : 'Flag'}</span>
+            <span className="hide-on-mobile">{isFlagged ? 'Flagged' : 'Flag'}</span>
           </button>
           <button
             type="button"
             className="zc-db-test-pill"
             onClick={handleReset}
             disabled={ws.isRunning}
+            aria-label="Reset SQL draft"
             data-testid="db-test-reset-btn"
           >
             <RotateCcw size={13} />
-            <span>Reset</span>
+            <span className="hide-on-mobile">Reset</span>
           </button>
           <button
             type="button"
             className="zc-db-test-pill is-primary"
             onClick={handleRun}
             disabled={!ws.loadedDbId || Boolean(ws.loadingDbId) || ws.isRunning}
+            aria-label="Run SQL query"
             data-testid="db-test-run-btn"
           >
             <Play size={13} />
-            <span>Run</span>
+            <span className="hide-on-mobile">Run</span>
           </button>
           {canCheck && (
             <button
@@ -389,15 +394,16 @@ export function SqlMockTestWorkspace({
               className="zc-db-test-pill is-primary"
               onClick={handleCheck}
               disabled={!ws.loadedDbId || Boolean(ws.loadingDbId) || ws.isRunning}
+              aria-label="Check SQL solution"
               data-testid="db-test-check-btn"
             >
               <CheckCircle size={13} />
-              <span>Check</span>
+              <span className="hide-on-mobile">Check</span>
             </button>
           )}
           <button
             type="button"
-            className="zc-db-test-pill is-primary"
+            className={`button-ai zc-db-test-ai-btn ${aiOpen ? 'is-active' : ''}`}
             onClick={() => {
               setAiOpen((v) => {
                 if (v) setStagedFixState(null);
@@ -405,20 +411,22 @@ export function SqlMockTestWorkspace({
               });
             }}
             aria-expanded={aiOpen}
+            aria-label="Ask AI Assistant"
             data-testid="db-test-ai-btn"
           >
             <TerminalNodeAiIcon size={14} />
-            <span>Ask AI</span>
+            <span className="hide-on-mobile">Ask AI</span>
           </button>
           <span className="zc-topbar-divider" aria-hidden="true" />
           <button
             type="button"
             className="zc-db-test-pill"
             onClick={() => setCheatsheetOpen(true)}
+            aria-label="Open Database Cheatsheet"
             data-testid="db-test-cheatsheet-btn"
           >
             <FileCode size={14} />
-            <span>Cheatsheet</span>
+            <span className="hide-on-mobile">Cheatsheet</span>
           </button>
         </div>
       </div>
@@ -615,33 +623,33 @@ export function SqlMockTestWorkspace({
               <span className="zc-split-handle-grip" />
             </div>
             <aside className="zc-sql-ai-drawer" aria-label="SQL Test AI Helper" data-testid="db-test-ai-panel">
-            <LearningAIChat
-              isOpen={aiOpen}
-              onClose={() => {
-                setStagedFixState(null);
-                setAiOpen(false);
-              }}
-              notebookTitle={`MockTest1 · Q${question.number}`}
-              activeCellCode={sqlAiContext.contextText}
-              activeCellOutput={sqlAiContext.errorText ? [{ text: sqlAiContext.errorText }] : []}
-              activeCellIndex={null}
-              contextLabel={`SQL Mock Test 1 · Q${question.number}`}
-              explainLabel="Explain Prompt"
-              debugLabel="Debug SQL"
-              explainPrompt="Giải thích ngắn gọn yêu cầu bài SQL và các bảng/cột cần dùng (không đưa đáp án nguyên văn ngay nếu người dùng chỉ cần gợi ý)."
-              debugPrompt="Truy vấn SQL của mình chưa khớp kết quả mong đợi. Hãy phân tích lỗi hoặc điểm sai dựa trên schema và câu lệnh hiện tại, chỉ gợi ý sửa tối thiểu."
-              storageKeyPrefix="zerocoder_sql_mock_ai_chat"
-              course="database"
-              mode="test"
-              questionPrompt={safeQuestionPrompt}
-              onProposeFix={setStagedFix}
-              getLiveRawCode={() =>
-                stagedFix
-                  ? stagedFix.stagedCode
-                  : (editorViewRef.current?.state?.doc?.toString() ?? draftSql)
-              }
-              getLiveContext={getLiveSqlAiContext}
-            />
+              <LearningAIChat
+                isOpen={aiOpen}
+                onClose={() => {
+                  setStagedFixState(null);
+                  setAiOpen(false);
+                }}
+                notebookTitle={`MockTest1 · Q${question.number}`}
+                activeCellCode={sqlAiContext.contextText}
+                activeCellOutput={sqlAiContext.errorText ? [{ text: sqlAiContext.errorText }] : []}
+                activeCellIndex={null}
+                contextLabel={`SQL Mock Test 1 · Q${question.number}`}
+                explainLabel="Explain Prompt"
+                debugLabel="Debug SQL"
+                explainPrompt="Giải thích ngắn gọn yêu cầu bài SQL và các bảng/cột cần dùng (không đưa đáp án nguyên văn ngay nếu người dùng chỉ cần gợi ý)."
+                debugPrompt="Truy vấn SQL của mình chưa khớp kết quả mong đợi. Hãy phân tích lỗi hoặc điểm sai dựa trên schema và câu lệnh hiện tại, chỉ gợi ý sửa tối thiểu."
+                storageKeyPrefix="zerocoder_sql_mock_ai_chat"
+                course="database"
+                mode="test"
+                questionPrompt={safeQuestionPrompt}
+                onProposeFix={setStagedFix}
+                getLiveRawCode={() =>
+                  stagedFix
+                    ? stagedFix.stagedCode
+                    : (editorViewRef.current?.state?.doc?.toString() ?? draftSql)
+                }
+                getLiveContext={getLiveSqlAiContext}
+              />
             </aside>
           </>
         )}

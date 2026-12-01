@@ -86,6 +86,35 @@ export function stripRawMarkupFromText(rawText) {
     .trim();
 }
 
+export function tokenizeInlineMarkdown(rawText) {
+  const cleaned = stripRawMarkupFromText(rawText);
+  if (!cleaned) return [];
+
+  const tokens = [];
+  const re = /`([^`\n]+?)`|\*\*(?=\S)([^*\n]*?\S|\S)\*\*|\*(?=\S)([^*\n]*?\S|\S)\*/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = re.exec(cleaned)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ type: 'text', text: cleaned.slice(lastIndex, match.index) });
+    }
+    if (match[1] !== undefined) {
+      tokens.push({ type: 'code', text: match[1] });
+    } else if (match[2] !== undefined) {
+      tokens.push({ type: 'bold', text: match[2] });
+    } else if (match[3] !== undefined) {
+      tokens.push({ type: 'italic', text: match[3] });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < cleaned.length) {
+    tokens.push({ type: 'text', text: cleaned.slice(lastIndex) });
+  }
+  return tokens;
+}
+
 function parseAttributes(attrText) {
   const attrs = {};
   if (!attrText) return attrs;

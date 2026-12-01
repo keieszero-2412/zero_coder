@@ -117,6 +117,24 @@ body.theme-amber .zc-db-tests-view {
   color: var(--db-test-warn-fg);
 }
 
+.zc-db-test-badge.is-partial {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.zc-db-test-ai-btn {
+  height: 31px;
+  min-height: 31px;
+  padding: 0 0.85rem;
+  font-size: 0.78rem;
+  transform: none;
+}
+
+.zc-db-test-ai-btn.is-active {
+  outline: 2px solid var(--db-test-focus-ring);
+  outline-offset: 2px;
+}
+
 .zc-db-test-row-btn {
   width: 100%;
   text-align: left;
@@ -417,6 +435,7 @@ body.theme-amber .zc-db-tests-view {
 }
 
 @media (max-width: 1120px) {
+
   .zc-db-test-ws-body,
   .zc-db-test-ws-body.has-ai {
     grid-template-columns: minmax(260px, 38%) minmax(0, 1fr) !important;
@@ -495,6 +514,19 @@ body.theme-amber .zc-db-tests-view {
   color: var(--text-primary);
 }
 
+.quiz-question-card .zc-midterm-prompt {
+  margin: 0 0 0.85rem;
+}
+
+.zc-midterm-inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+}
+
 .zc-midterm-svg-box {
   background: #ffffff;
   border: 1px solid var(--border-color);
@@ -555,9 +587,12 @@ body.theme-amber .zc-db-tests-view {
 }
 
 .zc-midterm-option-content {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  line-height: 1.5;
 }
 
 .zc-midterm-option-svg svg {
@@ -855,6 +890,30 @@ body.theme-amber .zc-db-tests-view {
   min-width: 0;
   min-height: 0;
   height: 100%;
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.zc-midterm-progress-pinned {
+  flex: 0 0 auto;
+  padding: 0.75rem 1.25rem 0.65rem;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-base);
+  z-index: 15;
+}
+
+.zc-midterm-progress-pinned .quiz-header-card {
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.zc-midterm-questions-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   overflow-y: auto;
   padding: 1rem 1.25rem;
   display: flex;
@@ -893,11 +952,90 @@ body.theme-amber .zc-db-tests-view {
   line-height: 1.5;
 }
 
-.zc-midterm-answer-pane {
+.zc-midterm-test-results {
+  margin-top: 0.35rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
+  gap: 0.6rem;
+}
+
+.zc-midterm-tr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.zc-midterm-tr-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.zc-midterm-tr-reset-btn {
+  padding: 0.22rem 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.zc-midterm-tr-reset-btn:hover {
+  border-color: var(--db-test-focus-ring);
+  color: var(--text-primary);
+  background: var(--bg-surface-elevated);
+}
+
+.zc-midterm-tr-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.zc-midterm-tr-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.zc-midterm-tr-score span {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.zc-midterm-tr-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.zc-midterm-tr-breakdown .is-pass {
+  color: var(--db-test-pass-fg);
+}
+
+.zc-midterm-tr-breakdown .is-fail {
+  color: var(--db-test-fail-fg);
+}
+
+.zc-midterm-tr-breakdown .is-unanswered {
+  color: var(--db-test-warn-fg);
 }
 
 .zc-midterm-progress-head {
@@ -1058,6 +1196,7 @@ body.theme-amber .zc-db-tests-view {
 }
 
 @media (max-width: 900px) {
+
   .zc-db-tests-view.zc-db-tests-view--active,
   .zc-db-test-workspace.zc-midterm-quiz-workspace {
     height: auto;
@@ -1079,12 +1218,24 @@ body.theme-amber .zc-db-tests-view {
   }
 
   .zc-midterm-problem-pane,
-  .zc-midterm-answer-pane {
+  .zc-midterm-answer-pane,
+  .zc-midterm-questions-scroll {
     flex: 1 1 auto;
     width: 100%;
     max-width: none;
     height: auto;
+    overflow: visible;
     overflow-y: visible;
+  }
+
+  .zc-midterm-progress-pinned {
+    position: sticky;
+    top: calc(var(--app-header-h, 50px) + var(--quiz-topbar-h, 50px));
+    padding: 0.6rem 0.9rem;
+  }
+
+  .zc-midterm-questions-scroll {
+    padding: 0.75rem 0.9rem;
   }
 
   .zc-midterm-problem-pane {

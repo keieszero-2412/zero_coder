@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { CheckCircle, AlertCircle, Info, X } from 'lucide-react';
 import '../index.css';
 
@@ -7,6 +7,9 @@ const NotificationContext = createContext(null);
 export function NotificationProvider({ children }) {
   const [toast, setToast] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null);
+  const cancelBtnRef = useRef(null);
+  const confirmBtnRef = useRef(null);
+  const previousFocusRef = useRef(null);
 
   // Auto hide toast after 3s
   useEffect(() => {
@@ -23,28 +26,53 @@ export function NotificationProvider({ children }) {
   }, []);
 
   const showConfirm = useCallback((message, onConfirm, onCancel = null) => {
+    previousFocusRef.current = typeof document !== 'undefined' ? document.activeElement : null;
     setConfirmModal({ message, onConfirm, onCancel });
   }, []);
 
   const closeConfirm = useCallback(() => {
     if (confirmModal?.onCancel) confirmModal.onCancel();
     setConfirmModal(null);
+    const prevEl = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (prevEl && typeof prevEl.focus === 'function' && prevEl.isConnected) {
+      window.requestAnimationFrame(() => prevEl.focus());
+    }
   }, [confirmModal]);
 
-  const handleConfirmClick = () => {
-    if (confirmModal?.onConfirm) confirmModal.onConfirm();
+  const handleConfirmClick = useCallback(() => {
+    const onConfirm = confirmModal?.onConfirm;
+    previousFocusRef.current = null;
     setConfirmModal(null);
-  };
+    if (onConfirm) onConfirm();
+  }, [confirmModal]);
 
-  // Keyboard Escape listener for confirm modal
   useEffect(() => {
-    if (!confirmModal) return;
+    if (!confirmModal) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      confirmBtnRef.current?.focus();
+    });
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') closeConfirm();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
+        closeConfirm();
+        return;
+      }
+      if (e.key === 'Enter' && e.target !== cancelBtnRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
+        handleConfirmClick();
+      }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmModal, closeConfirm]);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [confirmModal, closeConfirm, handleConfirmClick]);
 
   return (
     <NotificationContext.Provider value={{ showToast, showConfirm }}>
@@ -59,7 +87,7 @@ export function NotificationProvider({ children }) {
             position: 'fixed',
             top: '1.5rem',
             right: '1.5rem',
-            zIndex: 9999,
+            zIndex: 10055,
             display: 'flex',
             alignItems: 'center',
             gap: '0.75rem',
@@ -95,7 +123,7 @@ export function NotificationProvider({ children }) {
             top: 0, left: 0, right: 0, bottom: 0,
             backgroundColor: 'rgba(0,0,0,0.6)',
             backdropFilter: 'blur(4px)',
-            zIndex: 10000,
+            zIndex: 10050,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -133,6 +161,8 @@ export function NotificationProvider({ children }) {
             </p>
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
               <button 
+                ref={cancelBtnRef}
+                type="button"
                 onClick={closeConfirm}
                 className="button-secondary"
                 style={{ padding: '0.6rem 1.25rem' }}
@@ -140,6 +170,8 @@ export function NotificationProvider({ children }) {
                 Cancel
               </button>
               <button 
+                ref={confirmBtnRef}
+                type="button"
                 onClick={handleConfirmClick}
                 className="button-primary"
                 style={{ padding: '0.6rem 1.25rem', backgroundColor: 'var(--error)', borderColor: 'var(--error)' }}

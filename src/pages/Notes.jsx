@@ -14,6 +14,7 @@ import {
   Maximize2,
   Minimize2,
   MoreHorizontal,
+  Plus,
   Quote,
   Redo2,
   Strikethrough,
@@ -73,9 +74,23 @@ function formatDate(timestamp) {
 }
 
 function captureSource(location, course, term, tool) {
-  if (!location?.pathname || location.pathname === '/' || location.pathname === '/auth') return null;
+  if (!location?.pathname || location.pathname === '/auth') return null;
   const params = new URLSearchParams(location.search);
-  const category = location.pathname.includes('/learn') || tool === 'interactive' ? 'Learn' : tool === 'tests' || location.pathname.includes('/workspace') ? 'Test' : tool === 'cheatsheet' ? 'Cheatsheet' : 'Workspace';
+  const resolvedCourse = params.get('course') || course || null;
+  const resolvedTerm = params.get('term') || term || null;
+  const resolvedTool = params.get('tool') || tool || null;
+  if (location.pathname === '/' && (resolvedCourse !== 'database' || !resolvedTool)) {
+    return null;
+  }
+  const category = location.pathname.includes('/learn') || resolvedTool === 'interactive'
+    ? 'Learn'
+    : resolvedTool === 'tests' || location.pathname.includes('/workspace')
+      ? 'Test'
+      : resolvedTool === 'cheatsheet'
+        ? 'Cheatsheet'
+        : resolvedTool === 'lectures'
+          ? 'Lectures'
+          : 'Workspace';
   const lectureId = params.get('lectureId') || params.get('lecture') || null;
   const questionId = params.get('questionId') || params.get('problemId') || params.get('id') || null;
   const sourceId = questionId || lectureId || `${location.pathname}${location.search}`;
@@ -84,9 +99,9 @@ function captureSource(location, course, term, tool) {
     sourceId,
     label: params.get('filter') || lectureId || questionId || category,
     category,
-    course: course || null,
-    term: term || null,
-    tool: tool || null,
+    course: resolvedCourse,
+    term: resolvedTerm,
+    tool: resolvedTool,
     lectureId,
     questionId,
     createdAt: Date.now()
@@ -150,6 +165,10 @@ export function Notes() {
   const saveTimerRef = useRef(null);
   const dragRef = useRef(null);
   const suppressTriggerClickRef = useRef(false);
+  const uidRef = useRef(currentUser?.uid || 'guest');
+  useEffect(() => {
+    uidRef.current = currentUser?.uid || 'guest';
+  }, [currentUser?.uid]);
   const [notes, setNotes] = useState(() => loadLocalNotes(currentUser?.uid));
   const [selectedId, setSelectedId] = useState(null);
   const [query, setQuery] = useState('');
@@ -559,6 +578,7 @@ export function Notes() {
     if (!isOpen) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
+        if (typeof document !== 'undefined' && document.querySelector('[role="alertdialog"]')) return;
         setIsOpen(false);
         setLibraryOpen(false);
       }
@@ -618,6 +638,9 @@ export function Notes() {
     setSelectedId(note.id);
     persist(next, note.id);
     setQuery('');
+    setTagFilter('');
+    setSourceFilter('');
+    window.requestAnimationFrame(() => editorRef.current?.focus());
   };
 
   const updateSource = (changes) => updateNote({ source: selectedNote?.source ? { ...selectedNote.source, ...changes } : { ...captureSource(location, activeCourse, activeTerm, activeTool), ...changes } });
@@ -1136,23 +1159,53 @@ export function Notes() {
 
   const deleteNote = () => {
     if (!selectedNote) return;
+    const targetNote = selectedNote;
     const targetId = selectedNote.id;
+    const targetUid = currentUser?.uid || 'guest';
+    const targetRole = currentUser?.role;
     showConfirm(`Delete “${selectedNote.title || 'Untitled note'}”? This cannot be undone.`, () => {
+      if (uidRef.current !== targetUid) return;
       clearTimeout(saveTimerRef.current);
-      const remaining = notes.filter((note) => note.id !== targetId);
-      const next = remaining.length ? remaining : [makeNote()];
+      const latestNotes = currentNotesRef.current?.notes || notes;
+      const deletedIdx = latestNotes.findIndex((note) => note.id === targetId);
+      const remaining = latestNotes.filter((note) => note.id !== targetId);
+      const placeholderNote = remaining.length === 0 ? makeNote() : null;
+      const nextSelected = remaining.length
+        ? remaining[Math.min(Math.max(0, deletedIdx), remaining.length - 1)]
+        : placeholderNote;
+      const next = remaining.length ? remaining : [nextSelected];
+      currentNotesRef.current = { notes: next, id: nextSelected.id };
       setNotes(next);
-      setSelectedId(next[0].id);
-      if (remaining.length === 0) {
-        persist(next, next[0].id);
+      setSelectedId(nextSelected.id);
+      saveLocalNotes(targetUid, next);
+      setSaveState('Saved');
+      window.requestAnimationFrame(() => editorRef.current?.focus());
+
+      if (targetUid !== 'guest' && targetRole !== 'Unauthorized' && db) {
+        void deleteNoteInFirestore(db, targetUid, targetId).then((res) => {
+          if (res && res.ok === false) {
+            if (uidRef.current !== targetUid) return;
+            setNotes((curr) => {
+              if (curr.some((item) => item.id === targetId)) return curr;
+              const base = placeholderNote
+                ? curr.filter((item) => item.id !== placeholderNote.id)
+                : curr;
+              const insertAt = Math.min(Math.max(0, deletedIdx), base.length);
+              const restored = [...base.slice(0, insertAt), targetNote, ...base.slice(insertAt)];
+              saveLocalNotes(targetUid, restored);
+              currentNotesRef.current = { notes: restored, id: targetId };
+              return restored;
+            });
+            setSelectedId(targetId);
+            setSaveState('Delete failed');
+            showToast('Could not delete note from server. Note restored.', 'error');
+            return;
+          }
+          void deleteUnusedNoteImages(currentNotesRef.current?.notes || next, targetUid);
+        });
       } else {
-        saveLocalNotes(currentUser?.uid, next);
-        setSaveState('Saved');
+        void deleteUnusedNoteImages(next, targetUid);
       }
-      if (currentUser?.uid && db) {
-        void deleteNoteInFirestore(db, currentUser.uid, targetId);
-      }
-      void deleteUnusedNoteImages(next, currentUser?.uid);
     });
   };
 
@@ -1226,7 +1279,7 @@ export function Notes() {
         <aside className="zc-notes-sidebar" aria-label="Notes library">
           <div className="zc-notes-sidebar-head">
             <div><span className="zc-notes-eyebrow">Workspace</span><h1>Notes</h1></div>
-            <div className="zc-notes-sidebar-actions"><button type="button" className="zc-notes-new" onClick={createNote} aria-label="Create a new note" title="New note"><FileText size={16} /><span>New note</span></button><button type="button" className="zc-notes-icon-button" onClick={() => setLibraryOpen(false)} aria-label="Close notes library" title="Close notes library"><X size={15} /></button></div>
+            <div className="zc-notes-sidebar-actions"><button type="button" className="zc-notes-icon-button" onClick={() => setLibraryOpen(false)} aria-label="Close notes library" title="Close notes library"><X size={15} /></button></div>
           </div>
           <label className="zc-notes-search"><span className="sr-only">Search notes</span><FileText size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notes…" /></label>
           <div className="zc-notes-list-toolbar"><span>{visibleNotes.length} {visibleNotes.length === 1 ? 'note' : 'notes'}</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort notes"><option value="updated">Last edited</option><option value="title">Title</option></select></div>
@@ -1238,7 +1291,7 @@ export function Notes() {
         </aside>
 
         <section className="zc-notes-editor-panel" aria-label="Note editor">
-          <header className="zc-notes-editor-header" tabIndex={0} aria-label="Move Notes popup with arrow keys; Shift moves faster" onKeyDown={movePanelWithKeyboard} onPointerDown={startPanelDrag} onPointerMove={dragPanel} onPointerUp={stopPanelDrag} onPointerCancel={stopPanelDrag} onLostPointerCapture={stopPanelDrag}><div className="zc-notes-breadcrumb"><span>Notes</span><span>/</span><strong>{selectedNote?.title || 'Untitled note'}</strong></div><div className="zc-notes-panel-controls"><button type="button" className="zc-notes-icon-button zc-notes-library-toggle" onClick={() => setLibraryOpen((value) => !value)} aria-label={libraryOpen ? 'Close notes library' : 'Open notes library'} title={libraryOpen ? 'Close library' : 'Open library'}><FileText size={16} /></button><div className="zc-notes-export-wrap"><button type="button" className="zc-notes-icon-button" onClick={() => setExportOpen((value) => !value)} aria-haspopup="menu" aria-expanded={exportOpen} aria-label="Export note" title="Export note"><Download size={16} /></button>{exportOpen && <div className="zc-notes-export-menu" role="menu"><button type="button" onClick={() => exportCurrent('md')}>Markdown <span>.md</span></button><button type="button" onClick={() => exportCurrent('pdf')}>PDF <span>.pdf</span></button><button type="button" onClick={() => exportCurrent('docx')}>Word document <span>.docx</span></button></div>}</div><button type="button" className="zc-notes-icon-button" onClick={() => setFullscreen((value) => !value)} aria-label={fullscreen ? 'Collapse Notes' : 'Expand Notes'} title={fullscreen ? 'Collapse Notes' : 'Expand Notes'}>{fullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button><button type="button" className="zc-notes-icon-button" onClick={() => { setIsOpen(false); setLibraryOpen(false); }} aria-label="Close Notes" title="Close Notes"><X size={17} /></button></div></header>
+          <header className="zc-notes-editor-header" tabIndex={0} aria-label="Move Notes popup with arrow keys; Shift moves faster" onKeyDown={movePanelWithKeyboard} onPointerDown={startPanelDrag} onPointerMove={dragPanel} onPointerUp={stopPanelDrag} onPointerCancel={stopPanelDrag} onLostPointerCapture={stopPanelDrag}><div className="zc-notes-breadcrumb"><span>Notes</span><span>/</span><strong>{selectedNote?.title || 'Untitled note'}</strong></div><div className="zc-notes-panel-controls"><button type="button" className={`zc-notes-icon-button zc-notes-library-toggle ${libraryOpen ? 'is-active' : ''}`} onClick={() => setLibraryOpen((value) => !value)} aria-pressed={libraryOpen} aria-label={libraryOpen ? 'Close notes library' : 'Open notes library'} title={libraryOpen ? 'Close library' : 'Open library'}><FileText size={16} /></button><button type="button" className="zc-notes-icon-button zc-notes-new-icon" onClick={createNote} aria-label="Create a new note" title="New note"><Plus size={17} /></button><div className="zc-notes-export-wrap"><button type="button" className="zc-notes-icon-button" onClick={() => setExportOpen((value) => !value)} aria-haspopup="menu" aria-expanded={exportOpen} aria-label="Export note" title="Export note"><Download size={16} /></button>{exportOpen && <div className="zc-notes-export-menu" role="menu"><button type="button" onClick={() => exportCurrent('md')}>Markdown <span>.md</span></button><button type="button" onClick={() => exportCurrent('pdf')}>PDF <span>.pdf</span></button><button type="button" onClick={() => exportCurrent('docx')}>Word document <span>.docx</span></button></div>}</div><button type="button" className="zc-notes-icon-button" onClick={() => setFullscreen((value) => !value)} aria-label={fullscreen ? 'Collapse Notes' : 'Expand Notes'} title={fullscreen ? 'Collapse Notes' : 'Expand Notes'}>{fullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button><button type="button" className="zc-notes-icon-button" onClick={() => { setIsOpen(false); setLibraryOpen(false); }} aria-label="Close Notes" title="Close Notes"><X size={17} /></button></div></header>
           {selectedNote && <>
             <div className="zc-notes-title-row"><input className="zc-notes-title-input" value={selectedNote.title} onChange={(event) => updateNote({ title: event.target.value })} aria-label="Note title" placeholder="Untitled note" /><button type="button" className="zc-notes-icon-button danger" onClick={deleteNote} aria-label="Delete note" title="Delete note"><Trash2 size={17} /></button></div>
             <div className="zc-notes-details">

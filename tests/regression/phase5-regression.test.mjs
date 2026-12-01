@@ -307,7 +307,7 @@ test('Notes editor bugfix regressions: Source select themes, real H1/H2/H3, dire
   assert.equal(indexCssSrc.includes('.zc-notes-shell select:disabled'), true);
   assert.equal(indexCssSrc.includes('.zc-notes-shell select option'), true);
   assert.equal(indexCssSrc.includes('.zc-notes-shell select option:checked'), true);
-  assert.equal(indexCssSrc.includes('.zc-notes-source-edit select { min-width: 120px;'), true);
+  assert.match(indexCssSrc, /\.zc-notes-source-edit select \{\s*min-width:\s*120px;/);
   for (const cat of ['Lecture', 'Learn', 'Test', 'Cheatsheet', 'Workspace']) {
     assert.equal(notesPageSrc.includes(`<option value="${cat}">${cat}</option>`), true);
   }
@@ -319,9 +319,9 @@ test('Notes editor bugfix regressions: Source select themes, real H1/H2/H3, dire
   assert.equal(notesPageSrc.includes('label="Heading 3" text="H3"'), true);
   assert.equal(notesPageSrc.includes('<select value={toolbarState.block} onChange={changeBlock} aria-label="Text style">'), true);
   assert.equal(notesPageSrc.includes('applyBlockFormatToEditor'), true);
-  assert.equal(indexCssSrc.includes('.zc-notes-editor h1 { font-size: 1.75rem;'), true);
-  assert.equal(indexCssSrc.includes('.zc-notes-editor h2 { font-size: 1.4rem;'), true);
-  assert.equal(indexCssSrc.includes('.zc-notes-editor h3 { font-size: 1.15rem;'), true);
+  assert.match(indexCssSrc, /\.zc-notes-editor h1 \{\s*font-size:\s*1\.75rem;/);
+  assert.match(indexCssSrc, /\.zc-notes-editor h2 \{\s*font-size:\s*1\.4rem;/);
+  assert.match(indexCssSrc, /\.zc-notes-editor h3 \{\s*font-size:\s*1\.15rem;/);
   assert.equal(notesExportSrc.includes("block.type === 'h1' ? 17 : block.type === 'h2' ? 15 : block.type === 'h3' ? 13 : 11"), true);
 
   // 3. Remove "Paste a URL" modal dialog; auto-link pasted URLs & click to open
@@ -358,6 +358,38 @@ test('Notes editor bugfix regressions: Source select themes, real H1/H2/H3, dire
   assert.equal(notesStorageSrc.includes('sessionSyncedState'), true);
   assert.equal(notesPageSrc.includes('localEditedWhileInFlight'), true);
   assert.equal(authCtxSrc.includes('getIdTokenResult(true)'), true);
+});
+
+test('P0g-1d: Notes delete layer/rollback/keyboard, unified Library sidebar toggle, top-right New note, and Database captureSource preservation', () => {
+  const indexCssSrc = fs.readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
+  const notesPageSrc = fs.readFileSync(new URL('../../src/pages/Notes.jsx', import.meta.url), 'utf8');
+  const notesStorageSrc = fs.readFileSync(new URL('../../src/utils/notesStorage.js', import.meta.url), 'utf8');
+  const notificationSrc = fs.readFileSync(new URL('../../src/context/NotificationContext.jsx', import.meta.url), 'utf8');
+
+  // 1. Notification confirm sits above Floating Notes (10019/10020) and handles Escape + Enter in capture phase
+  assert.match(notificationSrc, /zIndex:\s*10050/);
+  assert.match(notificationSrc, /window\.addEventListener\('keydown',\s*handleKeyDown,\s*true\)/);
+  assert.match(notificationSrc, /e\.stopImmediatePropagation\?\.\(\)/);
+  assert.match(notificationSrc, /if \(e\.key === 'Enter' && e\.target !== cancelBtnRef\.current\)/);
+
+  // 2. deleteNoteInFirestore propagates non-404 errors via { ok: false, error } and Notes.jsx rolls back safely scoped by uid
+  assert.match(notesStorageSrc, /return \{ ok: false, error: err \};/);
+  assert.match(notesPageSrc, /if \(uidRef\.current !== targetUid\) return;/);
+  assert.match(notesPageSrc, /res && res\.ok === false/);
+  assert.match(notesPageSrc, /Could not delete note from server\. Note restored\./);
+  assert.match(notesPageSrc, /deleteUnusedNoteImages/);
+
+  // 3. Library sidebar CSS works uniformly across compact, desktop expanded, and mobile
+  assert.match(indexCssSrc, /\.zc-notes-floating-panel:not\(\.library-open\) \.zc-notes-sidebar \{\s*display:\s*none;/);
+  assert.match(indexCssSrc, /\.zc-notes-icon-button\.is-active,\s*\.zc-notes-icon-button\[aria-pressed="true"\]/);
+  assert.match(indexCssSrc, /\.zc-notes-floating-panel\.library-open:not\(\.is-expanded\) \.zc-notes-sidebar \{[^}]*z-index:\s*15;/);
+  assert.match(notesPageSrc, /className=\{`zc-notes-icon-button zc-notes-library-toggle \$\{libraryOpen \? 'is-active' : ''\}`\}[\s\S]*aria-pressed=\{libraryOpen\}/);
+
+  // 4. New note moved out of sidebar-actions to top-right panel-controls; captureSource preserved for Database
+  assert.equal(notesPageSrc.includes('zc-notes-sidebar-actions"><button type="button" className="zc-notes-new"'), false);
+  assert.match(notesPageSrc, /zc-notes-panel-controls[\s\S]*zc-notes-new-icon[\s\S]*aria-label="Create a new note"/);
+  assert.match(notesPageSrc, /window\.requestAnimationFrame\(\(\) => editorRef\.current\?\.focus\(\)\)/);
+  assert.match(notesPageSrc, /resolvedCourse !== 'database'/);
 });
 
 

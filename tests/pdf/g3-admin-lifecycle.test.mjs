@@ -370,6 +370,10 @@ test('G3: AdminPdfManager, PdfAnnotationLayer, and CSS satisfy lifecycle & touch
   assert.match(adminSrc, /Publish|Unpublish/);
   assert.match(adminSrc, /aria-label="Lecture ID"/);
   assert.match(adminSrc, /aria-label="Title"/);
+  assert.equal(adminSrc.includes('aria-label="Term"'), false, 'Upload form must not expose redundant Term dropdown');
+  assert.match(adminSrc, /DEFAULT_LECTURE_TERM = 'mid-term'/, 'Upload form must pass default mid-term silently');
+  assert.match(adminSrc, /aria-label="Select PDF file"[\s\S]*multiple/, 'Upload file input must allow multi-PDF selection');
+  assert.ok(adminSrc.includes('data-testid="admin-pdf-batch-list"'), 'AdminPdfManager must render batch queue preview');
   assert.equal(adminSrc.includes("color: '#fff'"), false);
   assert.equal(adminSrc.includes("color: '#10b981'"), false);
 

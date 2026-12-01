@@ -172,6 +172,7 @@ export function GlobalHeader() {
 
   const courseDropdownRef = useRef(null);
   const quickInputRef = useRef(null);
+  const quickModalRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { problems } = useProblems();
@@ -352,13 +353,54 @@ export function GlobalHeader() {
   }, []);
 
   useEffect(() => {
-    if (!isQuickJumpOpen) return;
+    if (!isQuickJumpOpen || isHomeRoute) return undefined;
+    const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
     setQuickJumpQuery('');
     setSelectedIdx(0);
-    setTimeout(() => {
+    const focusTimer = setTimeout(() => {
       if (quickInputRef.current) quickInputRef.current.focus();
     }, 20);
-  }, [isQuickJumpOpen]);
+
+    const handleGlobalKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsQuickJumpOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && quickModalRef.current) {
+        const focusables = Array.from(
+          quickModalRef.current.querySelectorAll(
+            'button:not([disabled]), input:not([disabled]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!quickModalRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleGlobalKeyDown);
+      if (prevFocus && prevFocus.isConnected && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
+  }, [isQuickJumpOpen, isHomeRoute]);
 
   // Close Quick Jump modal if user navigates to Home
   useEffect(() => {
@@ -1231,126 +1273,133 @@ export function GlobalHeader() {
         )}
       </div>
 
-      {/* Path-Grouped Global Search Modal (Used on Learning Pages) */}
-      {isQuickJumpOpen && !isHomeRoute && (
-        <div
-          className="zc-cmd-overlay"
-          onClick={() => setIsQuickJumpOpen(false)}
-          role="presentation"
-        >
+      {/* Path-Grouped Global Search Modal (Portaled to document.body to escape header stacking context) */}
+      {isQuickJumpOpen &&
+        !isHomeRoute &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="zc-cmd-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Global Resource Search"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={handleQuickJumpKeyDown}
+            className="zc-cmd-overlay"
+            data-testid="global-search-backdrop"
+            onClick={() => setIsQuickJumpOpen(false)}
+            role="presentation"
           >
-            <div className="zc-cmd-input-row">
-              <Search size={18} className="zc-cmd-search-icon" />
-              <input
-                ref={quickInputRef}
-                type="text"
-                className="zc-cmd-input"
-                placeholder="Search by path or title (e.g. Programming Final-term, Pandas, Mock test, Database)..."
-                value={quickJumpQuery}
-                onChange={(e) => setQuickJumpQuery(e.target.value)}
-                aria-label="Search courses, terms, tools, and resources"
-              />
-              {quickJumpQuery && (
+            <div
+              ref={quickModalRef}
+              className="zc-cmd-modal"
+              data-testid="global-search-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Global Resource Search"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={handleQuickJumpKeyDown}
+            >
+              <div className="zc-cmd-input-row">
+                <Search size={18} className="zc-cmd-search-icon" />
+                <input
+                  ref={quickInputRef}
+                  type="text"
+                  className="zc-cmd-input"
+                  placeholder="Search by path or title (e.g. Programming Final-term, Pandas, Mock test, Database)..."
+                  value={quickJumpQuery}
+                  onChange={(e) => setQuickJumpQuery(e.target.value)}
+                  aria-label="Search courses, terms, tools, and resources"
+                />
+                {quickJumpQuery && (
+                  <button
+                    type="button"
+                    className="zc-cmd-clear-btn"
+                    onClick={() => setQuickJumpQuery('')}
+                    aria-label="Clear search query"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="zc-cmd-clear-btn"
-                  onClick={() => setQuickJumpQuery('')}
-                  aria-label="Clear search query"
+                  className="zc-cmd-esc-btn"
+                  onClick={() => setIsQuickJumpOpen(false)}
+                  aria-label="Close Search"
                 >
-                  <X size={14} />
+                  ESC
                 </button>
-              )}
-              <button
-                type="button"
-                className="zc-cmd-esc-btn"
-                onClick={() => setIsQuickJumpOpen(false)}
-                aria-label="Close Search"
-              >
-                ESC
-              </button>
-            </div>
+              </div>
 
-            <div className="zc-cmd-results" role="listbox" aria-label="Grouped Search Results">
-              {quickJumpGroups.length === 0 ? (
-                <div className="zc-cmd-empty">
-                  <Terminal size={24} style={{ opacity: 0.4, marginBottom: '0.5rem' }} />
-                  <div>No matching resources found for "{quickJumpQuery}"</div>
-                </div>
-              ) : (
-                quickJumpGroups.map((group) => (
-                  <div key={group.groupPath} className="zc-search-path-group">
-                    <div className="zc-search-group-header">
-                      <span className="zc-search-breadcrumb">{group.groupPath}</span>
-                      <span className="zc-search-group-count">{group.items.length}</span>
-                    </div>
-                    {group.items.map((item) => {
-                      const Icon = TOOL_ICONS[item.tool] || Terminal;
-                      const isSelected = item.flatIndex === selectedIdx;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          className={`zc-cmd-item ${isSelected ? 'selected' : ''}`}
-                          onMouseEnter={() => setSelectedIdx(item.flatIndex)}
-                          onClick={() => handleSelectQuickItem(item)}
-                        >
-                          <div className="zc-cmd-item-icon">
-                            <Icon size={15} />
-                          </div>
-                          <div className="zc-cmd-item-main">
-                            <div className="zc-cmd-item-title">
-                              {highlightMatch(item.title, quickJumpQuery)}
-                            </div>
-                            <div className="zc-cmd-item-subtitle">
-                              {highlightMatch(item.subtitle, quickJumpQuery)}
-                            </div>
-                          </div>
-                          <div className="zc-cmd-item-badges">
-                            <span
-                              className={`zc-cmd-badge ${
-                                item.isEmptyScaffold
-                                  ? 'zc-cmd-badge-scaffold'
-                                  : 'zc-cmd-badge-tool'
-                              }`}
-                            >
-                              {item.badge || item.toolLabel}
-                            </span>
-                            <ArrowRight size={14} className="zc-cmd-item-arrow" />
-                          </div>
-                        </button>
-                      );
-                    })}
+              <div className="zc-cmd-results" role="listbox" aria-label="Grouped Search Results">
+                {quickJumpGroups.length === 0 ? (
+                  <div className="zc-cmd-empty">
+                    <Terminal size={24} style={{ opacity: 0.4, marginBottom: '0.5rem' }} />
+                    <div>No matching resources found for "{quickJumpQuery}"</div>
                   </div>
-                ))
-              )}
-            </div>
+                ) : (
+                  quickJumpGroups.map((group) => (
+                    <div key={group.groupPath} className="zc-search-path-group">
+                      <div className="zc-search-group-header">
+                        <span className="zc-search-breadcrumb">{group.groupPath}</span>
+                        <span className="zc-search-group-count">{group.items.length}</span>
+                      </div>
+                      {group.items.map((item) => {
+                        const Icon = TOOL_ICONS[item.tool] || Terminal;
+                        const isSelected = item.flatIndex === selectedIdx;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            className={`zc-cmd-item ${isSelected ? 'selected' : ''}`}
+                            onMouseEnter={() => setSelectedIdx(item.flatIndex)}
+                            onClick={() => handleSelectQuickItem(item)}
+                          >
+                            <div className="zc-cmd-item-icon">
+                              <Icon size={15} />
+                            </div>
+                            <div className="zc-cmd-item-main">
+                              <div className="zc-cmd-item-title">
+                                {highlightMatch(item.title, quickJumpQuery)}
+                              </div>
+                              <div className="zc-cmd-item-subtitle">
+                                {highlightMatch(item.subtitle, quickJumpQuery)}
+                              </div>
+                            </div>
+                            <div className="zc-cmd-item-badges">
+                              <span
+                                className={`zc-cmd-badge ${
+                                  item.isEmptyScaffold
+                                    ? 'zc-cmd-badge-scaffold'
+                                    : 'zc-cmd-badge-tool'
+                                }`}
+                              >
+                                {item.badge || item.toolLabel}
+                              </span>
+                              <ArrowRight size={14} className="zc-cmd-item-arrow" />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))
+                )}
+              </div>
 
-            <div className="zc-cmd-footer">
-              <span>
-                <kbd>↑</kbd> <kbd>↓</kbd> to navigate
-              </span>
-              <span>
-                <kbd>
-                  <CornerDownLeft size={10} /> Enter
-                </kbd>{' '}
-                to open
-              </span>
-              <span>
-                <kbd>ESC</kbd> to close
-              </span>
+              <div className="zc-cmd-footer">
+                <span>
+                  <kbd>↑</kbd> <kbd>↓</kbd> to navigate
+                </span>
+                <span>
+                  <kbd>
+                    <CornerDownLeft size={10} /> Enter
+                  </kbd>{' '}
+                  to open
+                </span>
+                <span>
+                  <kbd>ESC</kbd> to close
+                </span>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Animated ZeroCoder Boot Sequence Logo Transition Overlay (Portaled to document.body) */}
       {logoTransition.active &&
