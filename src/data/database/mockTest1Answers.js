@@ -14,4 +14,6 @@ export const MOCK_TEST_1_ANSWERS = {
   "db-mock1-q12": "WITH TopProducts AS (\n    SELECT p.Name, p.ListPrice, pc.Name AS CategoryName\n    FROM SalesLT.Product p\n    JOIN SalesLT.ProductCategory pc ON p.ProductCategoryID = pc.ProductCategoryID\n    WHERE p.ListPrice > 2000\n)\nSELECT CategoryName, COUNT(*) AS ProductCount, ROUND(AVG(ListPrice), 2) AS AvgPrice\nFROM TopProducts\nGROUP BY CategoryName\nORDER BY AvgPrice DESC;",
   "db-mock1-q13": "SELECT Name, Color, ListPrice,\n       RANK() OVER (PARTITION BY Color ORDER BY ListPrice DESC) AS ColorRank\nFROM SalesLT.Product\nWHERE Color IN ('Red', 'Black')\nORDER BY Color, ColorRank\nLIMIT 10;",
   "db-mock1-q14": "SELECT Name, ListPrice,\n       ROUND(AVG(ListPrice) OVER (), 2) AS OverallAvg,\n       ROUND(ListPrice - AVG(ListPrice) OVER (), 2) AS DiffFromAvg\nFROM SalesLT.Product\nORDER BY ListPrice DESC\nLIMIT 5;",
+  // Authored by Claude and verified against Expected output (not a Moodle answer).
+  "db-mock1-q15": "SELECT Name, Color, ListPrice,\n       ListPrice - LAG(ListPrice) OVER (PARTITION BY Color ORDER BY ListPrice DESC) AS PriceDrop\nFROM SalesLT.Product\nWHERE Color IN ('Red', 'Black')\nORDER BY Color, ListPrice DESC\nLIMIT 10;",
 };

@@ -53,6 +53,270 @@ function renderTokens(tokens) {
   return tokens.map((t) => t.raw).join('');
 }
 
+const EXPR_STOP_WORDS = new Set([
+  'SELECT', 'DISTINCT', 'ALL', 'TOP', 'AS', 'FROM', 'WHERE', 'AND', 'OR', 'NOT',
+  'ON', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', 'OUTER', 'USING',
+  'WHEN', 'THEN', 'ELSE', 'CASE', 'IN', 'LIKE', 'ILIKE', 'IS', 'BETWEEN',
+  'HAVING', 'GROUP', 'ORDER', 'BY', 'ASC', 'DESC', 'UNION', 'EXCEPT', 'INTERSECT',
+  'INTO', 'VALUES', 'SET', 'RETURN', 'LIMIT', 'OFFSET', 'FETCH', 'OVER',
+  'PARTITION', 'WITH', 'EXISTS', 'ANY', 'SOME', 'ROWS', 'ROW',
+  'FIRST', 'NEXT', 'ONLY',
+]);
+
+function isAtomicValueToken(tok) {
+  if (!tok) return false;
+  if (tok.type === 'number' || tok.type === 'string' || tok.type === 'nstring' || tok.type === 'quoted_ident' || tok.type === 'bracket_ident') {
+    return true;
+  }
+  if (tok.type === 'word') {
+    return !EXPR_STOP_WORDS.has(tok.value.toUpperCase());
+  }
+  return false;
+}
+
+function isBinaryPlusAt(tokens, idx) {
+  const t = tokens[idx];
+  if (!t || t.type !== 'operator' || t.value !== '+') return false;
+  let prevIdx = idx - 1;
+  while (prevIdx >= 0 && isTrivia(tokens[prevIdx])) prevIdx -= 1;
+  if (prevIdx < 0) return false;
+  const prev = tokens[prevIdx];
+  if (prev.type === 'punct' && prev.value === ')') return true;
+  return isAtomicValueToken(prev);
+}
+
+function findMatchingOpenParenBackward(tokens, closeIdx) {
+  let depth = 0;
+  for (let i = closeIdx; i >= 0; i -= 1) {
+    const t = tokens[i];
+    if (t.type === 'punct' && t.value === ')') depth += 1;
+    else if (t.type === 'punct' && t.value === '(') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findMatchingCaseBackward(tokens, endIdx) {
+  let depth = 0;
+  for (let i = endIdx; i >= 0; i -= 1) {
+    const t = tokens[i];
+    if (t.type === 'word') {
+      const up = t.value.toUpperCase();
+      if (up === 'END') depth += 1;
+      else if (up === 'CASE') {
+        depth -= 1;
+        if (depth === 0) return i;
+      }
+    }
+  }
+  return -1;
+}
+
+function findMatchingEndForward(tokens, caseIdx) {
+  let depth = 0;
+  for (let i = caseIdx; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.type === 'word') {
+      const up = t.value.toUpperCase();
+      if (up === 'CASE') depth += 1;
+      else if (up === 'END') {
+        depth -= 1;
+        if (depth === 0) return i;
+      }
+    }
+  }
+  return -1;
+}
+
+function consumePrimaryRight(tokens, startIdx) {
+  let i = startIdx;
+  while (i < tokens.length && isTrivia(tokens[i])) i += 1;
+  while (i < tokens.length && tokens[i].type === 'operator' && ['+', '-', '~'].includes(tokens[i].value)) {
+    i += 1;
+    while (i < tokens.length && isTrivia(tokens[i])) i += 1;
+  }
+  if (i >= tokens.length) return -1;
+  const tok = tokens[i];
+  if (tok.type === 'punct' && tok.value === '(') {
+    const closeIdx = findMatchingParen(tokens, i);
+    return closeIdx === -1 ? -1 : closeIdx + 1;
+  }
+  if (tok.type === 'word' && tok.value.toUpperCase() === 'CASE') {
+    const endIdx = findMatchingEndForward(tokens, i);
+    return endIdx === -1 ? -1 : endIdx + 1;
+  }
+  if (!isAtomicValueToken(tok)) return -1;
+  let end = i + 1;
+  // Consume dotted qualification (a.b.c) or function call func(...) [OVER (...)]
+  while (end < tokens.length) {
+    const nextIdx = nextSigIdx(tokens, end - 1);
+    if (nextIdx >= tokens.length) break;
+    const nt = tokens[nextIdx];
+    if (nt.type === 'punct' && nt.value === '.') {
+      const afterDot = nextSigIdx(tokens, nextIdx);
+      if (afterDot < tokens.length && (tokens[afterDot].type === 'word' || tokens[afterDot].type === 'quoted_ident' || tokens[afterDot].type === 'bracket_ident')) {
+        end = afterDot + 1;
+        continue;
+      }
+      break;
+    }
+    if (nt.type === 'punct' && nt.value === '(') {
+      const closeIdx = findMatchingParen(tokens, nextIdx);
+      if (closeIdx === -1) break;
+      end = closeIdx + 1;
+      const afterParen = nextSigIdx(tokens, closeIdx);
+      if (afterParen < tokens.length && tokens[afterParen].type === 'word' && tokens[afterParen].value.toUpperCase() === 'OVER') {
+        const overOpen = nextSigIdx(tokens, afterParen);
+        if (tokens[overOpen]?.type === 'punct' && tokens[overOpen].value === '(') {
+          const overClose = findMatchingParen(tokens, overOpen);
+          if (overClose !== -1) end = overClose + 1;
+        }
+      }
+      break;
+    }
+    break;
+  }
+  return end;
+}
+
+function consumeMulDivExprRight(tokens, startIdx) {
+  let end = consumePrimaryRight(tokens, startIdx);
+  if (end === -1) return -1;
+  while (end < tokens.length) {
+    const nextIdx = nextSigIdx(tokens, end - 1);
+    if (nextIdx >= tokens.length) break;
+    const nt = tokens[nextIdx];
+    if (nt.type === 'operator' && ['*', '/', '%'].includes(nt.value)) {
+      const nextEnd = consumePrimaryRight(tokens, nextIdx + 1);
+      if (nextEnd === -1) break;
+      end = nextEnd;
+      continue;
+    }
+    break;
+  }
+  return end;
+}
+
+function findLeftAdditiveStart(tokens, plusIdx) {
+  let i = plusIdx - 1;
+  let boundStart = plusIdx;
+  while (i >= 0) {
+    if (isTrivia(tokens[i])) {
+      i -= 1;
+      continue;
+    }
+    const t = tokens[i];
+    if (t.type === 'punct' && t.value === ')') {
+      const openIdx = findMatchingOpenParenBackward(tokens, i);
+      if (openIdx === -1) break;
+      boundStart = openIdx;
+      i = openIdx - 1;
+      continue;
+    }
+    if (t.type === 'word' && t.value.toUpperCase() === 'END') {
+      const caseIdx = findMatchingCaseBackward(tokens, i);
+      if (caseIdx === -1) break;
+      boundStart = caseIdx;
+      i = caseIdx - 1;
+      continue;
+    }
+    if (t.type === 'word' && t.value.toUpperCase() === 'OVER') {
+      // Preceded by func(...)
+      boundStart = i;
+      i -= 1;
+      continue;
+    }
+    if (t.type === 'punct' && t.value === '.') {
+      boundStart = i;
+      i -= 1;
+      continue;
+    }
+    if (t.type === 'operator' && ['+', '-', '*', '/', '%', '~'].includes(t.value)) {
+      // Allow unary +/-/*/%/binary additive chain to extend left if preceded by an operand or unary prefix
+      boundStart = i;
+      i -= 1;
+      continue;
+    }
+    if (isAtomicValueToken(t)) {
+      // Two adjacent atomic tokens with no operator (e.g., implicit alias) means stop before the right one
+      if (boundStart < plusIdx) {
+        let between = boundStart;
+        while (between < plusIdx && isTrivia(tokens[between])) between += 1;
+        const bt = tokens[between];
+        if (bt && bt.type !== 'operator' && !(bt.type === 'punct' && (bt.value === '.' || bt.value === '(')) && bt.value?.toUpperCase?.() !== 'OVER') {
+          break;
+        }
+      }
+      boundStart = i;
+      i -= 1;
+      continue;
+    }
+    break;
+  }
+  while (boundStart < plusIdx && isTrivia(tokens[boundStart])) boundStart += 1;
+  return boundStart;
+}
+
+function rewriteBinaryPlus(tokens) {
+  // First recurse cleanly inside all balanced (...) groups
+  const grouped = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.type === 'punct' && t.value === '(') {
+      const closeIdx = findMatchingParen(tokens, i);
+      if (closeIdx !== -1) {
+        const inner = rewriteBinaryPlus(tokens.slice(i + 1, closeIdx));
+        grouped.push(t, ...inner, tokens[closeIdx]);
+        i = closeIdx;
+        continue;
+      }
+    }
+    grouped.push(t);
+  }
+
+  let cur = grouped;
+  let guard = 0;
+  while (guard < cur.length + 10) {
+    guard += 1;
+    let plusIdx = -1;
+    for (let i = 0; i < cur.length; i += 1) {
+      if (isBinaryPlusAt(cur, i)) {
+        plusIdx = i;
+        break;
+      }
+    }
+    if (plusIdx === -1) break;
+
+    const leftStart = findLeftAdditiveStart(cur, plusIdx);
+    let leftEnd = plusIdx;
+    while (leftEnd > leftStart && isTrivia(cur[leftEnd - 1])) leftEnd -= 1;
+
+    let rightStart = plusIdx + 1;
+    while (rightStart < cur.length && isTrivia(cur[rightStart])) rightStart += 1;
+    const rightEnd = consumeMulDivExprRight(cur, rightStart);
+
+    if (leftStart >= leftEnd || rightEnd === -1 || rightEnd <= rightStart) {
+      // Cannot parse safely; stop rewriting this occurrence rather than looping
+      break;
+    }
+
+    const leftRaw = renderTokens(cur.slice(leftStart, leftEnd));
+    const rightRaw = renderTokens(cur.slice(rightStart, rightEnd));
+    const firstTok = cur[leftStart];
+    const synthToken = {
+      type: 'word',
+      value: 'zc_plus',
+      raw: `zc_plus(${leftRaw}, ${rightRaw})`,
+      line: firstTok?.line || 1,
+      col: firstTok?.col || 1,
+    };
+    cur = [...cur.slice(0, leftStart), synthToken, ...cur.slice(rightEnd)];
+  }
+  return cur;
+}
+
 function mapTsqlTypeToSqlite(typeName) {
   const t = String(typeName || '').trim().toLowerCase();
   if (['int', 'integer', 'bigint', 'smallint', 'tinyint', 'bit'].includes(t)) return 'INTEGER';
@@ -109,18 +373,6 @@ function detectUnsupported(tokens) {
         line: t.line,
         message: `Not supported in this environment: ${upper}() (line ${t.line})`,
       };
-    }
-    if (upper === 'OFFSET') {
-      // Check for OFFSET ... FETCH in same statement
-      for (let j = i + 1; j < sig.length && !(sig[j].type === 'punct' && sig[j].value === ';'); j += 1) {
-        if (sig[j].type === 'word' && sig[j].value.toUpperCase() === 'FETCH') {
-          return {
-            construct: 'OFFSET ... FETCH',
-            line: t.line,
-            message: `Not supported in this environment: OFFSET ... FETCH (line ${t.line})`,
-          };
-        }
-      }
     }
     if (upper === 'TOP') {
       for (let j = i + 1; j < Math.min(sig.length, i + 8); j += 1) {
@@ -360,7 +612,7 @@ function rewriteTokenList(tokens, schemaPrefixes) {
     i += 1;
   }
 
-  return out;
+  return rewriteBinaryPlus(out);
 }
 
 /**
@@ -441,6 +693,75 @@ function rewriteSelectTopClauses(tokens) {
   return out;
 }
 
+function consumeRowCountTokens(tokens, startIdx) {
+  const t = tokens[startIdx];
+  if (!t) return null;
+  if (t.type === 'number') {
+    return { countTokens: [t], endIdx: startIdx };
+  }
+  if (t.type === 'punct' && t.value === '(') {
+    const closeIdx = findMatchingParen(tokens, startIdx);
+    if (closeIdx !== -1) {
+      return { countTokens: tokens.slice(startIdx, closeIdx + 1), endIdx: closeIdx };
+    }
+  }
+  return null;
+}
+
+/**
+ * Rewrite T-SQL OFFSET n ROW[S] [FETCH (FIRST|NEXT) m ROW[S] ONLY] into SQLite LIMIT m OFFSET n.
+ */
+function rewriteOffsetFetchClauses(tokens) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (t.type === 'word' && t.value.toUpperCase() === 'OFFSET') {
+      const offIdx = nextSigIdx(tokens, i);
+      const off = consumeRowCountTokens(tokens, offIdx);
+      if (off) {
+        const rowIdx = nextSigIdx(tokens, off.endIdx);
+        const rowWord = tokens[rowIdx]?.type === 'word' ? tokens[rowIdx].value.toUpperCase() : '';
+        if (rowWord === 'ROW' || rowWord === 'ROWS') {
+          let endConsumeIdx = rowIdx;
+          let limitTokens = [{ type: 'number', value: '-1', raw: '-1' }];
+          const fetchIdx = nextSigIdx(tokens, rowIdx);
+          if (tokens[fetchIdx]?.type === 'word' && tokens[fetchIdx].value.toUpperCase() === 'FETCH') {
+            const fnIdx = nextSigIdx(tokens, fetchIdx);
+            const fnWord = tokens[fnIdx]?.type === 'word' ? tokens[fnIdx].value.toUpperCase() : '';
+            if (fnWord === 'FIRST' || fnWord === 'NEXT') {
+              const cntIdx = nextSigIdx(tokens, fnIdx);
+              const cnt = consumeRowCountTokens(tokens, cntIdx);
+              if (cnt) {
+                const fRowIdx = nextSigIdx(tokens, cnt.endIdx);
+                const fRowWord = tokens[fRowIdx]?.type === 'word' ? tokens[fRowIdx].value.toUpperCase() : '';
+                const onlyIdx = nextSigIdx(tokens, fRowIdx);
+                const onlyWord = tokens[onlyIdx]?.type === 'word' ? tokens[onlyIdx].value.toUpperCase() : '';
+                if ((fRowWord === 'ROW' || fRowWord === 'ROWS') && onlyWord === 'ONLY') {
+                  limitTokens = cnt.countTokens;
+                  endConsumeIdx = onlyIdx;
+                }
+              }
+            }
+          }
+          out.push(
+            { type: 'word', value: 'LIMIT', raw: 'LIMIT' },
+            { type: 'whitespace', value: ' ', raw: ' ' },
+            ...limitTokens,
+            { type: 'whitespace', value: ' ', raw: ' ' },
+            { type: 'word', value: 'OFFSET', raw: 'OFFSET' },
+            { type: 'whitespace', value: ' ', raw: ' ' },
+            ...off.countTokens
+          );
+          i = endConsumeIdx;
+          continue;
+        }
+      }
+    }
+    out.push(t);
+  }
+  return out;
+}
+
 /**
  * Split translated SQL into individual semicolon-delimited statements safely.
  */
@@ -505,7 +826,10 @@ export function transpileTsql(sql, { manifestEntry = null, strictUnsupported = t
     }
 
     const sqlAfterUse = renderTokens(workingTokens).trim();
-    const rewritten = rewriteSelectTopClauses(rewriteTokenList(workingTokens, schemaPrefixes));
+    const rewritten = rewriteTokenList(
+      rewriteOffsetFetchClauses(rewriteSelectTopClauses(workingTokens)),
+      schemaPrefixes
+    );
     const translatedSql = renderTokens(rewritten).trim();
     batches.push({
       originalSql,

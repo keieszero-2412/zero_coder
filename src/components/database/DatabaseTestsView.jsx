@@ -12,6 +12,7 @@ import {
   emptyMockTestState,
 } from '../../utils/sql/sqlMockTestStore';
 import { getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels';
+import { isGradedMidtermQuestion } from '../../utils/sql/midtermQuizGrader';
 import { SqlMockTestWorkspace } from './SqlMockTestWorkspace';
 import { MidtermQuizWorkspace } from './MidtermQuizWorkspace';
 import '../../styles/sql-playground.css';
@@ -156,7 +157,9 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
     cat.questions.map((q) => ({ ...q, _categoryId: cat.id, _categoryTitle: cat.title, _categoryKind: cat.kind, _exam: cat.exam }))
   );
 
-  const activeQuestionsOnly = allQuestions.filter((q) => q.status !== 'inactive' && q.mode !== 'practice');
+  const activeQuestionsOnly = allQuestions.filter(
+    (q) => q.status !== 'inactive' && q.graded !== false && q.mode !== 'practice'
+  );
 
   const solvedCount = activeQuestionsOnly.filter((q) => persisted.solvedByQuestion[q.id]).length;
 
@@ -195,8 +198,10 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         const topicTitle = (cat.title || '')
           .replace(/^Quiz\s*\d+\s*[—-]\s*/i, '')
           .trim();
-        const activeItems = cat.questions.filter((q) => q.status !== 'inactive');
-        const inactiveCount = cat.questions.length - activeItems.length;
+        // Solved denominator counts graded questions only (shown-not-graded items are excluded).
+        const activeItems = cat.questions.filter(isGradedMidtermQuestion);
+        const inactiveCount = cat.questions.filter((q) => q.status === 'inactive').length;
+        const ungradedCount = cat.questions.filter((q) => q.status !== 'inactive' && q.graded === false).length;
         const quizSolvedCount = activeItems.filter((q) =>
           Boolean(persisted.solvedByQuestion[q.id])
         ).length;
@@ -211,6 +216,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
           totalCount: cat.questions.length,
           activeCount: activeItems.length,
           inactiveCount,
+          ungradedCount,
           quizSolvedCount,
           quizFlaggedCount,
           isCompleted,
@@ -584,13 +590,17 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                 totalCount,
                 activeCount,
                 inactiveCount,
+                ungradedCount,
                 quizSolvedCount,
                 quizFlaggedCount,
                 isCompleted,
               }) => {
+                const countNotes = [];
+                if (inactiveCount > 0) countNotes.push(`${inactiveCount} câu chưa kích hoạt`);
+                if (ungradedCount > 0) countNotes.push(`${ungradedCount} câu không chấm điểm`);
                 const countDesc =
-                  inactiveCount > 0
-                    ? `${totalCount} câu hỏi (${activeCount} câu kích hoạt, ${inactiveCount} câu chưa kích hoạt)`
+                  countNotes.length > 0
+                    ? `${totalCount} câu hỏi (${activeCount} câu chấm điểm, ${countNotes.join(', ')})`
                     : `${totalCount} câu hỏi trắc nghiệm`;
                 const cardDesc = topicTitle ? `${topicTitle} · ${countDesc}` : countDesc;
                 return (

@@ -77,6 +77,25 @@ export function zcCharindex(sub, str, start = 1) {
   return idx === -1 ? 0 : idx + 1;
 }
 
+export function zcPlus(a, b) {
+  if (a === null || a === undefined || b === null || b === undefined) return null;
+  const aIsNum = typeof a === 'number' || typeof a === 'bigint';
+  const bIsNum = typeof b === 'number' || typeof b === 'bigint';
+  if (aIsNum && bIsNum) return Number(a) + Number(b);
+  if (!aIsNum && !bIsNum) return String(a) + String(b);
+  const numVal = aIsNum ? Number(a) : Number(b);
+  const strRaw = String(aIsNum ? b : a);
+  const strTrimmed = strRaw.trim();
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(strTrimmed)) {
+    throw new Error(`Conversion failed when converting the varchar value '${strRaw}' to data type numeric.`);
+  }
+  const parsed = Number(strTrimmed);
+  if (!Number.isFinite(parsed)) {
+    throw new Error(`Conversion failed when converting the varchar value '${strRaw}' to data type numeric.`);
+  }
+  return numVal + parsed;
+}
+
 export function zcConcat(...args) {
   return args.map((v) => (v === null || v === undefined ? '' : String(v))).join('');
 }
@@ -142,21 +161,32 @@ export function zcDatediff(unit, startVal, endVal) {
   }
 }
 
+function addUtcMonthsClamped(d, deltaMonths) {
+  const copy = new Date(d.getTime());
+  const origDay = copy.getUTCDate();
+  const totalMonths = copy.getUTCFullYear() * 12 + copy.getUTCMonth() + deltaMonths;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = totalMonths - targetYear * 12;
+  copy.setUTCFullYear(targetYear, targetMonth + 1, 0);
+  copy.setUTCDate(Math.min(origDay, copy.getUTCDate()));
+  return copy;
+}
+
 export function zcDateadd(unit, amount, dateVal) {
   const norm = normalizeDatePartUnit(unit);
   const d = parseIsoDate(dateVal);
   const n = Number(amount);
   if (!norm || !d || !Number.isFinite(n)) return null;
-  const copy = new Date(d.getTime());
+  let copy = new Date(d.getTime());
   switch (norm) {
     case 'year':
-      copy.setUTCFullYear(copy.getUTCFullYear() + Math.trunc(n));
+      copy = addUtcMonthsClamped(d, Math.trunc(n) * 12);
       break;
     case 'quarter':
-      copy.setUTCMonth(copy.getUTCMonth() + Math.trunc(n) * 3);
+      copy = addUtcMonthsClamped(d, Math.trunc(n) * 3);
       break;
     case 'month':
-      copy.setUTCMonth(copy.getUTCMonth() + Math.trunc(n));
+      copy = addUtcMonthsClamped(d, Math.trunc(n));
       break;
     case 'day':
     case 'dayofyear':
@@ -201,6 +231,10 @@ export function zcConvert(targetType, val, style = null) {
   if (s === 23) {
     const d = parseIsoDate(val);
     return d ? formatUtcDate(d, false) : String(val);
+  }
+  if (s === 102) {
+    const d = parseIsoDate(val);
+    return d ? formatUtcDate(d, false).replace(/-/g, '.') : String(val);
   }
   if (s === 21 || s === 120 || s === 121) {
     const d = parseIsoDate(val);
@@ -268,6 +302,7 @@ export function registerSqliteFunctions(db) {
 
   register('zc_charindex', -1, (_ctx, ...args) => zcCharindex(args[0], args[1], args[2] ?? 1));
   register('zc_concat', -1, (_ctx, ...args) => zcConcat(...args));
+  register('zc_plus', 2, (_ctx, a, b) => zcPlus(a, b));
   register('zc_datepart', 2, (_ctx, unit, val) => zcDatepart(unit, val));
   register('zc_datediff', 3, (_ctx, unit, startVal, endVal) => zcDatediff(unit, startVal, endVal));
   register('zc_dateadd', 3, (_ctx, unit, amount, dateVal) => zcDateadd(unit, amount, dateVal));

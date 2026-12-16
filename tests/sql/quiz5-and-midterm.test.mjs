@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { registerSqliteFunctions } from '../../src/utils/sql/sqliteFunctions.js';
 import { splitSqlStatements, transpileTsql } from '../../src/utils/sql/tsqlTranspiler.js';
 import { compareSqlResultSets } from '../../src/utils/sql/sqlResultComparator.js';
-import { gradeMidtermQuestion, reorderList } from '../../src/utils/sql/midtermQuizGrader.js';
+import { gradeMidtermQuestion, isGradedMidtermQuestion, reorderList } from '../../src/utils/sql/midtermQuizGrader.js';
 import { parseSanitizedSvgTree, sanitizeSvgMarkup, stripRawMarkupFromText } from '../../src/utils/sql/svgSanitizer.js';
 import { DATABASE_SET_SHORT_LABELS, getShortDatabaseSetLabel } from '../../src/utils/sql/databaseTestLabels.js';
 import { emptyMockTestState } from '../../src/utils/sql/sqlMockTestStore.js';
@@ -44,7 +47,7 @@ function runSqlOnDb(sqlite3, db, rawSql) {
   return { columns, rows };
 }
 
-test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (49 practice), Midterm Quizzes (47 active + 2 inactive) match Step 0', () => {
+test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (49 practice), Midterm Quizzes (47 graded + 2 shown-not-graded) match Step 0', () => {
   assert.equal(quiz5Data.questions.length, 10);
   assert.equal(quiz5Raw.includes('"referenceSql"'), false, 'quiz5.json must not expose referenceSql');
   for (const q of quiz5Data.questions) {
@@ -64,18 +67,24 @@ test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (49 practice), Midterm
     }
   }
 
+  // Phụ lục 5 Phần B (B.5): Quiz 3 Q19–Q20 become "shown, not graded" (status active + graded: false).
+  // The graded denominator (20 for Quiz 3, 47 overall) must stay exactly as before Phần B.
   const mtCounts = midtermData.quizzes.map((qz) => ({
     id: qz.id,
     total: qz.questions.length,
     active: qz.questions.filter((q) => q.status === 'active').length,
     inactive: qz.questions.filter((q) => q.status !== 'active').length,
+    graded: qz.questions.filter((q) => isGradedMidtermQuestion(q)).length,
+    ungraded: qz.questions.filter((q) => q.status === 'active' && q.graded === false).length,
   }));
   assert.deepEqual(mtCounts, [
-    { id: 'database-quiz-1', total: 10, active: 10, inactive: 0 },
-    { id: 'database-quiz-2', total: 10, active: 10, inactive: 0 },
-    { id: 'database-quiz-3', total: 22, active: 20, inactive: 2 },
-    { id: 'database-quiz-7', total: 7, active: 7, inactive: 0 },
+    { id: 'database-quiz-1', total: 10, active: 10, inactive: 0, graded: 10, ungraded: 0 },
+    { id: 'database-quiz-2', total: 10, active: 10, inactive: 0, graded: 10, ungraded: 0 },
+    { id: 'database-quiz-3', total: 22, active: 22, inactive: 0, graded: 20, ungraded: 2 },
+    { id: 'database-quiz-7', total: 7, active: 7, inactive: 0, graded: 7, ungraded: 0 },
   ]);
+  assert.equal(mtCounts.reduce((sum, c) => sum + c.graded, 0), 47, 'Graded Mid-term denominator must stay 47');
+  assert.equal(midtermRaw.includes('"sampleAnswer"'), false, 'midtermQuizzes.json must not expose sampleAnswer');
 
   assert.equal(midtermRaw.includes('"correctIds"'), false, 'midtermQuizzes.json must not expose correctIds');
   assert.equal(midtermRaw.includes('"expectedOrder"'), false, 'midtermQuizzes.json must not expose expectedOrder');
@@ -251,11 +260,25 @@ test('Mid-term grader handles single, multi, ordering, matching, text, inactive,
     assert.equal(gradeMidtermQuestion(matchQ, matchKey.expectedMap, matchKey).pass, true, `Q${num} exact passes`);
   }
 
-  // Inactive (Quiz 3 Q19, Q20)
-  const q19 = q3.find((q) => q.number === 19);
-  const res19 = gradeMidtermQuestion(q19, 'anything', null);
-  assert.equal(res19.pass, false);
-  assert.equal(res19.inactive, true);
+  // Inactive branch stays covered (no Mid-term question is inactive after Phụ lục 5 Phần B)
+  const resInactive = gradeMidtermQuestion({ ...q3[0], status: 'inactive' }, 'anything', null);
+  assert.equal(resInactive.pass, false);
+  assert.equal(resInactive.inactive, true);
+  assert.equal(gradeMidtermQuestion(null, 'anything', null).inactive, true);
+
+  // Shown-not-graded (Quiz 3 Q19, Q20): never pass/fail, never inactive, sample answer surfaced from the lazy key
+  for (const num of [19, 20]) {
+    const ungradedQ = q3.find((q) => q.number === num);
+    const ungradedKey = MIDTERM_QUIZ_KEYS[ungradedQ.id];
+    for (const submission of ['', 'anything', ungradedKey.sampleAnswer]) {
+      const res = gradeMidtermQuestion(ungradedQ, submission, ungradedKey);
+      assert.equal(res.ungraded, true, `Q${num} must be reported as ungraded`);
+      assert.equal(res.pass, false, `Q${num} must never count as correct`);
+      assert.equal(Boolean(res.inactive), false, `Q${num} must not be inactive`);
+      assert.equal(res.sampleAnswer, ungradedKey.sampleAnswer, `Q${num} must surface the sample answer`);
+    }
+    assert.equal(gradeMidtermQuestion(ungradedQ, 'anything', null).ungraded, true, `Q${num} missing key stays ungraded`);
+  }
 });
 
 test('P0a: SVG snapshot matches baseline, zero raw HTML/SVG in displayed text, and SVG sanitizer blocks XSS payloads', () => {
@@ -494,4 +517,297 @@ test('P0g-1e: All 49 Midterm questions have non-empty stems and inline Markdown 
 
   const spacedTokens = tokenizeInlineMarkdown('A * B <svg><script>alert(1)</script></svg>');
   assert.deepEqual(spacedTokens, [{ type: 'text', text: 'A * B' }]);
+});
+
+test('H3 (Phụ lục 5 Phần A): lazy quiz5Answers module matches quiz-5-reference-sql fixture verbatim (10/10)', async () => {
+  const { QUIZ_5_ANSWERS } = await import('../../src/data/database/quiz5Answers.js');
+  const expectedById = quiz5Ref.referenceSqlByQuestionId;
+  const expectedKeys = Object.keys(expectedById).sort();
+  assert.equal(Object.keys(QUIZ_5_ANSWERS).length, 10);
+  assert.deepEqual(Object.keys(QUIZ_5_ANSWERS).sort(), expectedKeys);
+  for (const [id, expectedSql] of Object.entries(expectedById)) {
+    assert.strictEqual(QUIZ_5_ANSWERS[id], expectedSql, `${id} must match fixture referenceSqlByQuestionId verbatim`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phụ lục 5 Phần B — Exercise 2 prompts restored from `lec8 exercise 2.2.txt`
+// (SHA-256 0c7ba030…2ea5), Bài 26–30 on AdventureWorksDW2020, Practice reference
+// answers (Claude-authored, Phụ lục Đ) and Quiz 3 Q19–Q20 shown-not-graded.
+// ---------------------------------------------------------------------------
+const PART_B_BASE_COMMIT = 'ecab8af';
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const FINAL_EX_FIXTURE_SHA256 = 'a798e8e056414888651155a22849599b3f65c856798e0488bd2c6a9d7484e940';
+const EX2_TRUNCATED_IDS = [
+  'db-ex2-q01', 'db-ex2-q02', 'db-ex2-q04', 'db-ex2-q05', 'db-ex2-q06', 'db-ex2-q07', 'db-ex2-q11', 'db-ex2-q12',
+  'db-ex2-q13', 'db-ex2-q15', 'db-ex2-q17', 'db-ex2-q18', 'db-ex2-q19', 'db-ex2-q20', 'db-ex2-q21', 'db-ex2-q22',
+  'db-ex2-q23', 'db-ex2-q24', 'db-ex2-q25', 'db-ex2-q26', 'db-ex2-q27', 'db-ex2-q28', 'db-ex2-q29', 'db-ex2-q30',
+];
+const DW2020_IDS = ['db-ex2-q26', 'db-ex2-q27', 'db-ex2-q28', 'db-ex2-q29', 'db-ex2-q30'];
+const SQLITE_FILE_BY_DB_ID = {
+  adventureworks: 'adventureworks.sqlite',
+  adventureworksdw2019: 'AdventureWorksDW2019.sqlite',
+  adventureworksdw2020: 'AdventureWorksDW2020.sqlite',
+};
+
+function collapseWs(text) {
+  return String(text || '').replace(/\s+/g, ' ').trim();
+}
+
+function allFinalExerciseQuestions(data) {
+  return data.sets.flatMap((s) => s.questions.map((q) => ({ ...q, _setId: s.id })));
+}
+
+function readFinalExercisesFixture() {
+  const bytes = readFileSync(new URL('./fixtures/final-exercises-reference-sql.json', import.meta.url));
+  return { bytes, json: JSON.parse(bytes.toString('utf8')) };
+}
+
+test('Phụ lục 5 Phần B (B.2/B.3): 30 Exercise 2 prompts restored verbatim (Context + Requirements, VI/EN), Bài 26–30 on DW2020, other fields untouched', () => {
+  const baseRaw = execFileSync('git', ['show', `${PART_B_BASE_COMMIT}:src/data/database/finalExercises.json`], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  });
+  const baseData = JSON.parse(baseRaw);
+  const baseQuestions = allFinalExerciseQuestions(baseData);
+  const curQuestions = allFinalExerciseQuestions(finalExData);
+  assert.deepEqual(curQuestions.map((q) => q.id), baseQuestions.map((q) => q.id), 'Question ids/order must be unchanged');
+  assert.deepEqual(
+    finalExData.sets.map(({ questions: _questions, ...rest }) => rest),
+    baseData.sets.map(({ questions: _questions, ...rest }) => rest),
+    'Set-level metadata must be unchanged'
+  );
+
+  // The baseline really had the 24 truncated prompts listed in Phụ lục 5 B.0
+  assert.deepEqual(
+    baseQuestions.filter((q) => (q.promptVn || '').length === 500).map((q) => q.id),
+    EX2_TRUNCATED_IDS
+  );
+
+  for (const [idx, cur] of curQuestions.entries()) {
+    const base = baseQuestions[idx];
+    for (const field of ['id', 'number', 'title', 'summary', 'mode', 'status', 'keyStatus', 'source', 'examples', 'promptEn']) {
+      assert.deepEqual(cur[field], base[field], `${cur.id}.${field} must be unchanged`);
+    }
+    assert.deepEqual(Object.keys(cur).sort(), Object.keys(base).sort(), `${cur.id} must not gain or lose fields`);
+    const expectedDb = DW2020_IDS.includes(cur.id) ? 'adventureworksdw2020' : base.databaseId;
+    assert.equal(cur.databaseId, expectedDb, `${cur.id} databaseId`);
+
+    const promptVn = cur.promptVn || '';
+    const lastChar = promptVn.slice(-1);
+    assert.equal(
+      promptVn.length === 500 && /[\p{L}\p{N}]/u.test(lastChar),
+      false,
+      `${cur.id} promptVn must not be cut at exactly 500 characters mid-word`
+    );
+
+    if (cur._setId === 'database-exercise-2') {
+      assert.ok(collapseWs(promptVn).includes(collapseWs(base.promptVn)), `${cur.id}: old prompt must be a substring of the restored prompt`);
+      assert.ok(promptVn.startsWith('Bối cảnh / Context\nVI: '), `${cur.id} must start with the Context section (VI first)`);
+      assert.ok(promptVn.includes('\n\nYêu cầu / Requirements\nVI: '), `${cur.id} must contain the Requirements section on its own paragraph`);
+      assert.ok(/\nEN: /.test(promptVn), `${cur.id} must keep EN text on its own line`);
+      assert.ok(promptVn.indexOf('Bối cảnh / Context') < promptVn.indexOf('Yêu cầu / Requirements'), `${cur.id} section order`);
+      if (EX2_TRUNCATED_IDS.includes(cur.id)) {
+        assert.ok(promptVn.length > base.promptVn.length, `${cur.id} must be longer than the truncated baseline`);
+      }
+    } else {
+      assert.equal(cur.promptVn, base.promptVn, `${cur.id} (Exercise 1/3) promptVn must be unchanged`);
+    }
+  }
+
+  const ex2 = finalExData.sets.find((s) => s.id === 'database-exercise-2').questions;
+  const byNumber = (n) => collapseWs(ex2.find((q) => q.number === n).promptVn);
+  const requiredPhrases = [
+    [15, 'trên 10.000 và mua ít nhất 3 đơn hàng'],
+    [22, 'SellEndDate IS NULL'],
+    [22, "'BK-'"],
+    [26, 'BaseRate × 2.080 giờ'],
+    [27, 'AccountKey từ 60 đến'],
+    [27, 'năm 2019'],
+    [30, "'Champions'"],
+  ];
+  for (const [n, phrase] of requiredPhrases) {
+    assert.ok(byNumber(n).includes(phrase), `Bài ${n} must contain "${phrase}"`);
+  }
+  // Extra/discussion questions are kept, and sub-items are on separate lines
+  assert.ok(byNumber(2).includes('Câu hỏi thêm / Extra question'), 'Bài 2 must keep the Extra question');
+  assert.ok(byNumber(13).includes('Câu hỏi thảo luận / Discussion'), 'Bài 13 must keep the Discussion section');
+  const ex5 = ex2.find((q) => q.number === 5).promptVn;
+  assert.ok(ex5.includes('\n(b) ') && ex5.includes('\n(c) '), 'Bài 5 sub-items (b)/(c) must start on their own lines');
+  assert.ok(/\n'Champions' : /.test(ex2.find((q) => q.number === 30).promptVn), 'Bài 30 segment rules must be on their own lines');
+});
+
+test('Phụ lục 5 Phần B (B.4): lazy finalExercisesAnswers module matches the Phụ lục Đ fixture 1:1 (49/49), and finalExercises.json holds no answer SQL', async () => {
+  const { bytes, json: fixture } = readFinalExercisesFixture();
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), FINAL_EX_FIXTURE_SHA256, 'Fixture must be the exact Phụ lục Đ JSON block');
+  const { FINAL_EXERCISES_ANSWERS } = await import('../../src/data/database/finalExercisesAnswers.js');
+  const allIds = allFinalExerciseQuestions(finalExData).map((q) => q.id);
+  assert.equal(allIds.length, 49);
+  assert.deepEqual(Object.keys(fixture).sort(), [...allIds].sort(), 'Fixture keys must be exactly the 49 Practice ids');
+  assert.equal(Object.keys(FINAL_EXERCISES_ANSWERS).length, 49);
+  assert.deepEqual(Object.keys(FINAL_EXERCISES_ANSWERS).sort(), [...allIds].sort());
+  for (const id of allIds) {
+    assert.strictEqual(FINAL_EXERCISES_ANSWERS[id], fixture[id], `${id} must match the fixture verbatim`);
+  }
+
+  for (const key of ['"referenceSql"', '"answerSql"', '"solution"', '"answer"', '"sampleAnswer"']) {
+    assert.equal(finalExRaw.includes(key), false, `finalExercises.json must not contain ${key}`);
+  }
+  const collapsedRaw = collapseWs(finalExRaw);
+  for (const [id, sql] of Object.entries(fixture)) {
+    assert.equal(finalExRaw.includes(JSON.stringify(sql).slice(1, -1)), false, `${id} answer leaked verbatim into finalExercises.json`);
+    if (sql.split('\n').length >= 3) {
+      assert.equal(collapsedRaw.includes(collapseWs(sql)), false, `${id} answer leaked (whitespace-collapsed) into finalExercises.json`);
+    }
+  }
+
+  const sqlWsSrc = readFileSync(new URL('../../src/components/database/SqlMockTestWorkspace.jsx', import.meta.url), 'utf8');
+  assert.ok(sqlWsSrc.includes("import('../../data/database/finalExercisesAnswers.js')"), 'Practice answers must be lazy-loaded');
+  assert.ok(sqlWsSrc.includes('Xem đáp án tham khảo'), 'Practice must expose the "Xem đáp án tham khảo" button');
+  assert.ok(sqlWsSrc.includes('Đáp án tham khảo (không phải đáp án chính thức)'), 'Practice answer box title must disclaim official status');
+  for (const rel of ['../../src/components/database/SqlMockTestWorkspace.jsx', '../../src/components/database/DatabaseTestsView.jsx']) {
+    const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.equal(/import\s+[^;]*from\s+['"][^'"]*finalExercisesAnswers/.test(src), false, `${rel} must not statically import finalExercisesAnswers`);
+  }
+});
+
+test('Phụ lục 5 Phần B (B.7.3): 49 Practice answers run via transpileTsql + SQLite on their databaseId and fall into exactly the 4 documented groups', async () => {
+  const { json: fixture } = readFinalExercisesFixture();
+  const sqlite3 = await sqlite3InitModule();
+  const dbs = new Map();
+  const openDb = (dbId) => {
+    if (dbs.has(dbId)) return dbs.get(dbId);
+    const file = SQLITE_FILE_BY_DB_ID[dbId];
+    assert.ok(file, `Unknown databaseId ${dbId}`);
+    const bytes = new Uint8Array(readFileSync(new URL(`../../.local/sql-dbs/${file}`, import.meta.url)));
+    const p = sqlite3.wasm.allocFromTypedArray(bytes);
+    const db = new sqlite3.oo1.DB();
+    sqlite3.capi.sqlite3_deserialize(
+      db.pointer,
+      'main',
+      p,
+      bytes.byteLength,
+      bytes.byteLength,
+      sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite3.capi.SQLITE_DESERIALIZE_READONLY
+    );
+    registerSqliteFunctions(db);
+    dbs.set(dbId, db);
+    return db;
+  };
+  const runAll = (dbId, rawSql) => {
+    const tr = transpileTsql(rawSql);
+    if (tr.error) return { stage: 'transpile', error: tr.error, results: [] };
+    const results = [];
+    try {
+      for (const batch of tr.batches) {
+        if (!batch.translatedSql) continue;
+        for (const stmtSql of splitSqlStatements(batch.translatedSql)) {
+          const columns = [];
+          const rows = [];
+          openDb(dbId).exec({ sql: stmtSql, rowMode: 'array', columnNames: columns, callback: (row) => rows.push([...row]) });
+          if (columns.length > 0) results.push({ columns: [...columns], rows });
+        }
+      }
+    } catch (err) {
+      return { stage: 'sqlite', error: String(err?.message || err), results };
+    }
+    return { stage: null, error: null, results };
+  };
+
+  const NOT_RUNNABLE = {
+    'db-ex2-q05': { stage: 'transpile', pattern: /TOP \.\.\. WITH TIES/ },
+    'db-ex2-q09': { stage: 'sqlite', pattern: /no such column: MONTH/ },
+    'db-ex3-q06': { stage: 'sqlite', pattern: /no such function: ROLLUP/ },
+  };
+  const KNOWN_TRANSPILER_BUGS = [];
+  const MISSING_DATA = ['db-ex2-q19'];
+
+  const questions = allFinalExerciseQuestions(finalExData);
+  const reasonable = [];
+  try {
+    for (const q of questions) {
+      const out = runAll(q.databaseId, fixture[q.id]);
+      if (NOT_RUNNABLE[q.id]) {
+        assert.equal(out.stage, NOT_RUNNABLE[q.id].stage, `${q.id} must currently fail at the ${NOT_RUNNABLE[q.id].stage} stage`);
+        assert.match(out.error, NOT_RUNNABLE[q.id].pattern, `${q.id} failure reason`);
+        continue;
+      }
+      assert.equal(out.error, null, `${q.id} must run without error on ${q.databaseId}: ${out.error}`);
+      assert.ok(out.results.length >= 1, `${q.id} must contain at least one SELECT`);
+
+      if (q.id === 'db-ex1-q04') {
+        const dates = new Set(out.results[0].rows.map((r) => r[out.results[0].columns.indexOf('OrderDate')]));
+        assert.ok([...dates].every((d) => /^\d{4}\.\d{2}\.\d{2}$/.test(String(d))), 'CONVERT(..., 102) yields yyyy.mm.dd');
+        assert.deepEqual([...dates], ['2008.06.01']);
+        reasonable.push(q.id);
+      } else if (q.id === 'db-ex3-q12') {
+        const first = out.results[0];
+        const plusIdx = first.columns.indexOf('Full Name');
+        const concatIdx = first.columns.indexOf('Full Name 2');
+        assert.ok(first.rows.length > 0);
+        assert.ok(
+          first.rows.every((r) => typeof r[plusIdx] === 'string' && r[plusIdx].length > 0 && r[plusIdx] === r[concatIdx]),
+          '"+" string concatenation must match CONCAT_WS Full Name 2 on every row'
+        );
+        reasonable.push(q.id);
+      } else if (q.id === 'db-ex2-q29') {
+        assert.equal(out.results.length, 3, 'Bài 29 has (a) DATEADD query, (a) alternative query and (b) DimDate check');
+        const [viaDateAdd, viaMonthMath, dimDate] = out.results;
+        assert.ok(viaDateAdd.rows.length > 0);
+        assert.equal(viaDateAdd.rows.length, viaMonthMath.rows.length);
+        assert.deepEqual(viaDateAdd.rows, viaMonthMath.rows, 'DATEADD(MONTH, 6, ...) month-end clamping matches alternative fiscal formula');
+        assert.deepEqual(dimDate.rows, [['2019-06-30', 2019, 4], ['2019-07-01', 2020, 1]], 'DimDate fiscal calendar check');
+        reasonable.push(q.id);
+      } else if (q.id === 'db-ex2-q19') {
+        assert.deepEqual(out.results.map((r) => r.rows.length), [0], 'Bài 19 returns 0 rows on the local subset');
+        const minDate = runAll(q.databaseId, 'SELECT MIN(MovementDate) AS MinDate FROM dbo.FactProductInventory;');
+        assert.equal(minDate.results[0].rows[0][0], '2014-01-28', 'Local FactProductInventory subset starts on 2014-01-28 (no 2013 rows)');
+      } else {
+        for (const [sIdx, rs] of out.results.entries()) {
+          assert.ok(rs.rows.length >= 1, `${q.id} SELECT #${sIdx + 1} must return at least 1 row`);
+        }
+        reasonable.push(q.id);
+      }
+    }
+  } finally {
+    for (const db of dbs.values()) db.close();
+  }
+
+  const allIds = questions.map((q) => q.id);
+  const expectedReasonable = allIds.filter(
+    (id) => !NOT_RUNNABLE[id] && !KNOWN_TRANSPILER_BUGS.includes(id) && !MISSING_DATA.includes(id)
+  );
+  assert.equal(Object.keys(NOT_RUNNABLE).length, 3);
+  assert.equal(KNOWN_TRANSPILER_BUGS.length, 0);
+  assert.equal(MISSING_DATA.length, 1);
+  assert.equal(expectedReasonable.length, 45);
+  assert.deepEqual(reasonable, expectedReasonable, 'Exactly 45 answers run cleanly with verified output');
+});
+
+test('Phụ lục 5 Phần B (B.5): Quiz 3 Q19–Q20 are shown-not-graded with lazy sample answers, and graded denominators stay unchanged', () => {
+  const q3 = midtermData.quizzes.find((qz) => qz.id === 'database-quiz-3').questions;
+  const expectedSamples = {
+    'db-quiz3-q19': 'Mỗi sinh viên đăng ký tối thiểu 0 và tối đa nhiều môn học.',
+    'db-quiz3-q20': 'Mỗi môn học có tối thiểu 1 và tối đa nhiều sinh viên đăng ký.',
+  };
+  for (const [id, sample] of Object.entries(expectedSamples)) {
+    const q = q3.find((item) => item.id === id);
+    assert.equal(q.status, 'active', `${id} must be shown`);
+    assert.equal(q.graded, false, `${id} must be marked graded: false`);
+    assert.equal(q.type, 'text');
+    assert.equal('inactiveReason' in q, false, `${id} must drop the stale inactiveReason`);
+    assert.equal(isGradedMidtermQuestion(q), false);
+    assert.equal(MIDTERM_QUIZ_KEYS[id].graded, false);
+    assert.strictEqual(MIDTERM_QUIZ_KEYS[id].sampleAnswer, sample, `${id} sample answer must match Phụ lục 5 B.5 verbatim`);
+    assert.equal(midtermRaw.includes(sample), false, `${id} sample answer must not be in midtermQuizzes.json`);
+  }
+  assert.equal(isGradedMidtermQuestion({ status: 'active' }), true);
+  assert.equal(isGradedMidtermQuestion({ status: 'inactive' }), false);
+  assert.equal(isGradedMidtermQuestion(null), false);
+
+  const midtermSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  const testsViewSrc = readFileSync(new URL('../../src/components/database/DatabaseTestsView.jsx', import.meta.url), 'utf8');
+  assert.ok(midtermSrc.includes('quizQuestions.filter(isGradedMidtermQuestion)'), 'Workspace progress/score must count graded questions only');
+  assert.ok(midtermSrc.includes('midterm-sample-answer-'), 'Workspace must render the sample answer after Check');
+  assert.ok(testsViewSrc.includes('isGradedMidtermQuestion'), 'Tests list Solved denominators must count graded questions only');
 });

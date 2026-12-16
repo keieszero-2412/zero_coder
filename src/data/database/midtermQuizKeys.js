@@ -349,6 +349,18 @@ export const MIDTERM_QUIZ_KEYS = {
     "explanation": "*Một ca học (A class session)* đại diện cho thực thể liên kết (Associative Entity) gắn kết giữa các thực thể mạnh như Lớp học, Giảng viên và Sinh viên theo khung giờ cụ thể, trong khi các lựa chọn còn lại đều là thực thể mạnh độc lập.",
     "explanationSource": "source"
   },
+  "db-quiz3-q19": {
+    "type": "text",
+    "graded": false,
+    "sampleAnswer": "Mỗi sinh viên đăng ký tối thiểu 0 và tối đa nhiều môn học.",
+    "sampleAnswerSource": "generated"
+  },
+  "db-quiz3-q20": {
+    "type": "text",
+    "graded": false,
+    "sampleAnswer": "Mỗi môn học có tối thiểu 1 và tối đa nhiều sinh viên đăng ký.",
+    "sampleAnswerSource": "generated"
+  },
   "db-quiz3-q21": {
     "type": "multi",
     "correctIds": [

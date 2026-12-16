@@ -129,3 +129,70 @@ test('Mock Test 1 test-only reference SQL fixture (Q1-Q14) passes compareSqlResu
     db.close();
   }
 });
+
+const EXPECTED_Q15_SQL =
+  "SELECT Name, Color, ListPrice,\n" +
+  "       ListPrice - LAG(ListPrice) OVER (PARTITION BY Color ORDER BY ListPrice DESC) AS PriceDrop\n" +
+  "FROM SalesLT.Product\n" +
+  "WHERE Color IN ('Red', 'Black')\n" +
+  "ORDER BY Color, ListPrice DESC\n" +
+  "LIMIT 10;";
+
+test('H3: lazy mockTest1Answers module has 15 keys (Q1-Q14 match Moodle fixture 1-to-1, Q15 passes compareSqlResultSets)', async () => {
+  const { MOCK_TEST_1_ANSWERS } = await import('../../src/data/database/mockTest1Answers.js');
+  const expectedKeys = Array.from({ length: 15 }, (_, i) => `db-mock1-q${String(i + 1).padStart(2, '0')}`);
+  assert.deepEqual(Object.keys(MOCK_TEST_1_ANSWERS).sort(), expectedKeys);
+  assert.equal(Object.keys(MOCK_TEST_1_ANSWERS).length, 15);
+
+  for (let i = 1; i <= 14; i++) {
+    const id = `db-mock1-q${String(i).padStart(2, '0')}`;
+    assert.strictEqual(MOCK_TEST_1_ANSWERS[id], refSqlFixture[id], `${id} must match Moodle fixture verbatim`);
+  }
+
+  assert.strictEqual(MOCK_TEST_1_ANSWERS['db-mock1-q15'], EXPECTED_Q15_SQL);
+
+  const q15 = examData.questions.find((q) => q.id === 'db-mock1-q15');
+  assert.ok(q15, 'mockTest1.json must contain db-mock1-q15');
+
+  const sqlite3 = await sqlite3InitModule();
+  const rawBuf = readFileSync(new URL('../../.local/sql-dbs/adventureworks.sqlite', import.meta.url));
+  const bytes = new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength);
+  const p = sqlite3.wasm.allocFromTypedArray(bytes);
+  const db = new sqlite3.oo1.DB();
+  try {
+    const rc = sqlite3.capi.sqlite3_deserialize(
+      db.pointer,
+      'main',
+      p,
+      bytes.byteLength,
+      bytes.byteLength,
+      sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE | sqlite3.capi.SQLITE_DESERIALIZE_RESIZEABLE
+    );
+    assert.equal(rc, 0);
+    registerSqliteFunctions(db);
+
+    const transpiled = transpileTsql(MOCK_TEST_1_ANSWERS['db-mock1-q15']);
+    assert.equal(transpiled.error, null, `Q15 transpile error: ${transpiled.error}`);
+    const columns = [];
+    const rows = [];
+    for (const batch of transpiled.batches) {
+      if (!batch.translatedSql) continue;
+      for (const stmtSql of splitSqlStatements(batch.translatedSql)) {
+        columns.length = 0;
+        rows.length = 0;
+        db.exec({
+          sql: stmtSql,
+          rowMode: 'array',
+          columnNames: columns,
+          callback: (row) => rows.push(row),
+        });
+      }
+    }
+    const cmp = compareSqlResultSets({ columns, rows }, q15.expectedResultSet, {
+      orderSensitive: Boolean(q15.orderSensitive),
+    });
+    assert.equal(cmp.pass, true, `Q15 failed compareSqlResultSets: ${cmp.reason}`);
+  } finally {
+    db.close();
+  }
+});

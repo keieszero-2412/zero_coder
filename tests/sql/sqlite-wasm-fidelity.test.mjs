@@ -215,3 +215,128 @@ test('AdventureWorksDW2019 compiled views (vDMPrep, vTargetMail, vTimeSeries) ex
     db.close();
   }
 });
+
+function execTranspiled(db, sql) {
+  const tr = transpileTsql(sql, { strictUnsupported: true });
+  assert.equal(tr.error, null, `Transpile error: ${tr.error}`);
+  const rows = [];
+  for (const b of tr.batches) {
+    if (!b.translatedSql) continue;
+    for (const st of splitSqlStatements(b.translatedSql)) {
+      db.exec({ sql: st, rowMode: 'array', callback: (r) => rows.push(r) });
+    }
+  }
+  return rows;
+}
+
+const execScalar = (db, sql) => execTranspiled(db, sql)[0]?.[0];
+
+test('C.1 Error 1 (+): strings, NULL, numeric columns, CAST, N-strings, mixed string+number, precedence, and C.5.3 DW2019 DimEmployee', async () => {
+  const sqlite3 = await getSqlite3();
+  const awBytes = new Uint8Array(readFileSync(resolve(ROOT, '.local', 'sql-dbs', 'adventureworks.sqlite')));
+  const dwBytes = new Uint8Array(readFileSync(resolve(ROOT, '.local', 'sql-dbs', 'AdventureWorksDW2019.sqlite')));
+  const awDb = openFromBytes(sqlite3, awBytes);
+  const dwDb = openFromBytes(sqlite3, dwBytes);
+  const execOne = (db, sql) => execTranspiled(db, sql);
+
+  try {
+    assert.deepEqual(execOne(awDb, "SELECT 'a' + 'b', 'a' + NULL, 1 + 2, N'Xin ' + N'chào', CAST(123 AS VARCHAR(10)) + ' items', 1 + 2 * 3, (1 + 2) * 3, 10 - 3 + 2, +5, 1 + -2, '5' + 3;"), [
+      ['ab', null, 3, 'Xin chào', '123 items', 7, 9, 9, 5, -1, 8],
+    ]);
+
+    assert.throws(
+      () => execOne(awDb, "SELECT 'abc' + 3;"),
+      /Conversion failed|cannot convert|invalid/i,
+      'Non-numeric string + number must raise a clear error'
+    );
+
+    const custRows = execOne(awDb, "SELECT TOP 3 [FirstName] + ' ' + [LastName] AS FullName FROM SalesLT.Customer ORDER BY CustomerID;");
+    assert.equal(custRows.length, 3);
+    assert.equal(custRows[0][0], 'Orlando Gee');
+
+    const leaveRows = execOne(dwDb, 'SELECT TOP 5 EmployeeKey, VacationHours + SickLeaveHours AS TotalLeave, CAST(VacationHours AS INT) + CAST(SickLeaveHours AS INT) FROM dbo.DimEmployee ORDER BY EmployeeKey;');
+    assert.equal(leaveRows.length, 5);
+    assert.ok(leaveRows.every((r) => typeof r[1] === 'number' && r[1] === r[2] && r[1] > 0));
+
+    // C.5.3: DimEmployee + vs CONCAT_WS parity for non-null FirstName/LastName + synthetic NULL LastName
+    const empRows = execOne(
+      dwDb,
+      "SELECT EmployeeKey, MiddleName, FirstName + ' ' + ISNULL(MiddleName + ' ', '') + LastName AS PlusName, CONCAT_WS(' ', FirstName, MiddleName, LastName) AS ConcatWsName FROM dbo.DimEmployee WHERE FirstName IS NOT NULL AND LastName IS NOT NULL ORDER BY EmployeeKey;"
+    );
+    assert.ok(empRows.length > 0);
+    const midNullRows = empRows.filter((r) => r[1] === null);
+    assert.ok(midNullRows.length > 0, 'DW2019 DimEmployee must have MiddleName NULL rows');
+    for (const r of empRows) {
+      assert.strictEqual(r[2], r[3], `EmployeeKey ${r[0]} mismatch: ${r[2]} !== ${r[3]}`);
+    }
+
+    const nullLastRows = execOne(
+      dwDb,
+      "SELECT FirstName + ' ' + CAST(NULL AS NVARCHAR(50)) AS PlusNull, CONCAT_WS(' ', FirstName, CAST(NULL AS NVARCHAR(50))) AS ConcatWsNull FROM dbo.DimEmployee WHERE EmployeeKey = 1;"
+    );
+    assert.equal(nullLastRows[0][0], null, 'Synthetic NULL LastName must make + return NULL');
+    assert.ok(typeof nullLastRows[0][1] === 'string' && nullLastRows[0][1].length > 0, 'CONCAT_WS skips NULL');
+  } finally {
+    awDb.close();
+    dwDb.close();
+  }
+});
+
+test('C.1 Error 2 (CONVERT style 102): formats yyyy.mm.dd and preserves existing styles 23/120/21/121', async () => {
+  const sqlite3 = await getSqlite3();
+  const db = new sqlite3.oo1.DB();
+  registerSqliteFunctions(db);
+  try {
+    assert.equal(execScalar(db, "SELECT CONVERT(NVARCHAR(30), '2008-06-01 00:00:00', 102);"), '2008.06.01');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(10), '2020-02-29', 102);"), '2020.02.29');
+    assert.equal(execScalar(db, "SELECT CONVERT(NVARCHAR(30), CAST(NULL AS NVARCHAR(30)), 102);"), null);
+
+    // Regression checks for existing styles without changing their current behavior
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(10), '2008-06-01 00:00:00', 23);"), '2008-06-01');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(19), '2008-06-01 00:00:00', 120);"), '2008-06-01 00:00:00');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(23), '2008-06-01 00:00:00', 21);"), '2008-06-01 00:00:00');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(23), '2008-06-01 00:00:00.123', 121);"), '2008-06-01 00:00:00.123');
+  } finally {
+    db.close();
+  }
+});
+
+test('C.1 Error 3 (DATEADD month-end clamping): clamps MONTH, QUARTER, YEAR to target month end', async () => {
+  const sqlite3 = await getSqlite3();
+  const db = new sqlite3.oo1.DB();
+  registerSqliteFunctions(db);
+  try {
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 6, '2017-08-31');"), '2018-02-28');
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 1, '2020-01-31');"), '2020-02-29');
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 1, '2019-01-31');"), '2019-02-28');
+    assert.equal(execScalar(db, "SELECT DATEADD(YEAR, 1, '2020-02-29');"), '2021-02-28');
+    assert.equal(execScalar(db, "SELECT DATEADD(QUARTER, 1, '2019-11-30');"), '2020-02-29');
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, -1, '2020-03-31');"), '2020-02-29');
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 6, '2017-08-31 14:30:00');"), '2018-02-28 14:30:00');
+  } finally {
+    db.close();
+  }
+});
+
+test('C.1 Error 4 (OFFSET ... FETCH): matches deterministic row set and order on adventureworks.sqlite', async () => {
+  const sqlite3 = await getSqlite3();
+  const awBytes = new Uint8Array(readFileSync(resolve(ROOT, '.local', 'sql-dbs', 'adventureworks.sqlite')));
+  const awDb = openFromBytes(sqlite3, awBytes);
+
+  try {
+    const allOrdered = [];
+    awDb.exec({ sql: 'SELECT ProductID FROM Product ORDER BY ProductID;', rowMode: 'array', callback: (r) => allOrdered.push(r) });
+
+    const pageRows = execTranspiled(awDb, 'SELECT ProductID FROM SalesLT.Product ORDER BY ProductID OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY;');
+    assert.deepEqual(pageRows, allOrdered.slice(10, 15));
+
+    const firstRows = execTranspiled(awDb, 'SELECT ProductID FROM SalesLT.Product ORDER BY ProductID OFFSET 0 ROW FETCH FIRST 3 ROWS ONLY;');
+    assert.deepEqual(firstRows, allOrdered.slice(0, 3));
+
+    const offsetOnlyRows = execTranspiled(awDb, 'SELECT ProductID FROM SalesLT.Product ORDER BY ProductID OFFSET 10 ROWS;');
+    assert.equal(offsetOnlyRows.length, allOrdered.length - 10);
+    assert.deepEqual(offsetOnlyRows, allOrdered.slice(10));
+  } finally {
+    awDb.close();
+  }
+});

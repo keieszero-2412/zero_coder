@@ -18,7 +18,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { gradeMidtermQuestion, reorderList } from '../../utils/sql/midtermQuizGrader';
+import { gradeMidtermQuestion, isGradedMidtermQuestion, reorderList } from '../../utils/sql/midtermQuizGrader';
 import {
   parseSanitizedSvgTree,
   stripRawMarkupFromText,
@@ -114,6 +114,9 @@ function getQuestionTypeBadgeLabel(type) {
 
 function getDefaultHintText(question) {
   if (question?.hint) return question.hint;
+  if (question?.graded === false) {
+    return 'Câu tự luận, không chấm điểm. Viết câu trả lời theo ý bạn, rồi bấm Check để xem đáp án mẫu.';
+  }
   switch (question?.type) {
     case 'ordering':
       return 'Xác định bước khởi đầu và điều kiện tiên quyết trước, sau đó kiểm tra thứ tự phụ thuộc giữa các bước.';
@@ -397,6 +400,11 @@ export function MidtermQuizWorkspace({
     for (const q of quizQuestions) {
       if (q.status !== 'active') continue;
       const val = localSubmissions[q.id];
+      if (!isGradedMidtermQuestion(q)) {
+        // Shown-not-graded: reveal the sample answer only; never touch score, progress or Solved.
+        nextVerdicts[q.id] = gradeMidtermQuestion(q, val, MIDTERM_QUIZ_KEYS[q.id]);
+        continue;
+      }
       const answered = isAnsweredInSession(q, val, touchedByQuestion[q.id]);
       if (!answered) {
         nextVerdicts[q.id] = {
@@ -435,18 +443,18 @@ export function MidtermQuizWorkspace({
     onResetQuizSubmissions?.(qIds);
   };
 
-  const activeQuestions = quizQuestions.filter((q) => q.status === 'active');
-  const activeQuizCount = activeQuestions.length || quizQuestions.length;
+  const gradedQuestions = quizQuestions.filter(isGradedMidtermQuestion);
+  const activeQuizCount = gradedQuestions.length || quizQuestions.length;
   const hasChecked = Object.keys(verdictsByQuestion).length > 0;
-  const answeredCount = activeQuestions.filter((q) =>
+  const answeredCount = gradedQuestions.filter((q) =>
     isAnsweredInSession(q, localSubmissions[q.id], touchedByQuestion[q.id])
   ).length;
-  const correctCount = activeQuestions.filter((q) => verdictsByQuestion[q.id]?.pass).length;
-  const unansweredCount = activeQuestions.filter((q) => verdictsByQuestion[q.id]?.unanswered).length;
-  const wrongCount = activeQuestions.filter(
+  const correctCount = gradedQuestions.filter((q) => verdictsByQuestion[q.id]?.pass).length;
+  const unansweredCount = gradedQuestions.filter((q) => verdictsByQuestion[q.id]?.unanswered).length;
+  const wrongCount = gradedQuestions.filter(
     (q) => verdictsByQuestion[q.id] && !verdictsByQuestion[q.id].pass && !verdictsByQuestion[q.id].unanswered
   ).length;
-  const solvedInQuiz = activeQuestions.filter((q) => solvedByQuestion[q.id]).length;
+  const solvedInQuiz = gradedQuestions.filter((q) => solvedByQuestion[q.id]).length;
   const progressPercent = activeQuizCount > 0
     ? Math.round((answeredCount / activeQuizCount) * 100)
     : 0;
@@ -672,7 +680,7 @@ export function MidtermQuizWorkspace({
                     );
 
                     let btnClass = 'quiz-jump-btn';
-                    if (verdict) {
+                    if (verdict && !verdict.ungraded) {
                       if (verdict.pass) btnClass += ' correct';
                       else if (verdict.unanswered) btnClass += ' unanswered';
                       else btnClass += ' wrong';
@@ -718,8 +726,9 @@ export function MidtermQuizWorkspace({
                 const selectedMatchItemId = selectedMatchItemByQuestion[q.id] || null;
                 const itemMap = new Map((q.items || []).map((it) => [it.id, it]));
 
+                const isUngraded = !isInactive && !isGradedMidtermQuestion(q);
                 let cardClass = 'quiz-question-card';
-                if (verdict) {
+                if (verdict && !verdict.ungraded) {
                   if (verdict.pass) cardClass += ' correct-card';
                   else if (verdict.unanswered) cardClass += ' unanswered-card';
                   else cardClass += ' wrong-card';
@@ -750,7 +759,12 @@ export function MidtermQuizWorkspace({
                             Độ tin cậy thấp
                           </span>
                         )}
-                        {verdict && (
+                        {isUngraded && (
+                          <span className="zc-db-test-badge" data-testid={`midterm-ungraded-badge-${q.id}`}>
+                            Không chấm điểm
+                          </span>
+                        )}
+                        {verdict && !verdict.ungraded && (
                           verdict.pass ? (
                             <span className="zc-midterm-status-tag is-pass">
                               <CheckCircle size={14} /> Chính xác
@@ -1066,7 +1080,24 @@ export function MidtermQuizWorkspace({
                       </div>
                     )}
 
-                    {verdict && (
+                    {verdict?.ungraded && (
+                      <div
+                        className="zc-midterm-verdict is-unanswered"
+                        role="status"
+                        data-testid={`midterm-sample-answer-${q.id}`}
+                      >
+                        <div className="zc-midterm-verdict-title">
+                          <span>Câu này không chấm điểm và không tính vào tổng điểm.</span>
+                        </div>
+                        {verdict.sampleAnswer && (
+                          <div className="zc-midterm-verdict-detail">
+                            <strong>Đáp án mẫu:</strong> {verdict.sampleAnswer}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {verdict && !verdict.ungraded && (
                       <div
                         className={`zc-midterm-verdict ${verdict.pass ? 'is-pass' : verdict.unanswered ? 'is-unanswered' : 'is-fail'}`}
                         role="status"

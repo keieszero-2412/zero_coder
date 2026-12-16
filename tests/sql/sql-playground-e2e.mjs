@@ -11,6 +11,23 @@ import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-
 const mockTest1RefFixture = JSON.parse(
   readFileSync(new URL('./fixtures/mock-test-1-reference-sql.json', import.meta.url), 'utf8')
 );
+const quiz5RefFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/quiz-5-reference-sql.json', import.meta.url), 'utf8')
+);
+const finalExercisesRefFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/final-exercises-reference-sql.json', import.meta.url), 'utf8')
+);
+const QUIZ_3_SAMPLE_ANSWERS = {
+  'db-quiz3-q19': 'Mỗi sinh viên đăng ký tối thiểu 0 và tối đa nhiều môn học.',
+  'db-quiz3-q20': 'Mỗi môn học có tối thiểu 1 và tối đa nhiều sinh viên đăng ký.',
+};
+const MOCK_TEST_1_Q15_EXPECTED_SQL =
+  "SELECT Name, Color, ListPrice,\n" +
+  "       ListPrice - LAG(ListPrice) OVER (PARTITION BY Color ORDER BY ListPrice DESC) AS PriceDrop\n" +
+  "FROM SalesLT.Product\n" +
+  "WHERE Color IN ('Red', 'Black')\n" +
+  "ORDER BY Color, ListPrice DESC\n" +
+  "LIMIT 10;";
 const SELECT_ALL_KEY = process.platform === 'darwin' ? 'Meta+a' : 'Control+a';
 
 const PROJECT_ID = 'demo-zerocoder-r2';
@@ -1070,9 +1087,21 @@ async function main() {
 
     // H3: Track lazy mockTest1Answers chunk requests & verify 0 -> 1 -> 3 unlock, Reset/reload persistence, and Q2 independence
     const answerChunkRequests = [];
+    const quiz5AnswerChunkRequests = [];
+    const practiceAnswerChunkRequests = [];
+    const midtermKeyChunkRequests = [];
     page.on('request', (req) => {
+      if (/finalExercisesAnswers(?:\.js|-)/i.test(req.url())) {
+        practiceAnswerChunkRequests.push(req.url());
+      }
       if (/mockTest1Answers/i.test(req.url())) {
         answerChunkRequests.push(req.url());
+      }
+      if (/quiz5Answers(?:\.js|-)/i.test(req.url())) {
+        quiz5AnswerChunkRequests.push(req.url());
+      }
+      if (/midtermQuizKeys(?:\.js|-)/i.test(req.url())) {
+        midtermKeyChunkRequests.push(req.url());
       }
     });
     assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: 0 failed checks must hide Hint block');
@@ -1157,13 +1186,49 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
     await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
 
-    // Verify Final-term Quiz 5 Q1 passes Check & Exercise 1 shows Practice (Run SQL only) badge + USE <db> GO
+    // Verify Q15 shows Claude-authored reference answer verbatim after 3 failed Checks, Copy works, editor & Solved unchanged
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-mock1-q15"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-mock1-q15"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+      await page.keyboard.press(SELECT_ALL_KEY);
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(`SELECT ${attempt} AS BadQ15;`);
+      await page.click('[data-testid="db-test-check-btn"]');
+      await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    }
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    const q15AnswerCodeText = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
+    assert.strictEqual(
+      q15AnswerCodeText,
+      MOCK_TEST_1_Q15_EXPECTED_SQL,
+      'H3 (Phụ lục 5 Phần A): Revealed Q15 answer <code> must match Section 2 SQL verbatim'
+    );
+    await page.click('[data-testid="db-test-copy-answer-btn"]');
+    const copiedQ15Answer = await page.evaluate(() => navigator.clipboard.readText());
+    assert.strictEqual(copiedQ15Answer, MOCK_TEST_1_Q15_EXPECTED_SQL, 'H3: Copy Q15 answer button must copy exact Q15 SQL');
+    const q15EditorAfterReveal = await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').innerText();
+    assert.ok(q15EditorAfterReveal.includes('SELECT 3 AS BadQ15;'), 'H3: Revealing/copying Q15 answer must not overwrite editor');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'H3: Revealing/copying Q15 answer must not mark Solved');
+
+    // Verify Final-term Quiz 5 Q1 H3 lazy unlock/reveal/Copy/Solved preservation & Exercise 1 Practice (Run SQL only) badge + USE <db> GO (zero Hint/Answer)
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-quiz5-q01"]', { timeout: 10000 });
     assert.equal(await page.locator('[data-testid="practice-badge-db-ex1-q01"]').isVisible(), true, 'Exercise 1.1 must show Practice (Run SQL only) badge');
+    const finalSolvedBadgeBeforePractice = (await page.locator('[data-testid="db-tests-solved-badge"]').innerText()).trim();
     await page.click('[data-testid="db-test-item-db-ex1-q01"]');
     await page.waitForSelector('[data-testid="db-test-practice-badge"]', { timeout: 10000 });
     assert.equal(await page.locator('[data-testid="db-test-check-btn"]').count(), 0, 'Practice exercise must hide Check button');
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Practice exercise must not render Hint block before Run');
+    // Phụ lục 5 Phần B (B.4): "Xem đáp án tham khảo" is visible as soon as the exercise opens (no Run yet), with 0 answer-chunk requests
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 1, 'B.4: Practice must show the reference-answer button before any Run');
+    assert.equal((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()).trim(), 'Xem đáp án tham khảo', 'B.4: Practice button label');
+    assert.equal(practiceAnswerChunkRequests.length, 0, 'B.4: finalExercisesAnswers must not be requested before the click');
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 45000 });
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
     await page.keyboard.press(SELECT_ALL_KEY);
@@ -1171,6 +1236,81 @@ async function main() {
     await page.click('[data-testid="db-test-run-btn"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 30000 });
     assert.equal(await page.locator('[data-testid="db-mock-test-workspace"] table tbody tr').count(), 2, 'USE [AdventureWorksDW2019] GO query must return 2 rows');
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Practice exercise must not render Hint block after Run');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 1, 'B.4: Practice reference-answer button stays visible after Run');
+    assert.equal(practiceAnswerChunkRequests.length, 0, 'B.4: Run must not request finalExercisesAnswers');
+    await page.click('[data-testid="db-test-reset-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+
+    // B.4: button persists across reload; click loads the lazy chunk and shows the exact Phụ lục Đ answer; Copy works; editor/Solved untouched
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="db-test-item-db-ex1-q01"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-ex1-q01"]');
+    await page.waitForSelector('[data-testid="db-test-practice-badge"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    assert.equal(practiceAnswerChunkRequests.length, 0, 'B.4: finalExercisesAnswers must not be requested after reload before the click');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 45000 });
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText('SELECT 42 AS PracticeDraft;');
+    const practiceDomBefore = await page.locator('[data-testid="db-mock-test-workspace"]').innerText();
+    assert.equal(practiceDomBefore.includes('FROM SalesLT.Customer;'), false, 'B.4: answer SQL must not be in the DOM before the click');
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    assert.ok(practiceAnswerChunkRequests.length >= 1, 'B.4: clicking the button must request the lazy finalExercisesAnswers module');
+    const practiceExpected = finalExercisesRefFixture['db-ex1-q01'];
+    assert.strictEqual(
+      await page.locator('[data-testid="db-test-answer-box"] code').textContent(),
+      practiceExpected,
+      'B.4: Practice answer <code> must match Phụ lục Đ verbatim'
+    );
+    assert.ok(
+      (await page.locator('[data-testid="db-test-answer-box"] .zc-db-answer-head').innerText()).includes('Đáp án tham khảo (không phải đáp án chính thức)'),
+      'B.4: answer box title must disclaim official status'
+    );
+    await page.click('[data-testid="db-test-copy-answer-btn"]');
+    assert.strictEqual(await page.evaluate(() => navigator.clipboard.readText()), practiceExpected, 'B.4: Copy must copy the exact Practice answer');
+    assert.ok(
+      (await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').innerText()).includes('SELECT 42 AS PracticeDraft;'),
+      'B.4: revealing/copying must not overwrite the editor'
+    );
+    assert.equal(await page.locator('[data-testid="db-test-check-btn"]').count(), 0, 'B.4: Practice still has no Check');
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'B.4: Practice still has no Hint block');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'B.4: revealing/copying must not mark Solved');
+    await page.click('[data-testid="db-test-reset-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+
+    // B.2: Bài 15 shows the full VIP condition, with VI/EN on separate lines
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-ex2-q15"]', { timeout: 10000 });
+    assert.equal(
+      (await page.locator('[data-testid="db-tests-solved-badge"]').innerText()).trim(),
+      finalSolvedBadgeBeforePractice,
+      'B.4: Practice reveal must not change the Final-term Solved counter'
+    );
+    await page.click('[data-testid="db-test-item-db-ex2-q15"]');
+    await page.waitForSelector('[data-testid="db-test-prompt-vn"]', { timeout: 10000 });
+    const ex15PromptText = await page.locator('[data-testid="db-test-prompt-vn"]').innerText();
+    assert.ok(ex15PromptText.replace(/\s+/g, ' ').includes('trên 10.000 và mua ít nhất 3 đơn hàng'), 'B.2: Bài 15 must show the full VIP condition');
+    assert.ok(/\nEN: /.test(ex15PromptText) && /\nYêu cầu \/ Requirements\n/.test(ex15PromptText), 'B.2: Bài 15 sections and VI/EN must render on separate lines');
+
+    // B.3: Bài 27 runs its reference answer on AdventureWorksDW2020 and returns rows; (a)/(b) on separate lines
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-ex2-q27"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-ex2-q27"]');
+    await page.waitForSelector('[data-testid="db-test-problem-description"]', { timeout: 10000 });
+    assert.ok((await page.locator('[data-testid="db-test-problem-description"]').innerText()).includes('adventureworksdw2020'), 'B.3: Bài 27 must target adventureworksdw2020');
+    assert.ok(/\n\(b\) /.test(await page.locator('[data-testid="db-test-prompt-vn"]').innerText()), 'B.2: Bài 27 sub-item (b) must render on its own line');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 60000 });
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText(finalExercisesRefFixture['db-ex2-q27']);
+    await page.click('[data-testid="db-test-run-btn"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 30000 });
+    assert.ok(await page.locator('[data-testid="db-mock-test-workspace"] table tbody tr').count() >= 1, 'B.3: Bài 27 answer must return rows on DW2020');
+    assert.equal(await page.locator('[data-testid="db-mock-test-workspace"] .zc-sql-msg.is-error').count(), 0, 'B.3: Bài 27 run must not error');
     await page.click('[data-testid="db-test-reset-btn"]');
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
     await page.click('[data-testid="db-test-back-btn"]');
@@ -1178,11 +1318,55 @@ async function main() {
     await page.click('[data-testid="db-test-item-db-quiz5-q01"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Quiz 5 Q1 must hide Hint at 0 failed checks');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: Quiz 5 Q1 must hide Show Answer at 0 failed checks');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'H3: Quiz 5 Q1 starts unsolved');
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+      await page.keyboard.press(SELECT_ALL_KEY);
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(`SELECT ${attempt} AS BadQuiz5;`);
+      await page.click('[data-testid="db-test-check-btn"]');
+      await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    }
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    assert.equal(quiz5AnswerChunkRequests.length, 0, 'H3 (Phụ lục 5 Phần A): quiz5Answers chunk must NOT be requested after 3rd failed Check before clicking Show Answer');
+
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    assert.ok(quiz5AnswerChunkRequests.length >= 1, 'H3 (Phụ lục 5 Phần A): clicking Show Answer on Quiz 5 must request lazy quiz5Answers chunk');
+
+    const quiz5Q1Expected = quiz5RefFixture.referenceSqlByQuestionId['db-quiz5-q01'];
+    const quiz5AnswerCodeText = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
+    assert.strictEqual(
+      quiz5AnswerCodeText,
+      quiz5Q1Expected,
+      'H3 (Phụ lục 5 Phần A): Revealed Quiz 5 Q1 answer <code> must match fixture verbatim'
+    );
+    await page.click('[data-testid="db-test-copy-answer-btn"]');
+    const copiedQuiz5Answer = await page.evaluate(() => navigator.clipboard.readText());
+    assert.strictEqual(copiedQuiz5Answer, quiz5Q1Expected, 'H3: Copy Quiz 5 Q1 answer button must copy exact fixture SQL');
+    const quiz5EditorAfterReveal = await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').innerText();
+    assert.ok(quiz5EditorAfterReveal.includes('SELECT 3 AS BadQuiz5;'), 'H3: Revealing/copying Quiz 5 answer must not overwrite editor');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'H3: Revealing/copying unsolved Quiz 5 answer must not mark Solved');
+
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
     await page.keyboard.press(SELECT_ALL_KEY);
-    await page.keyboard.type('SELECT Name, Color, ListPrice FROM SalesLT.Product ORDER BY Color ASC, ListPrice DESC LIMIT 5;');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText(quiz5Q1Expected);
     await page.click('[data-testid="db-test-check-btn"]');
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
+
+    // Already Solved: toggling/revealing/copying answer keeps Solved badge intact
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { state: 'detached', timeout: 5000 });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 5000 });
+    await page.click('[data-testid="db-test-copy-answer-btn"]');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 1, 'H3: Revealing/copying answer on Solved Quiz 5 question must preserve Solved badge');
 
     // Verify Mid-term -> Tests renders 1 summary card per Quiz (B4) with zero notice/Hỗ trợ & zero pill bar
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
@@ -1197,7 +1381,30 @@ async function main() {
     assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-2"]').innerText(), '0 / 10 Solved');
     assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-3"]').innerText(), '0 / 20 Solved');
     assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-7"]').innerText(), '0 / 7 Solved');
+    // Phụ lục 5 Phần B (B.5): denominators identical to before Phần B (Quiz 3 = 20, Mid-term total = 47)
+    assert.equal((await page.locator('[data-testid="db-tests-solved-badge"]').innerText()).trim(), '0 / 47 Solved', 'B.5: Mid-term Solved denominator stays 47');
+    assert.ok(
+      (await page.locator('[data-testid="db-quiz-card-database-quiz-3"]').innerText()).includes('22 câu hỏi (20 câu chấm điểm, 2 câu không chấm điểm)'),
+      'B.5: Quiz 3 card must describe 20 graded + 2 not-graded questions'
+    );
     assert.ok((await page.locator('[data-testid="db-quiz-card-database-quiz-7"]').innerText()).includes('Solve'), 'Mid-term Quiz card must show Solve action');
+
+    // Phụ lục 5C Lượt 1 control assertion: db-quiz1-q02 (graded text question without custom hint) keeps original default hint
+    await page.click('[data-testid="db-quiz-card-database-quiz-1"]');
+    await page.waitForSelector('[data-testid="db-midterm-quiz-workspace"]', { timeout: 10000 });
+    await page.click('[data-testid="midterm-jump-btn-2"]');
+    await page.locator('[data-testid="quiz-text-input-db-quiz1-q02"]').click();
+    await page.click('[data-testid="midterm-hint-toggle"]');
+    await page.waitForSelector('[data-testid="midterm-hint-body"]', { timeout: 5000 });
+    const quiz1Q02Hint = ((await page.locator('[data-testid="midterm-hint-body"]').textContent()) || '').trim();
+    assert.strictEqual(
+      quiz1Q02Hint,
+      'Nhập từ khóa hoặc biểu thức chính xác, không dư khoảng trắng thừa.',
+      'Phụ lục 5C Lượt 1 control: db-quiz1-q02 graded text question must keep original default hint'
+    );
+    console.log('[E2E] Phụ lục 5C Lượt 1 control db-quiz1-q02 hint: PASS');
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-quiz-card-database-quiz-7"]', { timeout: 10000 });
 
     // Quiz 7 continuous render via B4 card: verify P0f full-bleed 0px gap, B7 Terminal icon, 7 cards, Check, Flag sync & Reset
     await page.click('[data-testid="db-quiz-card-database-quiz-7"]');
@@ -1250,8 +1457,10 @@ async function main() {
     await page.click(`[data-testid="ordering-up-${secondId}"]`);
     await firstOrderItem.focus();
     await page.keyboard.press('ArrowDown');
+    assert.equal(midtermKeyChunkRequests.length, 0, 'B.5: midtermQuizKeys must not be requested before the first Midterm Check');
     await page.click('[data-testid="midterm-check-btn"]');
     await page.waitForSelector('[data-testid="midterm-verdict-db-quiz7-q05"].is-fail', { timeout: 5000 });
+    assert.ok(midtermKeyChunkRequests.length >= 1, 'B.5: clicking Midterm Check must lazy-load midtermQuizKeys');
     await page.waitForSelector('[data-testid="midterm-test-results"]', { timeout: 5000 });
     assert.ok(
       ((await page.locator('[data-testid="midterm-results-score"]').textContent()) || '').includes('0 / 7'),
@@ -1305,6 +1514,33 @@ async function main() {
     assert.equal(q3Audit.optionCount, 4, 'Quiz 3 Q1 must display 4 A-D options');
     assert.equal(q3Audit.optionsHaveRawStars, false, 'Quiz 3 Q1 options must not display raw *(');
     assert.equal(q3Audit.optionsHaveEmTag, true, 'Quiz 3 Q1 options must render italicized <em> spans');
+
+    // B.5: Q19–Q20 are shown with a text box and a "Không chấm điểm" badge; typing does not move the graded progress (x / 20)
+    const q3ProgressText = async () => ((await page.locator('[data-testid="midterm-progress-card"]').innerText()) || '').replace(/\s+/g, ' ');
+    const q3ProgressBefore = await q3ProgressText();
+    assert.ok(q3ProgressBefore.includes('Tiến độ làm bài: 0 / 20 câu'), `B.5: Quiz 3 progress denominator must be 20: ${q3ProgressBefore}`);
+    for (const qid of ['db-quiz3-q19', 'db-quiz3-q20']) {
+      assert.equal(await page.locator(`[data-testid="midterm-ungraded-badge-${qid}"]`).count(), 1, `B.5: ${qid} must show the Không chấm điểm badge`);
+      assert.equal(await page.locator(`[data-testid="midterm-question-card-${qid}"] [data-testid="midterm-inactive-notice"]`).count(), 0, `B.5: ${qid} must no longer be inactive`);
+      await page.locator(`[data-testid="quiz-text-input-${qid}"]`).click();
+      await page.locator(`[data-testid="quiz-text-input-${qid}"]`).fill('Câu trả lời của người học');
+      if ((await page.locator('[data-testid="midterm-hint-body"]').count()) === 0) {
+        await page.click('[data-testid="midterm-hint-toggle"]');
+        await page.waitForSelector('[data-testid="midterm-hint-body"]', { timeout: 5000 });
+      }
+      const ungradedHintText = ((await page.locator('[data-testid="midterm-hint-body"]').textContent()) || '').trim();
+      assert.strictEqual(
+        ungradedHintText,
+        'Câu tự luận, không chấm điểm. Viết câu trả lời theo ý bạn, rồi bấm Check để xem đáp án mẫu.',
+        `Phụ lục 5C Lượt 1: ${qid} ungraded hint must match approved copy`
+      );
+    }
+    if ((await page.locator('[data-testid="midterm-hint-body"]').count()) > 0) {
+      await page.click('[data-testid="midterm-hint-toggle"]');
+      await page.waitForSelector('[data-testid="midterm-hint-body"]', { state: 'detached', timeout: 5000 });
+    }
+    assert.equal(await q3ProgressText(), q3ProgressBefore, 'B.5: answering Q19–Q20 must not change the Quiz 3 progress');
+    assert.equal(await page.locator('[data-testid^="midterm-sample-answer-"]').count(), 0, 'B.5: sample answers must stay hidden before Check');
     const progressBeforeScroll = await page.locator('[data-testid="midterm-progress-card"]').evaluate((el) => el.getBoundingClientRect());
     await page.click('[data-testid="midterm-jump-btn-15"]');
     await page.evaluate(() => new Promise((resolve) => {
@@ -1399,6 +1635,27 @@ async function main() {
     await page.click('[data-testid="midterm-check-btn"]');
     await page.waitForSelector('[data-testid="midterm-verdict-db-quiz3-q17"].is-pass', { timeout: 5000 });
 
+    // B.5: after Check, Q19–Q20 show the sample answer, are neither right nor wrong, and the score stays x / 20
+    for (const [qid, sample] of Object.entries(QUIZ_3_SAMPLE_ANSWERS)) {
+      await page.waitForSelector(`[data-testid="midterm-sample-answer-${qid}"]`, { timeout: 5000 });
+      assert.ok(
+        (await page.locator(`[data-testid="midterm-sample-answer-${qid}"]`).innerText()).includes(`Đáp án mẫu: ${sample}`),
+        `B.5: ${qid} must show the sample answer verbatim`
+      );
+      assert.equal(await page.locator(`[data-testid="midterm-verdict-${qid}"]`).count(), 0, `B.5: ${qid} must not be graded right/wrong`);
+      const num = Number(qid.slice(-2));
+      const jumpClass = await page.locator(`[data-testid="midterm-jump-btn-${num}"]`).getAttribute('class');
+      assert.equal(/\b(correct|wrong|unanswered)\b/.test(jumpClass), false, `B.5: jump pill ${num} must not show a verdict (${jumpClass})`);
+    }
+    const q3ScoreText = ((await page.locator('[data-testid="midterm-results-score"]').textContent()) || '').replace(/\s+/g, ' ');
+    assert.ok(q3ScoreText.includes('1 / 20'), `B.5: Quiz 3 score denominator must stay 20: ${q3ScoreText}`);
+    const q3Breakdown = (await page.locator('[data-testid="midterm-results-breakdown"]').textContent()) || '';
+    assert.ok(
+      q3Breakdown.includes('Đúng: 1') && q3Breakdown.includes('Sai: 0') && q3Breakdown.includes('Chưa trả lời: 19'),
+      `B.5: Quiz 3 breakdown must only count the 20 graded questions: ${q3Breakdown}`
+    );
+    assert.ok((await q3ProgressText()).includes('/ 20 câu'), 'B.5: Quiz 3 progress denominator must stay 20 after Check');
+
     // B3: Global Search Modal (Ctrl+K) in Database workspace must cover full viewport, close via Esc & backdrop click
     await page.keyboard.press('Control+k');
     await page.waitForSelector('[data-testid="global-search-backdrop"]', { timeout: 5000 });
@@ -1422,6 +1679,7 @@ async function main() {
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-quiz-card-database-quiz-3"]', { timeout: 10000 });
     assert.equal(await page.locator('[data-testid="db-quiz-progress-database-quiz-3"]').innerText(), '1 / 20 Solved');
+    assert.equal((await page.locator('[data-testid="db-tests-solved-badge"]').innerText()).trim(), '1 / 47 Solved', 'B.5: Mid-term Solved total must count graded questions only');
     assert.ok((await page.locator('[data-testid="db-quiz-flagged-database-quiz-7"]').innerText()).includes('1 Flagged'), 'Quiz 7 card must reflect 1 Flagged');
 
     // B3: Global Search Modal (Ctrl+K) on Programming route must also cover full viewport & close cleanly

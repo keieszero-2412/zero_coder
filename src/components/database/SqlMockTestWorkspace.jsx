@@ -278,7 +278,9 @@ export function SqlMockTestWorkspace({
   const canCheck = !isPractice && question.keyStatus !== 'unverified-key' && Boolean(question.expectedResultSet);
   const helpUnlockState = getSqlMockHelpUnlockState(failedCheckCount, canCheck);
   const showHintBlock = helpUnlockState.showHintBlock;
-  const showAnswerButton = helpUnlockState.showAnswerButton;
+  // Practice (Phụ lục 5 Phần B mục B.4): the reference-answer button is always available,
+  // independent of Run/Check; the answer module is only loaded after the click.
+  const showAnswerButton = isPractice || helpUnlockState.showAnswerButton;
   const activeAnswer = revealedAnswerState?.questionId === question?.id ? revealedAnswerState : null;
   const isAnswerOpen = Boolean(activeAnswer?.open);
 
@@ -331,10 +333,18 @@ export function SqlMockTestWorkspace({
     setAnswerLoading(true);
     try {
       let sqlAnswer = '';
-      if (targetExamId === 'database-mock-test-1' || targetQid.startsWith('db-mock1-')) {
+      if (targetExamId === 'database-quiz-5' || targetQid.startsWith('db-quiz5-')) {
+        const { QUIZ_5_ANSWERS } = await import('../../data/database/quiz5Answers.js');
+        if (activeQuestionIdRef.current !== targetQid) return;
+        sqlAnswer = QUIZ_5_ANSWERS?.[targetQid] || '';
+      } else if (targetExamId === 'database-mock-test-1' || targetQid.startsWith('db-mock1-')) {
         const { MOCK_TEST_1_ANSWERS } = await import('../../data/database/mockTest1Answers.js');
         if (activeQuestionIdRef.current !== targetQid) return;
         sqlAnswer = MOCK_TEST_1_ANSWERS?.[targetQid] || '';
+      } else if (isPractice) {
+        const { FINAL_EXERCISES_ANSWERS } = await import('../../data/database/finalExercisesAnswers.js');
+        if (activeQuestionIdRef.current !== targetQid) return;
+        sqlAnswer = FINAL_EXERCISES_ANSWERS?.[targetQid] || '';
       } else if (activeQuestionIdRef.current !== targetQid) {
         return;
       }
@@ -528,12 +538,12 @@ export function SqlMockTestWorkspace({
 
             <div className="problem-description-content zc-db-problem-body">
               {question.promptVn && (
-                <p className="zc-db-prompt-para" data-testid="db-test-prompt-vn">
+                <p className="zc-db-prompt-para" data-testid="db-test-prompt-vn" style={{ whiteSpace: 'pre-line' }}>
                   <strong className="zc-db-lang-tag">[VN]</strong> {question.promptVn}
                 </p>
               )}
               {question.promptEn && (
-                <p className="zc-db-prompt-para" data-testid="db-test-prompt-en">
+                <p className="zc-db-prompt-para" data-testid="db-test-prompt-en" style={{ whiteSpace: 'pre-line' }}>
                   <strong className="zc-db-lang-tag">[EN]</strong> {question.promptEn}
                 </p>
               )}
@@ -671,6 +681,8 @@ export function SqlMockTestWorkspace({
                   <span>
                     {answerLoading
                       ? 'Đang tải đáp án...'
+                      : isPractice
+                        ? (isAnswerOpen ? 'Ẩn đáp án tham khảo' : 'Xem đáp án tham khảo')
                         : (isAnswerOpen ? 'Ẩn đáp án' : 'Hiện đáp án')}
                   </span>
                 </button>
@@ -684,7 +696,7 @@ export function SqlMockTestWorkspace({
                 {isAnswerOpen && !activeAnswer?.missing && activeAnswer?.sql && (
                   <div className="zc-db-answer-box" data-testid="db-test-answer-box">
                     <div className="zc-db-answer-head">
-                      <span>Đáp án tham khảo (SQL)</span>
+                      <span>{isPractice ? 'Đáp án tham khảo (không phải đáp án chính thức)' : 'Đáp án tham khảo (SQL)'}</span>
                       <button
                         type="button"
                         className="zc-db-answer-copy-btn"

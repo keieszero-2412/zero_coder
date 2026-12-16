@@ -80,7 +80,6 @@ test('transpiler emits clear line-numbered diagnostics for unsupported T-SQL con
     { sql: 'SELECT * FROM A CROSS APPLY fn(A.id);', expected: /Not supported in this environment: CROSS APPLY \(line 1\)/ },
     { sql: 'SELECT FORMAT(OrderDate, \'yyyy-MM\') FROM Sales;', expected: /Not supported in this environment: FORMAT\(\) \(line 1\)/ },
     { sql: 'SELECT STRING_AGG(Name, \',\') FROM Product;', expected: /Not supported in this environment: STRING_AGG\(\) \(line 1\)/ },
-    { sql: 'SELECT * FROM Product ORDER BY ProductID OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY;', expected: /Not supported in this environment: OFFSET \.\.\. FETCH \(line 1\)/ },
     { sql: 'SELECT TOP 5 WITH TIES ProductID FROM Product ORDER BY ListPrice;', expected: /Not supported in this environment: TOP \.\.\. WITH TIES \(line 1\)/ },
   ];
 
@@ -137,4 +136,33 @@ test('P1: GO inside strings/identifiers/comments never splits, GO <n> validates 
   assert.equal(useBracketed.batches[0].useDatabase, 'AdventureWorksDW2019');
   assert.equal(useBracketed.batches[0].sqlAfterUse, '');
   assert.match(useBracketed.batches[1].translatedSql, /LIMIT 2/);
+});
+
+test('C.1 Error 1: transpiler rewrites binary + to zc_plus while preserving unary +/- and *,/,% precedence', () => {
+  const res = transpileTsql(
+    "SELECT 'a' + 'b', N'Xin ' + N'chào', [FirstName] + ' ' + [LastName], CAST(123 AS VARCHAR(10)) + ' items', 1 + 2 * 3, +5, 1 + -2 FROM SalesLT.Customer;"
+  );
+  assert.equal(res.error, null);
+  const q = res.batches[0].translatedSql;
+  assert.match(q, /zc_plus\('a', 'b'\)/);
+  assert.match(q, /zc_plus\('Xin ', 'chào'\)/);
+  assert.match(q, /zc_plus\(zc_plus\("FirstName", ' '\), "LastName"\)/);
+  assert.match(q, /zc_plus\(CAST\(123 AS TEXT\), ' items'\)/);
+  assert.match(q, /zc_plus\(1, 2 \* 3\)/);
+  assert.match(q, /\+5/);
+  assert.match(q, /zc_plus\(1, -2\)/);
+});
+
+test('C.1 Error 4: transpiler supports OFFSET ... FETCH and OFFSET without FETCH', () => {
+  const res1 = transpileTsql('SELECT ProductID FROM SalesLT.Product ORDER BY ProductID OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY;', { strictUnsupported: true });
+  assert.equal(res1.error, null);
+  assert.equal(res1.batches[0].translatedSql, 'SELECT ProductID FROM Product ORDER BY ProductID LIMIT 5 OFFSET 10;');
+
+  const res2 = transpileTsql('SELECT ProductID FROM SalesLT.Product ORDER BY ProductID OFFSET 0 ROW FETCH FIRST 3 ROWS ONLY;', { strictUnsupported: true });
+  assert.equal(res2.error, null);
+  assert.equal(res2.batches[0].translatedSql, 'SELECT ProductID FROM Product ORDER BY ProductID LIMIT 3 OFFSET 0;');
+
+  const res3 = transpileTsql('SELECT ProductID FROM SalesLT.Product ORDER BY ProductID OFFSET 10 ROWS;', { strictUnsupported: true });
+  assert.equal(res3.error, null);
+  assert.equal(res3.batches[0].translatedSql, 'SELECT ProductID FROM Product ORDER BY ProductID LIMIT -1 OFFSET 10;');
 });

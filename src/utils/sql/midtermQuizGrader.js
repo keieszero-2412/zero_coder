@@ -1,9 +1,25 @@
+/**
+ * A Mid-term question counts towards score, progress and Solved denominators only when it is
+ * active and not flagged as shown-not-graded (`graded: false`, Phụ lục 5 Phần B mục B.5).
+ */
+export function isGradedMidtermQuestion(question) {
+  return Boolean(question) && question.status === 'active' && question.graded !== false;
+}
+
 export function gradeMidtermQuestion(question, submission, keyEntry) {
   if (!question || question.status !== 'active') {
     return {
       pass: false,
       inactive: true,
       reason: question?.inactiveReason || 'Câu hỏi này đang ở trạng thái chưa kích hoạt.',
+    };
+  }
+  if (question.graded === false) {
+    return {
+      pass: false,
+      ungraded: true,
+      reason: 'Câu này không chấm điểm.',
+      sampleAnswer: keyEntry?.sampleAnswer || '',
     };
   }
   if (!keyEntry) {
