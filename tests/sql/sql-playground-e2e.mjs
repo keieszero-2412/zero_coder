@@ -17,6 +17,9 @@ const quiz5RefFixture = JSON.parse(
 const finalExercisesRefFixture = JSON.parse(
   readFileSync(new URL('./fixtures/final-exercises-reference-sql.json', import.meta.url), 'utf8')
 );
+const databaseCheatsheetData = JSON.parse(
+  readFileSync(new URL('../../src/data/database/databaseCheatsheet.json', import.meta.url), 'utf8')
+);
 const QUIZ_3_SAMPLE_ANSWERS = {
   'db-quiz3-q19': 'Mỗi sinh viên đăng ký tối thiểu 0 và tối đa nhiều môn học.',
   'db-quiz3-q20': 'Mỗi môn học có tối thiểu 1 và tối đa nhiều sinh viên đăng ký.',
@@ -905,17 +908,75 @@ async function main() {
       assert.equal(failures.length, 0, `${label} WCAG/responsive failures: ${failures.join('; ')}`);
     };
 
-    // 8b. Database -> Cheatsheet (Term-independent, DOM parity, 10-combo WCAG)
+    // 8b. Database -> Cheatsheet (Term-independent, table rows + T-SQL only badges from JSON, 10-combo WCAG)
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'cheatsheet')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-cheatsheet-view"]', { timeout: 15000 });
     assert.ok((await page.locator('.zc-cs-toolbar').count()) === 1, 'Database Cheatsheet must share .zc-cs-toolbar');
-    assert.ok((await page.locator('.zc-cs-item-card').count()) >= 15, 'Database Cheatsheet must render >= 15 cards');
-    assert.ok((await page.locator('[data-testid^="db-cs-not-verified-"]').count()) >= 2, 'Diagram slides must show NOT VERIFIED notice');
-    await runFixedSurfaceAudit(
-      'db-cheatsheet',
-      ['.zc-cs-item-title', '.zc-cs-item-desc', '.zc-cs-code-pre code', '.zc-db-cs-source', '.zc-cs-pill.active'],
-      ['.zc-cs-search-box', '.zc-cs-pill']
+    const tsqlOnlyVerifications = new Set(['sqlserver_verified', 'doc_only']);
+    const expectedCsRowIds = [];
+    const expectedCsTsqlOnlyIds = [];
+    for (const section of databaseCheatsheetData.sections || []) {
+      for (const row of section.commandTable?.rows || []) {
+        expectedCsRowIds.push(`db-cs-row-${section.id}-${row.no}`);
+        if (tsqlOnlyVerifications.has(row.verification)) {
+          expectedCsTsqlOnlyIds.push(`db-cs-tsql-only-${section.id}-${row.no}`);
+        }
+      }
+    }
+    const diffTestIdSet = (actualIds, expectedIds) => {
+      const counts = new Map();
+      for (const id of actualIds) counts.set(id, (counts.get(id) || 0) + 1);
+      const duplicates = [...counts.entries()].filter(([, n]) => n > 1).map(([id]) => id);
+      const expectedSet = new Set(expectedIds);
+      const actualSet = new Set(actualIds);
+      const missing = expectedIds.filter((id) => !actualSet.has(id));
+      const extra = [...actualSet].filter((id) => !expectedSet.has(id));
+      return { duplicates, missing, extra };
+    };
+    const actualCsRowIds = await page.locator('[data-testid^="db-cs-row-"]').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('data-testid'))
     );
+    const csRowDiff = diffTestIdSet(actualCsRowIds, expectedCsRowIds);
+    assert.ok(
+      actualCsRowIds.length === expectedCsRowIds.length &&
+        csRowDiff.duplicates.length === 0 &&
+        csRowDiff.missing.length === 0 &&
+        csRowDiff.extra.length === 0,
+      `Scenario 8b row set mismatch (expected=${expectedCsRowIds.length}, actual=${actualCsRowIds.length}): duplicates=${JSON.stringify(csRowDiff.duplicates)}, missing=${JSON.stringify(csRowDiff.missing)}, extra=${JSON.stringify(csRowDiff.extra)}`
+    );
+    const actualCsTsqlOnlyIds = await page.locator('[data-testid^="db-cs-tsql-only-"]').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('data-testid'))
+    );
+    const csBadgeDiff = diffTestIdSet(actualCsTsqlOnlyIds, expectedCsTsqlOnlyIds);
+    assert.ok(
+      actualCsTsqlOnlyIds.length === expectedCsTsqlOnlyIds.length &&
+        csBadgeDiff.duplicates.length === 0 &&
+        csBadgeDiff.missing.length === 0 &&
+        csBadgeDiff.extra.length === 0,
+      `Scenario 8b T-SQL only badge set mismatch (expected=${expectedCsTsqlOnlyIds.length}, actual=${actualCsTsqlOnlyIds.length}): duplicates=${JSON.stringify(csBadgeDiff.duplicates)}, missing=${JSON.stringify(csBadgeDiff.missing)}, extra=${JSON.stringify(csBadgeDiff.extra)}`
+    );
+    const csTextSelectors = [
+      '.zc-db-cs-cmd-ref-title',
+      '.zc-db-cs-table-caption',
+      '.zc-db-cs-col-cmd',
+      '.zc-db-cs-table tbody td:nth-child(4)',
+      '.zc-db-cs-example-pre code',
+      '.zc-db-cs-compat-badge.is-tsql-only',
+      '.zc-db-cs-source',
+      '.zc-cs-pill.active',
+    ];
+    const csUiSelectors = [
+      '.zc-cs-search-box',
+      '.zc-cs-pill',
+      '.zc-db-cs-example-copy',
+    ];
+    for (const sel of [...csTextSelectors, ...csUiSelectors]) {
+      assert.ok(
+        (await page.locator(sel).count()) >= 1,
+        `Scenario 8b WCAG selector must match at least 1 element: ${sel}`
+      );
+    }
+    await runFixedSurfaceAudit('db-cheatsheet', csTextSelectors, csUiSelectors);
 
     // 8c. Database -> Final-term -> Tests (Mock Test 1) + Live Check + Mid-term switch + 10-combo WCAG
     await page.setViewportSize({ width: 1280, height: 800 });

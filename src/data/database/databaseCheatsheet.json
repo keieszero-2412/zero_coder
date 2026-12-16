@@ -261,7 +261,273 @@
             "pages": "21-27"
           }
         }
-      ]
+      ],
+      "commandTable": {
+        "source": {
+          "file": "sql-commands-cheatsheet-by-lecture.md",
+          "sha256": "03bd5db30a0e7a7bdad68da5de4ad47988f117ae40c8e03d2341523b3160aebc",
+          "heading": "Lecture 08: Introduction to SQL",
+          "examplesSource": {
+            "file": "sql-commands-examples.md",
+            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+          }
+        },
+        "rows": [
+          {
+            "no": 1,
+            "category": "DML",
+            "command": "`SELECT`",
+            "explain": "Chọn và truy xuất dữ liệu từ bảng",
+            "notes": "Nhóm thao tác dữ liệu (Data Manipulation Language)",
+            "example": "SELECT EnglishProductCategoryName FROM dbo.DimProductCategory;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 2,
+            "category": "DML",
+            "command": "`INSERT`",
+            "explain": "Chèn bản ghi dữ liệu mới vào bảng",
+            "notes": "Ví dụ chi tiết ở Lecture 12",
+            "example": "CREATE TABLE #Course (Id int, Name nvarchar(50));\nINSERT INTO #Course (Id, Name) VALUES (1, N'Database');\nSELECT Id, Name FROM #Course;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 3,
+            "category": "DML",
+            "command": "`UPDATE`",
+            "explain": "Cập nhật dữ liệu hiện có trong bảng",
+            "notes": "Luôn dùng kèm `WHERE` để tránh sửa toàn bộ bảng",
+            "example": "CREATE TABLE #Course (Id int, Credits int); INSERT INTO #Course VALUES (1, 2), (2, 3);\nUPDATE #Course SET Credits = 4 WHERE Id = 1;\nSELECT Id, Credits FROM #Course ORDER BY Id;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 4,
+            "category": "DML",
+            "command": "`DELETE`",
+            "explain": "Xóa bỏ bản ghi khỏi bảng cơ sở dữ liệu",
+            "notes": "Luôn dùng kèm `WHERE` để giới hạn dòng cần xóa",
+            "example": "CREATE TABLE #Course (Id int); INSERT INTO #Course VALUES (1), (2), (3);\nDELETE FROM #Course WHERE Id = 2;\nSELECT Id FROM #Course ORDER BY Id;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 5,
+            "category": "DDL",
+            "command": "`CREATE`",
+            "explain": "Tạo cơ sở dữ liệu hoặc đối tượng (Database, Schema, Table, View)",
+            "notes": "Nhóm định nghĩa dữ liệu (Data Definition Language)",
+            "example": "CREATE TABLE #Student (Id int PRIMARY KEY, FullName nvarchar(100));\nSELECT Id, FullName FROM #Student;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 6,
+            "category": "DDL",
+            "command": "`ALTER`",
+            "explain": "Thay đổi cấu trúc của đối tượng cơ sở dữ liệu",
+            "notes": "Trong slide còn ghi là `ALTERS`",
+            "example": "CREATE TABLE #Student (Id int);\nALTER TABLE #Student ADD Email varchar(100);\nSELECT Id, Email FROM #Student;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified",
+            "exampleNote": "Từ khóa T-SQL là `ALTER`; `ALTERS` trong slide không phải từ khóa hợp lệ."
+          },
+          {
+            "no": 7,
+            "category": "DDL",
+            "command": "`DROP`",
+            "explain": "Xóa hoàn toàn đối tượng (bảng, cột, ràng buộc...) khỏi CSDL",
+            "notes": "Khác với `DELETE` (chỉ xóa dòng dữ liệu)",
+            "example": "CREATE TABLE #Temp (Id int);\nDROP TABLE #Temp;\nSELECT OBJECT_ID('tempdb..#Temp') AS ObjId;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 8,
+            "category": "DCL",
+            "command": "`GRANT`",
+            "explain": "Cấp đặc quyền hoặc quyền cụ thể cho người dùng/vai trò",
+            "notes": "Nhóm kiểm soát dữ liệu (Data Control Language)",
+            "example": "GRANT SELECT ON dbo.DimProduct TO ReportReader;",
+            "exampleKind": "authored",
+            "verification": "doc_only"
+          },
+          {
+            "no": 9,
+            "category": "DCL",
+            "command": "`REVOKE`",
+            "explain": "Thu hồi các đặc quyền đã cấp trước đó",
+            "notes": "Dùng cho quản trị phân quyền bảo mật",
+            "example": "REVOKE SELECT ON dbo.DimProduct FROM ReportReader;",
+            "exampleKind": "authored",
+            "verification": "doc_only"
+          },
+          {
+            "no": 10,
+            "category": "DCL",
+            "command": "`DENY`",
+            "explain": "Từ chối các quyền cụ thể đối với người dùng hoặc vai trò",
+            "notes": "Ghi đè quyền `GRANT` nếu có xung đột",
+            "example": "DENY SELECT ON dbo.DimProduct TO ReportReader;",
+            "exampleKind": "authored",
+            "verification": "doc_only"
+          },
+          {
+            "no": 11,
+            "category": "TCL",
+            "command": "`COMMIT`",
+            "explain": "Lưu vĩnh viễn các thay đổi trong giao dịch hiện tại",
+            "notes": "Nhóm kiểm soát giao dịch (Transaction Control Language)",
+            "example": "CREATE TABLE #Log (Msg varchar(20));\nBEGIN TRANSACTION; INSERT INTO #Log VALUES ('saved'); COMMIT TRANSACTION;\nSELECT Msg, @@TRANCOUNT AS OpenTran FROM #Log;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 12,
+            "category": "TCL",
+            "command": "`ROLLBACK`",
+            "explain": "Hoàn tác các thay đổi trong giao dịch hiện tại",
+            "notes": "Khôi phục trạng thái trước khi giao dịch bắt đầu",
+            "example": "CREATE TABLE #Log (Msg varchar(20));\nBEGIN TRANSACTION; INSERT INTO #Log VALUES ('undo'); ROLLBACK TRANSACTION;\nSELECT COUNT(*) AS RowCnt FROM #Log;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 13,
+            "category": "TCL",
+            "command": "`SAVEPOINT`",
+            "explain": "Đặt một điểm mốc trong giao dịch để có thể quay lại sau",
+            "notes": "Dùng kết hợp với `ROLLBACK` về điểm mốc",
+            "example": "CREATE TABLE #Log (Id int); BEGIN TRANSACTION; INSERT INTO #Log VALUES (1);\nSAVE TRANSACTION sp1; INSERT INTO #Log VALUES (2); ROLLBACK TRANSACTION sp1;\nCOMMIT TRANSACTION; SELECT Id FROM #Log;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified",
+            "exampleNote": "T-SQL dùng `SAVE TRANSACTION`, không dùng `SAVEPOINT`."
+          },
+          {
+            "no": 14,
+            "category": "Type Conversion",
+            "command": "`CAST / TRY_CAST`",
+            "explain": "Chuyển đổi tường minh giá trị sang kiểu dữ liệu khác",
+            "notes": "`TRY_CAST` trả về `NULL` nếu lỗi chuyển đổi",
+            "example": "SELECT CAST('2018' AS int) AS CastOk, TRY_CAST('FTU' AS int) AS TryCastFail;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 15,
+            "category": "Type Conversion",
+            "command": "`CONVERT / TRY_CONVERT`",
+            "explain": "Chuyển đổi kiểu dữ liệu kèm tùy chọn định dạng (như ngày giờ)",
+            "notes": "Đặc thù của T-SQL (SQL Server)",
+            "example": "SELECT CONVERT(varchar(10), CAST('2018-03-10' AS date), 103) AS VnDate,\n       TRY_CONVERT(int, 'FTU') AS TryConvertFail;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 16,
+            "category": "Type Conversion",
+            "command": "`STR`",
+            "explain": "Chuyển đổi dữ liệu kiểu số sang dạng chuỗi",
+            "notes": "Dùng trong định dạng hiển thị số",
+            "example": "SELECT STR(123.456, 8, 2) AS PriceText;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 17,
+            "category": "NULL Handling",
+            "command": "`IS [NOT] NULL`",
+            "explain": "Kiểm tra giá trị có phải là `NULL` hay không",
+            "notes": "Phải dùng `IS NULL` vì `NULL = NULL` luôn trả về `false`",
+            "example": "SELECT (SELECT COUNT(*) FROM dbo.DimProduct WHERE ProductSubcategoryKey IS NULL) AS IsNullRows,\n       (SELECT COUNT(*) FROM dbo.DimProduct WHERE ProductSubcategoryKey = NULL) AS EqualsNullRows;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified",
+            "exampleNote": "`NULL = NULL` cho kết quả UNKNOWN chứ không phải `false`, nên `WHERE` loại dòng."
+          },
+          {
+            "no": 18,
+            "category": "NULL Handling",
+            "command": "`ISNULL(col, val)`",
+            "explain": "Trả về `val` nếu `col` mang giá trị `NULL`",
+            "notes": "Hàm T-SQL nhận 2 tham số",
+            "example": "SELECT TOP 3 ProductKey, ISNULL(ProductSubcategoryKey, 0) AS SubcategoryKey\nFROM dbo.DimProduct ORDER BY ProductKey;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 19,
+            "category": "NULL Handling",
+            "command": "`NULLIF(col, val)`",
+            "explain": "Trả về `NULL` nếu `col` bằng `val`",
+            "notes": "Hữu ích để tránh lỗi chia cho 0",
+            "example": "SELECT 100 / NULLIF(0, 0) AS SafeDivide;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 20,
+            "category": "NULL Handling",
+            "command": "`COALESCE(v1, v2, ...)`",
+            "explain": "Trả về giá trị khác `NULL` đầu tiên trong danh sách",
+            "notes": "Chuẩn ANSI SQL, nhận nhiều tham số",
+            "example": "SELECT COALESCE(NULL, NULL, 'FTU', 'HN') AS FirstNotNull;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 21,
+            "category": "Comparison",
+            "command": "`=`, `<>` / `!=`, `>`, `<`, `>=`, `<=`",
+            "explain": "Các toán tử so sánh bằng, khác, lớn hơn, nhỏ hơn",
+            "notes": "Dùng trong biểu thức điều kiện `WHERE` hoặc `HAVING`",
+            "example": "SELECT COUNT(*) AS Cnt FROM dbo.DimProduct\nWHERE ListPrice >= 1000 AND Color <> 'Black';",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 22,
+            "category": "Logical",
+            "command": "`AND`, `OR`, `NOT`",
+            "explain": "Kết hợp hoặc phủ định các điều kiện logic",
+            "notes": "`AND` (tất cả đúng), `OR` (ít nhất 1 đúng), `NOT` (phủ định)",
+            "example": "SELECT COUNT(*) AS Cnt FROM dbo.DimProduct\nWHERE (Color = 'Red' OR Color = 'Blue') AND NOT ListPrice < 1000;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 23,
+            "category": "SQL Operators",
+            "command": "`[NOT] BETWEEN v1 AND v2`",
+            "explain": "Lọc giá trị nằm trong (hoặc ngoài) khoảng từ `v1` đến `v2`",
+            "notes": "Bao gồm cả giá trị đầu `v1` và cuối `v2`",
+            "example": "SELECT COUNT(*) AS Cnt FROM dbo.DimProduct WHERE ListPrice BETWEEN 100 AND 500;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 24,
+            "category": "SQL Operators",
+            "command": "`[NOT] IN (v1, v2, ...)`",
+            "explain": "Kiểm tra giá trị có khớp với danh sách hoặc kết quả Subquery",
+            "notes": "Viết tắt gọn cho nhiều điều kiện `OR`",
+            "example": "SELECT EnglishProductCategoryName FROM dbo.DimProductCategory\nWHERE ProductCategoryKey NOT IN (1, 2);",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 25,
+            "category": "SQL Operators",
+            "command": "`[NOT] LIKE 'pattern'`",
+            "explain": "So khớp chuỗi theo mẫu ký tự đại diện",
+            "notes": "Wildcards: `%` (0+ ký tự), `_` (1 ký tự), `[]` (khoảng), `[^]` (loại trừ)",
+            "example": "SELECT COUNT(*) AS Cnt FROM dbo.DimProduct WHERE EnglishProductName LIKE 'Mountain%';",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          }
+        ]
+      }
     },
     {
       "id": "lec09",
@@ -311,7 +577,181 @@
             "pages": "21-26"
           }
         }
-      ]
+      ],
+      "commandTable": {
+        "source": {
+          "file": "sql-commands-cheatsheet-by-lecture.md",
+          "sha256": "03bd5db30a0e7a7bdad68da5de4ad47988f117ae40c8e03d2341523b3160aebc",
+          "heading": "Lecture 09: SELECT Statement Practice",
+          "examplesSource": {
+            "file": "sql-commands-examples.md",
+            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+          }
+        },
+        "rows": [
+          {
+            "no": 1,
+            "category": "Basic Query",
+            "command": "`SELECT * FROM <table>`",
+            "explain": "Lấy toàn bộ các cột từ một bảng",
+            "notes": "Nên hạn chế `*` trên bảng lớn để tối ưu hiệu năng",
+            "example": "SELECT * FROM dbo.DimProductCategory;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 2,
+            "category": "Basic Query",
+            "command": "`SELECT col1, col2 FROM <table>`",
+            "explain": "Lấy các cột cụ thể được chỉ định từ bảng",
+            "notes": "Cách viết chuẩn trong thực tế phân tích",
+            "example": "SELECT ProductKey, EnglishProductName FROM dbo.DimProduct WHERE ProductKey <= 3;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 3,
+            "category": "Basic Query",
+            "command": "`SELECT DISTINCT col`",
+            "explain": "Loại bỏ các dòng có giá trị trùng lặp",
+            "notes": "Ví dụ: `SELECT DISTINCT YEAR(FullDateAlternateKey)`",
+            "example": "SELECT DISTINCT YEAR(FullDateAlternateKey) AS CalendarYear FROM dbo.DimDate;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified",
+            "exampleNote": "Nguồn chỉ ghi biểu thức; ví dụ thêm `FROM dbo.DimDate` để chạy được."
+          },
+          {
+            "no": 4,
+            "category": "Query Clauses",
+            "command": "`FROM <table>`",
+            "explain": "Xác định bảng nguồn cần truy vấn",
+            "notes": "Thứ tự xử lý logic: **Bước 1**",
+            "example": "SELECT EnglishProductSubcategoryName FROM dbo.DimProductSubcategory\nWHERE ProductCategoryKey = 1;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 5,
+            "category": "Query Clauses",
+            "command": "`WHERE <condition>`",
+            "explain": "Lọc các hàng thỏa mãn biểu thức điều kiện",
+            "notes": "Thứ tự xử lý logic: **Bước 2**",
+            "example": "SELECT EnglishProductName, ListPrice FROM dbo.DimProduct WHERE ListPrice > 3000;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 6,
+            "category": "Query Clauses",
+            "command": "`GROUP BY <col_list>`",
+            "explain": "Gom nhóm các hàng dựa trên khóa chỉ định",
+            "notes": "Thứ tự xử lý logic: **Bước 3**",
+            "example": "SELECT Color, COUNT(*) AS Cnt FROM dbo.DimProduct GROUP BY Color;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 7,
+            "category": "Query Clauses",
+            "command": "`HAVING <agg_condition>`",
+            "explain": "Lọc các nhóm sau khi gom nhóm bằng hàm tổng hợp",
+            "notes": "Thứ tự xử lý logic: **Bước 4**",
+            "example": "SELECT Color, COUNT(*) AS Cnt FROM dbo.DimProduct\nGROUP BY Color HAVING COUNT(*) > 50;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 8,
+            "category": "Query Clauses",
+            "command": "`SELECT <col_list>`",
+            "explain": "Xác định danh sách cột hoặc biểu thức trả về",
+            "notes": "Thứ tự xử lý logic: **Bước 5**",
+            "example": "SELECT ProductKey, ListPrice, ListPrice * 0.9 AS SalePrice\nFROM dbo.DimProduct WHERE ProductKey = 310;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 9,
+            "category": "Query Clauses",
+            "command": "`ORDER BY <col> [ASC | DESC]`",
+            "explain": "Sắp xếp kết quả đầu ra tăng dần (`ASC`) hoặc giảm dần (`DESC`)",
+            "notes": "Thứ tự xử lý logic: **Bước 6** (mặc định là `ASC`)",
+            "example": "SELECT TOP 5 ProductKey, ListPrice FROM dbo.DimProduct\nORDER BY ListPrice DESC, ProductKey ASC;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 10,
+            "category": "Alias & Comment",
+            "command": "`AS <alias_name>`",
+            "explain": "Đặt tên tạm thời cho cột hoặc bảng",
+            "notes": "Chỉ tồn tại trong thời gian thực thi truy vấn",
+            "example": "SELECT p.EnglishProductName AS ProductName\nFROM dbo.DimProduct AS p WHERE p.ProductKey = 1;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 11,
+            "category": "Alias & Comment",
+            "command": "`-- comment`",
+            "explain": "Bình luận trên một dòng đơn lẻ",
+            "notes": "Hệ thống bỏ qua nội dung sau `--` trên cùng dòng",
+            "example": "-- Liệt kê tên các danh mục sản phẩm\nSELECT EnglishProductCategoryName FROM dbo.DimProductCategory;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 12,
+            "category": "Alias & Comment",
+            "command": "`/* comment */`",
+            "explain": "Bình luận trên nhiều dòng hoặc chèn giữa câu lệnh",
+            "notes": "Có thể đặt xen kẽ bên trong câu lệnh `SELECT`",
+            "example": "SELECT EnglishProductCategoryName /* tên tiếng Anh */\nFROM dbo.DimProductCategory;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 13,
+            "category": "Subquery",
+            "command": "`SELECT ... FROM (SELECT ...)`",
+            "explain": "Truy vấn con lồng trong mệnh đề `FROM` như một bảng tạm",
+            "notes": "Bắt buộc phải đặt alias cho bảng con (ví dụ: `AS calendar`)",
+            "example": "SELECT calendar.CalendarYear\nFROM (SELECT DISTINCT CalendarYear FROM dbo.DimDate) AS calendar\nWHERE calendar.CalendarYear >= 2013;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 14,
+            "category": "Subquery",
+            "command": "`WHERE col IN (SELECT ...)`",
+            "explain": "Truy vấn con lồng trong `WHERE` trả về danh sách giá trị",
+            "notes": "Dùng để lọc dữ liệu dựa trên kết quả bảng khác",
+            "example": "SELECT EnglishProductSubcategoryName FROM dbo.DimProductSubcategory\nWHERE ProductCategoryKey IN (SELECT ProductCategoryKey FROM dbo.DimProductCategory\n                            WHERE EnglishProductCategoryName = 'Bikes');",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 15,
+            "category": "Temp Table",
+            "command": "`SELECT ... INTO #temp FROM ...`",
+            "explain": "Tạo bảng tạm cục bộ chứa kết quả truy vấn",
+            "notes": "Tên bảng bắt đầu bằng `#`; tồn tại trong phiên làm việc",
+            "example": "SELECT ProductKey, EnglishProductName INTO #RedProducts\nFROM dbo.DimProduct WHERE Color = 'Red';\nSELECT COUNT(*) AS Cnt FROM #RedProducts;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 16,
+            "category": "CTE",
+            "command": "`WITH <cte_name> AS (...) SELECT ...`",
+            "explain": "Tạo Biểu thức Bảng Chung (Common Table Expression)",
+            "notes": "Chỉ tồn tại tạm thời trong ngữ cảnh của câu lệnh ngay sau nó",
+            "example": "WITH Bikes AS (SELECT ProductSubcategoryKey FROM dbo.DimProductSubcategory WHERE ProductCategoryKey = 1)\nSELECT COUNT(*) AS Cnt FROM dbo.DimProduct\nWHERE ProductSubcategoryKey IN (SELECT ProductSubcategoryKey FROM Bikes);",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          }
+        ]
+      }
     },
     {
       "id": "lec10",
@@ -335,7 +775,31 @@
             "pages": "2-3"
           }
         }
-      ]
+      ],
+      "commandTable": {
+        "source": {
+          "file": "sql-commands-cheatsheet-by-lecture.md",
+          "sha256": "03bd5db30a0e7a7bdad68da5de4ad47988f117ae40c8e03d2341523b3160aebc",
+          "heading": "Lecture 10: SQL Query Practice",
+          "examplesSource": {
+            "file": "sql-commands-examples.md",
+            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+          }
+        },
+        "rows": [
+          {
+            "no": 1,
+            "category": "Practice",
+            "command": "*(Áp dụng lệnh Lecture 08 & 09)*",
+            "explain": "Thực hành tổng hợp câu lệnh `SELECT`, `WHERE`, toán tử, Subquery và CTE",
+            "notes": "Luyện tập qua 3 bộ bài tập thực hành trên lớp",
+            "example": "SELECT Color, COUNT(*) AS Cnt FROM dbo.DimProduct\nWHERE ListPrice BETWEEN 500 AND 1500 AND Color <> 'NA'\nGROUP BY Color HAVING COUNT(*) >= 5;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified",
+            "exampleNote": "Bài thực hành tổng hợp, không phải lệnh mới"
+          }
+        ]
+      }
     },
     {
       "id": "lec11",
@@ -398,7 +862,639 @@
             "pages": "39"
           }
         }
-      ]
+      ],
+      "commandTable": {
+        "source": {
+          "file": "sql-commands-cheatsheet-by-lecture.md",
+          "sha256": "03bd5db30a0e7a7bdad68da5de4ad47988f117ae40c8e03d2341523b3160aebc",
+          "heading": "Lecture 11: JOINS and CTEs",
+          "examplesSource": {
+            "file": "sql-commands-examples.md",
+            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+          }
+        },
+        "rows": [
+          {
+            "no": 1,
+            "category": "Database Context",
+            "command": "`USE <db_name> GO`",
+            "explain": "Chọn cơ sở dữ liệu làm việc và thực thi lô lệnh",
+            "notes": "Ví dụ: `USE AdventureWorksFull GO`",
+            "example": "USE AdventureWorksDW2019\nGO\nSELECT COUNT(*) AS Cnt FROM dbo.DimProductCategory;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified",
+            "exampleNote": "Nguồn dùng `AdventureWorksFull`; ví dụ dùng database có trong môi trường luyện tập."
+          },
+          {
+            "no": 2,
+            "category": "JOIN",
+            "command": "`[INNER] JOIN ... ON`",
+            "explain": "Trả về các bản ghi có giá trị khớp ở cả hai bảng",
+            "notes": "Phần giao nhau giữa bảng trái và bảng phải",
+            "example": "SELECT s.EnglishProductSubcategoryName, c.EnglishProductCategoryName\nFROM dbo.DimProductSubcategory AS s\nINNER JOIN dbo.DimProductCategory AS c ON s.ProductCategoryKey = c.ProductCategoryKey WHERE c.ProductCategoryKey = 1;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 3,
+            "category": "JOIN",
+            "command": "`LEFT [OUTER] JOIN ... ON`",
+            "explain": "Trả về tất cả bản ghi bảng trái và bản ghi khớp bảng phải",
+            "notes": "Bên phải không khớp sẽ trả về `NULL`",
+            "example": "SELECT p.ProductKey, s.EnglishProductSubcategoryName\nFROM dbo.DimProduct AS p\nLEFT JOIN dbo.DimProductSubcategory AS s ON p.ProductSubcategoryKey = s.ProductSubcategoryKey WHERE p.ProductKey <= 3;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 4,
+            "category": "JOIN",
+            "command": "`RIGHT [OUTER] JOIN ... ON`",
+            "explain": "Trả về tất cả bản ghi bảng phải và bản ghi khớp bảng trái",
+            "notes": "Bên trái không khớp sẽ trả về `NULL`",
+            "example": "SELECT s.ProductSubcategoryKey, COUNT(p.ProductKey) AS ProductCnt\nFROM dbo.DimProduct AS p RIGHT JOIN dbo.DimProductSubcategory AS s ON p.ProductSubcategoryKey = s.ProductSubcategoryKey\nWHERE s.ProductCategoryKey = 1 GROUP BY s.ProductSubcategoryKey;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 5,
+            "category": "JOIN",
+            "command": "`FULL [OUTER] JOIN ... ON`",
+            "explain": "Trả về tất cả bản ghi khi có khớp ở bảng trái hoặc bảng phải",
+            "notes": "Giữ lại toàn bộ bản ghi cả hai phía",
+            "example": "SELECT COUNT(*) AS Cnt FROM dbo.DimProduct AS p\nFULL OUTER JOIN dbo.DimProductSubcategory AS s ON p.ProductSubcategoryKey = s.ProductSubcategoryKey;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 6,
+            "category": "JOIN",
+            "command": "Multi-table `JOIN`",
+            "explain": "Nối liên tiếp từ 3 bảng trở lên bằng nhiều mệnh đề `JOIN`",
+            "notes": "Ví dụ: `DimProduct` nối `DimProductSubcategory` và `DimProductCategory`",
+            "example": "SELECT p.EnglishProductName, s.EnglishProductSubcategoryName, c.EnglishProductCategoryName FROM dbo.DimProduct AS p\nJOIN dbo.DimProductSubcategory AS s ON p.ProductSubcategoryKey = s.ProductSubcategoryKey\nJOIN dbo.DimProductCategory AS c ON s.ProductCategoryKey = c.ProductCategoryKey WHERE p.ProductKey = 310;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 7,
+            "category": "JOIN",
+            "command": "Multi-condition `JOIN`",
+            "explain": "Nối bảng dựa trên nhiều điều kiện kết hợp bằng `AND`",
+            "notes": "Ví dụ: `ON A1.key1 = A2.key1 AND A1.key2 = A2.key2`",
+            "example": "SELECT COUNT(*) AS Cnt FROM dbo.FactInternetSales AS A1\nJOIN dbo.FactInternetSalesReason AS A2\n  ON A1.SalesOrderNumber = A2.SalesOrderNumber AND A1.SalesOrderLineNumber = A2.SalesOrderLineNumber;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 8,
+            "category": "JOIN",
+            "command": "Self `JOIN`",
+            "explain": "Tự nối một bảng với chính nó thông qua 2 alias khác nhau",
+            "notes": "Dùng cho dữ liệu phân cấp (ví dụ: nhân viên - quản lý)",
+            "example": "SELECT e.EmployeeKey, m.EmployeeKey AS ManagerKey FROM dbo.DimEmployee AS e\nJOIN dbo.DimEmployee AS m ON e.ParentEmployeeKey = m.EmployeeKey\nWHERE e.EmployeeKey <= 5;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 9,
+            "category": "Set Operators",
+            "command": "`UNION`",
+            "explain": "Gộp kết quả của 2+ câu lệnh `SELECT` và loại bỏ trùng lặp",
+            "notes": "Yêu cầu cùng số cột, cùng thứ tự và kiểu dữ liệu tương thích",
+            "example": "SELECT EnglishProductCategoryName FROM dbo.DimProductCategory WHERE ProductCategoryKey = 1\nUNION\nSELECT EnglishProductCategoryName FROM dbo.DimProductCategory WHERE ProductCategoryKey <= 2;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 10,
+            "category": "Set Operators",
+            "command": "`UNION ALL`",
+            "explain": "Gộp kết quả của 2+ câu lệnh `SELECT` và giữ nguyên bản ghi trùng",
+            "notes": "Nhanh hơn `UNION` vì không phải bước lọc trùng",
+            "example": "SELECT EnglishProductCategoryName FROM dbo.DimProductCategory WHERE ProductCategoryKey = 1\nUNION ALL\nSELECT EnglishProductCategoryName FROM dbo.DimProductCategory WHERE ProductCategoryKey <= 2;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 11,
+            "category": "Conditional",
+            "command": "`CASE WHEN ... THEN ... ELSE ... END`",
+            "explain": "Đánh giá danh sách điều kiện và trả về giá trị tương ứng",
+            "notes": "Thường dùng để phân nhóm hoặc gắn nhãn dữ liệu",
+            "example": "SELECT ProductKey, ListPrice,\n  CASE WHEN ListPrice >= 1000 THEN 'High' WHEN ListPrice >= 100 THEN 'Mid' ELSE 'Low' END AS PriceBand\nFROM dbo.DimProduct WHERE ProductKey IN (214, 310, 480);",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 12,
+            "category": "Type & Check",
+            "command": "`CAST(expr AS datatype)`",
+            "explain": "Chuyển đổi giá trị sang kiểu dữ liệu chỉ định",
+            "notes": "Ví dụ: `CAST('2018' AS int)`",
+            "example": "SELECT CAST('2018' AS int) AS YearNumber;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 13,
+            "category": "Type & Check",
+            "command": "`CONVERT(datatype, expr [, style])`",
+            "explain": "Chuyển đổi kiểu dữ liệu kèm mã định dạng (style)",
+            "notes": "Ví dụ: `CONVERT(VARCHAR, GETDATE(), 21)`",
+            "example": "SELECT CONVERT(VARCHAR, CAST('2018-03-10 08:30:00.123' AS datetime), 21) AS IsoText;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified",
+            "exampleNote": "Ví dụ thay `GETDATE()` bằng một mốc cố định để kết quả kiểm chứng được."
+          },
+          {
+            "no": 14,
+            "category": "Type & Check",
+            "command": "`STR(number)`",
+            "explain": "Chuyển một số sang dạng chuỗi ký tự",
+            "notes": "Ví dụ: `SELECT STR(2018)`",
+            "example": "SELECT STR(2018)",
+            "exampleKind": "source_verbatim",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 15,
+            "category": "Type & Check",
+            "command": "`ISNUMERIC(expr)`",
+            "explain": "Kiểm tra biểu thức có phải là giá trị số hợp lệ hay không",
+            "notes": "Trả về `1` nếu là số, `0` nếu không",
+            "example": "SELECT ISNUMERIC('2018') AS IsNum1, ISNUMERIC('FTU') AS IsNum2;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 16,
+            "category": "Type & Check",
+            "command": "`ISNULL(expr, val)`",
+            "explain": "Trả về `val` nếu `expr` là `NULL`, ngược lại trả về `expr`",
+            "notes": "Ví dụ: `SELECT ISNULL(NULL, 'FTU')`",
+            "example": "SELECT ISNULL(NULL, 'FTU')",
+            "exampleKind": "source_verbatim",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 17,
+            "category": "Date Functions",
+            "command": "`GETDATE()` / `CURRENT_TIMESTAMP`",
+            "explain": "Trả về ngày và giờ hiện tại của hệ thống",
+            "notes": "`CURRENT_TIMESTAMP` không cần dấu ngoặc `()`",
+            "example": "SELECT DATEDIFF(day, GETDATE(), CURRENT_TIMESTAMP) AS DiffDays;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 18,
+            "category": "Date Functions",
+            "command": "`DAY(date)` / `MONTH(date)` / `YEAR(date)`",
+            "explain": "Trích xuất ngày, tháng (1–12), hoặc năm từ giá trị ngày",
+            "notes": "Ví dụ: `SELECT YEAR('2018/03/10')`",
+            "example": "SELECT YEAR('2018/03/10')",
+            "exampleKind": "source_verbatim",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 19,
+            "category": "Date Functions",
+            "command": "`DATEPART(unit, date)`",
+            "explain": "Trả về một phần xác định của ngày dưới dạng số nguyên",
+            "notes": "Ví dụ: `DATEPART(year, '2018/03/10')`",
+            "example": "SELECT DATEPART(year, '2018/03/10') AS YearPart;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 20,
+            "category": "Date Functions",
+            "command": "`DATEADD(unit, num, date)`",
+            "explain": "Cộng thêm khoảng thời gian `num` theo đơn vị `unit` vào `date`",
+            "notes": "Ví dụ: `DATEADD(year, 1, '2018-03-10')`",
+            "example": "SELECT DATEADD(year, 1, CAST('2018-03-10' AS date)) AS NextYear;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified",
+            "exampleNote": "Ví dụ ép `'2018-03-10'` sang kiểu `date` để kết quả là ngày, không kèm giờ."
+          },
+          {
+            "no": 21,
+            "category": "Date Functions",
+            "command": "`DATEDIFF(unit, d1, d2)`",
+            "explain": "Tính hiệu số thời gian giữa hai mốc ngày `d1` và `d2`",
+            "notes": "Ví dụ: `DATEDIFF(year, '2017-03-10', '2018-03-10')`",
+            "example": "SELECT DATEDIFF(year, '2017-03-10', '2018-03-10') AS YearsBetween;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 22,
+            "category": "Date Functions",
+            "command": "`DATEFROMPARTS(y, m, d)`",
+            "explain": "Tạo giá trị kiểu `date` từ các thành phần năm, tháng, ngày",
+            "notes": "Ví dụ: `DATEFROMPARTS(2018, 03, 10)`",
+            "example": "SELECT DATEFROMPARTS(2018, 03, 10) AS MyDate;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 23,
+            "category": "String Functions",
+            "command": "`CHARINDEX(sub, str [, start])`",
+            "explain": "Trả về vị trí xuất hiện đầu tiên của `sub` trong `str`",
+            "notes": "Vị trí ký tự chuỗi trong SQL bắt đầu tính từ `1`",
+            "example": "SELECT CHARINDEX('U', 'FTU') AS Position;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 24,
+            "category": "String Functions",
+            "command": "`CONCAT(s1, s2, ...)` / `+`",
+            "explain": "Nối hai hoặc nhiều chuỗi ký tự với nhau",
+            "notes": "Ví dụ: `CONCAT('FTU', '91 CHUA LANG')`",
+            "example": "SELECT CONCAT('FTU', '91 CHUA LANG') AS FullText;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 25,
+            "category": "String Functions",
+            "command": "`LEN(str)`",
+            "explain": "Trả về độ dài (số ký tự) của chuỗi",
+            "notes": "Ví dụ: `SELECT LEN('91 CHUA LANG FTU')`",
+            "example": "SELECT LEN('91 CHUA LANG FTU')",
+            "exampleKind": "source_verbatim",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 26,
+            "category": "String Functions",
+            "command": "`LEFT(str, n)` / `RIGHT(str, n)`",
+            "explain": "Trích xuất `n` ký tự tính từ bên trái hoặc bên phải chuỗi",
+            "notes": "Ví dụ: `SELECT LEFT('FTU', 4)`",
+            "example": "SELECT LEFT('FTU', 4)",
+            "exampleKind": "source_verbatim",
+            "verification": "sqlite_verified",
+            "exampleNote": "`n` lớn hơn độ dài chuỗi thì `LEFT` trả về cả chuỗi."
+          },
+          {
+            "no": 27,
+            "category": "String Functions",
+            "command": "`LTRIM(str)` / `RTRIM(str)`",
+            "explain": "Loại bỏ khoảng trắng thừa ở đầu (trái) hoặc cuối (phải) chuỗi",
+            "notes": "Thường lồng nhau để xóa trắng cả 2 đầu",
+            "example": "SELECT CONCAT('[', LTRIM(RTRIM('  FTU  ')), ']') AS Trimmed;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 28,
+            "category": "String Functions",
+            "command": "`PATINDEX('%pattern%', str)`",
+            "explain": "Trả về vị trí đầu tiên của một mẫu ký tự trong chuỗi",
+            "notes": "Hỗ trợ ký tự đại diện `%`",
+            "example": "SELECT PATINDEX('%[0-9]%', 'FTU91') AS FirstDigitPos;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 29,
+            "category": "String Functions",
+            "command": "`REPLACE(str, old, new)`",
+            "explain": "Thay thế mọi lần xuất hiện của `old` trong `str` bằng `new`",
+            "notes": "Ví dụ: `REPLACE('FTU', 'F', 'A+')`",
+            "example": "SELECT REPLACE('FTU', 'F', 'A+') AS Replaced;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 30,
+            "category": "String Functions",
+            "command": "`REPLICATE(str, n)`",
+            "explain": "Lặp lại chuỗi `str` một số lần `n` xác định",
+            "notes": "Ví dụ: `REPLICATE('FTU', 3)`",
+            "example": "SELECT REPLICATE('FTU', 3) AS Repeated;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 31,
+            "category": "String Functions",
+            "command": "`REVERSE(str)`",
+            "explain": "Đảo ngược thứ tự các ký tự trong chuỗi",
+            "notes": "Ví dụ: `SELECT REVERSE('FTU')`",
+            "example": "SELECT REVERSE('FTU')",
+            "exampleKind": "source_verbatim",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 32,
+            "category": "String Functions",
+            "command": "`SUBSTRING(str, start, len)`",
+            "explain": "Trích xuất chuỗi con độ dài `len` bắt đầu từ vị trí `start`",
+            "notes": "Ví dụ: `SUBSTRING('FTU', 1, 3)`",
+            "example": "SELECT SUBSTRING('FTU', 1, 3) AS Part;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 33,
+            "category": "String Functions",
+            "command": "`STUFF(str, start, len, new)`",
+            "explain": "Xóa `len` ký tự từ vị trí `start` và chèn `new` vào vị trí đó",
+            "notes": "Ví dụ: `STUFF('FTU', 1, 1, 'A+')`",
+            "example": "SELECT STUFF('FTU', 1, 1, 'A+') AS Stuffed;",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 34,
+            "category": "String Functions",
+            "command": "`LOWER(str)` / `UPPER(str)`",
+            "explain": "Chuyển toàn bộ chuỗi sang chữ thường hoặc chữ hoa",
+            "notes": "Dùng chuẩn hóa dữ liệu text trước khi so sánh",
+            "example": "SELECT LOWER('FTU') AS LowerText, UPPER('ftu') AS UpperText;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lec12",
+      "shortLabel": "Lec 12: Aggregate & Window",
+      "title": "Lecture 12 — Aggregate and Window Functions",
+      "source": {
+        "file": "sql-commands-cheatsheet-by-lecture.md"
+      },
+      "items": [],
+      "commandTable": {
+        "source": {
+          "file": "sql-commands-cheatsheet-by-lecture.md",
+          "sha256": "03bd5db30a0e7a7bdad68da5de4ad47988f117ae40c8e03d2341523b3160aebc",
+          "heading": "Lecture 12: Aggregate and Window Functions",
+          "examplesSource": {
+            "file": "sql-commands-examples.md",
+            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+          }
+        },
+        "rows": [
+          {
+            "no": 1,
+            "category": "Aggregate",
+            "command": "`MIN(col)` / `MAX(col)`",
+            "explain": "Trả về giá trị nhỏ nhất hoặc lớn nhất của cột",
+            "notes": "Tự động bỏ qua giá trị `NULL`",
+            "example": "SELECT MIN(ListPrice) AS MinPrice, MAX(ListPrice) AS MaxPrice FROM dbo.DimProduct;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 2,
+            "category": "Aggregate",
+            "command": "`COUNT(col)`",
+            "explain": "Đếm số lượng hàng thỏa mãn tiêu chí",
+            "notes": "Dùng đếm số bản ghi theo nhóm",
+            "example": "SELECT COUNT(*) AS AllRows, COUNT(ProductSubcategoryKey) AS RowsWithSubcategory\nFROM dbo.DimProduct;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified",
+            "exampleNote": "`COUNT(*)` đếm tất cả các dòng; `COUNT(col)` chỉ đếm dòng có `col` khác `NULL`."
+          },
+          {
+            "no": 3,
+            "category": "Aggregate",
+            "command": "`AVG(col)`",
+            "explain": "Tính giá trị trung bình của một cột số",
+            "notes": "Tự động bỏ qua giá trị `NULL`",
+            "example": "SELECT AVG(ListPrice) AS AvgPrice FROM dbo.DimProduct;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 4,
+            "category": "Aggregate",
+            "command": "`SUM(col)`",
+            "explain": "Tính tổng các giá trị của một cột số",
+            "notes": "Thường dùng kèm `GROUP BY`",
+            "example": "SELECT SalesTerritoryKey, SUM(SalesAmount) AS Revenue\nFROM dbo.FactInternetSales GROUP BY SalesTerritoryKey;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 5,
+            "category": "Grouping",
+            "command": "`GROUP BY <col_list>`",
+            "explain": "Chia tập dữ liệu thành các nhóm theo khóa để tính tổng hợp",
+            "notes": "Giảm số dòng đầu ra về số nhóm duy nhất",
+            "example": "SELECT ProductCategoryKey, COUNT(*) AS SubcategoryCnt\nFROM dbo.DimProductSubcategory GROUP BY ProductCategoryKey;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 6,
+            "category": "Grouping",
+            "command": "`HAVING <agg_condition>`",
+            "explain": "Lọc kết quả sau khi gom nhóm bằng điều kiện hàm tổng hợp",
+            "notes": "Vì `WHERE` không dùng được với hàm tổng hợp",
+            "example": "SELECT ProductCategoryKey, COUNT(*) AS SubcategoryCnt\nFROM dbo.DimProductSubcategory GROUP BY ProductCategoryKey HAVING COUNT(*) > 10;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 7,
+            "category": "Sort & Pagination",
+            "command": "`OFFSET n ROWS FETCH NEXT m ROWS ONLY`",
+            "explain": "Bỏ qua `n` dòng đầu và lấy `m` dòng tiếp theo",
+            "notes": "Bắt buộc phải đi kèm với mệnh đề `ORDER BY`",
+            "example": "SELECT ProductKey, ListPrice FROM dbo.DimProduct\nORDER BY ProductKey\nOFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 8,
+            "category": "Deduplication",
+            "command": "`SELECT ALL` / `SELECT DISTINCT`",
+            "explain": "`ALL` giữ tất cả bản ghi (mặc định); `DISTINCT` loại bỏ trùng lặp",
+            "notes": "Áp dụng trên tổ hợp các cột được `SELECT`",
+            "example": "SELECT ALL ProductCategoryKey FROM dbo.DimProductSubcategory WHERE ProductCategoryKey = 1;\nSELECT DISTINCT ProductCategoryKey FROM dbo.DimProductSubcategory WHERE ProductCategoryKey = 1;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 9,
+            "category": "Window Syntax",
+            "command": "`OVER ([PARTITION BY ...] [ORDER BY ...])`",
+            "explain": "Xác định cửa sổ phân vùng và thứ tự sắp xếp cho hàm cửa sổ",
+            "notes": "Giữ nguyên số lượng dòng gốc của bảng dữ liệu",
+            "example": "SELECT ProductSubcategoryKey, ProductCategoryKey,\n  COUNT(*) OVER (PARTITION BY ProductCategoryKey) AS SubcatsInCategory\nFROM dbo.DimProductSubcategory WHERE ProductCategoryKey IN (1, 3);",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 10,
+            "category": "Window Aggregate",
+            "command": "`SUM() / AVG() / COUNT() / MIN() / MAX() OVER(...)`",
+            "explain": "Tính các giá trị tổng hợp trên từng phân vùng cửa sổ",
+            "notes": "Cho phép so sánh từng dòng với tổng/trung bình nhóm",
+            "example": "SELECT ProductKey, ListPrice,\n  AVG(ListPrice) OVER (PARTITION BY ProductSubcategoryKey) AS AvgInSubcategory\nFROM dbo.DimProduct WHERE ProductSubcategoryKey = 1 AND ListPrice > 3000;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 11,
+            "category": "Window Ranking",
+            "command": "`ROW_NUMBER() OVER(...)`",
+            "explain": "Đánh số thứ tự liên tiếp `1, 2, 3...` trong mỗi phân vùng",
+            "notes": "Không quan tâm giá trị trùng nhau (luôn tăng đều)",
+            "example": "SELECT ProductKey, ListPrice,\n  ROW_NUMBER() OVER (ORDER BY ListPrice DESC, ProductKey) AS RowNum\nFROM dbo.DimProduct WHERE ProductSubcategoryKey = 1 AND ListPrice > 3000;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 12,
+            "category": "Window Ranking",
+            "command": "`RANK() OVER(...)`",
+            "explain": "Xếp hạng dữ liệu dựa trên cột sắp xếp",
+            "notes": "Giá trị bằng nhau cùng hạng, nhưng hạng kế tiếp bị nhảy số",
+            "example": "SELECT ProductKey, ListPrice,\n  RANK() OVER (ORDER BY ListPrice DESC) AS PriceRank\nFROM dbo.DimProduct WHERE ProductSubcategoryKey = 1 AND ListPrice > 3000;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 13,
+            "category": "Window Ranking",
+            "command": "`DENSE_RANK() OVER(...)`",
+            "explain": "Xếp hạng dữ liệu khi gặp giá trị trùng nhưng không nhảy hạng",
+            "notes": "Liệt kê trong sơ đồ SQL Window Functions",
+            "example": "SELECT ProductKey, ListPrice,\n  DENSE_RANK() OVER (ORDER BY ListPrice DESC) AS PriceDenseRank\nFROM dbo.DimProduct WHERE ProductSubcategoryKey = 1 AND ListPrice > 3000;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 14,
+            "category": "Window Analytic",
+            "command": "`LEAD(col [, offset, default]) OVER(...)`",
+            "explain": "Lấy giá trị của dòng tiếp theo (sau dòng hiện tại) để so sánh",
+            "notes": "Mặc định `offset = 1`; có thể truyền `default` (vd `0`)",
+            "example": "SELECT ProductCategoryKey,\n  LEAD(ProductCategoryKey, 1, 0) OVER (ORDER BY ProductCategoryKey) AS NextKey\nFROM dbo.DimProductCategory;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 15,
+            "category": "Window Analytic",
+            "command": "`LAG(col [, offset, default]) OVER(...)`",
+            "explain": "Lấy giá trị của dòng trước đó (trước dòng hiện tại) để so sánh",
+            "notes": "Hữu ích khi tính tăng trưởng theo kỳ",
+            "example": "SELECT ProductCategoryKey, EnglishProductCategoryName,\n  LAG(EnglishProductCategoryName) OVER (ORDER BY ProductCategoryKey) AS PrevName\nFROM dbo.DimProductCategory;",
+            "exampleKind": "authored",
+            "verification": "sqlite_verified"
+          },
+          {
+            "no": 16,
+            "category": "DDL Expanded",
+            "command": "`CREATE DATABASE <name>`",
+            "explain": "Tạo mới một cơ sở dữ liệu",
+            "notes": "Ví dụ: `CREATE DATABASE FTU_Courses;`",
+            "example": "CREATE DATABASE FTU_Courses;",
+            "exampleKind": "source_verbatim",
+            "verification": "doc_only"
+          },
+          {
+            "no": 17,
+            "category": "DDL Expanded",
+            "command": "`CREATE SCHEMA <name>`",
+            "explain": "Tạo mới một lược đồ (schema) chứa các bảng",
+            "notes": "Ví dụ: `CREATE SCHEMA Courses;`",
+            "example": "CREATE SCHEMA Courses;",
+            "exampleKind": "source_verbatim",
+            "verification": "doc_only"
+          },
+          {
+            "no": 18,
+            "category": "DDL Expanded",
+            "command": "`CREATE TABLE <name> (...)`",
+            "explain": "Tạo mới bảng với tên cột, kiểu dữ liệu và ràng buộc",
+            "notes": "Hỗ trợ `PRIMARY KEY (...)` và `FOREIGN KEY (...) REFERENCES ...`",
+            "example": "CREATE TABLE #Course (CourseId int PRIMARY KEY, Title nvarchar(100) NOT NULL);\nINSERT INTO #Course VALUES (1, N'Database');\nSELECT CourseId, Title FROM #Course;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified",
+            "exampleNote": "Bảng tạm không áp dụng `FOREIGN KEY`, nên ví dụ chỉ minh họa `PRIMARY KEY`."
+          },
+          {
+            "no": 19,
+            "category": "DDL Expanded",
+            "command": "`ALTER TABLE ... ADD COLUMN ...`",
+            "explain": "Thêm một cột mới vào bảng đã tồn tại",
+            "notes": "Thay đổi cấu trúc bảng",
+            "example": "CREATE TABLE #Course (CourseId int);\nALTER TABLE #Course ADD Credits int;\nSELECT CourseId, Credits FROM #Course;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified",
+            "exampleNote": "SQL Server không dùng từ khóa `COLUMN` khi thêm cột."
+          },
+          {
+            "no": 20,
+            "category": "DDL Expanded",
+            "command": "`ALTER TABLE ... ALTER COLUMN ...`",
+            "explain": "Thay đổi kiểu dữ liệu của một cột hiện có",
+            "notes": "Ví dụ: đổi từ `DECIMAL(12,2)` sang `DECIMAL(15,2)`",
+            "example": "CREATE TABLE #Course (Fee DECIMAL(12,2));\nALTER TABLE #Course ALTER COLUMN Fee DECIMAL(15,2);\nSELECT precision, scale FROM tempdb.sys.columns WHERE object_id = OBJECT_ID('tempdb..#Course');",
+            "exampleKind": "authored_from_source",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 21,
+            "category": "DDL Expanded",
+            "command": "`ALTER TABLE ... DROP COLUMN ...`",
+            "explain": "Xóa bỏ một cột khỏi bảng",
+            "notes": "Dữ liệu trong cột bị xóa sẽ mất hoàn toàn",
+            "example": "CREATE TABLE #Course (CourseId int, Note varchar(50));\nALTER TABLE #Course DROP COLUMN Note;\nSELECT * FROM #Course;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 22,
+            "category": "DDL Expanded",
+            "command": "`DROP TABLE <name>`",
+            "explain": "Xóa hoàn toàn bảng khỏi cơ sở dữ liệu",
+            "notes": "Xóa cả cấu trúc lẫn dữ liệu của bảng",
+            "example": "CREATE TABLE #OldCourse (CourseId int);\nDROP TABLE #OldCourse;\nSELECT OBJECT_ID('tempdb..#OldCourse') AS ObjId;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 23,
+            "category": "DML Expanded",
+            "command": "`INSERT INTO <table> (cols) VALUES (vals)`",
+            "explain": "Thêm một bản ghi mới với giá trị cụ thể vào bảng",
+            "notes": "Có thể truyền `NULL` cho các cột cho phép rỗng",
+            "example": "CREATE TABLE #Course (CourseId int, Title nvarchar(100), Room varchar(10) NULL);\nINSERT INTO #Course (CourseId, Title, Room) VALUES (1, N'Database', NULL);\nSELECT CourseId, Title, Room FROM #Course;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 24,
+            "category": "DML Expanded",
+            "command": "`UPDATE <table> SET col = val WHERE <cond>`",
+            "explain": "Cập nhật giá trị của các cột cho những dòng thỏa điều kiện",
+            "notes": "Luôn kiểm tra kỹ `WHERE` trước khi chạy",
+            "example": "CREATE TABLE #Course (CourseId int, Credits int); INSERT INTO #Course VALUES (1, 2), (2, 3);\nUPDATE #Course SET Credits = Credits + 1 WHERE CourseId = 2;\nSELECT CourseId, Credits FROM #Course;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          },
+          {
+            "no": 25,
+            "category": "DML Expanded",
+            "command": "`DELETE FROM <table> WHERE <cond>`",
+            "explain": "Xóa các dòng dữ liệu thỏa điều kiện khỏi bảng",
+            "notes": "Chỉ xóa dữ liệu, giữ nguyên cấu trúc bảng",
+            "example": "CREATE TABLE #Course (CourseId int, Credits int); INSERT INTO #Course VALUES (1, 2), (2, 3), (3, 0);\nDELETE FROM #Course WHERE Credits = 0;\nSELECT COUNT(*) AS RowCnt FROM #Course;",
+            "exampleKind": "authored",
+            "verification": "sqlserver_verified"
+          }
+        ]
+      }
     }
   ]
 }

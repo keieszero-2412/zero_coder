@@ -3,52 +3,108 @@ import { Check, Copy, Search, X } from 'lucide-react';
 import cheatsheetData from '../../data/database/databaseCheatsheet.json';
 import '../../styles/database-cheatsheet.css';
 
+const INLINE_MD_RE = /`([^`\n]+)`|\*\*(?=\S)([^*\n]*?\S|\S)\*\*|\*(?=\S)([^*\n]*?\S|\S)\*/g;
+
+function parseInlineMarkdown(text) {
+  const str = String(text ?? '');
+  const tokens = [];
+  const re = new RegExp(INLINE_MD_RE.source, 'g');
+  let lastIndex = 0;
+  let match;
+
+  while ((match = re.exec(str)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ type: 'text', value: str.slice(lastIndex, match.index) });
+    }
+    if (match[1] !== undefined) {
+      tokens.push({ type: 'code', value: match[1] });
+    } else if (match[2] !== undefined) {
+      tokens.push({ type: 'strong', value: match[2] });
+    } else if (match[3] !== undefined) {
+      tokens.push({ type: 'em', value: match[3] });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < str.length) {
+    tokens.push({ type: 'text', value: str.slice(lastIndex) });
+  }
+  return tokens;
+}
+
+function getPlainTextFromInlineMarkdown(text) {
+  return parseInlineMarkdown(text).map((tok) => tok.value).join('');
+}
+
+function renderInlineMarkdown(text) {
+  return parseInlineMarkdown(text).map((tok, idx) => {
+    if (tok.type === 'code') {
+      return <code key={idx} className="zc-db-cs-inline-code">{tok.value}</code>;
+    }
+    if (tok.type === 'strong') {
+      return <strong key={idx}>{tok.value}</strong>;
+    }
+    if (tok.type === 'em') {
+      return <em key={idx}>{tok.value}</em>;
+    }
+    return <React.Fragment key={idx}>{tok.value}</React.Fragment>;
+  });
+}
+
+const TSQL_ONLY_VERIFICATIONS = new Set(['sqlserver_verified', 'doc_only']);
+
+function getLectureNumberLabel(sectionId) {
+  return String(sectionId).replace(/^lec/, '').padStart(2, '0');
+}
+
 export function DatabaseCheatsheetView() {
   const [searchQuery, setSearchQuery] = useState('');
   const [lectureFilter, setLectureFilter] = useState('all');
-  const [compatFilter, setCompatFilter] = useState('all');
   const [copiedKey, setCopiedKey] = useState(null);
 
-  const sections = useMemo(() => cheatsheetData.sections || [], []);
-  const allItems = useMemo(() => {
-    const flat = [];
-    sections.forEach((section) => {
-      (section.items || []).forEach((item) => {
-        flat.push({
-          ...item,
-          lectureId: section.id,
-          lectureLabel: section.shortLabel,
-          sectionTitle: section.title,
-        });
-      });
-    });
-    return flat;
-  }, [sections]);
+  // Lecture cards stay in the data file (owner decision B) but are no longer rendered.
+  const tableSections = useMemo(
+    () =>
+      (cheatsheetData.sections || []).filter(
+        (section) => Array.isArray(section.commandTable?.rows) && section.commandTable.rows.length > 0
+      ),
+    []
+  );
 
-  const filteredItems = useMemo(() => {
+  const filteredTables = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allItems.filter((item) => {
-      if (lectureFilter !== 'all' && item.lectureId !== lectureFilter) return false;
-      if (compatFilter !== 'all' && item.compatibility !== compatFilter) return false;
-      if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.syntax.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.code.toLowerCase().includes(q) ||
-        item.categoryName.toLowerCase().includes(q) ||
-        item.source.file.toLowerCase().includes(q)
-      );
-    });
-  }, [allItems, lectureFilter, compatFilter, searchQuery]);
+    const tables = [];
 
-  const handleCopy = (code, key) => {
+    for (const section of tableSections) {
+      if (lectureFilter !== 'all' && section.id !== lectureFilter) continue;
+      const rows = section.commandTable.rows;
+
+      const matchingRows = q
+        ? rows.filter(
+            (row) =>
+              ['category', 'command', 'explain', 'notes', 'exampleNote'].some((col) =>
+                getPlainTextFromInlineMarkdown(row[col]).toLowerCase().includes(q)
+              ) || String(row.example ?? '').toLowerCase().includes(q)
+          )
+        : rows;
+
+      if (matchingRows.length > 0) {
+        tables.push({ section, rows: matchingRows });
+      }
+    }
+
+    return tables;
+  }, [tableSections, lectureFilter, searchQuery]);
+
+  const handleCopy = (text, key) => {
     if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(code).catch(() => {});
+      navigator.clipboard.writeText(text).catch(() => {});
     }
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 1500);
   };
+
+  const hasResults = filteredTables.length > 0;
 
   return (
     <div className="zc-ws-section zc-db-cs-view" data-testid="database-cheatsheet-view">
@@ -60,7 +116,7 @@ export function DatabaseCheatsheetView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter Database & T-SQL cheatsheet (Lectures 01–11)..."
+              placeholder="Filter SQL commands (Lectures 08–12)..."
               className="zc-cs-search-input"
               aria-label="Filter database cheatsheet commands"
               data-testid="db-cs-search-input"
@@ -76,24 +132,6 @@ export function DatabaseCheatsheetView() {
               </button>
             )}
           </div>
-
-          <div className="zc-cs-lecture-pills" role="group" aria-label="Filter by SQLite compatibility">
-            {[
-              { id: 'all', label: 'All Types' },
-              { id: 'sqlite_runnable', label: 'Runnable in SQL Playground' },
-              { id: 'tsql_only', label: 'T-SQL only' },
-              { id: 'concept', label: 'Concept / Modeling' },
-            ].map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className={`zc-cs-pill ${compatFilter === opt.id ? 'active' : ''}`}
-                onClick={() => setCompatFilter(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="zc-cs-lecture-pills" role="group" aria-label="Filter by lecture">
@@ -103,9 +141,9 @@ export function DatabaseCheatsheetView() {
             onClick={() => setLectureFilter('all')}
             data-testid="db-cs-filter-all"
           >
-            All ({allItems.length})
+            All
           </button>
-          {sections.map((section) => (
+          {tableSections.map((section) => (
             <button
               key={section.id}
               type="button"
@@ -119,87 +157,107 @@ export function DatabaseCheatsheetView() {
         </div>
       </div>
 
-      <div className="zc-cs-cards-grid">
-        {filteredItems.length === 0 ? (
-          <div className="zc-empty-state glass-panel">
-            <p>No Database cheatsheet entries match &ldquo;{searchQuery}&rdquo;.</p>
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => {
-                setSearchQuery('');
-                setLectureFilter('all');
-                setCompatFilter('all');
-              }}
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          filteredItems.map((item) => {
-            const copied = copiedKey === item.id;
-            const compatLabel =
-              item.compatibility === 'sqlite_runnable'
-                ? 'Runnable in SQL Playground'
-                : item.compatibility === 'tsql_only'
-                  ? 'T-SQL only'
-                  : item.visualStatus === 'NOT VERIFIED'
-                    ? 'Diagram: NOT VERIFIED'
-                    : 'Concept';
-            const compatClass =
-              item.compatibility === 'sqlite_runnable'
-                ? 'is-runnable'
-                : item.compatibility === 'tsql_only'
-                  ? 'is-tsql-only'
-                  : item.visualStatus === 'NOT VERIFIED'
-                    ? 'is-not-verified'
-                    : '';
-
+      {!hasResults ? (
+        <div className="zc-empty-state glass-panel">
+          <p>
+            {searchQuery.trim()
+              ? <>No SQL commands match &ldquo;{searchQuery}&rdquo;.</>
+              : 'No SQL commands match the selected filters.'}
+          </p>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              setSearchQuery('');
+              setLectureFilter('all');
+            }}
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
+        <section
+          className="zc-db-cs-cmd-ref"
+          data-testid="db-cs-command-reference"
+          aria-labelledby="db-cs-cmd-ref-heading"
+        >
+          <h2 id="db-cs-cmd-ref-heading" className="zc-db-cs-cmd-ref-title">
+            Command Reference
+          </h2>
+          {filteredTables.map(({ section, rows }) => {
+            const lectureNo = getLectureNumberLabel(section.id);
             return (
-              <article key={item.id} className="zc-cs-item-card glass-panel" data-testid={`db-cs-card-${item.id}`}>
-                <div className="zc-cs-item-header">
-                  <div>
-                    <span className="zc-cs-item-cat">{item.categoryName}</span>
-                    <h3 className="zc-cs-item-title">{item.title}</h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="zc-cs-copy-btn"
-                    onClick={() => handleCopy(item.code, item.id)}
-                    title="Copy example snippet"
-                    aria-label={`Copy code for ${item.title}`}
-                  >
-                    {copied ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
-                  </button>
+              <div key={section.id} className="zc-db-cs-table-card glass-panel">
+                <div
+                  className="zc-db-cs-table-scroll"
+                  role="region"
+                  aria-label={section.title}
+                  tabIndex={0}
+                  data-testid={`db-cs-table-${section.id}`}
+                >
+                  <table className="zc-db-cs-table">
+                    <caption className="zc-db-cs-table-caption">{section.title}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" className="zc-db-cs-col-no">No</th>
+                        <th scope="col" className="zc-db-cs-col-cat">Category</th>
+                        <th scope="col" className="zc-db-cs-col-cmd">Command</th>
+                        <th scope="col">Explain</th>
+                        <th scope="col">Notes</th>
+                        <th scope="col" className="zc-db-cs-col-example">Example</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row) => {
+                        const copyKey = `${section.id}-${row.no}`;
+                        const copied = copiedKey === copyKey;
+                        return (
+                          <tr key={row.no} data-testid={`db-cs-row-${section.id}-${row.no}`}>
+                            <td className="zc-db-cs-col-no">{row.no}</td>
+                            <td className="zc-db-cs-col-cat">{renderInlineMarkdown(row.category)}</td>
+                            <td className="zc-db-cs-col-cmd">{renderInlineMarkdown(row.command)}</td>
+                            <td>{renderInlineMarkdown(row.explain)}</td>
+                            <td>{renderInlineMarkdown(row.notes)}</td>
+                            <td className="zc-db-cs-col-example" data-testid={`db-cs-example-${section.id}-${row.no}`}>
+                              <div className="zc-db-cs-example-box">
+                                <pre className="zc-db-cs-example-pre"><code>{row.example}</code></pre>
+                                <button
+                                  type="button"
+                                  className="zc-cs-copy-btn zc-db-cs-example-copy"
+                                  onClick={() => handleCopy(row.example, copyKey)}
+                                  title="Copy example"
+                                  aria-label={`Copy example Lecture ${lectureNo} No ${row.no}`}
+                                  data-testid={`db-cs-copy-${section.id}-${row.no}`}
+                                >
+                                  {copied ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
+                                </button>
+                              </div>
+                              {TSQL_ONLY_VERIFICATIONS.has(row.verification) && (
+                                <span
+                                  className="zc-db-cs-compat-badge is-tsql-only zc-db-cs-example-badge"
+                                  data-testid={`db-cs-tsql-only-${section.id}-${row.no}`}
+                                >
+                                  T-SQL only
+                                </span>
+                              )}
+                              {row.exampleNote && (
+                                <p className="zc-db-cs-example-note">{renderInlineMarkdown(row.exampleNote)}</p>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-
-                <div className="zc-cs-syntax-box">
-                  <code>{item.syntax}</code>
+                <div className="zc-db-cs-table-footer">
+                  <span className="zc-db-cs-source">{section.commandTable.source.file}</span>
                 </div>
-                <p className="zc-cs-item-desc">{item.description}</p>
-                <pre className="zc-cs-code-pre">
-                  <code>{item.code}</code>
-                </pre>
-
-                {item.visualStatus === 'NOT VERIFIED' && (
-                  <p className="zc-db-cs-notice" data-testid={`db-cs-not-verified-${item.id}`}>
-                    NOT VERIFIED: Slide contains diagram/ER image content that cannot be extracted as text; open the PDF lecture directly for visual notation.
-                  </p>
-                )}
-
-                <div className="zc-db-cs-meta-row">
-                  <span className="zc-db-cs-source" data-testid={`db-cs-source-${item.id}`}>
-                    {item.source.file} · p.{item.source.pages}
-                  </span>
-                  <span className={`zc-db-cs-compat-badge ${compatClass}`} data-testid={`db-cs-badge-${item.id}`}>
-                    {compatLabel}
-                  </span>
-                </div>
-              </article>
+              </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </section>
+      )}
     </div>
   );
 }

@@ -1,0 +1,1506 @@
+{
+  "description": "Pre-recorded expected results for every sqlite_verified example in the Database Cheatsheet command tables (Lectures 08-12). Copied verbatim from the owner-approved docs/database-cheatsheet/sql-commands-examples.expected.json.",
+  "approvedSource": {
+    "file": "docs/database-cheatsheet/sql-commands-examples.expected.json",
+    "sha256": "43e72b8f9766751eed08e332b6eb82b452a5fda9bd2ea2dfb63e23702451aef8"
+  },
+  "numericTolerance": "abs(a-b) <= max(1e-4, 1e-9*|b|)",
+  "rows": [
+    {
+      "lecture": 8,
+      "no": 1,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductCategoryName FROM DimProductCategory",
+      "value": [
+        [
+          "Bikes"
+        ],
+        [
+          "Components"
+        ],
+        [
+          "Clothing"
+        ],
+        [
+          "Accessories"
+        ]
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 17,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "SET ANSI_NULLS ON;",
+      "compare": "multiset",
+      "referenceQuery": "SELECT (SELECT COUNT(*) FROM DimProduct WHERE ProductSubcategoryKey IS NULL), 0",
+      "value": [
+        [
+          209,
+          0
+        ]
+      ],
+      "columns": [
+        "IsNullRows",
+        "EqualsNullRows"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 18,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "ordered",
+      "referenceQuery": "SELECT ProductKey, CASE WHEN ProductSubcategoryKey IS NULL THEN 0 ELSE ProductSubcategoryKey END FROM DimProduct ORDER BY ProductKey LIMIT 3",
+      "value": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "columns": [
+        "ProductKey",
+        "SubcategoryKey"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 19,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": null
+    },
+    {
+      "lecture": 8,
+      "no": 20,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "FTU"
+    },
+    {
+      "lecture": 8,
+      "no": 21,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT SUM(CASE WHEN ListPrice >= 1000 AND Color != 'Black' THEN 1 ELSE 0 END) FROM DimProduct",
+      "value": 85
+    },
+    {
+      "lecture": 8,
+      "no": 22,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT COUNT(*) FROM DimProduct WHERE Color IN ('Red','Blue') AND ListPrice >= 1000",
+      "value": 42
+    },
+    {
+      "lecture": 8,
+      "no": 23,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT COUNT(*) FROM DimProduct WHERE ListPrice >= 100 AND ListPrice <= 500",
+      "value": 89
+    },
+    {
+      "lecture": 8,
+      "no": 24,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductCategoryName FROM DimProductCategory WHERE ProductCategoryKey > 2",
+      "value": [
+        [
+          "Clothing"
+        ],
+        [
+          "Accessories"
+        ]
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 25,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT COUNT(*) FROM DimProduct WHERE lower(substr(EnglishProductName,1,8)) = 'mountain'",
+      "value": 44
+    },
+    {
+      "lecture": 9,
+      "no": 1,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT ProductCategoryKey, ProductCategoryAlternateKey, EnglishProductCategoryName, SpanishProductCategoryName, FrenchProductCategoryName FROM DimProductCategory",
+      "value": [
+        [
+          1,
+          1,
+          "Bikes",
+          "Bicicleta",
+          "Vélo"
+        ],
+        [
+          2,
+          2,
+          "Components",
+          "Componente",
+          "Composant"
+        ],
+        [
+          3,
+          3,
+          "Clothing",
+          "Prenda",
+          "Vêtements"
+        ],
+        [
+          4,
+          4,
+          "Accessories",
+          "Accesorio",
+          "Accessoire"
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 2,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT ProductKey, EnglishProductName FROM DimProduct WHERE ProductKey IN (1,2,3)",
+      "value": [
+        [
+          1,
+          "Adjustable Race"
+        ],
+        [
+          2,
+          "Bearing Ball"
+        ],
+        [
+          3,
+          "BB Ball Bearing"
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 3,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT CAST(substr(FullDateAlternateKey,1,4) AS INTEGER) FROM DimDate GROUP BY 1",
+      "value": [
+        [
+          2005
+        ],
+        [
+          2006
+        ],
+        [
+          2007
+        ],
+        [
+          2008
+        ],
+        [
+          2009
+        ],
+        [
+          2010
+        ],
+        [
+          2011
+        ],
+        [
+          2012
+        ],
+        [
+          2013
+        ],
+        [
+          2014
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 4,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductSubcategoryName FROM DimProductSubcategory WHERE ProductCategoryKey = 1",
+      "value": [
+        [
+          "Mountain Bikes"
+        ],
+        [
+          "Road Bikes"
+        ],
+        [
+          "Touring Bikes"
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 5,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductName, ListPrice FROM DimProduct WHERE NOT (ListPrice <= 3000) AND ListPrice IS NOT NULL",
+      "value": [
+        [
+          "Road-150 Red, 62",
+          3578.27
+        ],
+        [
+          "Road-150 Red, 44",
+          3578.27
+        ],
+        [
+          "Road-150 Red, 48",
+          3578.27
+        ],
+        [
+          "Road-150 Red, 52",
+          3578.27
+        ],
+        [
+          "Road-150 Red, 56",
+          3578.27
+        ],
+        [
+          "Mountain-100 Silver, 38",
+          3399.99
+        ],
+        [
+          "Mountain-100 Silver, 42",
+          3399.99
+        ],
+        [
+          "Mountain-100 Silver, 44",
+          3399.99
+        ],
+        [
+          "Mountain-100 Silver, 48",
+          3399.99
+        ],
+        [
+          "Mountain-100 Black, 38",
+          3374.99
+        ],
+        [
+          "Mountain-100 Black, 42",
+          3374.99
+        ],
+        [
+          "Mountain-100 Black, 44",
+          3374.99
+        ],
+        [
+          "Mountain-100 Black, 48",
+          3374.99
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 6,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT c.Color, (SELECT COUNT(*) FROM DimProduct p WHERE p.Color = c.Color) FROM (SELECT DISTINCT Color FROM DimProduct) c",
+      "value": [
+        [
+          "NA",
+          254
+        ],
+        [
+          "Black",
+          133
+        ],
+        [
+          "Silver",
+          52
+        ],
+        [
+          "Red",
+          63
+        ],
+        [
+          "White",
+          4
+        ],
+        [
+          "Blue",
+          28
+        ],
+        [
+          "Multi",
+          18
+        ],
+        [
+          "Yellow",
+          46
+        ],
+        [
+          "Grey",
+          1
+        ],
+        [
+          "Silver/Black",
+          7
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 7,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT * FROM (SELECT c.Color, (SELECT COUNT(*) FROM DimProduct p WHERE p.Color = c.Color) AS n FROM (SELECT DISTINCT Color FROM DimProduct) c) WHERE n > 50",
+      "value": [
+        [
+          "NA",
+          254
+        ],
+        [
+          "Black",
+          133
+        ],
+        [
+          "Silver",
+          52
+        ],
+        [
+          "Red",
+          63
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 8,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT ProductKey, ListPrice, ListPrice*9/10.0 FROM DimProduct WHERE ProductKey = 310",
+      "value": [
+        [
+          310,
+          3578.27,
+          3220.443
+        ]
+      ],
+      "columns": [
+        "ProductKey",
+        "ListPrice",
+        "SalePrice"
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 9,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "ordered",
+      "referenceQuery": "SELECT ProductKey, ListPrice FROM DimProduct WHERE ListPrice IS NOT NULL ORDER BY -ListPrice, ProductKey LIMIT 5",
+      "value": [
+        [
+          310,
+          3578.27
+        ],
+        [
+          311,
+          3578.27
+        ],
+        [
+          312,
+          3578.27
+        ],
+        [
+          313,
+          3578.27
+        ],
+        [
+          314,
+          3578.27
+        ]
+      ],
+      "columns": [
+        "ProductKey",
+        "ListPrice"
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 10,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT EnglishProductName FROM DimProduct WHERE ProductKey = 1",
+      "value": "Adjustable Race"
+    },
+    {
+      "lecture": 9,
+      "no": 11,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductCategoryName FROM DimProductCategory",
+      "value": [
+        [
+          "Bikes"
+        ],
+        [
+          "Components"
+        ],
+        [
+          "Clothing"
+        ],
+        [
+          "Accessories"
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 12,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductCategoryName FROM DimProductCategory",
+      "value": [
+        [
+          "Bikes"
+        ],
+        [
+          "Components"
+        ],
+        [
+          "Clothing"
+        ],
+        [
+          "Accessories"
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 13,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT DISTINCT CalendarYear FROM DimDate WHERE CalendarYear >= 2013",
+      "value": [
+        [
+          2013
+        ],
+        [
+          2014
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 14,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT s.EnglishProductSubcategoryName FROM DimProductSubcategory s JOIN DimProductCategory c ON c.ProductCategoryKey = s.ProductCategoryKey WHERE c.EnglishProductCategoryName = 'Bikes'",
+      "value": [
+        [
+          "Mountain Bikes"
+        ],
+        [
+          "Road Bikes"
+        ],
+        [
+          "Touring Bikes"
+        ]
+      ]
+    },
+    {
+      "lecture": 9,
+      "no": 16,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT COUNT(*) FROM DimProduct p JOIN DimProductSubcategory s ON s.ProductSubcategoryKey = p.ProductSubcategoryKey WHERE s.ProductCategoryKey = 1",
+      "value": 125
+    },
+    {
+      "lecture": 10,
+      "no": 1,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT * FROM (SELECT Color, COUNT(*) AS n FROM DimProduct WHERE ListPrice >= 500 AND ListPrice <= 1500 AND Color != 'NA' GROUP BY Color) WHERE n >= 5",
+      "value": [
+        [
+          "Black",
+          44
+        ],
+        [
+          "Blue",
+          13
+        ],
+        [
+          "Red",
+          37
+        ],
+        [
+          "Silver",
+          20
+        ],
+        [
+          "Yellow",
+          29
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 1,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT COUNT(*) FROM DimProductCategory",
+      "value": 4
+    },
+    {
+      "lecture": 11,
+      "no": 2,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT s.EnglishProductSubcategoryName, (SELECT EnglishProductCategoryName FROM DimProductCategory WHERE ProductCategoryKey = 1) FROM DimProductSubcategory s WHERE s.ProductCategoryKey = 1",
+      "value": [
+        [
+          "Mountain Bikes",
+          "Bikes"
+        ],
+        [
+          "Road Bikes",
+          "Bikes"
+        ],
+        [
+          "Touring Bikes",
+          "Bikes"
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 3,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT p.ProductKey, (SELECT s.EnglishProductSubcategoryName FROM DimProductSubcategory s WHERE s.ProductSubcategoryKey = p.ProductSubcategoryKey) FROM DimProduct p WHERE p.ProductKey <= 3",
+      "value": [
+        [
+          1,
+          null
+        ],
+        [
+          2,
+          null
+        ],
+        [
+          3,
+          null
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 4,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT s.ProductSubcategoryKey, (SELECT COUNT(*) FROM DimProduct p WHERE p.ProductSubcategoryKey = s.ProductSubcategoryKey) FROM DimProductSubcategory s WHERE s.ProductCategoryKey = 1",
+      "value": [
+        [
+          1,
+          38
+        ],
+        [
+          2,
+          65
+        ],
+        [
+          3,
+          22
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 5,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT (SELECT COUNT(*) FROM DimProduct) + (SELECT COUNT(*) FROM DimProductSubcategory s WHERE NOT EXISTS (SELECT 1 FROM DimProduct p WHERE p.ProductSubcategoryKey = s.ProductSubcategoryKey))",
+      "value": 606
+    },
+    {
+      "lecture": 11,
+      "no": 6,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT p.EnglishProductName, s.EnglishProductSubcategoryName, c.EnglishProductCategoryName FROM DimProduct p, DimProductSubcategory s, DimProductCategory c WHERE p.ProductSubcategoryKey = s.ProductSubcategoryKey AND s.ProductCategoryKey = c.ProductCategoryKey AND p.ProductKey = 310",
+      "value": [
+        [
+          "Road-150 Red, 62",
+          "Road Bikes",
+          "Bikes"
+        ]
+      ],
+      "columns": [
+        "EnglishProductName",
+        "EnglishProductSubcategoryName",
+        "EnglishProductCategoryName"
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 7,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT COUNT(*) FROM FactInternetSalesReason r WHERE EXISTS (SELECT 1 FROM FactInternetSales f WHERE f.SalesOrderNumber = r.SalesOrderNumber AND f.SalesOrderLineNumber = r.SalesOrderLineNumber)",
+      "value": 64515
+    },
+    {
+      "lecture": 11,
+      "no": 8,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EmployeeKey, ParentEmployeeKey FROM DimEmployee WHERE EmployeeKey <= 5 AND ParentEmployeeKey IN (SELECT EmployeeKey FROM DimEmployee)",
+      "value": [
+        [
+          1,
+          18
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          14
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          3
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 9,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductCategoryName FROM DimProductCategory WHERE ProductCategoryKey <= 2",
+      "value": [
+        [
+          "Bikes"
+        ],
+        [
+          "Components"
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 10,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT EnglishProductCategoryName FROM DimProductCategory WHERE ProductCategoryKey <= 2 UNION ALL SELECT EnglishProductCategoryName FROM DimProductCategory WHERE ProductCategoryKey = 1",
+      "value": [
+        [
+          "Bikes"
+        ],
+        [
+          "Components"
+        ],
+        [
+          "Bikes"
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 11,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT ProductKey, ListPrice, CASE WHEN ListPrice IS NULL THEN 'Low' WHEN ListPrice < 100 THEN 'Low' WHEN ListPrice < 1000 THEN 'Mid' ELSE 'High' END FROM DimProduct WHERE ProductKey IN (214,310,480)",
+      "value": [
+        [
+          214,
+          34.99,
+          "Low"
+        ],
+        [
+          310,
+          3578.27,
+          "High"
+        ],
+        [
+          480,
+          2.29,
+          "Low"
+        ]
+      ]
+    },
+    {
+      "lecture": 11,
+      "no": 12,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 2018
+    },
+    {
+      "lecture": 11,
+      "no": 13,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "2018-03-10 08:30:00.123"
+    },
+    {
+      "lecture": 11,
+      "no": 16,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "FTU"
+    },
+    {
+      "lecture": 11,
+      "no": 17,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 0
+    },
+    {
+      "lecture": 11,
+      "no": 18,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 2018
+    },
+    {
+      "lecture": 11,
+      "no": 19,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 2018
+    },
+    {
+      "lecture": 11,
+      "no": 20,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "2019-03-10"
+    },
+    {
+      "lecture": 11,
+      "no": 21,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 1
+    },
+    {
+      "lecture": 11,
+      "no": 23,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 3
+    },
+    {
+      "lecture": 11,
+      "no": 24,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "FTU91 CHUA LANG"
+    },
+    {
+      "lecture": 11,
+      "no": 25,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 16
+    },
+    {
+      "lecture": 11,
+      "no": 26,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "FTU"
+    },
+    {
+      "lecture": 11,
+      "no": 27,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "[FTU]"
+    },
+    {
+      "lecture": 11,
+      "no": 29,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "A+TU"
+    },
+    {
+      "lecture": 11,
+      "no": 30,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "FTUFTUFTU"
+    },
+    {
+      "lecture": 11,
+      "no": 31,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "UTF"
+    },
+    {
+      "lecture": 11,
+      "no": 32,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": "FTU"
+    },
+    {
+      "lecture": 11,
+      "no": 34,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [
+        [
+          "ftu",
+          "FTU"
+        ]
+      ],
+      "columns": [
+        "LowerText",
+        "UpperText"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 1,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT (SELECT ListPrice FROM DimProduct WHERE ListPrice IS NOT NULL ORDER BY ListPrice LIMIT 1), (SELECT ListPrice FROM DimProduct WHERE ListPrice IS NOT NULL ORDER BY ListPrice DESC LIMIT 1)",
+      "value": [
+        [
+          2.29,
+          3578.27
+        ]
+      ],
+      "columns": [
+        "MinPrice",
+        "MaxPrice"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 2,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT SUM(1), SUM(CASE WHEN ProductSubcategoryKey IS NULL THEN 0 ELSE 1 END) FROM DimProduct",
+      "value": [
+        [
+          606,
+          397
+        ]
+      ],
+      "columns": [
+        "AllRows",
+        "RowsWithSubcategory"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 3,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "scalar",
+      "referenceQuery": "SELECT SUM(ListPrice) / SUM(CASE WHEN ListPrice IS NULL THEN 0 ELSE 1 END) FROM DimProduct",
+      "value": 747.6617622784801
+    },
+    {
+      "lecture": 12,
+      "no": 4,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT t.k, (SELECT TOTAL(SalesAmount) FROM FactInternetSales f WHERE f.SalesTerritoryKey = t.k) FROM (SELECT DISTINCT SalesTerritoryKey AS k FROM FactInternetSales) t",
+      "value": [
+        [
+          6,
+          1977844.8620999753
+        ],
+        [
+          7,
+          2644017.7143003284
+        ],
+        [
+          1,
+          3649866.5512009948
+        ],
+        [
+          4,
+          5718150.812202061
+        ],
+        [
+          9,
+          9061000.584401844
+        ],
+        [
+          10,
+          3391712.2109007137
+        ],
+        [
+          8,
+          2894312.3382004136
+        ],
+        [
+          5,
+          12238.849599999994
+        ],
+        [
+          2,
+          6532.468199999996
+        ],
+        [
+          3,
+          3000.829599999997
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 5,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT c.ProductCategoryKey, (SELECT COUNT(*) FROM DimProductSubcategory s WHERE s.ProductCategoryKey = c.ProductCategoryKey) FROM DimProductCategory c WHERE EXISTS (SELECT 1 FROM DimProductSubcategory s WHERE s.ProductCategoryKey = c.ProductCategoryKey)",
+      "value": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          14
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 6,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT * FROM (SELECT c.ProductCategoryKey, (SELECT COUNT(*) FROM DimProductSubcategory s WHERE s.ProductCategoryKey = c.ProductCategoryKey) AS n FROM DimProductCategory c) WHERE n > 10",
+      "value": [
+        [
+          2,
+          14
+        ],
+        [
+          4,
+          12
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 8,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "sets",
+      "sets": [
+        {
+          "compare": "multiset",
+          "columns": [
+            "ProductCategoryKey"
+          ],
+          "value": [
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "referenceQuery": "SELECT ProductCategoryKey FROM DimProductSubcategory WHERE ProductCategoryKey = 1"
+        },
+        {
+          "compare": "multiset",
+          "columns": [
+            "ProductCategoryKey"
+          ],
+          "value": [
+            [
+              1
+            ]
+          ],
+          "referenceQuery": "SELECT 1"
+        }
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 9,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT s.ProductSubcategoryKey, s.ProductCategoryKey, (SELECT COUNT(*) FROM DimProductSubcategory x WHERE x.ProductCategoryKey = s.ProductCategoryKey) FROM DimProductSubcategory s WHERE s.ProductCategoryKey IN (1,3)",
+      "value": [
+        [
+          1,
+          1,
+          3
+        ],
+        [
+          2,
+          1,
+          3
+        ],
+        [
+          3,
+          1,
+          3
+        ],
+        [
+          18,
+          3,
+          8
+        ],
+        [
+          19,
+          3,
+          8
+        ],
+        [
+          20,
+          3,
+          8
+        ],
+        [
+          21,
+          3,
+          8
+        ],
+        [
+          22,
+          3,
+          8
+        ],
+        [
+          23,
+          3,
+          8
+        ],
+        [
+          24,
+          3,
+          8
+        ],
+        [
+          25,
+          3,
+          8
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 10,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT ProductKey, ListPrice, (SELECT AVG(ListPrice) FROM DimProduct WHERE ProductSubcategoryKey = 1 AND ListPrice > 3000) FROM DimProduct WHERE ProductSubcategoryKey = 1 AND ListPrice > 3000",
+      "value": [
+        [
+          344,
+          3399.99,
+          3387.489999999999
+        ],
+        [
+          345,
+          3399.99,
+          3387.489999999999
+        ],
+        [
+          346,
+          3399.99,
+          3387.489999999999
+        ],
+        [
+          347,
+          3399.99,
+          3387.489999999999
+        ],
+        [
+          348,
+          3374.99,
+          3387.489999999999
+        ],
+        [
+          349,
+          3374.99,
+          3387.489999999999
+        ],
+        [
+          350,
+          3374.99,
+          3387.489999999999
+        ],
+        [
+          351,
+          3374.99,
+          3387.489999999999
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 11,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT p.ProductKey, p.ListPrice, (SELECT COUNT(*) FROM DimProduct q WHERE q.ProductSubcategoryKey = 1 AND q.ListPrice > 3000 AND (q.ListPrice > p.ListPrice OR (q.ListPrice = p.ListPrice AND q.ProductKey <= p.ProductKey))) FROM DimProduct p WHERE p.ProductSubcategoryKey = 1 AND p.ListPrice > 3000",
+      "value": [
+        [
+          344,
+          3399.99,
+          1
+        ],
+        [
+          345,
+          3399.99,
+          2
+        ],
+        [
+          346,
+          3399.99,
+          3
+        ],
+        [
+          347,
+          3399.99,
+          4
+        ],
+        [
+          348,
+          3374.99,
+          5
+        ],
+        [
+          349,
+          3374.99,
+          6
+        ],
+        [
+          350,
+          3374.99,
+          7
+        ],
+        [
+          351,
+          3374.99,
+          8
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 12,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT p.ProductKey, p.ListPrice, 1 + (SELECT COUNT(*) FROM DimProduct q WHERE q.ProductSubcategoryKey = 1 AND q.ListPrice > 3000 AND q.ListPrice > p.ListPrice) FROM DimProduct p WHERE p.ProductSubcategoryKey = 1 AND p.ListPrice > 3000",
+      "value": [
+        [
+          344,
+          3399.99,
+          1
+        ],
+        [
+          345,
+          3399.99,
+          1
+        ],
+        [
+          346,
+          3399.99,
+          1
+        ],
+        [
+          347,
+          3399.99,
+          1
+        ],
+        [
+          348,
+          3374.99,
+          5
+        ],
+        [
+          349,
+          3374.99,
+          5
+        ],
+        [
+          350,
+          3374.99,
+          5
+        ],
+        [
+          351,
+          3374.99,
+          5
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 13,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT p.ProductKey, p.ListPrice, 1 + (SELECT COUNT(DISTINCT q.ListPrice) FROM DimProduct q WHERE q.ProductSubcategoryKey = 1 AND q.ListPrice > 3000 AND q.ListPrice > p.ListPrice) FROM DimProduct p WHERE p.ProductSubcategoryKey = 1 AND p.ListPrice > 3000",
+      "value": [
+        [
+          344,
+          3399.99,
+          1
+        ],
+        [
+          345,
+          3399.99,
+          1
+        ],
+        [
+          346,
+          3399.99,
+          1
+        ],
+        [
+          347,
+          3399.99,
+          1
+        ],
+        [
+          348,
+          3374.99,
+          2
+        ],
+        [
+          349,
+          3374.99,
+          2
+        ],
+        [
+          350,
+          3374.99,
+          2
+        ],
+        [
+          351,
+          3374.99,
+          2
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 14,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT c.ProductCategoryKey, COALESCE((SELECT MIN(d.ProductCategoryKey) FROM DimProductCategory d WHERE d.ProductCategoryKey > c.ProductCategoryKey), 0) FROM DimProductCategory c",
+      "value": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          0
+        ]
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 15,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "multiset",
+      "referenceQuery": "SELECT c.ProductCategoryKey, c.EnglishProductCategoryName, (SELECT d.EnglishProductCategoryName FROM DimProductCategory d WHERE d.ProductCategoryKey < c.ProductCategoryKey ORDER BY d.ProductCategoryKey DESC LIMIT 1) FROM DimProductCategory c",
+      "value": [
+        [
+          1,
+          "Bikes",
+          null
+        ],
+        [
+          2,
+          "Components",
+          "Bikes"
+        ],
+        [
+          3,
+          "Clothing",
+          "Components"
+        ],
+        [
+          4,
+          "Accessories",
+          "Clothing"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 /* Scoped styles for Database -> Cheatsheet (mirrors Programming -> Cheatsheet global classes) */
 .zc-db-cs-view {
+  min-width: 0;
+  max-width: 100%;
   --db-cs-accent-bg: #2dd4bf;
   --db-cs-accent-fg: #042f2e;
   --db-cs-runnable-fg: #10b981;
@@ -50,7 +52,7 @@ body.theme-amber .zc-db-cs-view {
   --db-cs-control-border: #665c42;
 }
 
-.zc-db-cs-view :is(button, input, a):focus-visible {
+.zc-db-cs-view :is(button, input, a, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--db-cs-focus-ring) !important;
   outline-offset: 2px !important;
 }
@@ -147,9 +149,180 @@ body.theme-amber .zc-db-cs-view {
   color: var(--text-primary);
 }
 
+.zc-db-cs-view .zc-cs-cards-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+}
+
+.zc-db-cs-cmd-ref {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.zc-cs-cards-grid + .zc-db-cs-cmd-ref {
+  margin-top: 1.5rem;
+}
+
+.zc-db-cs-cmd-ref-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.zc-db-cs-table-card {
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.zc-db-cs-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-base);
+}
+
+.zc-db-cs-table {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.zc-db-cs-table-caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-surface-elevated);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.zc-db-cs-table thead th {
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: var(--bg-surface-elevated);
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.zc-db-cs-table tbody td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.zc-db-cs-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.zc-db-cs-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent-primary) 5%, transparent);
+}
+
+.zc-db-cs-table .zc-db-cs-col-no {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  width: 3.25rem;
+  color: var(--text-secondary);
+}
+
+.zc-db-cs-table .zc-db-cs-col-cat {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.zc-db-cs-table .zc-db-cs-col-cmd {
+  min-width: 220px;
+}
+
+.zc-db-cs-inline-code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.zc-db-cs-table .zc-db-cs-col-example {
+  min-width: 360px;
+  width: 34%;
+}
+
+.zc-db-cs-example-box {
+  position: relative;
+}
+
+.zc-db-cs-example-pre {
+  margin: 0;
+  padding: 0.5rem 2.4rem 0.5rem 0.6rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.zc-db-cs-example-pre code {
+  font-family: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+
+.zc-db-cs-view .zc-db-cs-example-copy {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+}
+
+.zc-db-cs-example-badge {
+  margin-top: 0.4rem;
+}
+
+.zc-db-cs-example-note {
+  margin: 0.4rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.zc-db-cs-table-footer {
+  margin-top: 0.55rem;
+  display: flex;
+  justify-content: flex-start;
+}
+
 @media (max-width: 640px) {
   .zc-db-cs-view .zc-cs-toolbar-top {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .zc-db-cs-table-card {
+    padding: 0.75rem;
   }
 }
