@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc, collection, onSnapshot, increment } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, runTransaction, collection, onSnapshot, increment } from 'firebase/firestore';
 
 export const EMPTY_CONTENT = '<p><br></p>';
 export const STORAGE_PREFIX = 'zerocoder_notes_';
@@ -680,7 +680,7 @@ const sessionSyncedState = new Map();
 function enqueueNoteSync(key, task) {
   const previous = noteSyncQueues.get(key) || Promise.resolve();
   const next = previous.catch(() => { }).then(task);
-  const tracked = next.finally(() => {
+  const tracked = next.catch(() => { }).finally(() => {
     if (noteSyncQueues.get(key) === tracked) {
       noteSyncQueues.delete(key);
     }
@@ -689,87 +689,179 @@ function enqueueNoteSync(key, task) {
   return next;
 }
 
+function canonicalizeValue(val) {
+  if (Array.isArray(val)) return val.map(canonicalizeValue);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const k of Object.keys(val).sort()) {
+      if (val[k] !== undefined) out[k] = canonicalizeValue(val[k]);
+    }
+    return out;
+  }
+  return val;
+}
+
+function deterministicHashHex(input) {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= c + ((i & 0xff) << 3);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
+function buildConflictId(noteId, baseRev, title, content, tags, source) {
+  const safeId = String(noteId).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100);
+  const hash = deterministicHashHex(JSON.stringify([noteId, baseRev, title, content, tags, canonicalizeValue(source)]));
+  return `${safeId}-conflict-${hash}`.slice(0, 128);
+}
+
+function isSameNotePayload(existing, payloadTitle, payloadContent, payloadTags, payloadSource, imageIds) {
+  return (
+    (existing.title || 'New note') === payloadTitle &&
+    (existing.content || EMPTY_CONTENT) === payloadContent &&
+    JSON.stringify(existing.tags || []) === JSON.stringify(payloadTags) &&
+    JSON.stringify(canonicalizeValue(existing.source || null)) === JSON.stringify(canonicalizeValue(payloadSource)) &&
+    JSON.stringify(existing.imageIds || []) === JSON.stringify(imageIds)
+  );
+}
+
 export function syncNoteToFirestore(db, uid, note) {
   if (!uid || uid === 'guest' || !db || !note?.id) return Promise.resolve(note);
   const syncKey = `${uid}:${note.id}`;
   return enqueueNoteSync(syncKey, async () => {
     const imageIds = extractImageIds(note.content).slice(0, 200);
     const noteRef = doc(db, 'users', uid, 'notes', note.id);
-    const snap = await getDoc(noteRef);
-    const existing = snap.exists() ? snap.data() : null;
-
     const payloadTitle = (note.title || 'New note').slice(0, 500);
     const payloadContent = (note.content || EMPTY_CONTENT).slice(0, 800000);
     const payloadTags = Array.isArray(note.tags) ? note.tags.slice(0, 20) : [];
     const payloadSource = note.source || null;
+    const payloadCreatedAt = Number(note.createdAt) || Date.now();
+    const baseRev = Number(note.revision) || 1;
     const sessionSync = sessionSyncedState.get(syncKey);
+    const conflictId = buildConflictId(note.id, baseRev, payloadTitle, payloadContent, payloadTags, payloadSource);
 
-    if (existing && !existing.deleted) {
-      const sameContent =
-        (existing.title || 'New note') === payloadTitle &&
-        (existing.content || EMPTY_CONTENT) === payloadContent &&
-        JSON.stringify(existing.tags || []) === JSON.stringify(payloadTags) &&
-        JSON.stringify(existing.source || null) === JSON.stringify(payloadSource) &&
-        JSON.stringify(existing.imageIds || []) === JSON.stringify(imageIds);
-      if (sameContent) {
-        sessionSyncedState.set(syncKey, {
-          revision: Number(existing.revision) || 1,
-          updatedAt: Number(existing.updatedAt) || 0
+    // Fast read-only skip when remote already matches identically (keeps same-content reads minimal).
+    const preSnap = await getDoc(noteRef);
+    const preExisting = preSnap.exists() ? preSnap.data() : null;
+    if (preExisting && !preExisting.deleted && isSameNotePayload(preExisting, payloadTitle, payloadContent, payloadTags, payloadSource, imageIds)) {
+      sessionSyncedState.set(syncKey, {
+        revision: Number(preExisting.revision) || 1,
+        updatedAt: Number(preExisting.updatedAt) || 0
+      });
+      return { ...note, ...normalizeNote(preExisting) };
+    }
+
+    // Atomic check-then-write: retries use the fixed baseRev and user payload, re-reading remote state.
+    // Firestore security rules verify `revision == resource.data.revision + 1`, so an interleaved remote
+    // update between tx.get and commit can surface as `permission-denied` on emulators instead of `aborted`;
+    // only retry `permission-denied` when a fresh read confirms the server revision actually advanced.
+    let result;
+    for (let txAttempt = 1; txAttempt <= 3; txAttempt++) {
+      let lastAttemptRemoteRev = 0;
+      try {
+        result = await runTransaction(db, async (tx) => {
+          const snap = await tx.get(noteRef);
+          const existing = snap.exists() ? snap.data() : null;
+          lastAttemptRemoteRev = existing && !existing.deleted ? (Number(existing.revision) || 1) : 0;
+
+          if (existing && !existing.deleted) {
+            if (isSameNotePayload(existing, payloadTitle, payloadContent, payloadTags, payloadSource, imageIds)) {
+              return { kind: 'same', existing };
+            }
+
+            const remoteRev = Number(existing.revision) || 1;
+            const knownLocalRev = sessionSync && remoteRev <= sessionSync.revision
+              ? Math.max(baseRev, sessionSync.revision)
+              : baseRev;
+            if (remoteRev > knownLocalRev) {
+              const conflictRef = doc(db, 'users', uid, 'notes', conflictId);
+              const existingConflictSnap = await tx.get(conflictRef);
+              if (existingConflictSnap.exists()) {
+                return {
+                  kind: 'conflict',
+                  existing,
+                  conflictCopy: existingConflictSnap.data()
+                };
+              }
+              const conflictPayload = {
+                id: conflictId,
+                ownerUid: uid,
+                title: `${payloadTitle.slice(0, 480)} (Conflict copy)`,
+                content: payloadContent,
+                tags: payloadTags,
+                source: payloadSource,
+                createdAt: payloadCreatedAt,
+                updatedAt: Date.now(),
+                revision: 1,
+                imageIds,
+                conflictOf: note.id
+              };
+              tx.set(conflictRef, conflictPayload);
+              return {
+                kind: 'conflict',
+                existing,
+                conflictCopy: conflictPayload
+              };
+            }
+          }
+
+          const nextRevision = existing ? (Number(existing.revision) || 1) + 1 : 1;
+          const payload = {
+            id: note.id,
+            ownerUid: uid,
+            title: payloadTitle,
+            content: payloadContent,
+            tags: payloadTags,
+            source: payloadSource,
+            createdAt: payloadCreatedAt,
+            updatedAt: Date.now(),
+            revision: nextRevision,
+            imageIds,
+            ...(note.conflictOf ? { conflictOf: String(note.conflictOf).slice(0, 128) } : {}),
+            ...(note.migrationId ? { migrationId: String(note.migrationId).slice(0, 128) } : {})
+          };
+          tx.set(noteRef, payload);
+          return { kind: 'written', payload };
         });
-        return { ...note, ...normalizeNote(existing) };
-      }
-
-      const remoteRev = Number(existing.revision) || 1;
-      const localRev = Number(note.revision) || 1;
-      const knownLocalRev = sessionSync && remoteRev <= sessionSync.revision
-        ? Math.max(localRev, sessionSync.revision)
-        : localRev;
-      const remoteUpdated = Number(existing.updatedAt) || 0;
-      const localUpdated = Number(note.updatedAt) || 0;
-      if (remoteRev > knownLocalRev && remoteUpdated > localUpdated && (existing.content !== payloadContent || existing.title !== payloadTitle)) {
-        const conflictId = `${note.id}-conflict-${Date.now().toString(36)}`.slice(0, 128);
-        const conflictRef = doc(db, 'users', uid, 'notes', conflictId);
-        const conflictPayload = {
-          id: conflictId,
-          ownerUid: uid,
-          title: `${payloadTitle.slice(0, 480)} (Conflict copy)`,
-          content: payloadContent,
-          tags: payloadTags,
-          source: payloadSource,
-          createdAt: Number(note.createdAt) || Date.now(),
-          updatedAt: Date.now(),
-          revision: 1,
-          imageIds,
-          conflictOf: note.id
-        };
-        await setDoc(conflictRef, conflictPayload);
-        sessionSyncedState.set(syncKey, { revision: remoteRev, updatedAt: remoteUpdated });
-        return {
-          ...normalizeNote(existing),
-          conflictCopy: normalizeNote(conflictPayload)
-        };
+        break;
+      } catch (err) {
+        const code = err?.code;
+        const canRetryContention = code === 'aborted' || code === 'failed-precondition';
+        let racedAhead = false;
+        if (!canRetryContention && code === 'permission-denied' && txAttempt < 3) {
+          const checkSnap = await getDoc(noteRef).catch(() => null);
+          const checkRev = checkSnap?.exists() && !checkSnap.data()?.deleted ? (Number(checkSnap.data()?.revision) || 1) : 0;
+          racedAhead = checkRev > lastAttemptRemoteRev;
+        }
+        if (txAttempt < 3 && (canRetryContention || racedAhead)) {
+          continue;
+        }
+        throw err;
       }
     }
 
-    const nextRevision = existing ? (Number(existing.revision) || 1) + 1 : 1;
-    const payload = {
-      id: note.id,
-      ownerUid: uid,
-      title: payloadTitle,
-      content: payloadContent,
-      tags: payloadTags,
-      source: payloadSource,
-      createdAt: Number(note.createdAt) || Date.now(),
-      updatedAt: Date.now(),
-      revision: nextRevision,
-      imageIds,
-      ...(note.conflictOf ? { conflictOf: String(note.conflictOf).slice(0, 128) } : {}),
-      ...(note.migrationId ? { migrationId: String(note.migrationId).slice(0, 128) } : {})
-    };
+    if (result.kind === 'same') {
+      sessionSyncedState.set(syncKey, {
+        revision: Number(result.existing.revision) || 1,
+        updatedAt: Number(result.existing.updatedAt) || 0
+      });
+      return { ...note, ...normalizeNote(result.existing) };
+    }
+    if (result.kind === 'conflict') {
+      // Conflict copy created without adopting remote content: do not advance sessionSyncedState past local base revision.
+      return {
+        ...normalizeNote(result.existing),
+        conflictCopy: normalizeNote(result.conflictCopy)
+      };
+    }
 
-    await setDoc(noteRef, payload);
-    sessionSyncedState.set(syncKey, { revision: payload.revision, updatedAt: payload.updatedAt });
-    return { ...note, ...payload };
+    sessionSyncedState.set(syncKey, { revision: result.payload.revision, updatedAt: result.payload.updatedAt });
+    return { ...note, ...result.payload };
   });
 }
 

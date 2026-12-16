@@ -58,6 +58,9 @@ import '../index.css';
 export { sanitizeNoteHtml };
 
 const POSITION_PREFIX = 'zerocoder_notes_position_';
+// One Notes cloud migration per UID in this tab. Overlapping triggers (StrictMode effect replay,
+// `online`, role re-evaluation) share the in-flight run instead of racing its transactions.
+const notesMigrationRuns = new Map();
 const DEFAULT_POSITION = { right: 24, bottom: 24 };
 
 function loadPosition(uid) {
@@ -165,9 +168,11 @@ export function Notes() {
   const saveTimerRef = useRef(null);
   const dragRef = useRef(null);
   const suppressTriggerClickRef = useRef(false);
+  const dirtyNoteIdsRef = useRef(new Set());
   const uidRef = useRef(currentUser?.uid || 'guest');
   useEffect(() => {
     uidRef.current = currentUser?.uid || 'guest';
+    dirtyNoteIdsRef.current.clear();
   }, [currentUser?.uid]);
   const [notes, setNotes] = useState(() => loadLocalNotes(currentUser?.uid));
   const [selectedId, setSelectedId] = useState(null);
@@ -405,19 +410,24 @@ export function Notes() {
             setNotes((prev) => {
               let updated = prev.map((item) => {
                 if (item.id !== synced.id) return item;
-                if (synced.conflictCopy) {
-                  return { ...item, ...synced, conflictCopy: undefined };
-                }
                 const localEditedWhileInFlight =
                   (Number(item.updatedAt) || 0) > submittedUpdatedAt ||
                   item.content !== active.content ||
                   item.title !== active.title;
+                if (synced.conflictCopy) {
+                  if (localEditedWhileInFlight) {
+                    return item;
+                  }
+                  dirtyNoteIdsRef.current.delete(synced.id);
+                  return { ...item, ...synced, conflictCopy: undefined };
+                }
                 if (localEditedWhileInFlight) {
                   return {
                     ...item,
                     revision: Math.max(Number(item.revision) || 1, Number(synced.revision) || 1)
                   };
                 }
+                dirtyNoteIdsRef.current.delete(synced.id);
                 return { ...item, ...synced, conflictCopy: undefined };
               });
               if (synced.conflictCopy && !updated.some((item) => item.id === synced.conflictCopy.id)) {
@@ -436,8 +446,10 @@ export function Notes() {
     }
   }, [currentUser?.uid, currentUser?.role, showToast]);
 
-  const runCloudMigrationAndFlush = useCallback(async (uid, { adoptGuest = false } = {}) => {
+  const migrateAndFlushOnce = useCallback(async (uid, { adoptGuest = false } = {}) => {
     if (!uid || uid === 'guest' || !db || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    // Signed out or switched account: results of this run must not reach the current account.
+    const accountChanged = () => auth?.currentUser?.uid !== uid;
     const isNonEmptyNote = (n) => n && (
       (n.title && n.title !== 'New note') ||
       (n.content && n.content !== EMPTY_CONTENT) ||
@@ -447,6 +459,7 @@ export function Notes() {
 
     try {
       const userKey = noteStorageKey(uid);
+      if (accountChanged()) return;
       const guestAdoptedKey = `zerocoder_notes_guest_adopted_${uid}`;
       if (adoptGuest && !localStorage.getItem(guestAdoptedKey)) {
         const rawGuest = localStorage.getItem(noteStorageKey('guest'));
@@ -484,12 +497,13 @@ export function Notes() {
         }
       }
       if (anyImageUpdated) {
-        if (auth?.currentUser?.uid && auth.currentUser.uid !== uid) return;
+        if (accountChanged()) return;
         saveLocalNotes(uid, upgradedNotes);
         setNotes((prev) => prev.map((n) => upgradedNotes.find((u) => u.id === n.id) || n));
       }
 
       // 2. Run transactional idempotent migration to Firestore & R2
+      if (accountChanged()) return;
       const engine = createMigrationEngine({
         auth: auth?.currentUser?.uid === uid ? auth : { currentUser: { uid } },
         imageStorage,
@@ -500,19 +514,61 @@ export function Notes() {
       await engine.migrateNotes(uid, { adoptGuest: false });
 
       // 3. Reconcile any remaining offline edits or conflicts cleanly
-      const conflictCopies = [];
+      const syncResolutions = [];
       for (const note of upgradedNotes) {
-        if (auth?.currentUser?.uid && auth.currentUser.uid !== uid) return;
+        if (accountChanged()) return;
         if (!isNonEmptyNote(note) && upgradedNotes.length === 1) continue;
         const synced = await syncNoteToFirestore(db, uid, note).catch(() => null);
-        if (synced?.conflictCopy) conflictCopies.push(synced.conflictCopy);
+        if (synced) syncResolutions.push({ submitted: note, synced });
       }
-      if (conflictCopies.length > 0 && (!auth?.currentUser?.uid || auth.currentUser.uid === uid)) {
+      if (accountChanged()) return;
+      const conflictResolutions = syncResolutions.filter((entry) => Boolean(entry.synced?.conflictCopy));
+      if (syncResolutions.length > 0) {
+        const byId = new Map(syncResolutions.map((entry) => [entry.synced.id, entry]));
+        const conflictCopies = conflictResolutions.map((entry) => entry.synced.conflictCopy);
+        const stateById = new Map(
+          uidRef.current === uid && Array.isArray(currentNotesRef.current?.notes)
+            ? currentNotesRef.current.notes.map((n) => [n.id, n])
+            : []
+        );
+        const isEditedWhileInFlight = (current, submitted) => Boolean(
+          current && (
+            (Number(current.updatedAt) || 0) > (Number(submitted.updatedAt) || 0) ||
+            current.content !== submitted.content ||
+            current.title !== submitted.title
+          )
+        );
+        const reconcileConflicts = (list, fallbackStateById = null) => {
+          const updated = list.map((item) => {
+            const entry = byId.get(item.id);
+            if (!entry) return item;
+            const { submitted, synced } = entry;
+            const candidateState = fallbackStateById?.get(item.id);
+            const effectiveCurrent = candidateState && (Number(candidateState.updatedAt) || 0) > (Number(item.updatedAt) || 0)
+              ? candidateState
+              : item;
+            if (isEditedWhileInFlight(effectiveCurrent, submitted)) {
+              if (synced.conflictCopy) {
+                return effectiveCurrent;
+              }
+              return {
+                ...effectiveCurrent,
+                revision: Math.max(Number(effectiveCurrent.revision) || 1, Number(synced.revision) || 1)
+              };
+            }
+            if (uidRef.current === uid) dirtyNoteIdsRef.current.delete(synced.id);
+            return { ...item, ...synced, conflictCopy: undefined };
+          });
+          if (conflictCopies.length === 0) return updated;
+          const existingIds = new Set(updated.map((item) => item.id));
+          return [...conflictCopies.filter((c) => !existingIds.has(c.id)), ...updated];
+        };
+        saveLocalNotes(uid, reconcileConflicts(loadLocalNotes(uid), stateById));
         setNotes((prev) => {
-          const existingIds = new Set(prev.map((item) => item.id));
-          const merged = [...conflictCopies.filter((c) => !existingIds.has(c.id)), ...prev];
-          saveLocalNotes(uid, merged);
-          return merged;
+          if (accountChanged()) return prev;
+          const next = reconcileConflicts(prev);
+          saveLocalNotes(uid, next);
+          return next;
         });
       }
       setSaveState('Synced');
@@ -520,6 +576,18 @@ export function Notes() {
       console.warn('Notes cloud migration/sync deferred:', err);
     }
   }, []);
+
+  const runCloudMigrationAndFlush = useCallback((uid, { adoptGuest = false } = {}) => {
+    const inFlight = notesMigrationRuns.get(uid);
+    if (inFlight && (inFlight.adoptGuest || !adoptGuest)) return inFlight.promise;
+    // Guest adoption requested while a non-adopting run is in flight: queue one sequential run.
+    const promise = (inFlight ? inFlight.promise.catch(() => {}).then(() => migrateAndFlushOnce(uid, { adoptGuest })) : migrateAndFlushOnce(uid, { adoptGuest }))
+      .finally(() => {
+        if (notesMigrationRuns.get(uid)?.promise === promise) notesMigrationRuns.delete(uid);
+      });
+    notesMigrationRuns.set(uid, { promise, adoptGuest });
+    return promise;
+  }, [migrateAndFlushOnce]);
 
   useEffect(() => {
     const loaded = loadLocalNotes(currentUser?.uid);
@@ -537,7 +605,7 @@ export function Notes() {
             const index = merged.findIndex((l) => l.id === remote.id);
             if (index === -1) {
               merged.push(remote);
-            } else if ((remote.revision || 1) > (merged[index].revision || 1) || (remote.updatedAt || 0) > (merged[index].updatedAt || 0)) {
+            } else if ((remote.revision || 1) > (merged[index].revision || 1) && !dirtyNoteIdsRef.current.has(remote.id)) {
               merged[index] = remote;
             }
           });
@@ -623,6 +691,7 @@ export function Notes() {
   const updateNote = (changes) => {
     if (!selectedNote) return;
     const targetId = selectedNote.id;
+    dirtyNoteIdsRef.current.add(targetId);
     const next = notes.map((note) => note.id === targetId ? { ...note, ...changes, updatedAt: Date.now() } : note);
     setNotes(next);
     setSaveState('Saving…');
