@@ -166,3 +166,43 @@ test('C.1 Error 4: transpiler supports OFFSET ... FETCH and OFFSET without FETCH
   assert.equal(res3.error, null);
   assert.equal(res3.batches[0].translatedSql, 'SELECT ProductID FROM Product ORDER BY ProductID LIMIT -1 OFFSET 10;');
 });
+
+test('CURRENT_TIMESTAMP rewrites to DATETIME(now, localtime) only in expression positions and parenthesizes DEFAULT', () => {
+  const res = transpileTsql(
+    [
+      'SELECT GETDATE() AS g,',
+      '       CURRENT_TIMESTAMP AS c,',
+      '       current_timestamp,',
+      "       'CURRENT_TIMESTAMP' AS lit,",
+      '       [CURRENT_TIMESTAMP] AS col1,',
+      '       "CURRENT_TIMESTAMP" AS col2,',
+      '       t.CURRENT_TIMESTAMP AS col3,',
+      '       1 AS CURRENT_TIMESTAMP',
+      '-- CURRENT_TIMESTAMP in line comment',
+      '/* CURRENT_TIMESTAMP in block comment */',
+      'FROM tbl AS t;',
+    ].join('\n'),
+    { strictUnsupported: true }
+  );
+  assert.equal(res.error, null);
+  const out = res.batches[0].translatedSql;
+  assert.match(out, /DATETIME\('now', 'localtime'\) AS g,/);
+  assert.match(out, /DATETIME\('now', 'localtime'\) AS c,/);
+  assert.match(out, /,\s*DATETIME\('now', 'localtime'\),/);
+  assert.match(out, /'CURRENT_TIMESTAMP' AS lit/);
+  assert.match(out, /"CURRENT_TIMESTAMP" AS col1/);
+  assert.match(out, /"CURRENT_TIMESTAMP" AS col2/);
+  assert.match(out, /t\.CURRENT_TIMESTAMP AS col3/);
+  assert.match(out, /1 AS CURRENT_TIMESTAMP/);
+  assert.match(out, /-- CURRENT_TIMESTAMP in line comment/);
+  assert.match(out, /\/\* CURRENT_TIMESTAMP in block comment \*\//);
+
+  const ddl = transpileTsql('CREATE TABLE audit_log (id INT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);', {
+    strictUnsupported: true,
+  });
+  assert.equal(ddl.error, null);
+  assert.equal(
+    ddl.batches[0].translatedSql,
+    "CREATE TABLE audit_log (id INT, created_at TEXT DEFAULT (DATETIME('now', 'localtime')));"
+  );
+});

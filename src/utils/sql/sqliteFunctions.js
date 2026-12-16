@@ -68,6 +68,11 @@ function formatUtcDate(d, includeTime) {
   return ms ? `${y}-${m}-${day} ${hh}:${mm}:${ss}.${String(ms).padStart(3, '0')}` : `${y}-${m}-${day} ${hh}:${mm}:${ss}`;
 }
 
+function formatLocalDateTime(d) {
+  const pad2 = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
 export function zcCharindex(sub, str, start = 1) {
   if (sub === null || sub === undefined || str === null || str === undefined) return null;
   const needle = String(sub).toLowerCase();
@@ -314,7 +319,7 @@ export function registerSqliteFunctions(db) {
   register('year', 1, (_ctx, val) => zcDatepart('year', val));
   register('month', 1, (_ctx, val) => zcDatepart('month', val));
   register('day', 1, (_ctx, val) => zcDatepart('day', val));
-  register('getdate', 0, () => formatUtcDate(new Date(), true), false);
+  register('getdate', 0, () => formatLocalDateTime(new Date()), false);
   register('isnull', 2, (_ctx, a, b) => (a === null || a === undefined ? b : a));
   register('len', 1, (_ctx, val) => (val === null || val === undefined ? null : String(val).length));
   register('left', 2, (_ctx, str, count) => zcLeft(str, count));

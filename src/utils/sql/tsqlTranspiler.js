@@ -608,6 +608,30 @@ function rewriteTokenList(tokens, schemaPrefixes) {
       }
     }
 
+    // 4. CURRENT_TIMESTAMP -> DATETIME('now', 'localtime') to match GETDATE() local time
+    if (t.type === 'word' && t.value.toUpperCase() === 'CURRENT_TIMESTAMP') {
+      const nextIdx = nextSigIdx(tokens, i);
+      const isCall = tokens[nextIdx]?.type === 'punct' && tokens[nextIdx].value === '(';
+      let prevIdx = i - 1;
+      while (prevIdx >= 0 && isTrivia(tokens[prevIdx])) prevIdx -= 1;
+      const prevTok = prevIdx >= 0 ? tokens[prevIdx] : null;
+      const isQualifiedOrAlias =
+        (prevTok?.type === 'punct' && prevTok.value === '.') ||
+        (prevTok?.type === 'word' && prevTok.value.toUpperCase() === 'AS');
+      if (!isCall && !isQualifiedOrAlias) {
+        const isDefault = prevTok?.type === 'word' && prevTok.value.toUpperCase() === 'DEFAULT';
+        out.push({
+          type: 'word',
+          value: 'DATETIME',
+          raw: isDefault ? "(DATETIME('now', 'localtime'))" : "DATETIME('now', 'localtime')",
+          line: t.line,
+          col: t.col,
+        });
+        i += 1;
+        continue;
+      }
+    }
+
     out.push(t);
     i += 1;
   }

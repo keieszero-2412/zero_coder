@@ -340,3 +340,72 @@ test('C.1 Error 4 (OFFSET ... FETCH): matches deterministic row set and order on
     awDb.close();
   }
 });
+
+function formatLocalTimestampSec(ms) {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function assertLocalTimestampInRange(actual, beforeMs, afterMs, label) {
+  assert.match(actual, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/, `${label} must match YYYY-MM-DD HH:MM:SS`);
+  const minStr = formatLocalTimestampSec(Math.floor(beforeMs / 1000) * 1000);
+  const maxStr = formatLocalTimestampSec(Math.floor(afterMs / 1000) * 1000);
+  assert.ok(
+    actual >= minStr && actual <= maxStr,
+    `${label} expected local time in [${minStr}, ${maxStr}], got ${actual}`
+  );
+}
+
+test('GETDATE() and CURRENT_TIMESTAMP transpile to matching local timestamps and DiffDays === 0', async () => {
+  const sqlite3 = await getSqlite3();
+  const db = new sqlite3.oo1.DB();
+  registerSqliteFunctions(db);
+  try {
+    const eqRows = execTranspiled(db, 'SELECT GETDATE() AS g, CURRENT_TIMESTAMP AS c, DATEDIFF(day, GETDATE(), CURRENT_TIMESTAMP) AS diffDays;');
+    assert.equal(eqRows.length, 1);
+    const [gVal, cVal, diffVal] = eqRows[0];
+    assert.match(gVal, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    assert.strictEqual(gVal, cVal, `GETDATE() (${gVal}) must equal CURRENT_TIMESTAMP (${cVal})`);
+    assert.strictEqual(diffVal, 0, `DATEDIFF(day, GETDATE(), CURRENT_TIMESTAMP) must be 0, got ${diffVal}`);
+  } finally {
+    db.close();
+  }
+});
+
+test('Registered JS getdate() returns local time matching wall clock', async () => {
+  const sqlite3 = await getSqlite3();
+  const db = new sqlite3.oo1.DB();
+  registerSqliteFunctions(db);
+  try {
+    const beforeDirect = Date.now();
+    const directRows = [];
+    db.exec({ sql: 'SELECT getdate() AS g;', rowMode: 'array', callback: (r) => directRows.push(r) });
+    const afterDirect = Date.now();
+    assertLocalTimestampInRange(directRows[0][0], beforeDirect, afterDirect, 'Registered getdate()');
+  } finally {
+    db.close();
+  }
+});
+
+test('CREATE TABLE DEFAULT CURRENT_TIMESTAMP + INSERT omitting column uses local time', async () => {
+  const sqlite3 = await getSqlite3();
+  const db = new sqlite3.oo1.DB();
+  registerSqliteFunctions(db);
+  try {
+    const ddlTr = transpileTsql('CREATE TABLE t_ts_local (id INT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);', {
+      strictUnsupported: true,
+    });
+    assert.equal(ddlTr.error, null);
+    db.exec(ddlTr.batches[0].translatedSql);
+
+    const beforeIns = Date.now();
+    db.exec('INSERT INTO t_ts_local (id) VALUES (1);');
+    const afterIns = Date.now();
+    const insRows = [];
+    db.exec({ sql: 'SELECT created_at FROM t_ts_local WHERE id = 1;', rowMode: 'array', callback: (r) => insRows.push(r) });
+    assertLocalTimestampInRange(insRows[0][0], beforeIns, afterIns, 'CREATE TABLE DEFAULT CURRENT_TIMESTAMP');
+  } finally {
+    db.close();
+  }
+});
