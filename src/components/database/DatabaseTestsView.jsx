@@ -5,23 +5,25 @@ import examData from '../../data/database/mockTest1.json';
 import quiz5Data from '../../data/database/quiz5.json';
 import finalExercisesData from '../../data/database/finalExercises.json';
 import midtermQuizzesData from '../../data/database/midtermQuizzes.json';
-import { createSqlMockTestStorage, emptyMockTestState } from '../../utils/sql/sqlMockTestStore';
+import {
+  createEmptyMockTestPersistedState,
+  createSqlMockTestStateManager,
+  createSqlMockTestStorage,
+  emptyMockTestState,
+} from '../../utils/sql/sqlMockTestStore';
 import { getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels';
 import { SqlMockTestWorkspace } from './SqlMockTestWorkspace';
 import { MidtermQuizWorkspace } from './MidtermQuizWorkspace';
 import '../../styles/sql-playground.css';
 import '../../styles/database-tests.css';
 
-const EMPTY_PERSISTED = {
-  draftsByQuestion: {},
-  solvedByQuestion: {},
-  flaggedByQuestion: {},
-};
+const EMPTY_PERSISTED = createEmptyMockTestPersistedState();
 
 export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   const { currentUser } = useAuth();
   const uid = currentUser?.uid || null;
   const [store] = useState(() => createSqlMockTestStorage());
+  const [stateManager] = useState(() => createSqlMockTestStateManager(store));
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -49,97 +51,71 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   useEffect(() => {
     let cancelled = false;
     if (!uid) {
-      store.clearMemory();
+      stateManager.clear();
       return undefined;
     }
     store
       .load(uid)
       .then((rec) => {
         if (!cancelled && rec) {
+          const next = stateManager.hydrate(uid, rec);
           setLoadedForUid(uid);
-          setPersistedState({
-            draftsByQuestion: rec.draftsByQuestion || {},
-            solvedByQuestion: rec.solvedByQuestion || {},
-            flaggedByQuestion: rec.flaggedByQuestion || {},
-          });
+          setPersistedState(next);
         }
       })
       .catch(() => {
         if (!cancelled) {
-          const empty = emptyMockTestState(uid);
+          const next = stateManager.hydrate(uid, emptyMockTestState(uid));
           setLoadedForUid(uid);
-          setPersistedState({
-            draftsByQuestion: empty.draftsByQuestion,
-            solvedByQuestion: empty.solvedByQuestion,
-            flaggedByQuestion: empty.flaggedByQuestion,
-          });
+          setPersistedState(next);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [uid, store]);
+  }, [uid, store, stateManager]);
 
-  const persistNext = (nextState) => {
+  const applyMutation = (action) => {
+    if (!uid) return;
+    const { next } = stateManager.update(uid, action);
     setLoadedForUid(uid);
-    setPersistedState(nextState);
-    if (uid) {
-      store.save(uid, nextState).catch(() => { });
-    }
+    setPersistedState(next);
   };
 
   const handleChangeDraft = (qId, value) => {
-    persistNext({
-      ...persisted,
-      draftsByQuestion: { ...persisted.draftsByQuestion, [qId]: value },
-    });
+    applyMutation({ type: 'set_draft', questionId: qId, value });
   };
 
   const handleMarkSolved = (qId) => {
     const targetQ = allQuestions.find((q) => q.id === qId);
     if (targetQ?.mode === 'practice') return;
-    persistNext({
-      ...persisted,
-      solvedByQuestion: { ...persisted.solvedByQuestion, [qId]: true },
-    });
+    applyMutation({ type: 'mark_solved', questionId: qId });
   };
 
   const handleApplySolvedBatch = ({ markSolvedIds = [], unmarkSolvedIds = [] } = {}) => {
-    const nextSolved = { ...persisted.solvedByQuestion };
-    for (const id of markSolvedIds) {
+    const allowedMarkIds = markSolvedIds.filter((id) => {
       const targetQ = allQuestions.find((q) => q.id === id);
-      if (targetQ?.mode !== 'practice') {
-        nextSolved[id] = true;
-      }
-    }
-    for (const id of unmarkSolvedIds) {
-      delete nextSolved[id];
-    }
-    persistNext({
-      ...persisted,
-      solvedByQuestion: nextSolved,
+      return targetQ?.mode !== 'practice';
+    });
+    applyMutation({
+      type: 'apply_solved_batch',
+      markSolvedIds: allowedMarkIds,
+      unmarkSolvedIds,
     });
   };
 
   const handleResetQuizSubmissions = (questionIds = []) => {
-    const nextDrafts = { ...persisted.draftsByQuestion };
-    for (const id of questionIds) {
-      delete nextDrafts[id];
-    }
-    persistNext({
-      ...persisted,
-      draftsByQuestion: nextDrafts,
-    });
+    applyMutation({ type: 'reset_drafts', questionIds });
   };
 
   const handleToggleFlag = (qId) => {
-    const nextFlags = { ...persisted.flaggedByQuestion };
-    if (nextFlags[qId]) delete nextFlags[qId];
-    else nextFlags[qId] = true;
-    persistNext({
-      ...persisted,
-      flaggedByQuestion: nextFlags,
-    });
+    applyMutation({ type: 'toggle_flag', questionId: qId });
+  };
+
+  const handleIncrementFailedCheck = (qId) => {
+    const targetQ = allQuestions.find((q) => q.id === qId);
+    if (!qId || targetQ?.mode === 'practice') return;
+    applyMutation({ type: 'increment_failed_check', questionId: qId });
   };
 
   const categories = useMemo(() => {
@@ -517,8 +493,10 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
           draftSql={persisted.draftsByQuestion[activeQuestion.id] || ''}
           isSolved={Boolean(persisted.solvedByQuestion[activeQuestion.id])}
           isFlagged={Boolean(persisted.flaggedByQuestion[activeQuestion.id])}
+          failedCheckCount={persisted.failedChecksByQuestion?.[activeQuestion.id] || 0}
           onChangeDraft={handleChangeDraft}
           onMarkSolved={handleMarkSolved}
+          onIncrementFailedCheck={handleIncrementFailedCheck}
           onToggleFlag={handleToggleFlag}
           onBack={() => setActiveQuestionId(null)}
           onNavigateQuestion={(nextIdx) => {

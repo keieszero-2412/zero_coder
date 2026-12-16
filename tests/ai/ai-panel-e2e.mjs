@@ -46,7 +46,11 @@ const PASSWORD = 'AiPanelE2eUser123!';
 const USER_BLUE = { uid: 'ai-blue-e2e-0001', email: 'blue.ai.e2e@example.com', code: 'Blue' };
 
 const JDK_BIN = 'C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.13.9-hotspot\\bin';
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME_PATH = process.env.CHROME_PATH || (
+  process.platform === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+);
 const STATIC_C_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const THEMES = ['midnight', 'carbon', 'daylight', 'blush', 'amber', 'oceanic'];
@@ -55,6 +59,7 @@ const VIEWPORTS = [
   { name: 'tablet', width: 820, height: 1180 },
   { name: 'mobile', width: 390, height: 844 },
 ];
+const SELECT_ALL_KEY = process.platform === 'darwin' ? 'Meta+a' : 'Control+a';
 
 const runtimeDir = join(process.cwd(), 'tools', 'firebase', '.runtime');
 const runtimeJavaBin = existsSync(runtimeDir)
@@ -148,9 +153,17 @@ async function setCodeMirrorText(page, selector, text) {
   const cm = page.locator(selector).first();
   await cm.waitFor({ state: 'visible', timeout: 15000 });
   await cm.click();
-  await page.keyboard.press('Control+a');
+  await page.keyboard.press(SELECT_ALL_KEY);
   await page.keyboard.press('Backspace');
-  await page.keyboard.insertText(text);
+  if (text) {
+    await page.keyboard.insertText(text);
+  }
+}
+
+async function getCodeMirrorText(page, selector) {
+  return page.locator(selector).first().evaluate((el) =>
+    Array.from(el.querySelectorAll('.cm-line')).map((line) => line.textContent || '').join('\n')
+  );
 }
 
 async function main() {
@@ -198,12 +211,16 @@ async function main() {
 
   const capturedAiRequests = [];
   let mockSeq = 0;
+  let resolveSlowSwitchReceived = null;
+  const slowSwitchReceivedPromise = new Promise((resolve) => { resolveSlowSwitchReceived = resolve; });
+  let releaseSlowSwitch = null;
+  const slowSwitchReleasePromise = new Promise((resolve) => { releaseSlowSwitch = resolve; });
 
   try {
     mockUpstreamServer = http.createServer((req, res) => {
       const chunks = [];
       req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
+      req.on('end', async () => {
         let body = {};
         try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { }
         const reqPath = String(req.url || '');
@@ -242,6 +259,12 @@ async function main() {
         let reply;
         if (user.includes('TRIGGER_CROSS_PROVIDER_429')) {
           reply = `Cross-Provider Fallback Reply #${mockSeq} from ${modelId}: Đã chuyển sang Gemini thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (user.includes('SLOW_SWITCH_MARKER')) {
+          resolveSlowSwitchReceived?.();
+          await slowSwitchReleasePromise;
+          reply = `Slow switch reply for Q1 #${mockSeq}: SLOW_SWITCH_REPLY_Q1\n\`\`\`sql\nSELECT TOP 5 Name FROM SalesLT.Product;\n\`\`\``;
+        } else if (sys.includes('FEEDBACK_8_ONE_LINE_TO_FOUR_LINE') || user.includes('FEEDBACK_8_ONE_LINE_TO_FOUR_LINE') || sys.includes('SELECT TOP 5 Name, Color, ListPrice FROM SalesLT.Product;')) {
+          reply = `Feedback #8 SQL fix #${mockSeq}:\n\`\`\`sql\nSELECT TOP 5 Name, Color, ListPrice\nFROM SalesLT.Product\nWHERE Color = 'Red'\nORDER BY ListPrice DESC;\n\`\`\``;
         } else if (user.includes('TRIGGER_429_WATERFALL')) {
           reply = `Waterfall Fallback Reply #${mockSeq} from ${modelId}: Đã tự động chuyển model thành công.\n\`\`\`sql\nSELECT TOP 5 ProductID, Name FROM SalesLT.Product;\n\`\`\``;
         } else if (sys.includes('WIDE_MOBILE_DIFF')) {
@@ -274,7 +297,7 @@ async function main() {
     emuProc = spawn(
       process.execPath,
       [firebaseCli, 'emulators:start', '--config', emuConfigPath, '--project', PROJECT_ID, '--only', 'auth,firestore'],
-      { stdio: 'pipe', env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' } }
+      { cwd: tmpDir, stdio: 'pipe', env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' } }
     );
     emuProc.stdout.on('data', (d) => { emuLogs += d.toString(); });
     emuProc.stderr.on('data', (d) => { emuLogs += d.toString(); });
@@ -318,10 +341,10 @@ async function main() {
 
     let viteLogs = '';
     viteProc = spawn(
-      'npx',
-      ['vite', '--host', '127.0.0.1', '--port', String(ISO_VITE_PORT), '--strictPort', '--mode', 'local-emulator'],
+      process.execPath,
+      [join(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js'), '--host', '127.0.0.1', '--port', String(ISO_VITE_PORT), '--strictPort', '--mode', 'local-emulator'],
       {
-        shell: true,
+        cwd: process.cwd(),
         stdio: 'pipe',
         env: {
           ...process.env,
@@ -482,11 +505,16 @@ async function main() {
     assert.equal(sqlRestored.replace(/\r/g, '').trim(), sqlLocalA.trim(), 'Reject must restore SQL byte-for-byte');
 
     // Wait for completion, close & reopen -> renders full text immediately at t0
-    await page.waitForFunction(
-      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('Accept'),
-      null,
-      { timeout: 6000 }
-    );
+    try {
+      await page.waitForFunction(
+        () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('Accept'),
+        null,
+        { timeout: 10000 }
+      );
+    } catch (err) {
+      const panelTxt = await page.locator('[data-testid="db-test-ai-panel"]').innerText().catch(() => '');
+      throw new Error(`${err.message} | panelText=${JSON.stringify(panelTxt)}`);
+    }
     await page.waitForTimeout(150);
     const dbFullLen = await page.evaluate(() => {
       const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
@@ -502,15 +530,89 @@ async function main() {
     });
     assert.equal(dbReopenT0Len, dbFullLen, `Reopening AI must render full history immediately at t0 (expected ${dbFullLen}, got ${dbReopenT0Len})`);
 
-    // Oversized rewrite in Mock Test 1 MUST be blocked from auto-staging (chat-only)
+    // Oversized rewrite in Mock Test 1 MUST be blocked from auto-staging (chat-only) with single Vietnamese notice
     await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT ProductID FROM SalesLT.Product -- OVERSIZED_REWRITE_MARKER');
     await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
     await page.waitForFunction(
-      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('tbl_d'),
+      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('gợi ý vẫn được giữ trong khung chat'),
       null,
       { timeout: 8000 }
     );
     assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Oversized rewrite in test mode must stay chat-only');
+    const oversizedChatText = await page.locator('[data-testid="db-test-ai-panel"]').innerText();
+    assert.equal(oversizedChatText.includes('Test mode allows only'), false, 'Oversized notice must not use old English text');
+    assert.equal(
+      oversizedChatText.split('gợi ý vẫn được giữ trong khung chat').length - 1,
+      1,
+      'Oversized Debug SQL must show exactly one Vietnamese notice in chat'
+    );
+    const oversizedToasts = await page.locator('[role="status"][aria-live="polite"]').allInnerTexts();
+    assert.deepEqual(
+      oversizedToasts.filter((t) => /gợi ý|vượt|apply fix|staged|localized|chỉ giữ/i.test(t)),
+      [],
+      `Oversized Debug SQL must not emit duplicate toast (toasts=${JSON.stringify(oversizedToasts)})`
+    );
+
+    // H2 E2E (Feedback #8): Q1 1-line SQL -> 4-line AI fix -> Debug SQL keeps chat-only, Apply Fix opens Confirm -> Accept/Reject (exact byte-for-byte)
+    const feedback8Orig = 'SELECT TOP 5 Name, Color, ListPrice FROM SalesLT.Product;';
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', feedback8Orig);
+    const fb8DebugPrevCount = await page.locator('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant').count();
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForFunction(
+      (minCount) => {
+        const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
+        const last = bubbles[bubbles.length - 1]?.innerText || '';
+        return bubbles.length >= minCount && last.includes('ORDER BY ListPrice DESC;') && last.includes('gợi ý vẫn được giữ trong khung chat');
+      },
+      fb8DebugPrevCount + 1,
+      { timeout: 10000 }
+    );
+    const fb8LastText = await page.locator('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant').last().innerText();
+    assert.equal(fb8LastText.split('gợi ý vẫn được giữ trong khung chat').length - 1, 1, 'H2: Debug SQL 1->4 lines must emit exactly one Vietnamese notice');
+    const fb8DebugToasts = await page.locator('[role="status"][aria-live="polite"]').allInnerTexts();
+    assert.deepEqual(
+      fb8DebugToasts.filter((t) => /gợi ý|vượt|apply fix|staged|localized|chỉ giữ|khung chat/i.test(t)),
+      [],
+      `H2: Debug SQL 1->4 lines must not emit duplicate toast (toasts=${JSON.stringify(fb8DebugToasts)})`
+    );
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'H2: Debug SQL 1->4 lines must stay chat-only');
+    const fb8ApplyBtn = page.locator('[data-testid="db-test-ai-panel"] [data-testid="ai-apply-sql-fix-btn"]').last();
+    assert.equal(await fb8ApplyBtn.isDisabled(), false, 'H2: Apply Fix must be enabled for 1->4 line SQL fix');
+    await fb8ApplyBtn.click();
+    await page.waitForSelector('[role="alertdialog"]', { timeout: 5000 });
+    await page.locator('[role="alertdialog"] button:has-text("Cancel")').click();
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'H2: Canceling confirm does not stage diff');
+    await fb8ApplyBtn.click();
+    await page.waitForSelector('[role="alertdialog"]', { timeout: 5000 });
+    await page.locator('[role="alertdialog"] button:has-text("Confirm")').click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    await page.click('[data-testid="ai-fix-reject"]');
+    const afterFb8Reject = await getCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content');
+    assert.equal(afterFb8Reject, feedback8Orig, 'H2: Reject keeps 1-line SQL byte-for-byte without trimming');
+    await fb8ApplyBtn.click();
+    await page.waitForSelector('[role="alertdialog"]', { timeout: 5000 });
+    await page.locator('[role="alertdialog"] button:has-text("Confirm")').click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    await page.click('[data-testid="ai-fix-accept"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
+    const afterFb8Accept = await getCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content');
+    assert.ok(afterFb8Accept.includes("WHERE Color = 'Red'"), 'H2: Accept applies 4-line SQL fix');
+
+    // H2 E2E: empty editor -> Apply Fix is disabled with aria-disabled="true", tooltip, and 0 toasts
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', '');
+    await page.waitForTimeout(80);
+    assert.equal(await fb8ApplyBtn.isDisabled(), true, 'H2: Apply Fix must be disabled when editor is empty');
+    assert.equal(await fb8ApplyBtn.getAttribute('aria-disabled'), 'true', 'H2: Apply Fix must set aria-disabled="true" when disabled');
+    const disabledTitle = (await fb8ApplyBtn.getAttribute('title')) || '';
+    assert.ok(disabledTitle.length > 5, 'H2: Disabled Apply Fix must expose Vietnamese tooltip reason');
+    await fb8ApplyBtn.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(80);
+    const emptyToasts = await page.locator('[role="status"][aria-live="polite"]').allInnerTexts();
+    assert.deepEqual(
+      emptyToasts.filter((t) => /gợi ý|vượt|apply fix|trình soạn|editor|rỗng|staged/i.test(t)),
+      [],
+      `H2: Disabled Apply Fix must emit 0 toasts (toasts=${JSON.stringify(emptyToasts)})`
+    );
 
     // Mobile 390x844 wide-diff review bar overflow check on Mock Test 1
     await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT ProductID FROM SalesLT.Product -- WIDE_MOBILE_DIFF');
@@ -526,8 +628,53 @@ async function main() {
     await page.locator('button:has-text("Next")').first().click();
     await page.waitForTimeout(200);
     assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Question switch discards staged edit');
+
+    // H1 E2E (SQL Mock Test): Q1 had chat history -> Q2 (never chatted) must be empty, stay empty after reload, and preserve Q1 on return
+    const q2PanelText = await page.locator('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages').innerText();
+    assert.equal(q2PanelText.includes('Localized fix'), false, 'H1 SQL: Q2 AI panel must not show Q1 history');
+    assert.equal(q2PanelText.includes('How can I help you?'), true, 'H1 SQL: Q2 AI panel must show empty state');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="db-test-item-db-mock1-q02"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-mock1-q02"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+    const q2AfterReloadText = await page.locator('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages').innerText();
+    assert.equal(q2AfterReloadText.includes('How can I help you?'), true, 'H1 SQL: Q2 must remain empty after reload');
+    assert.equal(q2AfterReloadText.includes('Localized fix'), false, 'H1 SQL: Q2 must not inherit Q1 history after reload');
     await page.locator('button:has-text("Prev")').first().click();
     await page.waitForTimeout(200);
+    const q1RestoredText = await page.locator('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages').innerText();
+    assert.equal(q1RestoredText.includes('Localized fix'), true, 'H1 SQL: Returning to Q1 must preserve Q1 chat history');
+
+    // H1 E2E (SQL Mock Test): switch Q1 -> Q2 while Q1 AI response is in flight
+    const q1AiInput = page.locator('[data-testid="db-test-ai-panel"] input[type="text"]');
+    await q1AiInput.fill('SLOW_SWITCH_MARKER');
+    await q1AiInput.press('Enter');
+    await slowSwitchReceivedPromise;
+    await page.locator('button:has-text("Next")').first().click();
+    await page.waitForTimeout(100);
+    const q2AiInput = page.locator('[data-testid="db-test-ai-panel"] input[type="text"]');
+    await q2AiInput.fill('draft on Q2');
+    assert.equal(await q2AiInput.isDisabled(), false, 'H1 SQL: Q2 input must remain interactive while Q1 is loading');
+    assert.equal(await page.locator('[data-testid="db-test-ai-panel"] button[type="submit"]').isDisabled(), false, 'H1 SQL: Q2 send button must not be stuck loading when Q2 has draft input');
+    await q2AiInput.fill('');
+    releaseSlowSwitch();
+    await page.waitForTimeout(300);
+    const q2LateText = await page.locator('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages').innerText();
+    assert.equal(q2LateText.includes('SLOW_SWITCH_REPLY_Q1'), false, 'H1 SQL: Late Q1 AI reply must not appear in Q2');
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'H1 SQL: Late Q1 reply must not stage fix onto Q2');
+    await page.locator('button:has-text("Prev")').first().click();
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages')?.innerText || '').includes('SLOW_SWITCH_REPLY_Q1'),
+      null,
+      { timeout: 5000 }
+    );
+    const q1SlowCount = await page.evaluate(() => {
+      const txt = document.querySelector('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages')?.innerText || '';
+      return txt.split('SLOW_SWITCH_REPLY_Q1').length - 1;
+    });
+    assert.equal(q1SlowCount, 1, 'H1 SQL: Slow reply for Q1 must be persisted into Q1 exactly once');
 
     const dbReqs = capturedAiRequests.filter((r) => r.systemPrompt.includes('AI SQL & Database assistant'));
     assert.ok(dbReqs.length >= 2, `Expected >=2 Database AI requests, got ${dbReqs.length}`);
@@ -820,6 +967,32 @@ async function main() {
     assert.ok(progReqs.length >= 2, `Expected >=2 Programming AI requests, got ${progReqs.length}`);
     assert.ok(progReqs[0].systemPrompt.includes('PY_LIVE_TURN1'), 'Programming Turn 1 must send live PY_LIVE_TURN1');
     assert.ok(progReqs[1].systemPrompt.includes('PY_LIVE_TURN2'), 'Programming Turn 2 must send updated live PY_LIVE_TURN2');
+
+    // H1 E2E (Programming): Problem 1 has chat history -> Problem 2 (never chatted) must be empty, stay empty after reload, and preserve Problem 1
+    await page.locator('a[title="Next Problem"]').first().click();
+    await page.waitForTimeout(300);
+    const progNextUrl = page.url();
+    const progAskBtn2 = page.locator('button:has-text("Ask AI")').first();
+    if (await progAskBtn2.isVisible()) await progAskBtn2.click();
+    await page.waitForSelector('.ai-chat-messages', { timeout: 10000 });
+    const progBText = await page.locator('.ai-chat-messages').innerText();
+    assert.equal(progBText.includes('PY_LIVE_TURN2_FIXED'), false, 'H1 Programming: Problem 2 must not show Problem 1 chat');
+    assert.equal(progBText.includes('How can I help you?'), true, 'H1 Programming: Problem 2 must show empty state');
+    await page.goto(progNextUrl, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.editor-section .cm-content', { timeout: 15000 });
+    const progAskBtn2Reload = page.locator('button:has-text("Ask AI")').first();
+    if (await progAskBtn2Reload.isVisible()) await progAskBtn2Reload.click();
+    await page.waitForSelector('.ai-chat-messages', { timeout: 10000 });
+    const progBReloadText = await page.locator('.ai-chat-messages').innerText();
+    assert.equal(progBReloadText.includes('How can I help you?'), true, 'H1 Programming: Problem 2 must remain empty after reload');
+    assert.equal(progBReloadText.includes('PY_LIVE_TURN2_FIXED'), false, 'H1 Programming: Problem 2 must not inherit Problem 1 history after reload');
+    await page.locator('a[title="Previous Problem"]').first().click();
+    await page.waitForTimeout(300);
+    const progAskBtn1Return = page.locator('button:has-text("Ask AI")').first();
+    if (await progAskBtn1Return.isVisible()) await progAskBtn1Return.click();
+    await page.waitForSelector('.ai-chat-messages', { timeout: 10000 });
+    const progARestoredText = await page.locator('.ai-chat-messages').innerText();
+    assert.equal(progARestoredText.includes('PY_LIVE_TURN2_FIXED'), true, 'H1 Programming: Returning to Problem 1 must preserve Problem 1 chat history');
 
     // Final invariants
     assert.equal(networkPolicy.typeB.length, 0, `Type B external requests must be 0, got: ${networkPolicy.typeB.join(', ')}`);

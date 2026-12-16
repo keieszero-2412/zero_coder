@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  TEST_MODE_MANUAL_APPLY_POLICY,
   TEST_MODE_STAGING_POLICY,
   canStageEditInMode,
   computeLineDiff,
@@ -153,4 +154,53 @@ test('TEST_MODE_STAGING_POLICY enforces empty-editor guard, change cap, and enab
     enabled: false,
   });
   assert.equal(disabledPolicy.allowed, false);
+});
+
+test('H2: TEST_MODE_MANUAL_APPLY_POLICY allows 1-line to 4-line SQL Apply Fix while Debug SQL keeps line cap with Vietnamese notice', () => {
+  const oneLineSql = 'SELECT TOP 5 Name, Color, ListPrice FROM SalesLT.Product;';
+  const fourLineSql = [
+    'SELECT TOP 5 Name, Color, ListPrice',
+    'FROM SalesLT.Product',
+    "WHERE Color = 'Red'",
+    'ORDER BY ListPrice DESC;',
+  ].join('\n');
+
+  // Auto-stage (Debug SQL) still enforces TEST_MODE_STAGING_POLICY (4 changed lines > limit 3) with Vietnamese message
+  const debugBlocked = prepareStagedEdit({
+    originalCode: oneLineSql,
+    responseText: `\`\`\`sql\n${fourLineSql}\n\`\`\``,
+    language: 'sql',
+    mode: 'test',
+    policy: TEST_MODE_STAGING_POLICY,
+  });
+  assert.equal(debugBlocked.canStage, false);
+  assert.equal(debugBlocked.modeGuard.allowed, false);
+  assert.equal(debugBlocked.modeGuard.changedLines, 4);
+  assert.equal(debugBlocked.modeGuard.limit, 3);
+  assert.equal(debugBlocked.blockedReason.includes('Test mode allows only'), false);
+  assert.ok(/dòng/.test(debugBlocked.blockedReason), 'Blocked reason must be clear Vietnamese');
+
+  // Manual Apply Fix button in SQL Mock Test relaxes line limit
+  const manualAllowed = prepareStagedEdit({
+    originalCode: oneLineSql,
+    codeOverride: fourLineSql,
+    language: 'sql',
+    mode: 'test',
+    policy: TEST_MODE_MANUAL_APPLY_POLICY,
+  });
+  assert.equal(manualAllowed.canStage, true);
+  assert.equal(manualAllowed.modeGuard.allowed, true);
+  assert.equal(manualAllowed.stagedCode, fourLineSql);
+
+  // Empty editor still blocks Apply Fix with Vietnamese reason
+  const manualEmptyBlocked = prepareStagedEdit({
+    originalCode: '   ',
+    codeOverride: fourLineSql,
+    language: 'sql',
+    mode: 'test',
+    policy: TEST_MODE_MANUAL_APPLY_POLICY,
+  });
+  assert.equal(manualEmptyBlocked.canStage, false);
+  assert.equal(manualEmptyBlocked.modeGuard.allowed, false);
+  assert.ok(/trống/i.test(manualEmptyBlocked.blockedReason), 'Empty-editor reason must be Vietnamese');
 });

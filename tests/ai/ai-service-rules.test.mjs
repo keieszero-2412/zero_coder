@@ -412,3 +412,18 @@ test('cross-provider payload builders pass normalized leak check with positive c
   assert.equal(detectPromptLeaks(geminiJson, refSqlList).leaked, false, 'Gemini payload must have 0 referenceSql leaks');
   assert.equal(detectPromptLeaks(`${geminiJson}\n${refSqlList[0]}`, refSqlList).leaked, true, 'Positive control catches Gemini payload leak');
 });
+
+test('H1: LearningAIChat and AIAssistant scope storage writes to request keys and avoid cross-question save effects', () => {
+  const learningSrc = readFileSync(join(process.cwd(), 'src', 'components', 'LearningAIChat.jsx'), 'utf8');
+  const assistantSrc = readFileSync(join(process.cwd(), 'src', 'components', 'AIAssistant.jsx'), 'utf8');
+
+  assert.ok(learningSrc.includes('`${storageKeyPrefix}_${uid}_${notebookTitle}`'), 'LearningAIChat preserves primary storage key');
+  assert.ok(learningSrc.includes('`ai_learning_chat_${uid}_${notebookTitle}`'), 'LearningAIChat preserves session storage key');
+  assert.ok(learningSrc.includes('activeSessionKeyRef.current === reqSessionKey'), 'LearningAIChat guards async UI updates by active session key');
+  assert.equal(learningSrc.includes('}, [messages, notebookTitle, uid, storageKeyPrefix]);'), false, 'LearningAIChat must not run cross-question save effect');
+
+  assert.ok(assistantSrc.includes('`zerocoder_ai_chat_${uid}_${problemId}`'), 'AIAssistant preserves primary storage key');
+  assert.ok(assistantSrc.includes('`ai_chat_${uid}_${problemId}`'), 'AIAssistant preserves session storage key');
+  assert.ok(assistantSrc.includes('activeSessionKeyRef.current === reqSessionKey'), 'AIAssistant guards async UI updates by active session key');
+  assert.equal(assistantSrc.includes('}, [messages, problemId, uid]);'), false, 'AIAssistant must not run cross-problem save effect');
+});

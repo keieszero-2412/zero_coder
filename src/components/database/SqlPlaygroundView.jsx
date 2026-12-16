@@ -52,6 +52,10 @@ export function SqlPlaygroundView() {
   );
 
   useEffect(() => {
+    setStagedFix(null);
+  }, [ws.activeDbId]);
+
+  useEffect(() => {
     const el = splitBodyRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const sync = () => setContainerWidth(el.getBoundingClientRect().width || 1280);
@@ -673,6 +677,7 @@ export function SqlPlaygroundView() {
               course="database"
               mode="learn"
               onProposeFix={setStagedFix}
+              liveRawCode={stagedFix ? stagedFix.stagedCode : ws.activeSql}
               getLiveRawCode={() =>
                 stagedFix
                   ? stagedFix.stagedCode

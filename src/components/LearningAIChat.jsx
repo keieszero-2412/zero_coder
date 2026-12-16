@@ -11,20 +11,37 @@ import { useNotification } from '../context/NotificationContext';
 import { db } from '../config/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { TerminalNodeAiIcon } from './icons/TerminalNodeAiIcon';
-import { prepareStagedEdit } from '../utils/aiCodeStaging';
+import {
+  TEST_MODE_MANUAL_APPLY_POLICY,
+  TEST_MODE_STAGING_POLICY,
+  prepareStagedEdit,
+} from '../utils/aiCodeStaging';
 
-const CodeBlock = ({ inline, className, children, onStageCode, course = 'programming', ...props }) => {
+function getVietnameseSqlBlockReason(prepared) {
+  if (!prepared) return 'Không thể áp dụng bản sửa SQL lúc này.';
+  if (prepared.isNoOp) return 'Mã SQL đề xuất trùng với nội dung hiện tại trong trình soạn thảo.';
+  if (prepared.isPartialSnippet) {
+    return 'Đoạn SQL đề xuất chỉ là một phần ngắn so với truy vấn hiện tại nên không áp dụng để tránh mất code.';
+  }
+  return prepared.blockedReason || 'Không thể áp dụng bản sửa SQL này.';
+}
+
+const CodeBlock = ({ inline, className, children, onStageCode, evaluateSqlStage, course = 'programming', ...props }) => {
   const [copied, setCopied] = useState(false);
   const match = /language-([a-zA-Z0-9_-]+)/.exec(className || '');
   const lang = (match?.[1] || '').toLowerCase();
+  const rawCode = String(children).replace(/\n$/, '');
   const canApplySql = Boolean(
     onStageCode &&
       course === 'database' &&
       ['sql', 'tsql', 'mssql', 'sqlite', 'postgresql', 'mysql'].includes(lang)
   );
+  const stageState = canApplySql && evaluateSqlStage
+    ? evaluateSqlStage(rawCode)
+    : { canStage: canApplySql, reason: '' };
   
   const handleCopy = () => {
-    navigator.clipboard.writeText(String(children).replace(/\n$/, ''));
+    navigator.clipboard.writeText(rawCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -38,10 +55,23 @@ const CodeBlock = ({ inline, className, children, onStageCode, course = 'program
             {canApplySql && (
               <button
                 type="button"
-                onClick={() => onStageCode(String(children).replace(/\n$/, ''))}
-                style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}
-                title="Apply fix to SQL editor"
-                aria-label="Apply fix to SQL editor"
+                disabled={!stageState.canStage}
+                aria-disabled={!stageState.canStage ? 'true' : undefined}
+                onClick={stageState.canStage ? () => onStageCode(rawCode) : undefined}
+                data-testid="ai-apply-sql-fix-btn"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: stageState.canStage ? 'var(--accent-primary)' : 'var(--text-tertiary)',
+                  opacity: stageState.canStage ? 1 : 0.55,
+                  cursor: stageState.canStage ? 'pointer' : 'not-allowed',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  fontWeight: 600,
+                }}
+                title={stageState.canStage ? 'Áp dụng gợi ý SQL vào trình soạn thảo' : stageState.reason}
+                aria-label={stageState.canStage ? 'Áp dụng gợi ý SQL vào trình soạn thảo' : `Apply Fix bị khóa: ${stageState.reason}`}
               >
                 <Wand2 size={15} /> Apply Fix
               </button>
@@ -89,7 +119,44 @@ function serializeLearningMessages(list) {
   );
 }
 
-const MessageBubble = React.memo(({ msg, onAnimationDone, onStageCode, course }) => {
+function getLearningStorageKeys(storageKeyPrefix, uid, notebookTitle) {
+  return {
+    primaryKey: `${storageKeyPrefix}_${uid}_${notebookTitle}`,
+    sessionKey: `ai_learning_chat_${uid}_${notebookTitle}`,
+  };
+}
+
+function readLearningHistory(storageKeyPrefix, uid, notebookTitle) {
+  if (!notebookTitle) return [];
+  try {
+    const { primaryKey, sessionKey } = getLearningStorageKeys(storageKeyPrefix, uid, notebookTitle);
+    const saved = localStorage.getItem(primaryKey) || sessionStorage.getItem(sessionKey);
+    return saved ? hydrateLearningMessages(JSON.parse(saved)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLearningHistory(storageKeyPrefix, uid, notebookTitle, list) {
+  if (!notebookTitle || !Array.isArray(list) || list.length === 0) return;
+  try {
+    const { primaryKey, sessionKey } = getLearningStorageKeys(storageKeyPrefix, uid, notebookTitle);
+    const json = serializeLearningMessages(list);
+    localStorage.setItem(primaryKey, json);
+    sessionStorage.setItem(sessionKey, json);
+  } catch (e) {
+    console.error('Failed to save learning chat to storage', e);
+  }
+}
+
+function appendAndPersistLearningMessage(storageKeyPrefix, uid, notebookTitle, nextMsg) {
+  if (!notebookTitle || !nextMsg) return;
+  const existing = readLearningHistory(storageKeyPrefix, uid, notebookTitle);
+  if (nextMsg.id && existing.some((m) => m.id === nextMsg.id)) return;
+  writeLearningHistory(storageKeyPrefix, uid, notebookTitle, [...existing, nextMsg]);
+}
+
+const MessageBubble = React.memo(({ msg, onAnimationDone, onStageCode, evaluateSqlStage, course }) => {
   const shouldAnimate = Boolean(
     msg.isNew &&
       msg.role === 'assistant' &&
@@ -135,7 +202,7 @@ const MessageBubble = React.memo(({ msg, onAnimationDone, onStageCode, course })
         remarkPlugins={[remarkGfm, remarkMath]} 
         rehypePlugins={[rehypeKatex]}
         components={{ 
-          code: (props) => <CodeBlock {...props} onStageCode={onStageCode} course={course} />,
+          code: (props) => <CodeBlock {...props} onStageCode={onStageCode} evaluateSqlStage={evaluateSqlStage} course={course} />,
           span: ({node, className, children, ...props}) => {
             if (className === 'katex-error') {
               const rawText = String(children);
@@ -171,6 +238,7 @@ export function LearningAIChat({
   getLiveContext = null,
   onProposeFix = null,
   getLiveRawCode = null,
+  liveRawCode = undefined,
 }) {
   const { currentUser } = useAuth();
   const { showConfirm, showToast } = useNotification();
@@ -193,40 +261,68 @@ export function LearningAIChat({
   };
 
   const uid = currentUser?.uid || 'anonymous';
-  const [isLoading, setIsLoading] = useState(false);
-  const [messages, setMessages] = useState(() => {
-    try {
-      if (!notebookTitle) return [];
-      const saved = localStorage.getItem(`${storageKeyPrefix}_${uid}_${notebookTitle}`) || sessionStorage.getItem(`ai_learning_chat_${uid}_${notebookTitle}`);
-      return saved ? hydrateLearningMessages(JSON.parse(saved)) : [];
-    } catch (e) {
-      return [];
+  const currentSessionKey = notebookTitle ? `${storageKeyPrefix}_${uid}_${notebookTitle}` : '';
+  const [loadingSessions, setLoadingSessions] = useState(() => new Set());
+  const isLoading = Boolean(currentSessionKey && loadingSessions.has(currentSessionKey));
+  const [chatBySession, setChatBySession] = useState({});
+  const messages = React.useMemo(() => {
+    if (!currentSessionKey) return [];
+    if (Object.prototype.hasOwnProperty.call(chatBySession, currentSessionKey)) {
+      return chatBySession[currentSessionKey];
     }
-  });
-  const [inputValue, setInputValue] = useState('');
-  const [error, setError] = useState('');
+    return readLearningHistory(storageKeyPrefix, uid, notebookTitle);
+  }, [chatBySession, currentSessionKey, storageKeyPrefix, uid, notebookTitle]);
+  const [inputState, setInputState] = useState(() => ({ sessionKey: currentSessionKey, value: '' }));
+  const inputValue = inputState.sessionKey === currentSessionKey ? inputState.value : '';
+  const setInputValue = React.useCallback(
+    (val) => setInputState({ sessionKey: currentSessionKey, value: val }),
+    [currentSessionKey]
+  );
+  const [errorState, setErrorState] = useState(() => ({ sessionKey: currentSessionKey, text: '' }));
+  const error = errorState.sessionKey === currentSessionKey ? errorState.text : '';
   const [currentProvider, setCurrentProvider] = useState('AI');
-  
-  const chatContainerRef = useRef(null);
 
-  const handleAnimationDone = React.useCallback((msgId) => {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === msgId && m.isNew ? { ...m, isNew: false } : m))
-    );
+  const chatContainerRef = useRef(null);
+  const activeSessionKeyRef = useRef(currentSessionKey);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
   }, []);
 
-  // Persist chat to localStorage & sessionStorage (never persisting isNew: true)
   useEffect(() => {
-    if (notebookTitle && messages.length > 0) {
-      try {
-        const json = serializeLearningMessages(messages);
-        localStorage.setItem(`${storageKeyPrefix}_${uid}_${notebookTitle}`, json);
-        sessionStorage.setItem(`ai_learning_chat_${uid}_${notebookTitle}`, json);
-      } catch (e) {
-        console.error('Failed to save learning chat to storage', e);
+    activeSessionKeyRef.current = currentSessionKey;
+  }, [currentSessionKey]);
+
+  const handleAnimationDone = React.useCallback((msgId) => {
+    setChatBySession((prev) => {
+      let changed = false;
+      const next = {};
+      for (const [k, list] of Object.entries(prev)) {
+        if (Array.isArray(list) && list.some((m) => m.id === msgId && m.isNew)) {
+          changed = true;
+          next[k] = list.map((m) => (m.id === msgId && m.isNew ? { ...m, isNew: false } : m));
+        } else {
+          next[k] = list;
+        }
       }
-    }
-  }, [messages, notebookTitle, uid, storageKeyPrefix]);
+      return changed ? next : prev;
+    });
+  }, []);
+
+  const commitSessionMessage = (sessionKey, reqPrefix, reqUid, reqTitle, nextMsg) => {
+    if (!sessionKey || !isMountedRef.current) return;
+    setChatBySession((prev) => {
+      const base = Object.prototype.hasOwnProperty.call(prev, sessionKey)
+        ? prev[sessionKey]
+        : readLearningHistory(reqPrefix, reqUid, reqTitle).filter((m) => m.id !== nextMsg.id);
+      if (nextMsg.id && base.some((m) => m.id === nextMsg.id)) return prev;
+      return { ...prev, [sessionKey]: [...base, nextMsg] };
+    });
+  };
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -239,21 +335,6 @@ export function LearningAIChat({
     }
   }, [messages, isLoading]);
 
-  // Reset/sync conversation when notebook changes
-  useEffect(() => {
-    if (!notebookTitle) {
-      setMessages([]);
-      return;
-    }
-    try {
-      const saved = localStorage.getItem(`${storageKeyPrefix}_${uid}_${notebookTitle}`) || sessionStorage.getItem(`ai_learning_chat_${uid}_${notebookTitle}`);
-      setMessages(saved ? hydrateLearningMessages(JSON.parse(saved)) : []);
-    } catch (e) {
-      setMessages([]);
-    }
-    setError('');
-  }, [notebookTitle, uid, storageKeyPrefix]);
-
   const resolveLivePayload = () => {
     const live = typeof getLiveContext === 'function' ? getLiveContext() : null;
     return {
@@ -262,129 +343,188 @@ export function LearningAIChat({
     };
   };
 
+  const liveRawCodeSnapshot =
+    liveRawCode !== undefined
+      ? liveRawCode
+      : (course === 'database' && onProposeFix && typeof getLiveRawCode === 'function'
+          ? getLiveRawCode()
+          : '');
+
+  const evaluateSqlStage = React.useCallback(
+    (codeText) => {
+      if (!onProposeFix || course !== 'database') {
+        return { canStage: false, reason: 'Không hỗ trợ áp dụng trực tiếp ở chế độ này.' };
+      }
+      const policy = mode === 'test' ? TEST_MODE_MANUAL_APPLY_POLICY : TEST_MODE_STAGING_POLICY;
+      const prepared = prepareStagedEdit({
+        originalCode: liveRawCodeSnapshot,
+        codeOverride: codeText,
+        language: 'sql',
+        mode,
+        policy,
+      });
+      return {
+        canStage: prepared.canStage,
+        reason: prepared.canStage ? '' : getVietnameseSqlBlockReason(prepared),
+      };
+    },
+    [onProposeFix, course, liveRawCodeSnapshot, mode]
+  );
+
   const handleStageSqlBlock = React.useCallback(
     (codeText) => {
       if (!onProposeFix || course !== 'database') return;
       const liveRaw = typeof getLiveRawCode === 'function' ? getLiveRawCode() : '';
+      const policy = mode === 'test' ? TEST_MODE_MANUAL_APPLY_POLICY : TEST_MODE_STAGING_POLICY;
       const prepared = prepareStagedEdit({
         originalCode: liveRaw,
         codeOverride: codeText,
         language: 'sql',
         mode,
+        policy,
       });
-      if (!prepared.canStage) {
-        if (prepared.blockedReason) showToast(prepared.blockedReason, 'info');
+      if (!prepared.canStage) return;
+      const propose = () =>
+        onProposeFix({
+          originalCode: liveRaw,
+          stagedCode: prepared.stagedCode,
+          diff: prepared.diff,
+          isDestructiveRewrite: prepared.isDestructiveRewrite,
+        });
+      if (mode === 'test') {
+        showConfirm(
+          'Bạn có muốn đưa gợi ý SQL này vào trình soạn thảo để xem khác biệt (Accept / Reject) không?',
+          propose
+        );
         return;
       }
-      onProposeFix({
-        originalCode: liveRaw,
-        stagedCode: prepared.stagedCode,
-        diff: prepared.diff,
-        isDestructiveRewrite: prepared.isDestructiveRewrite,
-      });
+      propose();
     },
-    [onProposeFix, course, getLiveRawCode, mode, showToast]
+    [onProposeFix, course, getLiveRawCode, mode, showConfirm]
   );
 
+  const setSessionLoading = (sessionKey, loading) => {
+    if (!sessionKey || !isMountedRef.current) return;
+    setLoadingSessions((prev) => {
+      const next = new Set(prev);
+      if (loading) next.add(sessionKey);
+      else next.delete(sessionKey);
+      return next;
+    });
+  };
+
   const handleIntent = async (intentPrompt, { isDebug = false } = {}) => {
-    if (isLoading) return;
-    setIsLoading(true);
-    setError('');
-    
+    if (isLoading || !currentSessionKey) return;
+    const reqPrefix = storageKeyPrefix;
+    const reqUid = uid;
+    const reqTitle = notebookTitle;
+    const reqSessionKey = currentSessionKey;
+    const reqCourse = course;
+    const reqMode = mode;
+
+    setSessionLoading(reqSessionKey, true);
+    setErrorState({ sessionKey: reqSessionKey, text: '' });
+
     const intentMessage = { id: nextLearningMsgId(), role: 'user', content: intentPrompt };
     const { code, output } = resolveLivePayload();
     const liveRaw = typeof getLiveRawCode === 'function' ? getLiveRawCode() : '';
-    
+
     try {
       const { askAIForLearning } = await import('../config/aiService');
       const { text, providerName } = await askAIForLearning(
-        notebookTitle,
+        reqTitle,
         code,
         output,
         activeCellIndex,
         [intentMessage],
-        { course, mode, contextLabel, questionPrompt }
+        { course: reqCourse, mode: reqMode, contextLabel, questionPrompt }
       );
-      setCurrentProvider(providerName || 'AI');
-      setIsLoading(false);
 
-      if (isDebug && onProposeFix && course === 'database') {
+      const isStillSameSession = isMountedRef.current && activeSessionKeyRef.current === reqSessionKey;
+      let finalContent = text;
+
+      if (isDebug && onProposeFix && reqCourse === 'database') {
         const prepared = prepareStagedEdit({
           originalCode: liveRaw,
           responseText: text,
           language: 'sql',
-          mode,
+          mode: reqMode,
         });
         if (prepared.canStage) {
-          onProposeFix({
-            originalCode: liveRaw,
-            stagedCode: prepared.stagedCode,
-            diff: prepared.diff,
-            isDestructiveRewrite: prepared.isDestructiveRewrite,
-          });
-          setMessages(prev => [
-            ...prev,
-            {
-              id: nextLearningMsgId(),
-              role: 'assistant',
-              content: `${text}\n\nMình đã chuẩn bị bản sửa SQL ở khung soạn thảo (+${prepared.diff.stats.added} / -${prepared.diff.stats.removed} dòng). Bạn hãy kiểm tra và bấm **Accept** hoặc **Reject**.`,
-              isNew: true,
-            },
-          ]);
-          return;
-        }
-        if (prepared.blockedReason) {
-          setMessages(prev => [
-            ...prev,
-            {
-              id: nextLearningMsgId(),
-              role: 'assistant',
-              content: `${text}\n\n_${prepared.blockedReason}_`,
-              isNew: true,
-            },
-          ]);
-          return;
+          if (isStillSameSession) {
+            onProposeFix({
+              originalCode: liveRaw,
+              stagedCode: prepared.stagedCode,
+              diff: prepared.diff,
+              isDestructiveRewrite: prepared.isDestructiveRewrite,
+            });
+          }
+          finalContent = `${text}\n\nMình đã chuẩn bị bản sửa SQL ở khung soạn thảo (+${prepared.diff.stats.added} / -${prepared.diff.stats.removed} dòng). Bạn hãy kiểm tra và bấm **Accept** hoặc **Reject**.`;
+        } else if (prepared.blockedReason) {
+          finalContent = `${text}\n\n_${prepared.blockedReason}_`;
         }
       }
 
-      setMessages(prev => [...prev, { id: nextLearningMsgId(), role: 'assistant', content: text, isNew: true }]);
+      const assistantMsg = { id: nextLearningMsgId(), role: 'assistant', content: finalContent, isNew: true };
+      appendAndPersistLearningMessage(reqPrefix, reqUid, reqTitle, assistantMsg);
+      commitSessionMessage(reqSessionKey, reqPrefix, reqUid, reqTitle, assistantMsg);
+
+      if (isStillSameSession) {
+        setCurrentProvider(providerName || 'AI');
+      }
     } catch (err) {
-      setError(err.message || 'Đã xảy ra lỗi khi kết nối AI.');
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setErrorState({ sessionKey: reqSessionKey, text: err.message || 'Đã xảy ra lỗi khi kết nối AI.' });
+      }
     } finally {
-      setIsLoading(false);
+      setSessionLoading(reqSessionKey, false);
     }
   };
 
   const handleSendMessage = async (e) => {
     e?.preventDefault();
-    if (!inputValue.trim() || isLoading) return;
+    if (!inputValue.trim() || isLoading || !currentSessionKey) return;
+
+    const reqPrefix = storageKeyPrefix;
+    const reqUid = uid;
+    const reqTitle = notebookTitle;
+    const reqSessionKey = currentSessionKey;
+    const reqCourse = course;
+    const reqMode = mode;
 
     const userMessage = { id: nextLearningMsgId(), role: 'user', content: inputValue };
     const updatedMessages = [...messages, userMessage];
     const { code, output } = resolveLivePayload();
-    
-    setMessages(updatedMessages);
+
+    writeLearningHistory(reqPrefix, reqUid, reqTitle, updatedMessages);
+    setChatBySession((prev) => ({ ...prev, [reqSessionKey]: updatedMessages }));
     setInputValue('');
-    setIsLoading(true);
-    setError('');
+    setSessionLoading(reqSessionKey, true);
+    setErrorState({ sessionKey: reqSessionKey, text: '' });
 
     try {
       const { askAIForLearning } = await import('../config/aiService');
       const { text, providerName } = await askAIForLearning(
-        notebookTitle,
+        reqTitle,
         code,
         output,
         activeCellIndex,
         updatedMessages,
-        { course, mode, contextLabel, questionPrompt }
+        { course: reqCourse, mode: reqMode, contextLabel, questionPrompt }
       );
-      setCurrentProvider(providerName || 'AI');
-      setIsLoading(false);
-      setMessages(prev => [...prev, { id: nextLearningMsgId(), role: 'assistant', content: text, isNew: true }]);
+      const assistantMsg = { id: nextLearningMsgId(), role: 'assistant', content: text, isNew: true };
+      appendAndPersistLearningMessage(reqPrefix, reqUid, reqTitle, assistantMsg);
+      commitSessionMessage(reqSessionKey, reqPrefix, reqUid, reqTitle, assistantMsg);
+
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setCurrentProvider(providerName || 'AI');
+      }
     } catch (err) {
-      setError(err.message || 'Đã xảy ra lỗi khi kết nối AI.');
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setErrorState({ sessionKey: reqSessionKey, text: err.message || 'Đã xảy ra lỗi khi kết nối AI.' });
+      }
     } finally {
-      setIsLoading(false);
+      setSessionLoading(reqSessionKey, false);
     }
   };
 
@@ -393,7 +533,7 @@ export function LearningAIChat({
     showConfirm(
       'Are you sure you want to clear this chat history? All previous messages will be deleted permanently.',
       () => {
-        setMessages([]);
+        setChatBySession((prev) => ({ ...prev, [currentSessionKey]: [] }));
         if (notebookTitle) {
           localStorage.removeItem(`${storageKeyPrefix}_${uid}_${notebookTitle}`);
           sessionStorage.removeItem(`ai_learning_chat_${uid}_${notebookTitle}`);
@@ -546,6 +686,7 @@ export function LearningAIChat({
                 msg={msg}
                 onAnimationDone={handleAnimationDone}
                 onStageCode={onProposeFix ? handleStageSqlBlock : null}
+                evaluateSqlStage={onProposeFix && course === 'database' ? evaluateSqlStage : null}
                 course={course}
               />
             ))}

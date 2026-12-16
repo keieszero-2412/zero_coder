@@ -5,6 +5,12 @@ export const TEST_MODE_STAGING_POLICY = {
   requireNonEmptyUserCode: true,
 };
 
+export const TEST_MODE_MANUAL_APPLY_POLICY = {
+  enabled: true,
+  enforceLineLimit: false,
+  requireNonEmptyUserCode: true,
+};
+
 export function normalizeLineEndings(text) {
   if (text === null || text === undefined) return '';
   return String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -221,16 +227,25 @@ export function canStageEditInMode(
     return { allowed: true, reason: null };
   }
   if (!policy?.enabled) {
-    return { allowed: false, reason: 'Inline staging is disabled in test mode by policy.' };
+    return { allowed: false, reason: 'Áp dụng bản sửa trực tiếp đang bị tắt trong chế độ kiểm tra.' };
   }
   if (policy.requireNonEmptyUserCode && !String(originalCode || '').trim()) {
     return {
       allowed: false,
-      reason: 'Editor is empty; write an initial SQL attempt before staging inline edits in test mode.',
+      reason: 'Trình soạn thảo đang trống. Hãy viết một câu SQL ban đầu trước khi áp dụng bản sửa trong chế độ kiểm tra.',
     };
   }
 
   const diff = computeLineDiff(originalCode, proposedCode);
+  if (policy.enforceLineLimit === false) {
+    return {
+      allowed: true,
+      reason: null,
+      changedLines: diff.stats.changedLines,
+      limit: null,
+    };
+  }
+
   const limit = Math.max(
     Number(policy.maxChangedLinesFloor) || 3,
     Math.ceil(diff.stats.originalNonEmpty * (Number(policy.maxChangedRatio) || 0.4))
@@ -239,7 +254,7 @@ export function canStageEditInMode(
   if (diff.stats.changedLines > limit) {
     return {
       allowed: false,
-      reason: `Test mode allows only localized inline edits (${diff.stats.changedLines} changed lines exceeds limit ${limit}); guidance kept in chat.`,
+      reason: `Bản sửa thay đổi quá nhiều dòng (${diff.stats.changedLines}/${limit} dòng) nên không tự áp dụng trong chế độ kiểm tra; gợi ý vẫn được giữ trong khung chat.`,
       changedLines: diff.stats.changedLines,
       limit,
     };

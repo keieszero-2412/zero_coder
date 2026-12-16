@@ -165,6 +165,44 @@ const sanitizeHistory = (msgs) => {
   return sanitized;
 };
 
+function getAssistantStorageKeys(uid, problemId) {
+  return {
+    primaryKey: `zerocoder_ai_chat_${uid}_${problemId}`,
+    sessionKey: `ai_chat_${uid}_${problemId}`,
+  };
+}
+
+function readAssistantHistory(uid, problemId) {
+  if (!problemId) return [];
+  try {
+    const { primaryKey, sessionKey } = getAssistantStorageKeys(uid, problemId);
+    const saved = localStorage.getItem(primaryKey) || sessionStorage.getItem(sessionKey);
+    if (!saved) return [];
+    return sanitizeHistory(JSON.parse(saved));
+  } catch {
+    return [];
+  }
+}
+
+function writeAssistantHistory(uid, problemId, list) {
+  if (!problemId || !Array.isArray(list) || list.length === 0) return;
+  try {
+    const { primaryKey, sessionKey } = getAssistantStorageKeys(uid, problemId);
+    const json = serializeAssistantMessages(list);
+    localStorage.setItem(primaryKey, json);
+    sessionStorage.setItem(sessionKey, json);
+  } catch (e) {
+    console.error('Failed to save chat to storage', e);
+  }
+}
+
+function appendAndPersistAssistantMessage(uid, problemId, nextMsg) {
+  if (!problemId || !nextMsg) return;
+  const existing = readAssistantHistory(uid, problemId);
+  if (nextMsg.id && existing.some((m) => m.id === nextMsg.id)) return;
+  writeAssistantHistory(uid, problemId, [...existing, nextMsg]);
+}
+
 export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClose, onProposeFix }) {
   const { currentUser } = useAuth();
   const { showConfirm, showToast } = useNotification();
@@ -187,43 +225,41 @@ export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClo
   };
   const problemId = problem?.id;
   const uid = currentUser?.uid || 'anonymous';
-  const [isLoading, setIsLoading] = useState(false);
-  const [messages, setMessages] = useState(() => {
-    try {
-      if (!problemId) return [];
-      const saved = localStorage.getItem(`zerocoder_ai_chat_${uid}_${problemId}`) || sessionStorage.getItem(`ai_chat_${uid}_${problemId}`);
-      if (!saved) return [];
-      const parsed = JSON.parse(saved);
-      return sanitizeHistory(parsed);
-    } catch (e) {
-      return [];
+  const currentSessionKey = problemId ? `${uid}::${problemId}` : '';
+  const [loadingSessions, setLoadingSessions] = useState(() => new Set());
+  const isLoading = Boolean(currentSessionKey && loadingSessions.has(currentSessionKey));
+  const [chatBySession, setChatBySession] = useState({});
+  const messages = React.useMemo(() => {
+    if (!currentSessionKey) return [];
+    if (Object.prototype.hasOwnProperty.call(chatBySession, currentSessionKey)) {
+      return chatBySession[currentSessionKey];
     }
-  });
-  const [inputValue, setInputValue] = useState('');
-  const [error, setError] = useState('');
+    return readAssistantHistory(uid, problemId);
+  }, [chatBySession, currentSessionKey, uid, problemId]);
+  const [inputState, setInputState] = useState(() => ({ sessionKey: currentSessionKey, value: '' }));
+  const inputValue = inputState.sessionKey === currentSessionKey ? inputState.value : '';
+  const setInputValue = React.useCallback(
+    (val) => setInputState({ sessionKey: currentSessionKey, value: val }),
+    [currentSessionKey]
+  );
+  const [errorState, setErrorState] = useState(() => ({ sessionKey: currentSessionKey, text: '' }));
+  const error = errorState.sessionKey === currentSessionKey ? errorState.text : '';
   const [currentProvider, setCurrentProvider] = useState('Gemini');
-  
-  const chatContainerRef = useRef(null);
 
-  // Sync messages whenever problemId becomes available or changes
+  const chatContainerRef = useRef(null);
+  const activeSessionKeyRef = useRef(currentSessionKey);
+  const isMountedRef = useRef(true);
+
   useEffect(() => {
-    if (!problemId) {
-      setMessages([]);
-      return;
-    }
-    try {
-      const saved = localStorage.getItem(`zerocoder_ai_chat_${uid}_${problemId}`) || sessionStorage.getItem(`ai_chat_${uid}_${problemId}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setMessages(sanitizeHistory(parsed));
-      } else {
-        setMessages([]);
-      }
-    } catch (e) {
-      console.error('Failed to sync chat history from storage', e);
-      setMessages([]);
-    }
-  }, [problemId, uid]);
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    activeSessionKeyRef.current = currentSessionKey;
+  }, [currentSessionKey]);
 
   const resolveLiveCode = React.useCallback(() => {
     const raw = typeof getLiveCode === 'function' ? getLiveCode() : userCode;
@@ -231,10 +267,31 @@ export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClo
   }, [getLiveCode, userCode]);
 
   const handleAnimationDone = React.useCallback((msgId) => {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === msgId && m.isNew ? { ...m, isNew: false } : m))
-    );
+    setChatBySession((prev) => {
+      let changed = false;
+      const next = {};
+      for (const [k, list] of Object.entries(prev)) {
+        if (Array.isArray(list) && list.some((m) => m.id === msgId && m.isNew)) {
+          changed = true;
+          next[k] = list.map((m) => (m.id === msgId && m.isNew ? { ...m, isNew: false } : m));
+        } else {
+          next[k] = list;
+        }
+      }
+      return changed ? next : prev;
+    });
   }, []);
+
+  const commitSessionMessage = (sessionKey, reqUid, reqProblemId, nextMsg) => {
+    if (!sessionKey || !isMountedRef.current) return;
+    setChatBySession((prev) => {
+      const base = Object.prototype.hasOwnProperty.call(prev, sessionKey)
+        ? prev[sessionKey]
+        : readAssistantHistory(reqUid, reqProblemId).filter((m) => m.id !== nextMsg.id);
+      if (nextMsg.id && base.some((m) => m.id === nextMsg.id)) return prev;
+      return { ...prev, [sessionKey]: [...base, nextMsg] };
+    });
+  };
 
   const handleStageCodeBlock = React.useCallback(
     (codeText) => {
@@ -262,19 +319,6 @@ export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClo
     [onProposeFix, resolveLiveCode, showToast]
   );
 
-  // Persist messages to both localStorage and sessionStorage (never persisting isNew: true)
-  useEffect(() => {
-    if (problemId && messages.length > 0) {
-      try {
-        const json = serializeAssistantMessages(messages);
-        localStorage.setItem(`zerocoder_ai_chat_${uid}_${problemId}`, json);
-        sessionStorage.setItem(`ai_chat_${uid}_${problemId}`, json);
-      } catch (e) {
-        console.error('Failed to save chat to storage', e);
-      }
-    }
-  }, [messages, problemId, uid]);
-
   // Auto-scroll to bottom of chat safely without locking scroll
   useEffect(() => {
     if (chatContainerRef.current) {
@@ -286,37 +330,67 @@ export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClo
     }
   }, [messages, isLoading]);
 
+  const setSessionLoading = (sessionKey, loading) => {
+    if (!sessionKey || !isMountedRef.current) return;
+    setLoadingSessions((prev) => {
+      const next = new Set(prev);
+      if (loading) next.add(sessionKey);
+      else next.delete(sessionKey);
+      return next;
+    });
+  };
+
   const handleIntent = async (intentPrompt, uiLabel = null) => {
-    if (isLoading) return;
-    setIsLoading(true);
-    setError('');
-    
+    if (isLoading || !currentSessionKey) return;
+    const reqUid = uid;
+    const reqProblemId = problemId;
+    const reqSessionKey = currentSessionKey;
+
+    setSessionLoading(reqSessionKey, true);
+    setErrorState({ sessionKey: reqSessionKey, text: '' });
+
     const liveCode = resolveLiveCode();
     const displayLabel = uiLabel || (intentPrompt.length > 50 ? 'Analyze my code' : intentPrompt);
     const intentMessage = { id: nextAssistantMsgId(), role: 'user', content: intentPrompt };
-    
-    // Add user bubble to UI
-    setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'user', content: displayLabel }]);
-    
+    const uiUserMsg = { id: nextAssistantMsgId(), role: 'user', content: displayLabel };
+    const prevMessages = messages;
+    const nextWithUser = [...prevMessages, uiUserMsg];
+
+    writeAssistantHistory(reqUid, reqProblemId, nextWithUser);
+    setChatBySession((prev) => ({ ...prev, [reqSessionKey]: nextWithUser }));
+
     try {
-      const { text, providerName } = await askAIForHelp(problem, liveCode, testResults, [...messages, intentMessage], false);
-      setCurrentProvider(providerName || 'AI');
-      setIsLoading(false);
-      setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true }]);
+      const { text, providerName } = await askAIForHelp(problem, liveCode, testResults, [...prevMessages, intentMessage], false);
+      const assistantMsg = { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true };
+      appendAndPersistAssistantMessage(reqUid, reqProblemId, assistantMsg);
+      commitSessionMessage(reqSessionKey, reqUid, reqProblemId, assistantMsg);
+
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setCurrentProvider(providerName || 'AI');
+      }
     } catch (err) {
-      setError(err.message || 'An error occurred while communicating with the AI.');
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setErrorState({ sessionKey: reqSessionKey, text: err.message || 'An error occurred while communicating with the AI.' });
+      }
     } finally {
-      setIsLoading(false);
+      setSessionLoading(reqSessionKey, false);
     }
   };
 
   const handleFixIntent = async () => {
-    if (isLoading) return;
-    setIsLoading(true);
-    setError('');
-    
+    if (isLoading || !currentSessionKey) return;
+    const reqUid = uid;
+    const reqProblemId = problemId;
+    const reqSessionKey = currentSessionKey;
+
+    setSessionLoading(reqSessionKey, true);
+    setErrorState({ sessionKey: reqSessionKey, text: '' });
+
     const liveCode = resolveLiveCode();
-    setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'user', content: 'Fix my code' }]);
+    const fixUserMsg = { id: nextAssistantMsgId(), role: 'user', content: 'Fix my code' };
+    const nextWithUser = [...messages, fixUserMsg];
+    writeAssistantHistory(reqUid, reqProblemId, nextWithUser);
+    setChatBySession((prev) => ({ ...prev, [reqSessionKey]: nextWithUser }));
 
     if (!liveCode.trim()) {
       const emptyPrompt = {
@@ -326,31 +400,41 @@ export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClo
       };
       try {
         const { text, providerName } = await askAIForHelp(problem, '', testResults, [emptyPrompt], false);
-        setCurrentProvider(providerName || 'AI');
-        setIsLoading(false);
-        setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true }]);
+        const assistantMsg = { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true };
+        appendAndPersistAssistantMessage(reqUid, reqProblemId, assistantMsg);
+        commitSessionMessage(reqSessionKey, reqUid, reqProblemId, assistantMsg);
+
+        if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+          setCurrentProvider(providerName || 'AI');
+        }
       } catch (err) {
-        setError(err.message || 'An error occurred while communicating with the AI.');
+        if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+          setErrorState({ sessionKey: reqSessionKey, text: err.message || 'An error occurred while communicating with the AI.' });
+        }
       } finally {
-        setIsLoading(false);
+        setSessionLoading(reqSessionKey, false);
       }
       return;
     }
-    
+
     // Inline Agent-style minimal-fix debug: analyze live code and stage inline Accept/Reject diff
-    const intentMessage = { 
+    const intentMessage = {
       id: nextAssistantMsgId(),
-      role: 'user', 
-      content: `Dưới đây là mã nguồn HIỆN TẠI của tôi trong editor:\n\`\`\`python\n${liveCode}\n\`\`\`\nHãy phân tích ngắn gọn lỗi trên chính đoạn code này, giữ nguyên các dòng đúng và trả về TOÀN BỘ file Python đã được sửa tối thiểu trong một block \`\`\`python duy nhất. Nếu mã đã chính xác và không có lỗi, hãy trả về "No error to fix".` 
+      role: 'user',
+      content: `Dưới đây là mã nguồn HIỆN TẠI của tôi trong editor:\n\`\`\`python\n${liveCode}\n\`\`\`\nHãy phân tích ngắn gọn lỗi trên chính đoạn code này, giữ nguyên các dòng đúng và trả về TOÀN BỘ file Python đã được sửa tối thiểu trong một block \`\`\`python duy nhất. Nếu mã đã chính xác và không có lỗi, hãy trả về "No error to fix".`
     };
-    
+
     try {
       const { text: response, providerName } = await askAIForHelp(problem, liveCode, testResults, [intentMessage], true);
-      setCurrentProvider(providerName || 'AI');
-      
+      const isStillSameSession = isMountedRef.current && activeSessionKeyRef.current === reqSessionKey;
+
       if (response.toLowerCase().includes('no error to fix')) {
-        setIsLoading(false);
-        setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: 'Mã nguồn của bạn đã chính xác hoặc không có lỗi cần sửa.', isNew: true }]);
+        const assistantMsg = { id: nextAssistantMsgId(), role: 'assistant', content: 'Mã nguồn của bạn đã chính xác hoặc không có lỗi cần sửa.', isNew: true };
+        appendAndPersistAssistantMessage(reqUid, reqProblemId, assistantMsg);
+        commitSessionMessage(reqSessionKey, reqUid, reqProblemId, assistantMsg);
+        if (isStillSameSession) {
+          setCurrentProvider(providerName || 'AI');
+        }
         return;
       }
 
@@ -361,65 +445,68 @@ export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClo
         mode: 'learn',
       });
 
-      setIsLoading(false);
-      if (prepared.canStage && onProposeFix) {
-        setMessages(prev => [
-          ...prev,
-          {
-            id: nextAssistantMsgId(),
-            role: 'assistant',
-            content: `${response}\n\nMình đã chuẩn bị bản sửa ở trình soạn thảo bên trái (+${prepared.diff.stats.added} / -${prepared.diff.stats.removed} dòng). Bạn hãy kiểm tra và bấm **Accept** hoặc **Reject**.`,
-            isNew: true
-          }
-        ]);
-        onProposeFix({
-          originalCode: liveCode,
-          stagedCode: prepared.stagedCode,
-          diff: prepared.diff,
-          isDestructiveRewrite: prepared.isDestructiveRewrite,
-        });
-      } else {
-        const suffix = prepared.blockedReason ? `\n\n_${prepared.blockedReason}_` : '';
-        setMessages(prev => [
-          ...prev,
-          {
-            id: nextAssistantMsgId(),
-            role: 'assistant',
-            content: `${response}${suffix}`,
-            isNew: true
-          }
-        ]);
+      const finalContent = prepared.canStage && onProposeFix
+        ? `${response}\n\nMình đã chuẩn bị bản sửa ở trình soạn thảo bên trái (+${prepared.diff.stats.added} / -${prepared.diff.stats.removed} dòng). Bạn hãy kiểm tra và bấm **Accept** hoặc **Reject**.`
+        : `${response}${prepared.blockedReason ? `\n\n_${prepared.blockedReason}_` : ''}`;
+
+      const assistantMsg = { id: nextAssistantMsgId(), role: 'assistant', content: finalContent, isNew: true };
+      appendAndPersistAssistantMessage(reqUid, reqProblemId, assistantMsg);
+      commitSessionMessage(reqSessionKey, reqUid, reqProblemId, assistantMsg);
+
+      if (isStillSameSession) {
+        setCurrentProvider(providerName || 'AI');
+        if (prepared.canStage && onProposeFix) {
+          onProposeFix({
+            originalCode: liveCode,
+            stagedCode: prepared.stagedCode,
+            diff: prepared.diff,
+            isDestructiveRewrite: prepared.isDestructiveRewrite,
+          });
+        }
       }
     } catch (err) {
-      setError(err.message || 'An error occurred while communicating with the AI.');
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setErrorState({ sessionKey: reqSessionKey, text: err.message || 'An error occurred while communicating with the AI.' });
+      }
     } finally {
-      setIsLoading(false);
+      setSessionLoading(reqSessionKey, false);
     }
   };
 
   const handleSendMessage = async (e) => {
     e?.preventDefault();
-    if (!inputValue.trim() || isLoading) return;
+    if (!inputValue.trim() || isLoading || !currentSessionKey) return;
+
+    const reqUid = uid;
+    const reqProblemId = problemId;
+    const reqSessionKey = currentSessionKey;
 
     const liveCode = resolveLiveCode();
     const userMessage = { id: nextAssistantMsgId(), role: 'user', content: inputValue };
     const updatedMessages = [...messages, userMessage];
-    
-    setMessages(updatedMessages);
+
+    writeAssistantHistory(reqUid, reqProblemId, updatedMessages);
+    setChatBySession((prev) => ({ ...prev, [reqSessionKey]: updatedMessages }));
     setInputValue('');
-    setIsLoading(true);
-    setError('');
+    setSessionLoading(reqSessionKey, true);
+    setErrorState({ sessionKey: reqSessionKey, text: '' });
 
     try {
       // Send the entire chat history with the exact live editor buffer
       const { text, providerName } = await askAIForHelp(problem, liveCode, testResults, updatedMessages);
-      setCurrentProvider(providerName || 'AI');
-      setIsLoading(false);
-      setMessages(prev => [...prev, { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true }]);
+      const assistantMsg = { id: nextAssistantMsgId(), role: 'assistant', content: text, isNew: true };
+      appendAndPersistAssistantMessage(reqUid, reqProblemId, assistantMsg);
+      commitSessionMessage(reqSessionKey, reqUid, reqProblemId, assistantMsg);
+
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setCurrentProvider(providerName || 'AI');
+      }
     } catch (err) {
-      setError(err.message || 'An error occurred while communicating with the AI.');
+      if (isMountedRef.current && activeSessionKeyRef.current === reqSessionKey) {
+        setErrorState({ sessionKey: reqSessionKey, text: err.message || 'An error occurred while communicating with the AI.' });
+      }
     } finally {
-      setIsLoading(false);
+      setSessionLoading(reqSessionKey, false);
     }
   };
 
@@ -428,7 +515,7 @@ export function AIAssistant({ problem, userCode, getLiveCode, testResults, onClo
     showConfirm(
       'Are you sure you want to clear this chat history? All previous messages will be deleted permanently.',
       () => {
-        setMessages([]);
+        setChatBySession((prev) => ({ ...prev, [currentSessionKey]: [] }));
         if (problemId) {
           localStorage.removeItem(`zerocoder_ai_chat_${uid}_${problemId}`);
           sessionStorage.removeItem(`ai_chat_${uid}_${problemId}`);

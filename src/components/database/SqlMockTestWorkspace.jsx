@@ -5,11 +5,18 @@ import { MSSQL, sql } from '@codemirror/lang-sql';
 import {
   ArrowLeft,
   BookOpen,
+  Check,
   CheckCircle,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  Copy,
+  Eye,
+  EyeOff,
   FileCode,
   Flag,
+  Lightbulb,
   Play,
   RotateCcw,
   X,
@@ -25,6 +32,7 @@ import { AiFixReviewBar } from '../AiFixReviewBar';
 import { TerminalNodeAiIcon } from '../icons/TerminalNodeAiIcon';
 import { buildCodeMirrorSchema, buildSqlAiContext } from '../../utils/sql/sqlUiHelpers';
 import { compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
+import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
 
 const DatabaseCheatsheetViewLazy = lazy(() =>
   import('./DatabaseCheatsheetView').then((m) => ({ default: m.DatabaseCheatsheetView }))
@@ -38,8 +46,10 @@ export function SqlMockTestWorkspace({
   draftSql,
   isSolved,
   isFlagged,
+  failedCheckCount = 0,
   onChangeDraft,
   onMarkSolved,
+  onIncrementFailedCheck,
   onToggleFlag,
   onBack,
   onNavigateQuestion,
@@ -51,6 +61,11 @@ export function SqlMockTestWorkspace({
   const [aiOpen, setAiOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [stagedFixState, setStagedFixState] = useState(null);
+  const [hintExpanded, setHintExpanded] = useState(false);
+  const [revealedAnswerState, setRevealedAnswerState] = useState(null);
+  const [answerLoading, setAnswerLoading] = useState(false);
+  const [answerCopied, setAnswerCopied] = useState(false);
+  const activeQuestionIdRef = useRef(question?.id);
   const [containerWidth, setContainerWidth] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
@@ -174,6 +189,15 @@ export function SqlMockTestWorkspace({
     setStagedFixState({ questionId: question.id, fix: nextFix });
   };
 
+  useEffect(() => {
+    activeQuestionIdRef.current = question?.id;
+    setStagedFixState(null);
+    setHintExpanded(false);
+    setRevealedAnswerState(null);
+    setAnswerLoading(false);
+    setAnswerCopied(false);
+  }, [question?.id]);
+
   const handleAcceptStagedSql = () => {
     if (!stagedFix) return;
     onChangeDraft(question.id, stagedFix.stagedCode);
@@ -250,6 +274,14 @@ export function SqlMockTestWorkspace({
     };
   };
 
+  const isPractice = question?.mode === 'practice';
+  const canCheck = !isPractice && question.keyStatus !== 'unverified-key' && Boolean(question.expectedResultSet);
+  const helpUnlockState = getSqlMockHelpUnlockState(failedCheckCount, canCheck);
+  const showHintBlock = helpUnlockState.showHintBlock;
+  const showAnswerButton = helpUnlockState.showAnswerButton;
+  const activeAnswer = revealedAnswerState?.questionId === question?.id ? revealedAnswerState : null;
+  const isAnswerOpen = Boolean(activeAnswer?.open);
+
   const handleRun = async () => {
     setVerdictState(null);
     await ws.executeSql(draftSql);
@@ -259,13 +291,19 @@ export function SqlMockTestWorkspace({
     setVerdictState(null);
     const result = await ws.executeSql(draftSql);
     if (!result || result.error) {
+      const reason = !String(draftSql || '').trim()
+        ? 'Vui lòng nhập truy vấn SQL trước khi kiểm tra.'
+        : (result?.error || 'Query execution failed before comparison.');
       setVerdictState({
         questionId: question.id,
         verdict: {
           pass: false,
-          reason: result?.error || 'Query execution failed before comparison.',
+          reason,
         },
       });
+      if (canCheck && shouldCountFailedSqlCheck({ draftSql, result, cmp: null, dbError: ws.dbError })) {
+        onIncrementFailedCheck?.(question.id);
+      }
       return;
     }
     const lastRs = (result.resultSets || []).at(-1) || null;
@@ -275,7 +313,49 @@ export function SqlMockTestWorkspace({
     setVerdictState({ questionId: question.id, verdict: cmp });
     if (cmp.pass) {
       onMarkSolved(question.id);
+    } else if (canCheck && shouldCountFailedSqlCheck({ draftSql, result, cmp, dbError: ws.dbError })) {
+      onIncrementFailedCheck?.(question.id);
     }
+  };
+
+  const handleToggleAnswer = async () => {
+    if (!showAnswerButton || !question?.id || answerLoading) return;
+    if (activeAnswer) {
+      setRevealedAnswerState((prev) =>
+        prev && prev.questionId === question.id ? { ...prev, open: !prev.open } : prev
+      );
+      return;
+    }
+    const targetQid = question.id;
+    const targetExamId = exam?.id;
+    setAnswerLoading(true);
+    try {
+      let sqlAnswer = '';
+      if (targetExamId === 'database-mock-test-1' || targetQid.startsWith('db-mock1-')) {
+        const { MOCK_TEST_1_ANSWERS } = await import('../../data/database/mockTest1Answers.js');
+        if (activeQuestionIdRef.current !== targetQid) return;
+        sqlAnswer = MOCK_TEST_1_ANSWERS?.[targetQid] || '';
+      } else if (activeQuestionIdRef.current !== targetQid) {
+        return;
+      }
+      setRevealedAnswerState({
+        questionId: targetQid,
+        open: true,
+        sql: sqlAnswer,
+        missing: !sqlAnswer,
+      });
+    } finally {
+      if (activeQuestionIdRef.current === targetQid) {
+        setAnswerLoading(false);
+      }
+    }
+  };
+
+  const handleCopyAnswer = () => {
+    if (!activeAnswer?.sql) return;
+    navigator.clipboard?.writeText(activeAnswer.sql).catch(() => {});
+    setAnswerCopied(true);
+    setTimeout(() => setAnswerCopied(false), 2000);
   };
 
   const handleReset = () => {
@@ -290,8 +370,6 @@ export function SqlMockTestWorkspace({
     }
   };
 
-  const isPractice = question?.mode === 'practice';
-  const canCheck = !isPractice && question.keyStatus !== 'unverified-key' && Boolean(question.expectedResultSet);
   const examples = Array.isArray(question.examples) ? question.examples : [];
   const metadataBullets = Array.isArray(question.metadataBullets) ? question.metadataBullets : [];
 
@@ -528,6 +606,105 @@ export function SqlMockTestWorkspace({
               </div>
             ))}
 
+            {showHintBlock && (
+              <div className="zc-db-hint-box" data-testid="db-test-hint-box">
+                <button
+                  type="button"
+                  className="zc-db-hint-toggle"
+                  onClick={() => setHintExpanded((v) => !v)}
+                  aria-expanded={hintExpanded}
+                  data-testid="db-test-hint-toggle"
+                >
+                  <span className="zc-db-hint-title">
+                    <Lightbulb size={16} color="var(--accent-primary)" />
+                    <span>Gợi ý</span>
+                  </span>
+                  {hintExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+                {hintExpanded && (
+                  <div className="zc-db-hint-body" data-testid="db-test-hint-body">
+                    {metadataBullets.length > 0 && (
+                      <ul className="zc-db-hint-list">
+                        {metadataBullets.map((bullet, bIdx) => (
+                          <li key={`hint-meta-${bIdx}`}>
+                            <strong>{bullet.label}:</strong>{' '}
+                            {Array.isArray(bullet.codes) ? (
+                              <span className="zc-db-code-chip-list">
+                                {bullet.codes.map((code, cIdx) => (
+                                  <code key={`hint-code-${cIdx}`} className="zc-db-inline-code">
+                                    {code}
+                                  </code>
+                                ))}
+                              </span>
+                            ) : (
+                              <span>{bullet.text}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {checkVerdict && !checkVerdict.pass && checkVerdict.reason && (
+                      <p className="zc-db-hint-verdict">
+                        <strong>Lần Check gần nhất chưa đạt:</strong> {checkVerdict.reason}
+                      </p>
+                    )}
+                    <p className="zc-db-hint-tip">
+                      Kiểm tra lại điều kiện lọc (WHERE/HAVING), danh sách cột cần trả về và phép nối bảng
+                      {question.orderSensitive ? ', đồng thời chú ý thứ tự sắp xếp (ORDER BY).' : '.'}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {showAnswerButton && (
+              <div className="zc-db-answer-section" data-testid="db-test-answer-section">
+                <button
+                  type="button"
+                  className="zc-db-test-pill zc-db-answer-toggle-btn"
+                  onClick={handleToggleAnswer}
+                  disabled={answerLoading}
+                  aria-expanded={isAnswerOpen}
+                  data-testid="db-test-reveal-answer-btn"
+                >
+                  {isAnswerOpen ? <EyeOff size={14} /> : <Eye size={14} />}
+                  <span>
+                    {answerLoading
+                      ? 'Đang tải đáp án...'
+                        : (isAnswerOpen ? 'Ẩn đáp án' : 'Hiện đáp án')}
+                  </span>
+                </button>
+
+                {isAnswerOpen && activeAnswer?.missing && (
+                  <div className="zc-db-answer-missing" data-testid="db-test-answer-missing">
+                    Chưa có đáp án cho câu này
+                  </div>
+                )}
+
+                {isAnswerOpen && !activeAnswer?.missing && activeAnswer?.sql && (
+                  <div className="zc-db-answer-box" data-testid="db-test-answer-box">
+                    <div className="zc-db-answer-head">
+                      <span>Đáp án tham khảo (SQL)</span>
+                      <button
+                        type="button"
+                        className="zc-db-answer-copy-btn"
+                        onClick={handleCopyAnswer}
+                        data-testid="db-test-copy-answer-btn"
+                        title="Copy SQL answer"
+                        aria-label="Copy SQL answer"
+                      >
+                        {answerCopied ? <Check size={14} /> : <Copy size={14} />}
+                        <span>{answerCopied ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                    <pre className="zc-db-answer-pre">
+                      <code>{activeAnswer.sql}</code>
+                    </pre>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="zc-db-engine-note">{exam.engineDisclaimer}</div>
           </div>
         </section>
@@ -643,6 +820,7 @@ export function SqlMockTestWorkspace({
                 mode="test"
                 questionPrompt={safeQuestionPrompt}
                 onProposeFix={setStagedFix}
+                liveRawCode={stagedFix ? stagedFix.stagedCode : draftSql}
                 getLiveRawCode={() =>
                   stagedFix
                     ? stagedFix.stagedCode

@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { execSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { getDestinationUrl } from '../../src/utils/termRouting.js';
 import { SQL_WORKSPACE_DB_NAME, SQL_WORKSPACE_STORE } from '../../src/utils/sql/sqlWorkspaceDb.js';
 import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-local-r2.mjs';
+
+const mockTest1RefFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/mock-test-1-reference-sql.json', import.meta.url), 'utf8')
+);
+const SELECT_ALL_KEY = process.platform === 'darwin' ? 'Meta+a' : 'Control+a';
 
 const PROJECT_ID = 'demo-zerocoder-r2';
 const ISO_AUTH_PORT = 19099;
@@ -27,7 +32,11 @@ const USER_GRAY = { uid: 'sql-gray-e2e-0001', email: 'gray.sql.e2e@example.com',
 const USER_BLUE_2 = { uid: 'sql-blue2-e2e-0002', email: 'blue2.sql.e2e@example.com', code: 'Blue' };
 
 const JDK_BIN = 'C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.13.9-hotspot\\bin';
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME_PATH = process.env.CHROME_PATH || (
+  process.platform === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+);
 const STATIC_C_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
@@ -151,7 +160,7 @@ async function setEditorSql(page, sql) {
   const cm = page.locator('.zc-sql-codemirror-wrap .cm-content').first();
   await cm.waitFor({ state: 'visible', timeout: 10000 });
   await cm.click();
-  await page.keyboard.press('Control+a');
+  await page.keyboard.press(SELECT_ALL_KEY);
   await page.keyboard.press('Backspace');
   await page.waitForFunction(
     () => (document.querySelector('.zc-sql-codemirror-wrap .cm-content')?.innerText || '').trim() === '',
@@ -211,6 +220,7 @@ async function main() {
     let emuLogs = '';
     emuProc = firebaseCli
       ? spawn(process.execPath, [firebaseCli, ...emuArgs], {
+        cwd: tmpDir,
         stdio: 'pipe',
         env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' },
       })
@@ -272,10 +282,10 @@ async function main() {
 
     let viteLogs = '';
     viteProc = spawn(
-      'npx',
-      ['vite', '--host', '127.0.0.1', '--port', String(ISO_VITE_PORT), '--strictPort', '--mode', 'local-emulator'],
+      process.execPath,
+      [join(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js'), '--host', '127.0.0.1', '--port', String(ISO_VITE_PORT), '--strictPort', '--mode', 'local-emulator'],
       {
-        shell: true,
+        cwd: process.cwd(),
         stdio: 'pipe',
         env: {
           ...process.env,
@@ -1031,7 +1041,7 @@ async function main() {
 
     // P0f Final: Run SQL -> topbar & left pane must stay locked; Ask AI & Cheatsheet must not be clipped
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(SELECT_ALL_KEY);
     await page.keyboard.type('SELECT TOP 2 ProductID, Name FROM SalesLT.Product ORDER BY ProductID ASC;');
     await page.click('[data-testid="db-test-run-btn"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 15000 });
@@ -1058,17 +1068,91 @@ async function main() {
     assert.ok(finalCsRect.top >= -2 && finalCsRect.bottom <= 802 && finalCsRect.left >= -2 && finalCsRect.right <= 1282, 'Final Cheatsheet modal must fit in viewport');
     await page.click('[data-testid="db-test-cheatsheet-modal"] button[aria-label="Close Cheatsheet"]');
 
-    // Negative Check: wrong SQL must fail
+    // H3: Track lazy mockTest1Answers chunk requests & verify 0 -> 1 -> 3 unlock, Reset/reload persistence, and Q2 independence
+    const answerChunkRequests = [];
+    page.on('request', (req) => {
+      if (/mockTest1Answers/i.test(req.url())) {
+        answerChunkRequests.push(req.url());
+      }
+    });
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: 0 failed checks must hide Hint block');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: 0 failed checks must hide Show Answer button');
+
+    // Failed Check #1 -> Hint unlocks, Answer button still hidden
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(SELECT_ALL_KEY);
     await page.keyboard.type('SELECT 1 AS WrongCol;');
     await page.click('[data-testid="db-test-check-btn"]');
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="db-test-hint-box"]', { timeout: 5000 });
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: 1 failed check must keep Show Answer hidden');
+    await page.click('[data-testid="db-test-hint-toggle"]');
+    await page.waitForSelector('[data-testid="db-test-hint-body"]', { timeout: 5000 });
 
-    // Positive Check: correct Q1 SQL must pass and mark Solved
+    // Failed Check #2 & #3 -> Show Answer unlocks
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
-    await page.keyboard.press('Control+A');
-    await page.keyboard.type("SELECT Name, Color, ListPrice FROM SalesLT.Product WHERE Color = 'Red' AND ListPrice > 1000 ORDER BY ListPrice DESC LIMIT 5;");
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.type('SELECT 2 AS WrongCol;');
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: 2 failed checks must keep Show Answer hidden');
+
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.type('SELECT 3 AS WrongCol;');
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+
+    // Pre-click zero-leak: DOM & network have NOT loaded answer chunk
+    assert.equal(answerChunkRequests.length, 0, 'H3: Answer chunk must not be requested before user clicks Show Answer');
+    const preClickDomText = await page.locator('[data-testid="db-mock-test-workspace"]').innerText();
+    assert.equal(preClickDomText.includes("Color = 'Red' AND ListPrice > 1000"), false, 'H3: DOM must not contain answer SQL before click');
+
+    // Click Show Answer -> chunk loads, read-only SQL box renders, Copy works, editor & Solved untouched
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    assert.ok(answerChunkRequests.length >= 1, 'H3: Clicking Show Answer must request lazy answer chunk');
+    const q1ReferenceSql = mockTest1RefFixture['db-mock1-q01'];
+    const answerCodeText = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
+    assert.equal(
+      answerCodeText,
+      q1ReferenceSql,
+      'H3: Revealed Q1 answer <code> must match fixture 1-to-1 including whitespace and newlines'
+    );
+    await page.click('[data-testid="db-test-copy-answer-btn"]');
+    const copiedAnswer = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copiedAnswer, q1ReferenceSql, 'H3: Copy answer button must copy exact Q1 SQL');
+    const editorAfterReveal = await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').innerText();
+    assert.ok(editorAfterReveal.includes('SELECT 3 AS WrongCol;'), 'H3: Revealing/copying answer must not overwrite editor');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'H3: Revealing/copying answer must not mark Solved');
+
+    // Edit draft + Reset + reload -> counter remains unlocked; Q2 remains independent (0)
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.type('SELECT 999 AS TempDraft;');
+    await page.click('[data-testid="db-test-reset-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+    await page.waitForSelector('[data-testid="db-test-hint-box"]', { timeout: 5000 });
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="db-test-item-db-mock1-q01"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-mock1-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="db-test-hint-box"]', { timeout: 5000 });
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    await page.click('[data-testid="db-test-next-btn"]');
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Q2 counter must be independent from Q1');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: Q2 Show Answer must stay hidden');
+    await page.click('[data-testid="db-test-prev-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+
+    // Positive Check: correct Q1 SQL from the exact revealed fixture must pass and mark Solved
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText(q1ReferenceSql);
     await page.click('[data-testid="db-test-check-btn"]');
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
     await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
@@ -1082,7 +1166,7 @@ async function main() {
     assert.equal(await page.locator('[data-testid="db-test-check-btn"]').count(), 0, 'Practice exercise must hide Check button');
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 45000 });
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(SELECT_ALL_KEY);
     await page.keyboard.type('USE [AdventureWorksDW2019]\nGO\nSELECT TOP 2 ProductKey, EnglishProductName FROM dbo.DimProduct ORDER BY ProductKey ASC;');
     await page.click('[data-testid="db-test-run-btn"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 30000 });
@@ -1095,7 +1179,7 @@ async function main() {
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(SELECT_ALL_KEY);
     await page.keyboard.type('SELECT Name, Color, ListPrice FROM SalesLT.Product ORDER BY Color ASC, ListPrice DESC LIMIT 5;');
     await page.click('[data-testid="db-test-check-btn"]');
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
