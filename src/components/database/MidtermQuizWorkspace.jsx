@@ -410,7 +410,7 @@ export function MidtermQuizWorkspace({
         nextVerdicts[q.id] = {
           pass: false,
           unanswered: true,
-          reason: 'Chưa trả lời',
+          reason: 'Unanswered',
         };
         continue;
       }
@@ -640,11 +640,11 @@ export function MidtermQuizWorkspace({
                   </span>
                 </div>
                 <div className="zc-midterm-tr-breakdown" data-testid="midterm-results-breakdown">
-                  <span className="is-pass">Đúng: <strong>{correctCount}</strong></span>
+                  <span className="is-pass">Correct: <strong>{correctCount}</strong></span>
                   <span aria-hidden="true">·</span>
-                  <span className="is-fail">Sai: <strong>{wrongCount}</strong></span>
+                  <span className="is-fail">Incorrect: <strong>{wrongCount}</strong></span>
                   <span aria-hidden="true">·</span>
-                  <span className="is-unanswered">Chưa trả lời: <strong>{unansweredCount}</strong></span>
+                  <span className="is-unanswered">Unanswered: <strong>{unansweredCount}</strong></span>
                 </div>
               </div>
             )}
@@ -767,15 +767,15 @@ export function MidtermQuizWorkspace({
                         {verdict && !verdict.ungraded && (
                           verdict.pass ? (
                             <span className="zc-midterm-status-tag is-pass">
-                              <CheckCircle size={14} /> Chính xác
+                              <CheckCircle size={14} /> Correct
                             </span>
                           ) : verdict.unanswered ? (
                             <span className="zc-midterm-status-tag is-unanswered" data-testid={`midterm-unanswered-${q.id}`}>
-                              Chưa trả lời
+                              Unanswered
                             </span>
                           ) : (
                             <span className="zc-midterm-status-tag is-fail">
-                              <XCircle size={14} /> Chưa chính xác
+                              <XCircle size={14} /> Incorrect
                             </span>
                           )
                         )}
@@ -1109,12 +1109,12 @@ export function MidtermQuizWorkspace({
                         </div>
                         {verdict.correctDisplay && (
                           <div className="zc-midterm-verdict-detail">
-                            <strong>Đáp án đúng:</strong> {verdict.correctDisplay}
+                            <strong>Correct answer:</strong> {verdict.correctDisplay}
                           </div>
                         )}
                         {verdict.explanation && (
                           <div className="zc-midterm-verdict-detail">
-                            <strong>Giải thích:</strong> {verdict.explanation}{' '}
+                            <strong>Explanation:</strong> {verdict.explanation}{' '}
                             {verdict.explanationSource === 'generated' && (
                               <span className="zc-db-test-badge is-bonus">
                                 Giải thích tự soạn — chờ Owner duyệt

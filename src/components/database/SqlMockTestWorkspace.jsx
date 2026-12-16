@@ -294,7 +294,7 @@ export function SqlMockTestWorkspace({
     const result = await ws.executeSql(draftSql);
     if (!result || result.error) {
       const reason = !String(draftSql || '').trim()
-        ? 'Vui lòng nhập truy vấn SQL trước khi kiểm tra.'
+        ? 'Please enter a SQL query before checking.'
         : (result?.error || 'Query execution failed before comparison.');
       setVerdictState({
         questionId: question.id,
@@ -655,7 +655,7 @@ export function SqlMockTestWorkspace({
                     )}
                     {checkVerdict && !checkVerdict.pass && checkVerdict.reason && (
                       <p className="zc-db-hint-verdict">
-                        <strong>Lần Check gần nhất chưa đạt:</strong> {checkVerdict.reason}
+                        <strong>Last failed Check:</strong> {checkVerdict.reason}
                       </p>
                     )}
                     <p className="zc-db-hint-tip">
@@ -680,10 +680,10 @@ export function SqlMockTestWorkspace({
                   {isAnswerOpen ? <EyeOff size={14} /> : <Eye size={14} />}
                   <span>
                     {answerLoading
-                      ? 'Đang tải đáp án...'
+                      ? (isPractice ? 'Đang tải đáp án...' : 'Loading answer...')
                       : isPractice
                         ? (isAnswerOpen ? 'Ẩn đáp án tham khảo' : 'Xem đáp án tham khảo')
-                        : (isAnswerOpen ? 'Ẩn đáp án' : 'Hiện đáp án')}
+                        : (isAnswerOpen ? 'Hide answer' : 'Show answer')}
                   </span>
                 </button>
 

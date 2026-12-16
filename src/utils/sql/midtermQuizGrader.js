@@ -11,21 +11,21 @@ export function gradeMidtermQuestion(question, submission, keyEntry) {
     return {
       pass: false,
       inactive: true,
-      reason: question?.inactiveReason || 'Câu hỏi này đang ở trạng thái chưa kích hoạt.',
+      reason: question?.inactiveReason || 'This question is currently inactive.',
     };
   }
   if (question.graded === false) {
     return {
       pass: false,
       ungraded: true,
-      reason: 'Câu này không chấm điểm.',
+      reason: 'This question is not graded.',
       sampleAnswer: keyEntry?.sampleAnswer || '',
     };
   }
   if (!keyEntry) {
     return {
       pass: false,
-      reason: 'Không tìm thấy khóa chấm cho câu hỏi này.',
+      reason: 'No grading key found for this question.',
     };
   }
 
@@ -33,12 +33,12 @@ export function gradeMidtermQuestion(question, submission, keyEntry) {
   if (type === 'single') {
     const selected = typeof submission === 'string' ? submission.trim() : '';
     if (!selected) {
-      return { pass: false, reason: 'Bạn chưa chọn đáp án nào.' };
+      return { pass: false, reason: 'No option selected.' };
     }
     const pass = Array.isArray(keyEntry.correctIds) && keyEntry.correctIds[0] === selected;
     return {
       pass,
-      reason: pass ? 'Chính xác!' : 'Đáp án chưa đúng.',
+      reason: pass ? 'Correct!' : 'Incorrect answer.',
       correctDisplay: keyEntry.correctDisplay,
       explanation: keyEntry.explanation,
       explanationSource: keyEntry.explanationSource,
@@ -48,7 +48,7 @@ export function gradeMidtermQuestion(question, submission, keyEntry) {
   if (type === 'multi') {
     const selectedArr = Array.isArray(submission) ? [...new Set(submission.filter(Boolean))].sort() : [];
     if (selectedArr.length === 0) {
-      return { pass: false, reason: 'Bạn chưa chọn đáp án nào.' };
+      return { pass: false, reason: 'No option selected.' };
     }
     const expectedArr = Array.isArray(keyEntry.correctIds) ? [...keyEntry.correctIds].sort() : [];
     const pass =
@@ -56,7 +56,7 @@ export function gradeMidtermQuestion(question, submission, keyEntry) {
       selectedArr.every((val, idx) => val === expectedArr[idx]);
     return {
       pass,
-      reason: pass ? 'Chính xác (đủ toàn bộ phương án đúng)!' : 'Chưa khớp hoàn toàn tập đáp án đúng (thiếu hoặc dư lựa chọn).',
+      reason: pass ? 'Correct (all correct options selected)!' : 'Selected options do not match the full correct answer set (missing or extra selection).',
       correctDisplay: keyEntry.correctDisplay,
       explanation: keyEntry.explanation,
       explanationSource: keyEntry.explanationSource,
@@ -67,12 +67,12 @@ export function gradeMidtermQuestion(question, submission, keyEntry) {
     const orderArr = Array.isArray(submission) ? submission.filter(Boolean) : [];
     const expected = Array.isArray(keyEntry.expectedOrder) ? keyEntry.expectedOrder : [];
     if (orderArr.length !== expected.length) {
-      return { pass: false, reason: 'Thứ tự sắp xếp chưa đầy đủ.' };
+      return { pass: false, reason: 'Incomplete ordering.' };
     }
     const pass = orderArr.every((val, idx) => val === expected[idx]);
     return {
       pass,
-      reason: pass ? 'Thứ tự chính xác 100%!' : 'Thứ tự các bước chưa khớp với đáp án chuẩn.',
+      reason: pass ? 'Exact order is correct!' : 'The step order does not match the expected answer.',
       correctDisplay: keyEntry.correctDisplay,
       explanation: keyEntry.explanation,
       explanationSource: keyEntry.explanationSource,
@@ -85,16 +85,16 @@ export function gradeMidtermQuestion(question, submission, keyEntry) {
     const slotIds = Object.keys(expectedMap);
     const hasEmpty = slotIds.some((sid) => !mapObj[sid]);
     if (hasEmpty) {
-      return { pass: false, reason: 'Vui lòng ghép đủ tất cả các ô trước khi nộp.' };
+      return { pass: false, reason: 'Please match all slots before checking.' };
     }
     const usedValues = slotIds.map((sid) => mapObj[sid]);
     if (new Set(usedValues).size !== slotIds.length) {
-      return { pass: false, reason: 'Mỗi lựa chọn chỉ được ghép cho một ô (không trùng lặp).' };
+      return { pass: false, reason: 'Each option can only be matched to one slot (no duplicates).' };
     }
     const pass = slotIds.every((sid) => mapObj[sid] === expectedMap[sid]);
     return {
       pass,
-      reason: pass ? 'Ghép nối chính xác tất cả các cặp!' : 'Một hoặc nhiều cặp ghép nối chưa đúng.',
+      reason: pass ? 'All pairs matched correctly!' : 'One or more matched pairs are incorrect.',
       correctDisplay: keyEntry.correctDisplay,
       explanation: keyEntry.explanation,
       explanationSource: keyEntry.explanationSource,
@@ -104,20 +104,20 @@ export function gradeMidtermQuestion(question, submission, keyEntry) {
   if (type === 'text') {
     const val = String(submission || '').trim().toLowerCase();
     if (!val) {
-      return { pass: false, reason: 'Vui lòng nhập câu trả lời trước khi nộp.' };
+      return { pass: false, reason: 'Please enter an answer before checking.' };
     }
     const accepted = Array.isArray(keyEntry.accepted) ? keyEntry.accepted.map((a) => String(a).trim().toLowerCase()) : [];
     const pass = accepted.includes(val);
     return {
       pass,
-      reason: pass ? 'Chính xác!' : 'Câu trả lời chưa khớp với đáp án chuẩn.',
+      reason: pass ? 'Correct!' : 'Your answer does not match the expected answer.',
       correctDisplay: keyEntry.correctDisplay,
       explanation: keyEntry.explanation,
       explanationSource: keyEntry.explanationSource,
     };
   }
 
-  return { pass: false, reason: 'Dạng câu hỏi chưa được hỗ trợ.' };
+  return { pass: false, reason: 'Unsupported question type.' };
 }
 
 export function reorderList(items, fromIndex, toIndex) {

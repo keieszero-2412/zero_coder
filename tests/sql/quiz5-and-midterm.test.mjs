@@ -396,7 +396,8 @@ test('P0c: continuous Quiz scroll, zero Nộp & Chấm, English action buttons, 
   assert.equal(workspaceSrc.includes('Ẩn gợi ý'), false, 'Hint toggle must be English');
   assert.ok(workspaceSrc.includes('aria-label="Back to tests"'), 'Back button must have aria-label="Back to tests"');
   assert.ok(workspaceSrc.includes('midterm-card-flag-'), 'Per-card Flag button must exist');
-  assert.ok(workspaceSrc.includes('Chưa trả lời'), 'Unanswered label must exist');
+  assert.ok(workspaceSrc.includes("reason: 'Unanswered'"), 'Unanswered verdict reason must be English');
+  assert.ok(workspaceSrc.includes('>Unanswered<') || workspaceSrc.includes('Unanswered\n'), 'Unanswered label must exist');
   assert.ok(testsViewSrc.includes('key={activeQuestion._categoryId}'), 'DatabaseTestsView must key MidtermQuizWorkspace by quiz category');
 
   // Verify Solved preservation rule: Q1-Q4 previously Solved, only Q5 answered & checked -> Q1-Q4 stay Solved
@@ -474,7 +475,7 @@ test('P0g-1b: Midterm left sidebar Test Results (B5) and P0g-4 #1/#3/#4/#5 parit
   assert.ok(midtermSrc.includes('data-testid="midterm-results-reset-btn"'), 'Test Results must expose Reset All button');
   assert.ok(midtermSrc.includes('data-testid="midterm-results-score"'), 'Test Results must expose score');
   assert.ok(midtermSrc.includes('data-testid="midterm-results-status-badge"'), 'Test Results must expose status badge');
-  assert.ok(midtermSrc.includes('data-testid="midterm-results-breakdown"'), 'Test Results must expose Đúng/Sai/Chưa trả lời breakdown');
+  assert.ok(midtermSrc.includes('data-testid="midterm-results-breakdown"'), 'Test Results must expose Correct/Incorrect/Unanswered breakdown');
   assert.equal(midtermSrc.includes('Điểm số:'), false, 'Right progress card must stay pure progress + jump bar without Điểm số line');
   assert.ok(dbCssSrc.includes('.zc-midterm-test-results'), 'database-tests.css must style left sidebar Test Results');
 
@@ -810,4 +811,121 @@ test('Phụ lục 5 Phần B (B.5): Quiz 3 Q19–Q20 are shown-not-graded with l
   assert.ok(midtermSrc.includes('quizQuestions.filter(isGradedMidtermQuestion)'), 'Workspace progress/score must count graded questions only');
   assert.ok(midtermSrc.includes('midterm-sample-answer-'), 'Workspace must render the sample answer after Check');
   assert.ok(testsViewSrc.includes('isGradedMidtermQuestion'), 'Tests list Solved denominators must count graded questions only');
+});
+
+test('Database Check UI & grader emit English messages while preserving Mock Test 1/Quiz 5 rules and Midterm immediate answers', () => {
+  const q1 = midtermData.quizzes[0].questions;
+  const q3 = midtermData.quizzes[2].questions;
+  const q7 = midtermData.quizzes[3].questions;
+
+  // Single-choice
+  const singleQ = q1[0];
+  const singleKey = MIDTERM_QUIZ_KEYS[singleQ.id];
+  const singleCorrect = singleKey.correctIds[0];
+  const singleWrong = singleQ.options.find((o) => o.id !== singleCorrect).id;
+  assert.equal(gradeMidtermQuestion(singleQ, '', singleKey).reason, 'No option selected.');
+  const singleWrongRes = gradeMidtermQuestion(singleQ, singleWrong, singleKey);
+  assert.equal(singleWrongRes.pass, false);
+  assert.equal(singleWrongRes.reason, 'Incorrect answer.');
+  assert.equal(singleWrongRes.correctDisplay, singleKey.correctDisplay);
+  assert.equal(singleWrongRes.explanation, singleKey.explanation);
+  assert.equal(singleWrongRes.explanationSource, singleKey.explanationSource);
+  const singleRightRes = gradeMidtermQuestion(singleQ, singleCorrect, singleKey);
+  assert.equal(singleRightRes.pass, true);
+  assert.equal(singleRightRes.reason, 'Correct!');
+
+  // Multi-choice
+  const multiQ = q3.find((q) => q.number === 12);
+  const multiKey = MIDTERM_QUIZ_KEYS[multiQ.id];
+  assert.equal(gradeMidtermQuestion(multiQ, [], multiKey).reason, 'No option selected.');
+  assert.equal(
+    gradeMidtermQuestion(multiQ, [multiKey.correctIds[0]], multiKey).reason,
+    'Selected options do not match the full correct answer set (missing or extra selection).'
+  );
+  assert.equal(
+    gradeMidtermQuestion(multiQ, [...multiKey.correctIds], multiKey).reason,
+    'Correct (all correct options selected)!'
+  );
+
+  // Ordering
+  const orderQ = q7.find((q) => q.number === 5);
+  const orderKey = MIDTERM_QUIZ_KEYS[orderQ.id];
+  assert.equal(gradeMidtermQuestion(orderQ, orderKey.expectedOrder.slice(0, -1), orderKey).reason, 'Incomplete ordering.');
+  assert.equal(
+    gradeMidtermQuestion(orderQ, [...orderKey.expectedOrder].reverse(), orderKey).reason,
+    'The step order does not match the expected answer.'
+  );
+  assert.equal(gradeMidtermQuestion(orderQ, orderKey.expectedOrder, orderKey).reason, 'Exact order is correct!');
+
+  // Matching
+  const matchQ = q3.find((q) => q.number === 13);
+  const matchKey = MIDTERM_QUIZ_KEYS[matchQ.id];
+  const slots = Object.keys(matchKey.expectedMap);
+  assert.equal(gradeMidtermQuestion(matchQ, {}, matchKey).reason, 'Please match all slots before checking.');
+  assert.equal(
+    gradeMidtermQuestion(
+      matchQ,
+      { [slots[0]]: matchKey.expectedMap[slots[0]], [slots[1]]: matchKey.expectedMap[slots[0]], [slots[2]]: matchKey.expectedMap[slots[2]] },
+      matchKey
+    ).reason,
+    'Each option can only be matched to one slot (no duplicates).'
+  );
+  assert.equal(
+    gradeMidtermQuestion(
+      matchQ,
+      { [slots[0]]: matchKey.expectedMap[slots[1]], [slots[1]]: matchKey.expectedMap[slots[0]], [slots[2]]: matchKey.expectedMap[slots[2]] },
+      matchKey
+    ).reason,
+    'One or more matched pairs are incorrect.'
+  );
+  assert.equal(gradeMidtermQuestion(matchQ, matchKey.expectedMap, matchKey).reason, 'All pairs matched correctly!');
+
+  // Text
+  const textQ = q1[1];
+  const textKey = MIDTERM_QUIZ_KEYS[textQ.id];
+  assert.equal(gradeMidtermQuestion(textQ, '   ', textKey).reason, 'Please enter an answer before checking.');
+  assert.equal(gradeMidtermQuestion(textQ, 'wrong-text', textKey).reason, 'Your answer does not match the expected answer.');
+  assert.equal(gradeMidtermQuestion(textQ, 'attribute', textKey).reason, 'Correct!');
+
+  // Inactive, ungraded, missing key, unsupported type
+  assert.equal(
+    gradeMidtermQuestion({ ...q1[0], status: 'inactive', inactiveReason: '' }, 'a', singleKey).reason,
+    'This question is currently inactive.'
+  );
+  const ungradedQ = q3.find((q) => q.number === 19);
+  const ungradedRes = gradeMidtermQuestion(ungradedQ, 'notes', MIDTERM_QUIZ_KEYS[ungradedQ.id]);
+  assert.equal(ungradedRes.ungraded, true);
+  assert.equal(ungradedRes.reason, 'This question is not graded.');
+  assert.equal(ungradedRes.sampleAnswer, MIDTERM_QUIZ_KEYS[ungradedQ.id].sampleAnswer);
+  assert.equal(gradeMidtermQuestion(singleQ, 'a', null).reason, 'No grading key found for this question.');
+  assert.equal(gradeMidtermQuestion({ ...singleQ, type: 'unknown' }, 'a', singleKey).reason, 'Unsupported question type.');
+
+  // Component source invariants: English Check labels/verdicts, preserved Midterm immediate answer/generated-badge & Mock Test/Practice behavior
+  const midtermSrc = readFileSync(new URL('../../src/components/database/MidtermQuizWorkspace.jsx', import.meta.url), 'utf8');
+  assert.ok(midtermSrc.includes("reason: 'Unanswered'"));
+  assert.ok(midtermSrc.includes('<span className="is-pass">Correct:'));
+  assert.ok(midtermSrc.includes('<span className="is-fail">Incorrect:'));
+  assert.ok(midtermSrc.includes('<span className="is-unanswered">Unanswered:'));
+  assert.ok(midtermSrc.includes('<CheckCircle size={14} /> Correct'));
+  assert.ok(midtermSrc.includes('<XCircle size={14} /> Incorrect'));
+  assert.ok(midtermSrc.includes('<strong>Correct answer:</strong>'));
+  assert.ok(midtermSrc.includes('<strong>Explanation:</strong>'));
+  assert.ok(midtermSrc.includes('Giải thích tự soạn — chờ Owner duyệt'));
+  assert.equal(midtermSrc.includes('Đáp án đúng:'), false);
+  assert.equal(midtermSrc.includes('Giải thích:'), false);
+  assert.equal(midtermSrc.includes('Chưa chính xác'), false);
+  assert.equal(midtermSrc.includes('failedChecksByQuestion'), false, 'Mid-term must not add failedChecksByQuestion counter');
+  assert.equal(midtermSrc.includes('Show answer'), false, 'Mid-term must keep immediate verdict answers without Show answer button');
+
+  const sqlWsSrc = readFileSync(new URL('../../src/components/database/SqlMockTestWorkspace.jsx', import.meta.url), 'utf8');
+  assert.ok(sqlWsSrc.includes("'Please enter a SQL query before checking.'"));
+  assert.ok(sqlWsSrc.includes('<strong>Last failed Check:</strong>'));
+  assert.ok(sqlWsSrc.includes("'Loading answer...'"));
+  assert.ok(sqlWsSrc.includes("'Hide answer'"));
+  assert.ok(sqlWsSrc.includes("'Show answer'"));
+  assert.ok(sqlWsSrc.includes("'Xem đáp án tham khảo'") && sqlWsSrc.includes("'Ẩn đáp án tham khảo'"), 'Practice labels must stay untouched');
+  assert.equal(sqlWsSrc.includes('Vui lòng nhập truy vấn SQL trước khi kiểm tra.'), false);
+  assert.equal(sqlWsSrc.includes('Lần Check gần nhất chưa đạt:'), false);
+  assert.equal(sqlWsSrc.includes("'Hiện đáp án'"), false);
+  assert.equal(sqlWsSrc.includes("'Ẩn đáp án'"), false);
 });

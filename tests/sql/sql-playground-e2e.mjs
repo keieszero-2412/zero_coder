@@ -1107,6 +1107,20 @@ async function main() {
     assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: 0 failed checks must hide Hint block');
     assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: 0 failed checks must hide Show Answer button');
 
+    // Empty-editor Check -> English error message without incrementing failedChecks
+    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.press('Backspace');
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 10000 });
+    const emptyCheckVerdict = ((await page.locator('[data-testid="db-test-check-verdict"]').textContent()) || '').trim();
+    assert.ok(
+      emptyCheckVerdict.includes('NOT MATCHED — Please enter a SQL query before checking.'),
+      `Mock Test empty Check verdict must be English: ${emptyCheckVerdict}`
+    );
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: empty Check must not unlock Hint');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: empty Check must not unlock Show answer');
+
     // Failed Check #1 -> Hint unlocks, Answer button still hidden
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
     await page.keyboard.press(SELECT_ALL_KEY);
@@ -1117,6 +1131,8 @@ async function main() {
     assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: 1 failed check must keep Show Answer hidden');
     await page.click('[data-testid="db-test-hint-toggle"]');
     await page.waitForSelector('[data-testid="db-test-hint-body"]', { timeout: 5000 });
+    const q1HintText = ((await page.locator('[data-testid="db-test-hint-body"]').textContent()) || '').trim();
+    assert.ok(q1HintText.includes('Last failed Check:'), `Mock Test hint must use English Last failed Check label: ${q1HintText}`);
 
     // Failed Check #2 & #3 -> Show Answer unlocks
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
@@ -1139,8 +1155,18 @@ async function main() {
     assert.equal(preClickDomText.includes("Color = 'Red' AND ListPrice > 1000"), false, 'H3: DOM must not contain answer SQL before click');
 
     // Click Show Answer -> chunk loads, read-only SQL box renders, Copy works, editor & Solved untouched
+    assert.equal(
+      ((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(),
+      'Show answer',
+      'Mock Test reveal button must say Show answer'
+    );
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
     await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    assert.equal(
+      ((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(),
+      'Hide answer',
+      'Mock Test reveal button must say Hide answer when open'
+    );
     assert.ok(answerChunkRequests.length >= 1, 'H3: Clicking Show Answer must request lazy answer chunk');
     const q1ReferenceSql = mockTest1RefFixture['db-mock1-q01'];
     const answerCodeText = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
@@ -1201,8 +1227,10 @@ async function main() {
       await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
     }
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    assert.equal(((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(), 'Show answer', 'Q15 button must say Show answer');
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
     await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    assert.equal(((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(), 'Hide answer', 'Q15 button must say Hide answer when open');
     const q15AnswerCodeText = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
     assert.strictEqual(
       q15AnswerCodeText,
@@ -1333,9 +1361,11 @@ async function main() {
     }
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
     assert.equal(quiz5AnswerChunkRequests.length, 0, 'H3 (Phụ lục 5 Phần A): quiz5Answers chunk must NOT be requested after 3rd failed Check before clicking Show Answer');
+    assert.equal(((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(), 'Show answer', 'Quiz 5 button must say Show answer');
 
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
     await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    assert.equal(((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(), 'Hide answer', 'Quiz 5 button must say Hide answer when open');
     assert.ok(quiz5AnswerChunkRequests.length >= 1, 'H3 (Phụ lục 5 Phần A): clicking Show Answer on Quiz 5 must request lazy quiz5Answers chunk');
 
     const quiz5Q1Expected = quiz5RefFixture.referenceSqlByQuestionId['db-quiz5-q01'];
@@ -1472,8 +1502,25 @@ async function main() {
       'Left sidebar Test Results status must show Needs Review'
     );
     const breakdownText = (await page.locator('[data-testid="midterm-results-breakdown"]').textContent()) || '';
-    assert.ok(breakdownText.includes('Đúng: 0') && breakdownText.includes('Sai: 1') && breakdownText.includes('Chưa trả lời: 6'), `Unexpected Test Results breakdown: ${breakdownText}`);
-    assert.equal(await page.locator('[data-testid="midterm-unanswered-db-quiz7-q01"]').isVisible(), true, 'Unanswered Q1 must show Chưa trả lời');
+    assert.ok(breakdownText.includes('Correct: 0') && breakdownText.includes('Incorrect: 1') && breakdownText.includes('Unanswered: 6'), `Unexpected Test Results breakdown: ${breakdownText}`);
+    assert.equal(await page.locator('[data-testid="midterm-unanswered-db-quiz7-q01"]').isVisible(), true, 'Unanswered Q1 must show Unanswered');
+    assert.equal(((await page.locator('[data-testid="midterm-unanswered-db-quiz7-q01"]').textContent()) || '').trim(), 'Unanswered');
+    assert.equal(((await page.locator('[data-testid="midterm-verdict-db-quiz7-q01"] .zc-midterm-verdict-title').textContent()) || '').trim(), 'Unanswered');
+    assert.equal(
+      ((await page.locator('[data-testid="midterm-question-card-db-quiz7-q05"] .zc-midterm-status-tag.is-fail').textContent()) || '').trim(),
+      'Incorrect'
+    );
+    const q7Q5Verdict = (await page.locator('[data-testid="midterm-verdict-db-quiz7-q05"]').innerText()) || '';
+    assert.ok(
+      q7Q5Verdict.includes('The step order does not match the expected answer.') &&
+        q7Q5Verdict.includes('Correct answer:') &&
+        q7Q5Verdict.includes('Explanation:'),
+      `Quiz 7 Q5 verdict must show English reason, Correct answer:, and Explanation:: ${q7Q5Verdict}`
+    );
+    const q7StatusTags = await page.locator('.zc-midterm-status-tag').allInnerTexts();
+    for (const tag of q7StatusTags) {
+      assert.ok(/^(Correct|Incorrect|Unanswered)$/.test(tag.trim()), `Unexpected Mid-term status tag: ${tag}`);
+    }
 
     // Card Flag syncs with topbar Flag, and Reset clears verdicts + Test Results while keeping Flagged
     await page.click('[data-testid="midterm-card-flag-db-quiz7-q05"]');
@@ -1634,6 +1681,17 @@ async function main() {
     await page.click('[data-testid="matching-slot-btn-db-quiz3-q17-s3-db-quiz3-q17-m3"]');
     await page.click('[data-testid="midterm-check-btn"]');
     await page.waitForSelector('[data-testid="midterm-verdict-db-quiz3-q17"].is-pass', { timeout: 5000 });
+    assert.equal(
+      ((await page.locator('[data-testid="midterm-question-card-db-quiz3-q17"] .zc-midterm-status-tag.is-pass').textContent()) || '').trim(),
+      'Correct'
+    );
+    const q3Q17Verdict = (await page.locator('[data-testid="midterm-verdict-db-quiz3-q17"]').innerText()) || '';
+    assert.ok(
+      q3Q17Verdict.includes('All pairs matched correctly!') &&
+        q3Q17Verdict.includes('Correct answer:') &&
+        q3Q17Verdict.includes('Explanation:'),
+      `Quiz 3 Q17 pass verdict must show English reason, Correct answer:, and Explanation:: ${q3Q17Verdict}`
+    );
 
     // B.5: after Check, Q19–Q20 show the sample answer, are neither right nor wrong, and the score stays x / 20
     for (const [qid, sample] of Object.entries(QUIZ_3_SAMPLE_ANSWERS)) {
@@ -1651,9 +1709,10 @@ async function main() {
     assert.ok(q3ScoreText.includes('1 / 20'), `B.5: Quiz 3 score denominator must stay 20: ${q3ScoreText}`);
     const q3Breakdown = (await page.locator('[data-testid="midterm-results-breakdown"]').textContent()) || '';
     assert.ok(
-      q3Breakdown.includes('Đúng: 1') && q3Breakdown.includes('Sai: 0') && q3Breakdown.includes('Chưa trả lời: 19'),
+      q3Breakdown.includes('Correct: 1') && q3Breakdown.includes('Incorrect: 0') && q3Breakdown.includes('Unanswered: 19'),
       `B.5: Quiz 3 breakdown must only count the 20 graded questions: ${q3Breakdown}`
     );
+    assert.equal(((await page.locator('[data-testid="midterm-unanswered-db-quiz3-q01"]').textContent()) || '').trim(), 'Unanswered');
     assert.ok((await q3ProgressText()).includes('/ 20 câu'), 'B.5: Quiz 3 progress denominator must stay 20 after Check');
 
     // B3: Global Search Modal (Ctrl+K) in Database workspace must cover full viewport, close via Esc & backdrop click
