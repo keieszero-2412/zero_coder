@@ -14,6 +14,15 @@ const mockTest1RefFixture = JSON.parse(
 const quiz5RefFixture = JSON.parse(
   readFileSync(new URL('./fixtures/quiz-5-reference-sql.json', import.meta.url), 'utf8')
 );
+const quiz9to11RefFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/quiz-9-11-reference-sql.json', import.meta.url), 'utf8')
+);
+const quiz12RefFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/quiz-12-reference-sql.json', import.meta.url), 'utf8')
+);
+const gen9to12RefFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/gen-quiz-9-12-reference-sql.json', import.meta.url), 'utf8')
+);
 const finalExercisesRefFixture = JSON.parse(
   readFileSync(new URL('./fixtures/final-exercises-reference-sql.json', import.meta.url), 'utf8')
 );
@@ -1043,9 +1052,24 @@ async function main() {
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-mock-test-1"] .category-nav-label').innerText(), 'Mock test 1');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-5"] .category-nav-label').innerText(), 'Quiz 5');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-exercise-1"] .category-nav-label').innerText(), 'Exercise 1');
-    for (const themeName of ['theme-midnight', 'theme-daylight']) {
-      await page.evaluate((t) => { document.body.className = t; }, themeName);
-      await page.click('[data-testid="db-cat-pill-database-exercise-2"]');
+    const phaseEScreenshotDir = process.env.PHASE_E_SCREENSHOT_DIR || '';
+    if (phaseEScreenshotDir) {
+      mkdirSync(phaseEScreenshotDir, { recursive: true });
+    }
+    const navMatrix = [
+      ...themes.map((t) => ({ theme: t, name: 'desktop-1280', width: 1280, height: 800, pillId: 'database-exercise-2' })),
+      ...themes.map((t) => ({ theme: t, name: 'mobile-375', width: 375, height: 812, pillId: 'database-gen-quiz-9-12' })),
+    ];
+    for (const combo of navMatrix) {
+      await page.setViewportSize({ width: combo.width, height: combo.height });
+      await page.evaluate((t) => { document.body.className = `theme-${t}`; }, combo.theme);
+      await page.click('[data-testid="db-cat-pill-all"]');
+      await page.waitForFunction(() => {
+        const scrollEl = document.querySelector('.zc-layout-scroll');
+        return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
+      }, null, { timeout: 5000 });
+      await page.locator(`[data-testid="db-cat-pill-${combo.pillId}"]`).scrollIntoViewIfNeeded();
+      await page.click(`[data-testid="db-cat-pill-${combo.pillId}"]`);
       await page.evaluate(() => new Promise((resolve) => {
         const scrollEl = document.querySelector('.zc-layout-scroll');
         const getPos = () => (scrollEl ? scrollEl.scrollTop : window.scrollY);
@@ -1064,10 +1088,10 @@ async function main() {
         };
         requestAnimationFrame(tick);
       }));
-      const finalStickyAudit = await page.evaluate(() => {
+      const navAudit = await page.evaluate((targetPillId) => {
         const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
         const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
-        const secHeading = document.querySelector('#db-cat-section-database-exercise-2 .category-sticky-heading');
+        const secHeading = document.querySelector(`#db-cat-section-${targetPillId} .category-sticky-heading`);
         const hRect = header.getBoundingClientRect();
         const nRect = nav.getBoundingClientRect();
         const sRect = secHeading.getBoundingClientRect();
@@ -1076,14 +1100,23 @@ async function main() {
           bg: getComputedStyle(nav).backgroundColor,
           headingTop: sRect.top,
           navBottom: nRect.bottom,
-          isEx2Active: document.querySelector('[data-testid="db-cat-pill-database-exercise-2"]').classList.contains('active'),
+          pageOverflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+          isPillActive: document.querySelector(`[data-testid="db-cat-pill-${targetPillId}"]`).classList.contains('active'),
         };
-      });
-      assert.ok(finalStickyAudit.gap <= 2, `[${themeName}] Final pill bar sticky gap (${finalStickyAudit.gap}) must be <= 2px`);
-      assert.ok(finalStickyAudit.bg !== 'transparent' && finalStickyAudit.bg !== 'rgba(0, 0, 0, 0)', `[${themeName}] Pill bar bg must be opaque`);
-      assert.ok(finalStickyAudit.headingTop >= finalStickyAudit.navBottom - 2 && finalStickyAudit.headingTop <= finalStickyAudit.navBottom + 24, `[${themeName}] Exercise 2 heading (${finalStickyAudit.headingTop}) must align below pill bar (${finalStickyAudit.navBottom})`);
-      assert.equal(finalStickyAudit.isEx2Active, true, `[${themeName}] Exercise 2 pill must be active`);
+      }, combo.pillId);
+      assert.equal(navAudit.pageOverflowX, false, `[${combo.theme}/${combo.name}] 10-group nav page must not overflow horizontally`);
+      assert.ok(navAudit.gap <= 2, `[${combo.theme}/${combo.name}] Final pill bar sticky gap (${navAudit.gap}) must be <= 2px`);
+      assert.ok(navAudit.bg !== 'transparent' && navAudit.bg !== 'rgba(0, 0, 0, 0)', `[${combo.theme}/${combo.name}] Pill bar bg must be opaque`);
+      assert.ok(
+        navAudit.headingTop >= navAudit.navBottom - 2 && navAudit.headingTop <= navAudit.navBottom + 32,
+        `[${combo.theme}/${combo.name}] ${combo.pillId} heading (${navAudit.headingTop}) must align below pill bar (${navAudit.navBottom})`
+      );
+      assert.equal(navAudit.isPillActive, true, `[${combo.theme}/${combo.name}] ${combo.pillId} pill must be active`);
+      if (phaseEScreenshotDir && (combo.theme === 'midnight' || combo.theme === 'daylight')) {
+        await page.screenshot({ path: join(phaseEScreenshotDir, `nav-${combo.name}-${combo.theme}.png`) });
+      }
     }
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.evaluate(() => { document.body.className = 'theme-midnight'; });
     await page.click('[data-testid="db-cat-pill-all"]');
     await page.waitForFunction(() => {
@@ -1585,6 +1618,50 @@ async function main() {
     assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'D9: Gen copy must remain unsolved');
     assert.equal(await page.locator('[data-testid="db-test-flag-btn"].is-flagged').count(), 0, 'D9: Gen copy must remain unflagged');
     assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'D9: Gen copy failed-check count must start at 0');
+
+    // Phase E: verify Run + Check PASS and 3x wrong -> Show answer across Quiz 9, 10, 11, 12, and Gen
+    const phaseESamples = [
+      { qid: 'db-quiz9-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz9-q01'], alreadyFailed3: false },
+      { qid: 'db-quiz10-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz10-q01'], alreadyFailed3: true },
+      { qid: 'db-quiz11-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz11-q01'], alreadyFailed3: false },
+      { qid: 'db-quiz12-q01', sql: quiz12RefFixture.referenceSqlByQuestionId['db-quiz12-q01'], alreadyFailed3: false },
+      { qid: 'db-gen912-q01', sql: gen9to12RefFixture.referenceSqlByQuestionId['db-gen912-q01'], alreadyFailed3: false },
+    ];
+    for (const sample of phaseESamples) {
+      await page.click('[data-testid="db-test-back-btn"]');
+      await page.waitForSelector(`[data-testid="db-test-item-${sample.qid}"]`, { timeout: 10000 });
+      await page.click(`[data-testid="db-test-item-${sample.qid}"]`);
+      await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+      await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+      if (!sample.alreadyFailed3) {
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+          await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+          await page.keyboard.press(SELECT_ALL_KEY);
+          await page.keyboard.press('Backspace');
+          await page.keyboard.insertText(`SELECT ${attempt} AS BadPhaseE;`);
+          await page.click('[data-testid="db-test-check-btn"]');
+          await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+        }
+        const failText = (await page.locator('[data-testid="db-test-check-verdict"]').innerText()).trim();
+        assert.match(failText, /Result does not match|Check failed|Output differs|Column|Row/i, `Phase E: ${sample.qid} fail verdict must be English`);
+        await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+        await page.click('[data-testid="db-test-reveal-answer-btn"]');
+        await page.waitForSelector('[data-testid="db-test-answer-box"] code', { timeout: 10000 });
+        const revealedSql = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
+        assert.strictEqual(revealedSql, sample.sql, `Phase E: ${sample.qid} Show answer must match reference SQL`);
+        await page.click('[data-testid="db-test-reveal-answer-btn"]');
+      }
+      await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+      await page.keyboard.press(SELECT_ALL_KEY);
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(sample.sql);
+      await page.click('[data-testid="db-test-run-btn"]');
+      await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 15000 });
+      assert.equal(await page.locator('[data-testid="db-mock-test-workspace"] .zc-sql-msg.is-error').count(), 0, `Phase E: ${sample.qid} Run must not error`);
+      await page.click('[data-testid="db-test-check-btn"]');
+      await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+      await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
+    }
 
     // Verify Mid-term -> Tests renders 1 summary card per Quiz (B4) with zero notice/Hỗ trợ & zero pill bar
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
