@@ -55,7 +55,7 @@ function parseIsoDate(val) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function formatUtcDate(d, includeTime) {
+function formatUtcDate(d, includeTime, forceMillis = false) {
   const pad2 = (n) => String(n).padStart(2, '0');
   const y = d.getUTCFullYear();
   const m = pad2(d.getUTCMonth() + 1);
@@ -65,7 +65,8 @@ function formatUtcDate(d, includeTime) {
   const mm = pad2(d.getUTCMinutes());
   const ss = pad2(d.getUTCSeconds());
   const ms = d.getUTCMilliseconds();
-  return ms ? `${y}-${m}-${day} ${hh}:${mm}:${ss}.${String(ms).padStart(3, '0')}` : `${y}-${m}-${day} ${hh}:${mm}:${ss}`;
+  const base = `${y}-${m}-${day} ${hh}:${mm}:${ss}`;
+  return forceMillis || ms ? `${base}.${String(ms).padStart(3, '0')}` : base;
 }
 
 function formatLocalDateTime(d) {
@@ -177,7 +178,7 @@ function addUtcMonthsClamped(d, deltaMonths) {
   return copy;
 }
 
-export function zcDateadd(unit, amount, dateVal) {
+export function zcDateadd(unit, amount, dateVal, isStringLiteral = 0) {
   const norm = normalizeDatePartUnit(unit);
   const d = parseIsoDate(dateVal);
   const n = Number(amount);
@@ -210,11 +211,14 @@ export function zcDateadd(unit, amount, dateVal) {
     default:
       return null;
   }
-  const hasTime = typeof dateVal === 'string' && /[:T]/.test(dateVal);
+  const hasTime =
+    Boolean(isStringLiteral) ||
+    ['hour', 'minute', 'second'].includes(norm) ||
+    (typeof dateVal === 'string' && /[:T]/.test(dateVal));
   return formatUtcDate(copy, hasTime);
 }
 
-export function zcConvert(targetType, val, style = null) {
+export function zcConvert(targetType, val, style = null, isStringLiteral = 0) {
   if (val === null || val === undefined) return null;
   const t = String(targetType || '').trim().toLowerCase();
   const s = style === null || style === undefined ? null : Number(style);
@@ -238,12 +242,17 @@ export function zcConvert(targetType, val, style = null) {
     return d ? formatUtcDate(d, false) : String(val);
   }
   if (s === 102) {
+    if (isStringLiteral) return String(val);
     const d = parseIsoDate(val);
     return d ? formatUtcDate(d, false).replace(/-/g, '.') : String(val);
   }
-  if (s === 21 || s === 120 || s === 121) {
+  if (s === 120) {
     const d = parseIsoDate(val);
-    return d ? formatUtcDate(d, true) : String(val);
+    return d ? formatUtcDate(d, true, false) : String(val);
+  }
+  if (s === 21 || s === 121) {
+    const d = parseIsoDate(val);
+    return d ? formatUtcDate(d, true, true) : String(val);
   }
   return String(val);
 }
@@ -310,8 +319,8 @@ export function registerSqliteFunctions(db) {
   register('zc_plus', 2, (_ctx, a, b) => zcPlus(a, b));
   register('zc_datepart', 2, (_ctx, unit, val) => zcDatepart(unit, val));
   register('zc_datediff', 3, (_ctx, unit, startVal, endVal) => zcDatediff(unit, startVal, endVal));
-  register('zc_dateadd', 3, (_ctx, unit, amount, dateVal) => zcDateadd(unit, amount, dateVal));
-  register('zc_convert', -1, (_ctx, ...args) => zcConvert(args[0], args[1], args[2] ?? null));
+  register('zc_dateadd', -1, (_ctx, unit, amount, dateVal, isLit = 0) => zcDateadd(unit, amount, dateVal, isLit));
+  register('zc_convert', -1, (_ctx, ...args) => zcConvert(args[0], args[1], args[2] ?? null, args[3] ?? 0));
   register('zc_vn_lower', 1, (_ctx, val) => zcVnLower(val));
   register('zc_vn_like', 2, (_ctx, pattern, value) => zcVnLike(pattern, value));
 

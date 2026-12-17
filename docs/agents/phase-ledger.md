@@ -1,5 +1,14 @@
 # ZeroCoder sequential phase ledger
 
+## GĐ-SQL (`OPS-D14` / `OPS-D15`) — Đồng bộ `DATEADD` và `CONVERT` style `21`/`121`/`102` với SQL Server — **`PASS`** (2026-12-18)
+
+- **3 lỗi đã sửa theo hành vi SQL Server (không làm đổi đáp án Quiz / Mock Test / Cheatsheet đã khoá):**
+  1. `DATEADD` nhận chuỗi literal (`'2017-08-31'`, `'2020-01-31'`, ...): `tsqlTranspiler.js` (`isStringLiteralArg`) gắn cờ tham số thứ 4 `1` cho `zc_dateadd`, giúp `zcDateadd` trả `datetime` (`YYYY-MM-DD HH:MM:SS`, ví dụ `'2018-02-28 00:00:00'`), trong khi `CAST('2018-03-10' AS date)` vẫn trả `'2019-03-10'`.
+  2. `CONVERT` style `21` và `121`: tách khỏi style `120` trong `zcConvert` (`sqliteFunctions.js`), luôn giữ phần `.mmm` (`formatUtcDate(d, true, true)` → `'2008-06-01 00:00:00.000'`); style `120` giữ nguyên `'2008-06-01 00:00:00'`.
+  3. `CONVERT` style `102` với literal chuỗi (`CV-08`, ví dụ `CONVERT(NVARCHAR(30), '2008-06-01 00:00:00', 102)`): `tsqlTranspiler.js` gắn cờ tham số thứ 4 `1` khi kiểu đích là văn bản (`varchar`/`nvarchar`/`char`/`nchar`/`text`/`ntext`) và đối số đầu vào là chuỗi literal; `zcConvert` giữ nguyên chuỗi gốc như SQL Server, còn cột/biểu thức `datetime`/`date` (như `OrderDate`, `CAST(... AS datetime)`) vẫn định dạng `yyyy.mm.dd`.
+- **Files (`5` files):** `src/utils/sql/tsqlTranspiler.js`, `src/utils/sql/sqliteFunctions.js`, `tests/sql/sqlite-wasm-fidelity.test.mjs`, `tests/sql/tsql-transpiler.test.mjs`, `docs/agents/phase-ledger.md`.
+- **Kiểm chứng:** `16` file `tests/sql/*.test.mjs` (`TZ=UTC`, `VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true`): `PASS` (`0` fail, `1` skip baseline); `TZ=Asia/Ho_Chi_Minh`: `PASS`; `npm run lint`: `0` errors (`225` warnings); `node tools/agents/check-config.mjs`: `0` errors.
+
 ## GĐ7 (Phụ lục 6 — `OPS-D9`) — K1 Show answer dạng diff & K2 Debug SQL sửa thật — **`PASS`** (2026-12-18)
 
 - **Thay đổi có chủ đích so với quyết định đã duyệt (PL-14/12):**

@@ -282,37 +282,46 @@ test('C.1 Error 1 (+): strings, NULL, numeric columns, CAST, N-strings, mixed st
   }
 });
 
-test('C.1 Error 2 (CONVERT style 102): formats yyyy.mm.dd and preserves existing styles 23/120/21/121', async () => {
+test('C.1 Error 2 & GD-SQL (CONVERT style 102 & 21/121): preserves string literals in 102, formats datetime as yyyy.mm.dd, and keeps .000 on 21/121', async () => {
   const sqlite3 = await getSqlite3();
   const db = new sqlite3.oo1.DB();
   registerSqliteFunctions(db);
   try {
-    assert.equal(execScalar(db, "SELECT CONVERT(NVARCHAR(30), '2008-06-01 00:00:00', 102);"), '2008.06.01');
-    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(10), '2020-02-29', 102);"), '2020.02.29');
+    // Datetime values format yyyy.mm.dd under style 102
+    assert.equal(execScalar(db, "SELECT CONVERT(NVARCHAR(30), CAST('2008-06-01 00:00:00' AS datetime), 102);"), '2008.06.01');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(10), CAST('2020-02-29' AS date), 102);"), '2020.02.29');
     assert.equal(execScalar(db, "SELECT CONVERT(NVARCHAR(30), CAST(NULL AS NVARCHAR(30)), 102);"), null);
+    // CV-08: SQL Server preserves string literal input unchanged on CONVERT(varchar, '...', 102)
+    assert.equal(execScalar(db, "SELECT CONVERT(NVARCHAR(30), '2008-06-01 00:00:00', 102);"), '2008-06-01 00:00:00');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(10), '2020-02-29', 102);"), '2020-02-29');
 
-    // Regression checks for existing styles without changing their current behavior
+    // Styles 23 & 120 preserve existing behavior; styles 21 & 121 always emit .mmm (.000 when ms = 0)
     assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(10), '2008-06-01 00:00:00', 23);"), '2008-06-01');
     assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(19), '2008-06-01 00:00:00', 120);"), '2008-06-01 00:00:00');
-    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(23), '2008-06-01 00:00:00', 21);"), '2008-06-01 00:00:00');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(23), '2008-06-01 00:00:00', 21);"), '2008-06-01 00:00:00.000');
+    assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(23), '2008-06-01 00:00:00', 121);"), '2008-06-01 00:00:00.000');
     assert.equal(execScalar(db, "SELECT CONVERT(VARCHAR(23), '2008-06-01 00:00:00.123', 121);"), '2008-06-01 00:00:00.123');
   } finally {
     db.close();
   }
 });
 
-test('C.1 Error 3 (DATEADD month-end clamping): clamps MONTH, QUARTER, YEAR to target month end', async () => {
+test('C.1 Error 3 & GD-SQL (DATEADD clamping & datetime return on string literals)', async () => {
   const sqlite3 = await getSqlite3();
   const db = new sqlite3.oo1.DB();
   registerSqliteFunctions(db);
   try {
-    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 6, '2017-08-31');"), '2018-02-28');
-    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 1, '2020-01-31');"), '2020-02-29');
-    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 1, '2019-01-31');"), '2019-02-28');
-    assert.equal(execScalar(db, "SELECT DATEADD(YEAR, 1, '2020-02-29');"), '2021-02-28');
-    assert.equal(execScalar(db, "SELECT DATEADD(QUARTER, 1, '2019-11-30');"), '2020-02-29');
-    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, -1, '2020-03-31');"), '2020-02-29');
+    // String literal input returns full datetime (YYYY-MM-DD HH:MM:SS) matching SQL Server
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 6, '2017-08-31');"), '2018-02-28 00:00:00');
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 1, '2020-01-31');"), '2020-02-29 00:00:00');
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 1, '2019-01-31');"), '2019-02-28 00:00:00');
+    assert.equal(execScalar(db, "SELECT DATEADD(YEAR, 1, '2020-02-29');"), '2021-02-28 00:00:00');
+    assert.equal(execScalar(db, "SELECT DATEADD(QUARTER, 1, '2019-11-30');"), '2020-02-29 00:00:00');
+    assert.equal(execScalar(db, "SELECT DATEADD(MONTH, -1, '2020-03-31');"), '2020-02-29 00:00:00');
     assert.equal(execScalar(db, "SELECT DATEADD(MONTH, 6, '2017-08-31 14:30:00');"), '2018-02-28 14:30:00');
+    assert.equal(execScalar(db, "SELECT DATEADD(HOUR, 2, '2018-03-10');"), '2018-03-10 02:00:00');
+    // Typed CAST(... AS date) keeps pure YYYY-MM-DD
+    assert.equal(execScalar(db, "SELECT DATEADD(YEAR, 1, CAST('2018-03-10' AS date));"), '2019-03-10');
   } finally {
     db.close();
   }

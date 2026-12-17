@@ -206,3 +206,19 @@ test('CURRENT_TIMESTAMP rewrites to DATETIME(now, localtime) only in expression 
     "CREATE TABLE audit_log (id INT, created_at TEXT DEFAULT (DATETIME('now', 'localtime')));"
   );
 });
+
+test('GD-SQL: DATEADD and CONVERT mark string literals with literal flag', () => {
+  const res = transpileTsql([
+    "SELECT DATEADD(MONTH, 6, '2017-08-31') AS LitAdd,",
+    "       DATEADD(YEAR, 1, CAST('2018-03-10' AS date)) AS CastAdd,",
+    "       CONVERT(NVARCHAR(30), '2008-06-01 00:00:00', 102) AS Lit102,",
+    '       CONVERT(NVARCHAR(30), soh.OrderDate, 102) AS Col102',
+    'FROM SalesLT.SalesOrderHeader soh;',
+  ].join('\n'));
+  assert.equal(res.error, null);
+  const out = res.batches[0].translatedSql;
+  assert.match(out, /zc_dateadd\('month', 6, '2017-08-31', 1\)/);
+  assert.match(out, /zc_dateadd\('year', 1, CAST\('2018-03-10' AS TEXT\)\)/);
+  assert.match(out, /zc_convert\('nvarchar', '2008-06-01 00:00:00', 102, 1\)/);
+  assert.match(out, /zc_convert\('nvarchar', soh\.OrderDate, 102\)/);
+});

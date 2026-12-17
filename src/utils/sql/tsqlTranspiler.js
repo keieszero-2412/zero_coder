@@ -53,6 +53,11 @@ function renderTokens(tokens) {
   return tokens.map((t) => t.raw).join('');
 }
 
+function isStringLiteralArg(argTokens) {
+  const sig = (argTokens || []).filter((x) => !isTrivia(x));
+  return sig.length === 1 && (sig[0].type === 'string' || sig[0].type === 'nstring');
+}
+
 const EXPR_STOP_WORDS = new Set([
   'SELECT', 'DISTINCT', 'ALL', 'TOP', 'AS', 'FROM', 'WHERE', 'AND', 'OR', 'NOT',
   'ON', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', 'OUTER', 'USING',
@@ -548,10 +553,11 @@ function rewriteTokenList(tokens, schemaPrefixes) {
               const unitName = unitToks[0]?.value?.replace(/^'|'$/g, '') || '';
               const numExpr = renderTokens(rewriteTokenList(args[1], schemaPrefixes)).trim();
               const dateExpr = renderTokens(rewriteTokenList(args[2], schemaPrefixes)).trim();
+              const literalFlag = isStringLiteralArg(args[2]) ? ', 1' : '';
               out.push({
                 type: 'word',
                 value: 'zc_dateadd',
-                raw: `zc_dateadd('${unitName.toLowerCase()}', ${numExpr}, ${dateExpr})`,
+                raw: `zc_dateadd('${unitName.toLowerCase()}', ${numExpr}, ${dateExpr}${literalFlag})`,
                 line: t.line,
                 col: t.col,
               });
@@ -592,10 +598,14 @@ function rewriteTokenList(tokens, schemaPrefixes) {
                 out.push({ type: 'word', value: 'CAST', raw: `CAST(${exprSql} AS ${sqliteType})`, line: t.line, col: t.col });
               } else {
                 const styleSql = renderTokens(rewriteTokenList(args[2], schemaPrefixes)).trim();
+                const normType = rawType.toLowerCase();
+                const isTextTarget = ['varchar', 'nvarchar', 'char', 'nchar', 'text', 'ntext'].includes(normType);
+                const literalFlag =
+                  isTextTarget && isStringLiteralArg(args[1]) && styleSql.toUpperCase() !== 'NULL' ? ', 1' : '';
                 out.push({
                   type: 'word',
                   value: 'zc_convert',
-                  raw: `zc_convert('${rawType.toLowerCase()}', ${exprSql}, ${styleSql})`,
+                  raw: `zc_convert('${normType}', ${exprSql}, ${styleSql}${literalFlag})`,
                   line: t.line,
                   col: t.col,
                 });
