@@ -1136,6 +1136,41 @@
     },
     {
       "lecture": 12,
+      "no": 7,
+      "verification": "sqlite_verified",
+      "db": "adventureworksdw2019",
+      "setup": "",
+      "compare": "ordered",
+      "referenceQuery": "SELECT ProductKey, ListPrice FROM DimProduct ORDER BY ProductKey LIMIT 5 OFFSET 10",
+      "value": [
+        [
+          11,
+          null
+        ],
+        [
+          12,
+          null
+        ],
+        [
+          13,
+          null
+        ],
+        [
+          14,
+          null
+        ],
+        [
+          15,
+          null
+        ]
+      ],
+      "columns": [
+        "ProductKey",
+        "ListPrice"
+      ]
+    },
+    {
+      "lecture": 12,
       "no": 8,
       "verification": "sqlite_verified",
       "db": "adventureworksdw2019",

@@ -185,5 +185,5 @@ test('Every sqlite_verified example runs on a fresh fixture copy and matches its
   }
 
   assert.equal(passed, expectedFixture.rows.length);
-  assert.equal(passed, 69, 'Expected 69 sqlite_verified examples');
+  assert.equal(passed, 70, 'Expected 70 sqlite_verified examples');
 });

@@ -833,9 +833,9 @@ async function main() {
       { theme: 'midnight', name: 'tablet', width: 820, height: 1180 },
       { theme: 'midnight', name: 'mobile', width: 390, height: 844 },
     ];
-    const runFixedSurfaceAudit = async (label, textSelectors, uiSelectors) => {
+    const runFixedSurfaceAudit = async (label, textSelectors, uiSelectors, { matrix = stage4Matrix, requireVisible = false } = {}) => {
       const failures = [];
-      for (const combo of stage4Matrix) {
+      for (const combo of matrix) {
         await page.evaluate((t) => { document.body.className = `theme-${t}`; }, combo.theme);
         await page.setViewportSize({ width: combo.width, height: combo.height });
         await page.waitForTimeout(300);
@@ -844,7 +844,7 @@ async function main() {
             .filter((anim) => 'transitionProperty' in anim)
             .map((anim) => anim.finished.catch(() => { }))
         ));
-        const res = await page.evaluate(({ tSels, uSels }) => {
+        const res = await page.evaluate(({ tSels, uSels, checkVisible }) => {
           function parseColor(str) {
             if (!str || str === 'transparent') return [0, 0, 0, 0];
             let m = str.match(/rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i);
@@ -880,10 +880,25 @@ async function main() {
             for (const c of chain) acc = blend(c, acc);
             return acc;
           }
+          function isElementVisible(el) {
+            const rect = el.getBoundingClientRect();
+            const vis = typeof el.checkVisibility === 'function'
+              ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+              : true;
+            return vis && rect.width > 0 && rect.height > 0;
+          }
+          const visibilityErrors = [];
           const textRatios = [];
           for (const sel of tSels) {
             const el = document.querySelector(sel);
-            if (!el) continue;
+            if (!el) {
+              if (checkVisible) visibilityErrors.push(`${sel} not visible`);
+              continue;
+            }
+            if (checkVisible && !isElementVisible(el)) {
+              visibilityErrors.push(`${sel} not visible`);
+              continue;
+            }
             const cs = getComputedStyle(el);
             const fg = parseColor(cs.color);
             const bg = getEffectiveBg(el);
@@ -893,15 +908,23 @@ async function main() {
           const uiRatios = [];
           for (const sel of uSels) {
             const el = document.querySelector(sel);
-            if (!el) continue;
+            if (!el) {
+              if (checkVisible) visibilityErrors.push(`${sel} not visible`);
+              continue;
+            }
+            if (checkVisible && !isElementVisible(el)) {
+              visibilityErrors.push(`${sel} not visible`);
+              continue;
+            }
             const cs = getComputedStyle(el);
             const pBg = getEffectiveBg(el.parentElement);
             const borderC = parseColor(cs.borderTopColor);
             if (borderC && borderC[3] > 0) uiRatios.push({ sel, r: contrast(blend(borderC, pBg), pBg) });
           }
-          return { textRatios, uiRatios, overflowX: document.documentElement.scrollWidth > window.innerWidth + 1 };
-        }, { tSels: textSelectors, uSels: uiSelectors });
+          return { textRatios, uiRatios, visibilityErrors, overflowX: document.documentElement.scrollWidth > window.innerWidth + 1 };
+        }, { tSels: textSelectors, uSels: uiSelectors, checkVisible: requireVisible });
         if (res.overflowX) failures.push(`${label}/${combo.theme}/${combo.name} overflowX`);
+        for (const ve of res.visibilityErrors) failures.push(`${label}/${combo.theme}/${combo.name} ${ve}`);
         for (const t of res.textRatios) if (t.r < 4.5) failures.push(`${label}/${combo.theme}/${combo.name} ${t.sel}=${t.r.toFixed(2)}`);
         for (const u of res.uiRatios) if (u.r < 3.0) failures.push(`${label}/${combo.theme}/${combo.name} ui:${u.sel}=${u.r.toFixed(2)}`);
       }
@@ -955,28 +978,41 @@ async function main() {
         csBadgeDiff.extra.length === 0,
       `Scenario 8b T-SQL only badge set mismatch (expected=${expectedCsTsqlOnlyIds.length}, actual=${actualCsTsqlOnlyIds.length}): duplicates=${JSON.stringify(csBadgeDiff.duplicates)}, missing=${JSON.stringify(csBadgeDiff.missing)}, extra=${JSON.stringify(csBadgeDiff.extra)}`
     );
-    const csTextSelectors = [
-      '.zc-db-cs-cmd-ref-title',
-      '.zc-db-cs-table-caption',
-      '.zc-db-cs-col-cmd',
-      '.zc-db-cs-table tbody td:nth-child(4)',
-      '.zc-db-cs-example-pre code',
-      '.zc-db-cs-compat-badge.is-tsql-only',
+    await page.click('[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-btn');
+    await page.click('[data-testid="db-cs-row-lec11-30"] .zc-db-cs-row-btn');
+    const csCommonTextSelectors = [
+      '[data-testid="db-cs-section-lec11"] .zc-db-cs-lecture-title',
+      '[data-testid^="db-cs-group-lec11-"]:has([data-testid="db-cs-row-lec11-28"]) .zc-db-cs-group-title',
+      '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-no',
+      '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-cmd',
+      '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-notes',
+      '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-example-pre code',
+      '[data-testid="db-cs-tsql-only-lec11-28"]',
+      '[data-testid="db-cs-example-lec11-30"] .zc-sql-tok-keyword',
+      '[data-testid="db-cs-example-lec11-30"] .zc-sql-tok-fn',
+      '[data-testid="db-cs-example-lec11-30"] .zc-sql-tok-string',
+      '[data-testid="db-cs-example-lec11-30"] .zc-sql-tok-number',
       '.zc-db-cs-source',
       '.zc-cs-pill.active',
     ];
+    const csDesktopTextSelectors = [...csCommonTextSelectors, '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-explain'];
+    const csMobileTextSelectors = [...csCommonTextSelectors, '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-explain-body'];
     const csUiSelectors = [
       '.zc-cs-search-box',
       '.zc-cs-pill',
-      '.zc-db-cs-example-copy',
+      '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-btn',
+      '[data-testid="db-cs-copy-lec11-28"]',
     ];
-    for (const sel of [...csTextSelectors, ...csUiSelectors]) {
+    for (const sel of [...csDesktopTextSelectors, '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-explain-body', ...csUiSelectors]) {
       assert.ok(
         (await page.locator(sel).count()) >= 1,
         `Scenario 8b WCAG selector must match at least 1 element: ${sel}`
       );
     }
-    await runFixedSurfaceAudit('db-cheatsheet', csTextSelectors, csUiSelectors);
+    const desktopTabletMatrix = stage4Matrix.filter((c) => c.width >= 768);
+    const mobileMatrix = stage4Matrix.filter((c) => c.width < 768);
+    await runFixedSurfaceAudit('db-cheatsheet-desktop', csDesktopTextSelectors, csUiSelectors, { matrix: desktopTabletMatrix, requireVisible: true });
+    await runFixedSurfaceAudit('db-cheatsheet-mobile', csMobileTextSelectors, csUiSelectors, { matrix: mobileMatrix, requireVisible: true });
 
     // 8c. Database -> Final-term -> Tests (Mock Test 1) + Live Check + Mid-term switch + 10-combo WCAG
     await page.setViewportSize({ width: 1280, height: 800 });

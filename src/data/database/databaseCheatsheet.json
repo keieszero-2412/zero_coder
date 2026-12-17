@@ -269,7 +269,7 @@
           "heading": "Lecture 08: Introduction to SQL",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
           }
         },
         "rows": [
@@ -585,7 +585,7 @@
           "heading": "Lecture 09: SELECT Statement Practice",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
           }
         },
         "rows": [
@@ -783,7 +783,7 @@
           "heading": "Lecture 10: SQL Query Practice",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
           }
         },
         "rows": [
@@ -870,7 +870,7 @@
           "heading": "Lecture 11: JOINS and CTEs",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
           }
         },
         "rows": [
@@ -1236,7 +1236,7 @@
           "heading": "Lecture 12: Aggregate and Window Functions",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "9a769d8b656944d065f31b591439c7b34a1963d5cd50d95daabca703fd789a7e"
+            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
           }
         },
         "rows": [
@@ -1309,7 +1309,7 @@
             "notes": "Bắt buộc phải đi kèm với mệnh đề `ORDER BY`",
             "example": "SELECT ProductKey, ListPrice FROM dbo.DimProduct\nORDER BY ProductKey\nOFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 8,

@@ -1411,7 +1411,7 @@
   {
    "lecture": 12,
    "no": 7,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "adventureworksdw2019",
    "setup": "",
    "compare": "ordered",

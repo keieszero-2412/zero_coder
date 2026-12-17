@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Search, X } from 'lucide-react';
 import cheatsheetData from '../../data/database/databaseCheatsheet.json';
+import SqlHighlight from './SqlHighlight';
 import '../../styles/database-cheatsheet.css';
 
 const INLINE_MD_RE = /`([^`\n]+)`|\*\*(?=\S)([^*\n]*?\S|\S)\*\*|\*(?=\S)([^*\n]*?\S|\S)\*/g;
+const UNAVAILABLE_IN_PLAYGROUND = new Set(['sqlserver_verified', 'doc_only']);
 
 function parseInlineMarkdown(text) {
   const str = String(text ?? '');
@@ -51,15 +53,38 @@ function renderInlineMarkdown(text) {
   });
 }
 
-const TSQL_ONLY_VERIFICATIONS = new Set(['sqlserver_verified', 'doc_only']);
-
 function getLectureNumberLabel(sectionId) {
   return String(sectionId).replace(/^lec/, '').padStart(2, '0');
+}
+
+function rowMatchesQuery(row, q) {
+  return (
+    ['category', 'command', 'explain', 'notes', 'exampleNote'].some((col) =>
+      getPlainTextFromInlineMarkdown(row[col]).toLowerCase().includes(q)
+    ) || String(row.example ?? '').toLowerCase().includes(q)
+  );
+}
+
+function groupRowsByCategory(rows) {
+  const groups = [];
+  const byCategory = new Map();
+  for (const row of rows) {
+    let group = byCategory.get(row.category);
+    if (!group) {
+      group = { category: row.category, rows: [] };
+      byCategory.set(row.category, group);
+      groups.push(group);
+    }
+    group.rows.push(row);
+  }
+  return groups;
 }
 
 export function DatabaseCheatsheetView() {
   const [searchQuery, setSearchQuery] = useState('');
   const [lectureFilter, setLectureFilter] = useState('all');
+  const [expandedKeys, setExpandedKeys] = useState(() => new Set());
+  const [preSearchSnapshot, setPreSearchSnapshot] = useState(null);
   const [copiedKey, setCopiedKey] = useState(null);
 
   // Lecture cards stay in the data file (owner decision B) but are no longer rendered.
@@ -71,29 +96,73 @@ export function DatabaseCheatsheetView() {
     []
   );
 
-  const filteredTables = useMemo(() => {
+  const findMatchingKeys = (q) => {
+    const matched = new Set();
+    for (const section of tableSections) {
+      for (const row of section.commandTable.rows) {
+        if (rowMatchesQuery(row, q)) {
+          matched.add(`${section.id}-${row.no}`);
+        }
+      }
+    }
+    return matched;
+  };
+
+  const applySearchChange = (nextQuery, { resetLecture = false } = {}) => {
+    const prevTrimmed = searchQuery.trim();
+    const nextTrimmed = nextQuery.trim().toLowerCase();
+
+    if (!prevTrimmed && nextTrimmed) {
+      const snapshot = new Set(expandedKeys);
+      const matched = findMatchingKeys(nextTrimmed);
+      setPreSearchSnapshot(snapshot);
+      setExpandedKeys(new Set([...snapshot, ...matched]));
+    } else if (prevTrimmed && nextTrimmed) {
+      const snapshot = preSearchSnapshot || new Set();
+      const matched = findMatchingKeys(nextTrimmed);
+      setExpandedKeys(new Set([...snapshot, ...matched]));
+    } else if (prevTrimmed && !nextTrimmed) {
+      setExpandedKeys(new Set(preSearchSnapshot || []));
+      setPreSearchSnapshot(null);
+    }
+
+    setSearchQuery(nextQuery);
+    if (resetLecture) {
+      setLectureFilter('all');
+    }
+  };
+
+  const toggleRow = (rowKey) => {
+    setExpandedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowKey)) {
+        next.delete(rowKey);
+      } else {
+        next.add(rowKey);
+      }
+      return next;
+    });
+  };
+
+  const filteredSections = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const tables = [];
+    const out = [];
 
     for (const section of tableSections) {
       if (lectureFilter !== 'all' && section.id !== lectureFilter) continue;
       const rows = section.commandTable.rows;
-
-      const matchingRows = q
-        ? rows.filter(
-            (row) =>
-              ['category', 'command', 'explain', 'notes', 'exampleNote'].some((col) =>
-                getPlainTextFromInlineMarkdown(row[col]).toLowerCase().includes(q)
-              ) || String(row.example ?? '').toLowerCase().includes(q)
-          )
-        : rows;
+      const matchingRows = q ? rows.filter((row) => rowMatchesQuery(row, q)) : rows;
 
       if (matchingRows.length > 0) {
-        tables.push({ section, rows: matchingRows });
+        out.push({
+          section,
+          rows: matchingRows,
+          groups: groupRowsByCategory(matchingRows),
+        });
       }
     }
 
-    return tables;
+    return out;
   }, [tableSections, lectureFilter, searchQuery]);
 
   const handleCopy = (text, key) => {
@@ -104,7 +173,8 @@ export function DatabaseCheatsheetView() {
     setTimeout(() => setCopiedKey(null), 1500);
   };
 
-  const hasResults = filteredTables.length > 0;
+  const hasResults = filteredSections.length > 0;
+  const sourceFile = tableSections[0]?.commandTable?.source?.file || 'sql-commands-cheatsheet-by-lecture.md';
 
   return (
     <div className="zc-ws-section zc-db-cs-view" data-testid="database-cheatsheet-view">
@@ -115,7 +185,7 @@ export function DatabaseCheatsheetView() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => applySearchChange(e.target.value)}
               placeholder="Filter SQL commands (Lectures 08–12)..."
               className="zc-cs-search-input"
               aria-label="Filter database cheatsheet commands"
@@ -125,7 +195,7 @@ export function DatabaseCheatsheetView() {
               <button
                 type="button"
                 className="zc-cs-clear-btn"
-                onClick={() => setSearchQuery('')}
+                onClick={() => applySearchChange('')}
                 aria-label="Clear cheatsheet filter"
               >
                 <X size={14} />
@@ -167,96 +237,135 @@ export function DatabaseCheatsheetView() {
           <button
             type="button"
             className="button-secondary"
-            onClick={() => {
-              setSearchQuery('');
-              setLectureFilter('all');
-            }}
+            onClick={() => applySearchChange('', { resetLecture: true })}
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <section
-          className="zc-db-cs-cmd-ref"
-          data-testid="db-cs-command-reference"
-          aria-labelledby="db-cs-cmd-ref-heading"
-        >
-          <h2 id="db-cs-cmd-ref-heading" className="zc-db-cs-cmd-ref-title">
-            Command Reference
-          </h2>
-          {filteredTables.map(({ section, rows }) => {
+        <div className="zc-db-cs-sections" data-testid="db-cs-command-reference">
+          {filteredSections.map(({ section, rows, groups }) => {
             const lectureNo = getLectureNumberLabel(section.id);
+            const headingId = `db-cs-lecture-title-${section.id}`;
             return (
-              <div key={section.id} className="zc-db-cs-table-card glass-panel">
-                <div
-                  className="zc-db-cs-table-scroll"
-                  role="region"
-                  aria-label={section.title}
-                  tabIndex={0}
-                  data-testid={`db-cs-table-${section.id}`}
-                >
-                  <table className="zc-db-cs-table">
-                    <caption className="zc-db-cs-table-caption">{section.title}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col" className="zc-db-cs-col-no">No</th>
-                        <th scope="col" className="zc-db-cs-col-cat">Category</th>
-                        <th scope="col" className="zc-db-cs-col-cmd">Command</th>
-                        <th scope="col">Explain</th>
-                        <th scope="col">Notes</th>
-                        <th scope="col" className="zc-db-cs-col-example">Example</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row) => {
-                        const copyKey = `${section.id}-${row.no}`;
-                        const copied = copiedKey === copyKey;
-                        return (
-                          <tr key={row.no} data-testid={`db-cs-row-${section.id}-${row.no}`}>
-                            <td className="zc-db-cs-col-no">{row.no}</td>
-                            <td className="zc-db-cs-col-cat">{renderInlineMarkdown(row.category)}</td>
-                            <td className="zc-db-cs-col-cmd">{renderInlineMarkdown(row.command)}</td>
-                            <td>{renderInlineMarkdown(row.explain)}</td>
-                            <td>{renderInlineMarkdown(row.notes)}</td>
-                            <td className="zc-db-cs-col-example" data-testid={`db-cs-example-${section.id}-${row.no}`}>
-                              <div className="zc-db-cs-example-box">
-                                <pre className="zc-db-cs-example-pre"><code>{row.example}</code></pre>
-                                <button
-                                  type="button"
-                                  className="zc-cs-copy-btn zc-db-cs-example-copy"
-                                  onClick={() => handleCopy(row.example, copyKey)}
-                                  title="Copy example"
-                                  aria-label={`Copy example Lecture ${lectureNo} No ${row.no}`}
-                                  data-testid={`db-cs-copy-${section.id}-${row.no}`}
-                                >
-                                  {copied ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
-                                </button>
-                              </div>
-                              {TSQL_ONLY_VERIFICATIONS.has(row.verification) && (
-                                <span
-                                  className="zc-db-cs-compat-badge is-tsql-only zc-db-cs-example-badge"
-                                  data-testid={`db-cs-tsql-only-${section.id}-${row.no}`}
-                                >
-                                  T-SQL only
+              <section
+                key={section.id}
+                className="zc-db-cs-lecture-section glass-panel"
+                data-testid={`db-cs-section-${section.id}`}
+                aria-labelledby={headingId}
+              >
+                <header className="zc-db-cs-lecture-head">
+                  <h2 id={headingId} className="zc-db-cs-lecture-title">
+                    {section.title}
+                  </h2>
+                  <span className="zc-db-cs-lecture-count">{rows.length} lệnh</span>
+                </header>
+
+                <div className="zc-db-cs-groups">
+                  {groups.map((group, groupIdx) => (
+                    <div
+                      key={group.category}
+                      className="zc-db-cs-group"
+                      data-testid={`db-cs-group-${section.id}-${groupIdx + 1}`}
+                    >
+                      <h4 className="zc-db-cs-group-title">
+                        <span>{getPlainTextFromInlineMarkdown(group.category)}</span>
+                        <span className="zc-db-cs-group-count">({group.rows.length})</span>
+                      </h4>
+
+                      <div className="zc-db-cs-rows">
+                        {group.rows.map((row) => {
+                          const rowKey = `${section.id}-${row.no}`;
+                          const panelId = `db-cs-panel-${rowKey}`;
+                          const isExpanded = expandedKeys.has(rowKey);
+                          const copied = copiedKey === rowKey;
+
+                          return (
+                            <article
+                              key={row.no}
+                              className={`zc-db-cs-row${isExpanded ? ' is-expanded' : ''}`}
+                              data-testid={`db-cs-row-${rowKey}`}
+                            >
+                              <button
+                                type="button"
+                                className="zc-db-cs-row-btn"
+                                aria-expanded={isExpanded}
+                                aria-controls={panelId}
+                                onClick={() => toggleRow(rowKey)}
+                              >
+                                <span className="zc-db-cs-row-no">{row.no}</span>
+                                <span className="zc-db-cs-row-cmd">
+                                  {renderInlineMarkdown(row.command)}
                                 </span>
-                              )}
-                              {row.exampleNote && (
-                                <p className="zc-db-cs-example-note">{renderInlineMarkdown(row.exampleNote)}</p>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                                <span className="zc-db-cs-row-explain">
+                                  {renderInlineMarkdown(row.explain)}
+                                </span>
+                                <span className="zc-db-cs-row-chevron" aria-hidden="true">
+                                  {isExpanded ? '▾' : '▸'}
+                                </span>
+                              </button>
+
+                              <div
+                                id={panelId}
+                                className="zc-db-cs-row-panel"
+                                hidden={!isExpanded}
+                              >
+                                <p className="zc-db-cs-row-explain-body">
+                                  {renderInlineMarkdown(row.explain)}
+                                </p>
+                                <p className="zc-db-cs-row-notes">
+                                  <span className="zc-db-cs-notes-label">Lưu ý: </span>
+                                  {renderInlineMarkdown(row.notes)}
+                                </p>
+                                <div
+                                  className="zc-db-cs-example-box"
+                                  data-testid={`db-cs-example-${rowKey}`}
+                                >
+                                  <pre className="zc-db-cs-example-pre">
+                                    <code>
+                                      <SqlHighlight code={row.example} />
+                                    </code>
+                                  </pre>
+                                  <button
+                                    type="button"
+                                    className="zc-cs-copy-btn zc-db-cs-example-copy"
+                                    onClick={() => handleCopy(row.example, rowKey)}
+                                    title="Copy example"
+                                    aria-label={`Copy example Lecture ${lectureNo} No ${row.no}`}
+                                    data-testid={`db-cs-copy-${rowKey}`}
+                                  >
+                                    {copied ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
+                                  </button>
+                                </div>
+                                {row.exampleNote && (
+                                  <p className="zc-db-cs-example-note">
+                                    {renderInlineMarkdown(row.exampleNote)}
+                                  </p>
+                                )}
+                                {UNAVAILABLE_IN_PLAYGROUND.has(row.verification) && (
+                                  <span
+                                    className="zc-db-cs-compat-badge is-tsql-only zc-db-cs-example-badge"
+                                    data-testid={`db-cs-tsql-only-${rowKey}`}
+                                  >
+                                    Không chạy trong SQL Playground
+                                  </span>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="zc-db-cs-table-footer">
-                  <span className="zc-db-cs-source">{section.commandTable.source.file}</span>
-                </div>
-              </div>
+              </section>
             );
           })}
-        </section>
+
+          <footer className="zc-db-cs-page-footer">
+            <span className="zc-db-cs-source">{sourceFile}</span>
+          </footer>
+        </div>
       )}
     </div>
   );

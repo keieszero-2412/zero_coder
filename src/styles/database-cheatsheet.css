@@ -1,34 +1,30 @@
-/* Scoped styles for Database -> Cheatsheet (mirrors Programming -> Cheatsheet global classes) */
+/* Scoped styles for Database -> Cheatsheet (Layout C collapsible command list) */
 .zc-db-cs-view {
   min-width: 0;
   max-width: 100%;
   --db-cs-accent-bg: #2dd4bf;
   --db-cs-accent-fg: #042f2e;
-  --db-cs-runnable-fg: #10b981;
-  --db-cs-runnable-border: #10b981;
-  --db-cs-tsql-fg: #fcd34d;
-  --db-cs-tsql-border: #f59e0b;
-  --db-cs-unverified-fg: #fca5a5;
-  --db-cs-unverified-border: #ef4444;
   --db-cs-control-border: #64748b;
   --db-cs-focus-ring: var(--accent-primary, #14b8a6);
+  --db-cs-cmd-fg: var(--syntax-keyword);
+  --db-cs-cmd-border: rgba(45, 212, 191, 0.4);
+  --db-cs-group-fg: var(--syntax-keyword);
 }
 
 body.theme-carbon .zc-db-cs-view {
   --db-cs-accent-bg: #60a5fa;
   --db-cs-accent-fg: #090d16;
   --db-cs-focus-ring: #60a5fa;
+  --db-cs-cmd-border: rgba(96, 165, 250, 0.42);
+}
+
+body.theme-oceanic .zc-db-cs-view {
+  --db-cs-cmd-border: rgba(56, 189, 248, 0.42);
 }
 
 body.theme-daylight .zc-db-cs-view,
 body.theme-blush .zc-db-cs-view,
 body.theme-amber .zc-db-cs-view {
-  --db-cs-runnable-fg: #065f46;
-  --db-cs-runnable-border: #059669;
-  --db-cs-tsql-fg: #92400e;
-  --db-cs-tsql-border: #b45309;
-  --db-cs-unverified-fg: #991b1b;
-  --db-cs-unverified-border: #dc2626;
   --db-cs-control-border: #78716c;
   --db-cs-focus-ring: var(--accent-primary-hover, #0d9488);
 }
@@ -38,23 +34,39 @@ body.theme-daylight .zc-db-cs-view {
   --db-cs-accent-fg: #ffffff;
   --db-cs-control-border: #57534e;
   --db-cs-focus-ring: #0f766e;
+  --db-cs-cmd-border: rgba(15, 118, 110, 0.35);
 }
 
 body.theme-blush .zc-db-cs-view {
   --db-cs-accent-bg: var(--accent-primary-hover, #a83863);
   --db-cs-accent-fg: #ffffff;
   --db-cs-control-border: #8b7b86;
+  --db-cs-cmd-border: rgba(168, 56, 99, 0.35);
 }
 
 body.theme-amber .zc-db-cs-view {
   --db-cs-accent-bg: var(--accent-primary-hover, #755800);
   --db-cs-accent-fg: #ffffff;
   --db-cs-control-border: #665c42;
+  --db-cs-cmd-border: rgba(91, 105, 0, 0.35);
+}
+
+.zc-db-cs-view *,
+.zc-db-cs-view *::before,
+.zc-db-cs-view *::after {
+  box-sizing: border-box;
 }
 
 .zc-db-cs-view :is(button, input, a, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--db-cs-focus-ring) !important;
   outline-offset: 2px !important;
+}
+
+.zc-db-cs-view .zc-cs-toolbar,
+.zc-db-cs-view .zc-cs-search-box,
+.zc-db-cs-view .zc-cs-search-input {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .zc-db-cs-view .zc-cs-search-box {
@@ -73,87 +85,18 @@ body.theme-amber .zc-db-cs-view {
   color: var(--db-cs-accent-fg) !important;
 }
 
-.zc-db-cs-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.45rem;
-  margin-top: 0.55rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border-color);
-  font-size: 0.74rem;
-}
-
-.zc-db-cs-source {
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  word-break: break-word;
-}
-
-.zc-db-cs-compat-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.14rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  border: 1px solid var(--db-cs-control-border);
-  background: var(--bg-surface-elevated);
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-
-.zc-db-cs-compat-badge.is-runnable {
-  border-color: var(--db-cs-runnable-border);
-  color: var(--db-cs-runnable-fg);
-}
-
-.zc-db-cs-compat-badge.is-tsql-only {
-  border-color: var(--db-cs-tsql-border);
-  color: var(--db-cs-tsql-fg);
-}
-
-.zc-db-cs-compat-badge.is-not-verified {
-  border-color: var(--db-cs-unverified-border);
-  color: var(--db-cs-unverified-fg);
-}
-
-.zc-db-cs-notice {
-  margin-top: 0.4rem;
-  font-size: 0.75rem;
-  color: var(--db-cs-unverified-fg);
-  font-style: italic;
-}
-
-.zc-db-cs-view .zc-cs-item-cat,
-.zc-db-cs-view .zc-cs-item-desc,
-.zc-db-cs-view .zc-cs-code-pre,
-.zc-db-cs-view .zc-cs-syntax-box {
-  color: var(--text-primary);
-}
-
-.zc-db-cs-view .zc-cs-item-desc {
-  color: var(--text-secondary);
-}
-
-.zc-db-cs-view .zc-cs-code-pre {
-  overflow-x: auto;
-  max-width: 100%;
-}
-
 .zc-db-cs-view .zc-cs-copy-btn {
   border-color: var(--db-cs-control-border);
   color: var(--text-primary);
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
 }
 
-.zc-db-cs-view .zc-cs-cards-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
-}
-
-.zc-db-cs-cmd-ref {
+.zc-db-cs-sections {
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
@@ -161,128 +104,201 @@ body.theme-amber .zc-db-cs-view {
   max-width: 100%;
 }
 
-.zc-cs-cards-grid + .zc-db-cs-cmd-ref {
-  margin-top: 1.5rem;
+.zc-db-cs-lecture-section {
+  border-radius: var(--radius-md);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
-.zc-db-cs-cmd-ref-title {
+.zc-db-cs-lecture-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface-elevated);
+}
+
+.zc-db-cs-lecture-title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
   color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.zc-db-cs-table-card {
-  padding: 1rem;
-  border-radius: var(--radius-md);
+.zc-db-cs-lecture-count {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.zc-db-cs-groups {
+  display: flex;
+  flex-direction: column;
+}
+
+.zc-db-cs-group {
   min-width: 0;
   max-width: 100%;
 }
 
-.zc-db-cs-table-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  background: var(--bg-base);
-}
-
-.zc-db-cs-table {
-  width: 100%;
-  min-width: 1180px;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-  color: var(--text-primary);
-}
-
-.zc-db-cs-table-caption {
-  caption-side: top;
-  text-align: left;
-  padding: 0.65rem 0.85rem;
-  font-size: 0.94rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  background: var(--bg-surface-elevated);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.zc-db-cs-table thead th {
-  text-align: left;
-  font-size: 0.72rem;
+.zc-db-cs-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.65rem 1.1rem 0.35rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  color: var(--db-cs-group-fg);
+}
+
+.zc-db-cs-group-count {
+  font-weight: 500;
   color: var(--text-secondary);
-  background: var(--bg-surface-elevated);
-  padding: 0.55rem 0.75rem;
-  border-bottom: 1px solid var(--border-color);
+  font-variant-numeric: tabular-nums;
 }
 
-.zc-db-cs-table tbody td {
-  padding: 0.55rem 0.75rem;
-  border-bottom: 1px solid var(--border-color);
-  vertical-align: top;
-  line-height: 1.5;
+.zc-db-cs-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.zc-db-cs-row {
+  min-width: 0;
+  max-width: 100%;
+  border-top: 1px solid var(--border-color);
+}
+
+.zc-db-cs-row-btn {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 2.2rem minmax(170px, 38%) minmax(0, 1fr) 1.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  background: transparent;
   color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
 }
 
-.zc-db-cs-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.zc-db-cs-table tbody tr:hover {
+.zc-db-cs-row-btn:hover {
   background: color-mix(in srgb, var(--accent-primary) 5%, transparent);
 }
 
-.zc-db-cs-table .zc-db-cs-col-no {
+.zc-db-cs-row-no {
   font-variant-numeric: tabular-nums;
-  text-align: center;
-  width: 3.25rem;
+  font-size: 0.8rem;
+  text-align: right;
   color: var(--text-secondary);
 }
 
-.zc-db-cs-table .zc-db-cs-col-cat {
-  white-space: nowrap;
-  font-weight: 600;
-}
-
-.zc-db-cs-table .zc-db-cs-col-cmd {
-  min-width: 220px;
+.zc-db-cs-row-cmd {
+  min-width: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .zc-db-cs-inline-code {
   font-family: var(--font-mono, monospace);
   font-size: 0.78rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 4px;
+  padding: 0.12rem 0.4rem;
+  border-radius: 5px;
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
-.zc-db-cs-table .zc-db-cs-col-example {
-  min-width: 360px;
-  width: 34%;
+.zc-db-cs-row-cmd .zc-db-cs-inline-code {
+  color: var(--db-cs-cmd-fg);
+  border-color: var(--db-cs-cmd-border);
+}
+
+.zc-db-cs-row-explain {
+  min-width: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zc-db-cs-row-chevron {
+  justify-self: end;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.zc-db-cs-row-panel {
+  padding: 0.15rem 1.1rem 0.9rem 4.05rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.zc-db-cs-row-explain-body {
+  display: none;
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.zc-db-cs-row-notes {
+  margin: 0 0 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.zc-db-cs-notes-label {
+  font-weight: 600;
 }
 
 .zc-db-cs-example-box {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-color);
+  background: var(--bg-base);
 }
 
 .zc-db-cs-example-pre {
   margin: 0;
-  padding: 0.5rem 2.4rem 0.5rem 0.6rem;
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface-elevated);
+  padding: 0.65rem 2.75rem 0.65rem 0.8rem;
+  background: transparent;
   color: var(--text-primary);
   font-family: var(--font-mono, monospace);
-  font-size: 0.76rem;
-  line-height: 1.5;
+  font-size: 0.78rem;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  word-break: break-word;
+  font-variant-ligatures: none;
   tab-size: 2;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .zc-db-cs-example-pre code {
@@ -293,36 +309,105 @@ body.theme-amber .zc-db-cs-view {
   color: inherit;
 }
 
-.zc-db-cs-view .zc-db-cs-example-copy {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
+.zc-sql-tok-keyword {
+  color: var(--syntax-keyword);
+  font-weight: 600;
 }
 
-.zc-db-cs-example-badge {
-  margin-top: 0.4rem;
+.zc-sql-tok-fn {
+  color: var(--syntax-function);
+}
+
+.zc-sql-tok-string {
+  color: var(--syntax-string);
+}
+
+.zc-sql-tok-number {
+  color: var(--syntax-number);
+}
+
+.zc-db-cs-view .zc-db-cs-example-copy {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
 }
 
 .zc-db-cs-example-note {
-  margin: 0.4rem 0 0;
-  font-size: 0.76rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
   line-height: 1.45;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.zc-db-cs-compat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  border: 1px solid var(--db-cs-control-border);
+  background: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  max-width: 100%;
+  white-space: normal;
+}
+
+.zc-db-cs-compat-badge.is-tsql-only {
+  border-color: var(--db-cs-control-border);
   color: var(--text-secondary);
 }
 
-.zc-db-cs-table-footer {
-  margin-top: 0.55rem;
+.zc-db-cs-example-badge {
+  margin-top: 0.45rem;
+}
+
+.zc-db-cs-page-footer {
+  padding: 0.15rem 0.25rem;
   display: flex;
   justify-content: flex-start;
+}
+
+.zc-db-cs-source {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  word-break: break-word;
+}
+
+@media (max-width: 767px) {
+  .zc-db-cs-lecture-head {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .zc-db-cs-group-title {
+    padding: 0.6rem 0.85rem 0.3rem;
+  }
+
+  .zc-db-cs-row-btn {
+    grid-template-columns: 1.75rem minmax(0, 1fr) 1.15rem;
+    gap: 0.55rem;
+    padding: 0.6rem 0.85rem;
+  }
+
+  .zc-db-cs-row-explain {
+    display: none;
+  }
+
+  .zc-db-cs-row-panel {
+    padding: 0.15rem 0.85rem 0.85rem 0.85rem;
+  }
+
+  .zc-db-cs-row-explain-body {
+    display: block;
+  }
 }
 
 @media (max-width: 640px) {
   .zc-db-cs-view .zc-cs-toolbar-top {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .zc-db-cs-table-card {
-    padding: 0.75rem;
   }
 }
