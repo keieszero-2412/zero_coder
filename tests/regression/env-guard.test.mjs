@@ -392,6 +392,67 @@ test('assertValidBuildEnv fails if emulator=true, non-production VITE_APP_ENV, o
   assert.equal(ok.projectId, PROD_PROJECT_ID);
 });
 
+// 5b. Staging builds are allowed only for a Vercel Preview deploy, with full staging config
+const STAGING_BUILD_ENV = {
+  VITE_APP_ENV: 'staging',
+  VITE_IMAGES_ENABLED: 'true',
+  VITE_IMAGES_WORKER_URL: STAGING_WORKER_URL,
+  ...STAGING_WEB_ENV,
+};
+
+test('assertValidBuildEnv allows a fully configured staging build only on a Vercel Preview deploy', () => {
+  const ok = assertValidBuildEnv(STAGING_BUILD_ENV, { deployEnv: 'preview' });
+  assert.equal(ok.appEnv, 'staging');
+  assert.equal(ok.projectId, STAGING_PROJECT_ID);
+  assert.equal(ok.workerUrl, STAGING_WORKER_URL);
+
+  // No deploy target (local `vite build`) or a production deploy never builds staging.
+  assert.throws(() => assertValidBuildEnv(STAGING_BUILD_ENV), /VITE_APP_ENV/);
+  assert.throws(() => assertValidBuildEnv(STAGING_BUILD_ENV, { deployEnv: '' }), /VITE_APP_ENV/);
+  assert.throws(() => assertValidBuildEnv(STAGING_BUILD_ENV, { deployEnv: 'production' }), /VITE_APP_ENV/);
+  assert.throws(() => assertValidBuildEnv(STAGING_BUILD_ENV, { deployEnv: 'development' }), /VITE_APP_ENV/);
+});
+
+test('assertValidBuildEnv rejects an incomplete or mismatched staging Preview build', () => {
+  const preview = { deployEnv: 'preview' };
+  for (const field of Object.keys(STAGING_WEB_ENV)) {
+    assert.throws(
+      () => assertValidBuildEnv({ ...STAGING_BUILD_ENV, [field]: '' }, preview),
+      new RegExp(field)
+    );
+  }
+  assert.throws(
+    () => assertValidBuildEnv({ ...STAGING_BUILD_ENV, VITE_FIREBASE_APP_ID: '1:907038293031:web:76386f1ce69b2b936a6202' }, preview),
+    /VITE_FIREBASE_APP_ID/
+  );
+  assert.throws(
+    () => assertValidBuildEnv({ ...STAGING_BUILD_ENV, VITE_IMAGES_WORKER_URL: PROD_WORKER_URL }, preview),
+    /only allows workerUrl/
+  );
+  const { VITE_IMAGES_WORKER_URL: _omit, ...noWorker } = STAGING_BUILD_ENV;
+  assert.throws(() => assertValidBuildEnv({ ...noWorker, VITE_IMAGES_ENABLED: 'false' }, preview), /VITE_IMAGES_WORKER_URL/);
+  assert.throws(
+    () => assertValidBuildEnv({ ...STAGING_BUILD_ENV, VITE_FIREBASE_PROJECT_ID: PROD_PROJECT_ID }, preview),
+    /only allows projectId/
+  );
+  assert.throws(
+    () => assertValidBuildEnv({ ...STAGING_BUILD_ENV, VITE_USE_FIREBASE_EMULATOR: 'false' }, preview),
+    /VITE_USE_FIREBASE_EMULATOR/
+  );
+});
+
+test('assertValidBuildEnv never builds production for a Preview deploy', () => {
+  assert.throws(
+    () => assertValidBuildEnv({ VITE_APP_ENV: 'production', VITE_IMAGES_ENABLED: 'true', VITE_IMAGES_WORKER_URL: PROD_WORKER_URL }, { deployEnv: 'preview' }),
+    /Preview/
+  );
+  const prod = assertValidBuildEnv(
+    { VITE_APP_ENV: 'production', VITE_IMAGES_ENABLED: 'true', VITE_IMAGES_WORKER_URL: PROD_WORKER_URL },
+    { deployEnv: 'production' }
+  );
+  assert.equal(prod.projectId, PROD_PROJECT_ID);
+});
+
 // 6. Anti-bypass edge cases (trailing dots, case, malformed IDs, schemes, ports, userinfo, IPv6)
 test('anti-bypass: trailing dots, case sensitivity, IPv6 loopback, and invalid IPv4 octets', () => {
   for (const host of ['localhost.', 'LOCALHOST.', 'app.localhost.', '127.0.0.1.', '::1', '[::1]', '0:0:0:0:0:0:0:1', '::ffff:127.0.0.1']) {

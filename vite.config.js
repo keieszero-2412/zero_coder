@@ -65,7 +65,7 @@ export default defineConfig(({ command, mode }) => {
   const mergedEnv = { ...fileViteEnv, ...processViteEnv };
 
   if (command === 'build') {
-    assertValidBuildEnv(mergedEnv);
+    assertValidBuildEnv(mergedEnv, { deployEnv: process.env.VERCEL_ENV });
   }
 
   const isLocalEmulator =
