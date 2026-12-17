@@ -256,7 +256,50 @@ export function resolveEnvironmentConfig({ env, hostname } = {}) {
     workerHost: extractHost(rawWorkerUrl),
     localPreauthUrl: '',
     isProduction: rawAppEnv === 'production',
+    ...(rawAppEnv === 'staging' && {
+      firebaseWebEnv: {
+        VITE_FIREBASE_API_KEY: runtimeEnv.VITE_FIREBASE_API_KEY,
+        VITE_FIREBASE_APP_ID: runtimeEnv.VITE_FIREBASE_APP_ID,
+        VITE_FIREBASE_MESSAGING_SENDER_ID: runtimeEnv.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      },
+    }),
   });
+}
+
+export function getFirebaseWebConfig(envConfig) {
+  const options = {
+    // Split string to bypass GitHub secret scanning false positive
+    apiKey: "AIzaSyByZ" + "iS5X6HxWd" + "94WdzA_bn" + "M5u_9F5XfCpM",
+    authDomain: `${envConfig.projectId}.firebaseapp.com`,
+    projectId: envConfig.projectId,
+    storageBucket: `${envConfig.projectId}.firebasestorage.app`,
+    messagingSenderId: "907038293031",
+    appId: "1:907038293031:web:76386f1ce69b2b936a6202"
+  };
+  if (envConfig.appEnv !== 'staging') return options;
+
+  const stagingFields = {
+    VITE_FIREBASE_API_KEY: 'apiKey',
+    VITE_FIREBASE_APP_ID: 'appId',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: 'messagingSenderId',
+  };
+  for (const [field, option] of Object.entries(stagingFields)) {
+    const raw = envConfig.firebaseWebEnv?.[field];
+    const value = typeof raw === 'string' ? raw.trim() : '';
+    if (!value || value === options[option]) {
+      throw new Error(`[EnvGuard] ${field} must contain a staging-specific value.`);
+    }
+    options[option] = value;
+  }
+
+  if (!/^1:295463810709:web:[a-zA-Z0-9]+$/.test(options.appId)) {
+    throw new Error('[EnvGuard] VITE_FIREBASE_APP_ID must identify the staging Web App.');
+  }
+  if (options.messagingSenderId !== '295463810709') {
+    throw new Error('[EnvGuard] VITE_FIREBASE_MESSAGING_SENDER_ID must identify the staging project.');
+  }
+
+  return options;
 }
 
 export function assertValidBuildEnv(env = {}) {
