@@ -53,9 +53,9 @@ const EXPECTED_COMMAND_TABLE_COUNTS = {
 const EXPECTED_SOURCE_FILE = 'sql-commands-cheatsheet-by-lecture.md';
 const EXPECTED_SOURCE_SHA256 = '03bd5db30a0e7a7bdad68da5de4ad47988f117ae40c8e03d2341523b3160aebc';
 
-// Approved examples file (docs/database-cheatsheet/sql-commands-examples.md), updated for row (12, 7) in Dot 1 (§2A)
+// Approved examples file (docs/database-cheatsheet/sql-commands-examples.md), updated for Dot 2 (§2.6)
 const EXPECTED_EXAMPLES_FILE = 'sql-commands-examples.md';
-const EXPECTED_EXAMPLES_SHA256 = 'baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861';
+const EXPECTED_EXAMPLES_SHA256 = '80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19';
 const SOURCE_ROW_KEYS = ['category', 'command', 'explain', 'no', 'notes'];
 const EXAMPLE_KEYS = ['example', 'exampleKind', 'verification'];
 const VALID_EXAMPLE_KINDS = new Set(['source_verbatim', 'authored_from_source', 'authored']);

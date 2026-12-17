@@ -31,6 +31,116 @@
     },
     {
       "lecture": 8,
+      "no": 2,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [
+        [
+          1,
+          "Database"
+        ]
+      ],
+      "columns": [
+        "Id",
+        "Name"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 3,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "ordered",
+      "value": [
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "columns": [
+        "Id",
+        "Credits"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 4,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "ordered",
+      "value": [
+        [
+          1
+        ],
+        [
+          3
+        ]
+      ],
+      "columns": [
+        "Id"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 5,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [],
+      "columns": [
+        "Id",
+        "FullName"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 6,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [],
+      "columns": [
+        "Id",
+        "Email"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 11,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [
+        [
+          "saved"
+        ]
+      ],
+      "columns": [
+        "Msg"
+      ]
+    },
+    {
+      "lecture": 8,
+      "no": 12,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 0
+    },
+    {
+      "lecture": 8,
       "no": 17,
       "verification": "sqlite_verified",
       "db": "adventureworksdw2019",
@@ -1536,6 +1646,100 @@
           "Clothing"
         ]
       ]
+    },
+    {
+      "lecture": 12,
+      "no": 18,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [
+        [
+          1,
+          "Database"
+        ]
+      ],
+      "columns": [
+        "CourseId",
+        "Title"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 19,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [],
+      "columns": [
+        "CourseId",
+        "Credits"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 21,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [],
+      "columns": [
+        "CourseId"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 23,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [
+        [
+          1,
+          "Database",
+          null
+        ]
+      ],
+      "columns": [
+        "CourseId",
+        "Title",
+        "Room"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 24,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "multiset",
+      "value": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "columns": [
+        "CourseId",
+        "Credits"
+      ]
+    },
+    {
+      "lecture": 12,
+      "no": 25,
+      "verification": "sqlite_verified",
+      "db": "none",
+      "setup": "",
+      "compare": "scalar",
+      "value": 2
     }
   ]
 }

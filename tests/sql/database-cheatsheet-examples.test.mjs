@@ -155,6 +155,7 @@ test('Every sqlite_verified example runs on a fresh fixture copy and matches its
   const sqlite3 = await sqlite3InitModule();
   const bytesCache = new Map();
   let passed = 0;
+  let rerunPassed = 0;
 
   for (const exp of expectedFixture.rows) {
     const key = rowKey(exp.lecture, exp.no);
@@ -166,17 +167,27 @@ test('Every sqlite_verified example runs on a fresh fixture copy and matches its
       if (exp.setup) {
         assert.ok(SQLSERVER_SESSION_ONLY_SETUP.has(exp.setup), `${key}: unsupported setup ${exp.setup}`);
       }
+      const assertMatchesExpected = (resultSets, runLabel) => {
+        assert.notEqual(
+          sqlite3.capi.sqlite3_get_autocommit(db.pointer),
+          0,
+          `${runLabel}: a transaction is still open after the example`
+        );
+        if (exp.compare === 'sets') {
+          assert.equal(resultSets.length, exp.sets.length, `${runLabel}: result set count`);
+          exp.sets.forEach((s, i) => compareResultSet(resultSets[i], s, `${runLabel} set ${i + 1}`));
+        } else {
+          compareResultSet(resultSets[resultSets.length - 1], exp, runLabel);
+        }
+      };
+
       const resultSets = runExample(db, entry, row.example);
-      assert.notEqual(
-        sqlite3.capi.sqlite3_get_autocommit(db.pointer),
-        0,
-        `${key}: a transaction is still open after the example`
-      );
-      if (exp.compare === 'sets') {
-        assert.equal(resultSets.length, exp.sets.length, `${key}: result set count`);
-        exp.sets.forEach((s, i) => compareResultSet(resultSets[i], s, `${key} set ${i + 1}`));
-      } else {
-        compareResultSet(resultSets[resultSets.length - 1], exp, key);
+      assertMatchesExpected(resultSets, key);
+
+      if (row.example.includes('DROP TABLE IF EXISTS')) {
+        const rerunSets = runExample(db, entry, row.example);
+        assertMatchesExpected(rerunSets, `${key} (re-run)`);
+        rerunPassed += 1;
       }
       passed += 1;
     } finally {
@@ -185,5 +196,6 @@ test('Every sqlite_verified example runs on a fresh fixture copy and matches its
   }
 
   assert.equal(passed, expectedFixture.rows.length);
-  assert.equal(passed, 70, 'Expected 70 sqlite_verified examples');
+  assert.equal(passed, 83, 'Expected 83 sqlite_verified examples');
+  assert.equal(rerunPassed, 13, 'Expected 13 DROP TABLE IF EXISTS examples to pass re-run on same DB');
 });

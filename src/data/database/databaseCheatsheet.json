@@ -269,7 +269,7 @@
           "heading": "Lecture 08: Introduction to SQL",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
+            "sha256": "80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19"
           }
         },
         "rows": [
@@ -289,9 +289,9 @@
             "command": "`INSERT`",
             "explain": "Chèn bản ghi dữ liệu mới vào bảng",
             "notes": "Ví dụ chi tiết ở Lecture 12",
-            "example": "CREATE TABLE #Course (Id int, Name nvarchar(50));\nINSERT INTO #Course (Id, Name) VALUES (1, N'Database');\nSELECT Id, Name FROM #Course;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (Id int, Name nvarchar(50));\nINSERT INTO DemoCourse (Id, Name) VALUES (1, N'Database');\nSELECT Id, Name FROM DemoCourse;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 3,
@@ -299,9 +299,9 @@
             "command": "`UPDATE`",
             "explain": "Cập nhật dữ liệu hiện có trong bảng",
             "notes": "Luôn dùng kèm `WHERE` để tránh sửa toàn bộ bảng",
-            "example": "CREATE TABLE #Course (Id int, Credits int); INSERT INTO #Course VALUES (1, 2), (2, 3);\nUPDATE #Course SET Credits = 4 WHERE Id = 1;\nSELECT Id, Credits FROM #Course ORDER BY Id;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (Id int, Credits int);\nINSERT INTO DemoCourse VALUES (1, 2), (2, 3);\nUPDATE DemoCourse SET Credits = 4 WHERE Id = 1;\nSELECT Id, Credits FROM DemoCourse ORDER BY Id;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 4,
@@ -309,9 +309,9 @@
             "command": "`DELETE`",
             "explain": "Xóa bỏ bản ghi khỏi bảng cơ sở dữ liệu",
             "notes": "Luôn dùng kèm `WHERE` để giới hạn dòng cần xóa",
-            "example": "CREATE TABLE #Course (Id int); INSERT INTO #Course VALUES (1), (2), (3);\nDELETE FROM #Course WHERE Id = 2;\nSELECT Id FROM #Course ORDER BY Id;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (Id int);\nINSERT INTO DemoCourse VALUES (1), (2), (3);\nDELETE FROM DemoCourse WHERE Id = 2;\nSELECT Id FROM DemoCourse ORDER BY Id;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 5,
@@ -319,9 +319,9 @@
             "command": "`CREATE`",
             "explain": "Tạo cơ sở dữ liệu hoặc đối tượng (Database, Schema, Table, View)",
             "notes": "Nhóm định nghĩa dữ liệu (Data Definition Language)",
-            "example": "CREATE TABLE #Student (Id int PRIMARY KEY, FullName nvarchar(100));\nSELECT Id, FullName FROM #Student;",
+            "example": "DROP TABLE IF EXISTS DemoStudent;\nCREATE TABLE DemoStudent (Id int PRIMARY KEY, FullName nvarchar(100));\nSELECT Id, FullName FROM DemoStudent;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 6,
@@ -329,9 +329,9 @@
             "command": "`ALTER`",
             "explain": "Thay đổi cấu trúc của đối tượng cơ sở dữ liệu",
             "notes": "Trong slide còn ghi là `ALTERS`",
-            "example": "CREATE TABLE #Student (Id int);\nALTER TABLE #Student ADD Email varchar(100);\nSELECT Id, Email FROM #Student;",
+            "example": "DROP TABLE IF EXISTS DemoStudent;\nCREATE TABLE DemoStudent (Id int);\nALTER TABLE DemoStudent ADD Email varchar(100);\nSELECT Id, Email FROM DemoStudent;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified",
+            "verification": "sqlite_verified",
             "exampleNote": "Từ khóa T-SQL là `ALTER`; `ALTERS` trong slide không phải từ khóa hợp lệ."
           },
           {
@@ -380,9 +380,9 @@
             "command": "`COMMIT`",
             "explain": "Lưu vĩnh viễn các thay đổi trong giao dịch hiện tại",
             "notes": "Nhóm kiểm soát giao dịch (Transaction Control Language)",
-            "example": "CREATE TABLE #Log (Msg varchar(20));\nBEGIN TRANSACTION; INSERT INTO #Log VALUES ('saved'); COMMIT TRANSACTION;\nSELECT Msg, @@TRANCOUNT AS OpenTran FROM #Log;",
+            "example": "DROP TABLE IF EXISTS DemoLog;\nCREATE TABLE DemoLog (Msg varchar(20));\nBEGIN TRANSACTION; INSERT INTO DemoLog VALUES ('saved'); COMMIT TRANSACTION;\nSELECT Msg FROM DemoLog;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 12,
@@ -390,9 +390,9 @@
             "command": "`ROLLBACK`",
             "explain": "Hoàn tác các thay đổi trong giao dịch hiện tại",
             "notes": "Khôi phục trạng thái trước khi giao dịch bắt đầu",
-            "example": "CREATE TABLE #Log (Msg varchar(20));\nBEGIN TRANSACTION; INSERT INTO #Log VALUES ('undo'); ROLLBACK TRANSACTION;\nSELECT COUNT(*) AS RowCnt FROM #Log;",
+            "example": "DROP TABLE IF EXISTS DemoLog;\nCREATE TABLE DemoLog (Msg varchar(20));\nBEGIN TRANSACTION; INSERT INTO DemoLog VALUES ('undo'); ROLLBACK TRANSACTION;\nSELECT COUNT(*) AS RowCnt FROM DemoLog;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 13,
@@ -585,7 +585,7 @@
           "heading": "Lecture 09: SELECT Statement Practice",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
+            "sha256": "80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19"
           }
         },
         "rows": [
@@ -783,7 +783,7 @@
           "heading": "Lecture 10: SQL Query Practice",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
+            "sha256": "80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19"
           }
         },
         "rows": [
@@ -870,7 +870,7 @@
           "heading": "Lecture 11: JOINS and CTEs",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
+            "sha256": "80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19"
           }
         },
         "rows": [
@@ -1236,7 +1236,7 @@
           "heading": "Lecture 12: Aggregate and Window Functions",
           "examplesSource": {
             "file": "sql-commands-examples.md",
-            "sha256": "baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861"
+            "sha256": "80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19"
           }
         },
         "rows": [
@@ -1417,10 +1417,9 @@
             "command": "`CREATE TABLE <name> (...)`",
             "explain": "Tạo mới bảng với tên cột, kiểu dữ liệu và ràng buộc",
             "notes": "Hỗ trợ `PRIMARY KEY (...)` và `FOREIGN KEY (...) REFERENCES ...`",
-            "example": "CREATE TABLE #Course (CourseId int PRIMARY KEY, Title nvarchar(100) NOT NULL);\nINSERT INTO #Course VALUES (1, N'Database');\nSELECT CourseId, Title FROM #Course;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (CourseId int PRIMARY KEY, Title nvarchar(100) NOT NULL);\nINSERT INTO DemoCourse VALUES (1, N'Database');\nSELECT CourseId, Title FROM DemoCourse;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified",
-            "exampleNote": "Bảng tạm không áp dụng `FOREIGN KEY`, nên ví dụ chỉ minh họa `PRIMARY KEY`."
+            "verification": "sqlite_verified"
           },
           {
             "no": 19,
@@ -1428,9 +1427,9 @@
             "command": "`ALTER TABLE ... ADD COLUMN ...`",
             "explain": "Thêm một cột mới vào bảng đã tồn tại",
             "notes": "Thay đổi cấu trúc bảng",
-            "example": "CREATE TABLE #Course (CourseId int);\nALTER TABLE #Course ADD Credits int;\nSELECT CourseId, Credits FROM #Course;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (CourseId int);\nALTER TABLE DemoCourse ADD Credits int;\nSELECT CourseId, Credits FROM DemoCourse;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified",
+            "verification": "sqlite_verified",
             "exampleNote": "SQL Server không dùng từ khóa `COLUMN` khi thêm cột."
           },
           {
@@ -1449,9 +1448,9 @@
             "command": "`ALTER TABLE ... DROP COLUMN ...`",
             "explain": "Xóa bỏ một cột khỏi bảng",
             "notes": "Dữ liệu trong cột bị xóa sẽ mất hoàn toàn",
-            "example": "CREATE TABLE #Course (CourseId int, Note varchar(50));\nALTER TABLE #Course DROP COLUMN Note;\nSELECT * FROM #Course;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (CourseId int, Note varchar(50));\nALTER TABLE DemoCourse DROP COLUMN Note;\nSELECT * FROM DemoCourse;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 22,
@@ -1469,9 +1468,9 @@
             "command": "`INSERT INTO <table> (cols) VALUES (vals)`",
             "explain": "Thêm một bản ghi mới với giá trị cụ thể vào bảng",
             "notes": "Có thể truyền `NULL` cho các cột cho phép rỗng",
-            "example": "CREATE TABLE #Course (CourseId int, Title nvarchar(100), Room varchar(10) NULL);\nINSERT INTO #Course (CourseId, Title, Room) VALUES (1, N'Database', NULL);\nSELECT CourseId, Title, Room FROM #Course;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (CourseId int, Title nvarchar(100), Room varchar(10) NULL);\nINSERT INTO DemoCourse (CourseId, Title, Room) VALUES (1, N'Database', NULL);\nSELECT CourseId, Title, Room FROM DemoCourse;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 24,
@@ -1479,9 +1478,9 @@
             "command": "`UPDATE <table> SET col = val WHERE <cond>`",
             "explain": "Cập nhật giá trị của các cột cho những dòng thỏa điều kiện",
             "notes": "Luôn kiểm tra kỹ `WHERE` trước khi chạy",
-            "example": "CREATE TABLE #Course (CourseId int, Credits int); INSERT INTO #Course VALUES (1, 2), (2, 3);\nUPDATE #Course SET Credits = Credits + 1 WHERE CourseId = 2;\nSELECT CourseId, Credits FROM #Course;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (CourseId int, Credits int);\nINSERT INTO DemoCourse VALUES (1, 2), (2, 3);\nUPDATE DemoCourse SET Credits = Credits + 1 WHERE CourseId = 2;\nSELECT CourseId, Credits FROM DemoCourse;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           },
           {
             "no": 25,
@@ -1489,9 +1488,9 @@
             "command": "`DELETE FROM <table> WHERE <cond>`",
             "explain": "Xóa các dòng dữ liệu thỏa điều kiện khỏi bảng",
             "notes": "Chỉ xóa dữ liệu, giữ nguyên cấu trúc bảng",
-            "example": "CREATE TABLE #Course (CourseId int, Credits int); INSERT INTO #Course VALUES (1, 2), (2, 3), (3, 0);\nDELETE FROM #Course WHERE Credits = 0;\nSELECT COUNT(*) AS RowCnt FROM #Course;",
+            "example": "DROP TABLE IF EXISTS DemoCourse;\nCREATE TABLE DemoCourse (CourseId int, Credits int);\nINSERT INTO DemoCourse VALUES (1, 2), (2, 3), (3, 0);\nDELETE FROM DemoCourse WHERE Credits = 0;\nSELECT COUNT(*) AS RowCnt FROM DemoCourse;",
             "exampleKind": "authored",
-            "verification": "sqlserver_verified"
+            "verification": "sqlite_verified"
           }
         ]
       }

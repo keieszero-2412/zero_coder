@@ -1,5 +1,19 @@
 # ZeroCoder sequential phase ledger
 
+## Stage 5 (Phụ lục Đợt 2 2026-12-17 — Viết lại 13 ví dụ bảng tạm `#` sang bảng thường `Demo*` bắt đầu bằng `DROP TABLE IF EXISTS` chạy được trong SQL Playground) — **`IN PROGRESS`** *(working tree `10/10 PASS` & bảo toàn `18/18`; kiểm chứng trên cây `T8` và hash `C8`: xem báo cáo ngoài repo)* (2026-12-17)
+
+- **Phạm vi & kết quả Giai đoạn A:**
+  - Chốt bản nháp expected trước khi chạy (`pre-run-expected-draft.json`, SHA-256 `aeedfb423eaa65216892745445f1c415d3728ca64612b4b31199ba4fbeacc6ab`), kiểm chứng `0` trùng tên bảng `DemoCourse`/`DemoStudent`/`DemoLog`/`DemoTemp`/`DemoOldCourse` trong 3 fixture `.local/sql-dbs/`.
+  - Chạy qua đường app (`transpileTsql(..., strictUnsupported: true)` + SQLite WASM + `registerSqliteFunctions`): đối chứng `70/70` dòng cũ giữ nguyên kết quả; `13/17` dòng viết lại PASS cả Run 1 và Run 2 lặp lại trên cùng DB (`lec08`: No 2, 3, 4, 5, 6, 11, 12; `lec12`: No 18, 19, 21, 23, 24, 25); `4` dòng giữ nguyên ví dụ cũ và nhãn `sqlserver_verified` (`(8, 7)` `DROP` kiểm bằng `OBJECT_ID`, `(8, 13)` `SAVE TRANSACTION`, `(12, 20)` `ALTER COLUMN`, `(12, 22)` `DROP TABLE` kiểm bằng `OBJECT_ID`). Thống kê mới: `83` `sqlite_verified`, `13` `sqlserver_verified`, `5` `doc_only`.
+  - Hai SHA-256 được chủ dự án duyệt: `docs/database-cheatsheet/sql-commands-examples.md` = `80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19`, `docs/database-cheatsheet/sql-commands-examples.expected.json` = `4a9c5b593883172d57af79cf0ba7d950ef351c9547b980ad0fd167ba08bb3f24`.
+- **Đối chiếu SQL Server gián tiếp (`zc_readonly`, `127.0.0.1:1433`):** `fn_my_permissions` xác nhận chỉ đọc (`0` quyền ghi/quản trị). Chạy biến thể `#Demo*` cho `13/13` dòng (`11` DDL/DML bọc `BEGIN TRANSACTION ... ROLLBACK`, `2` TCL `(8, 11)` và `(8, 12)` trên kết nối riêng kết thúc với `@@TRANCOUNT = 0`): `13/13 PASS`, khớp expected đã khóa.
+- **Kết quả Giai đoạn B trên working tree:**
+  - TDD Red trước khi nhập dữ liệu (`70 !== 83`, `Unexpected examplesSource on lec08`).
+  - Nhập dữ liệu vào `src/data/database/databaseCheatsheet.json` (SHA khi bỏ trường mở rộng vẫn giữ `c4f4e4739d559a8372ea8a9fb1639d04f18c7c06c62b9aeebebebf728c0fdb01`; card cũ giữ `1cfd118f...cbce8`) và `tests/sql/fixtures/database-cheatsheet-examples-expected.json` (`83` dòng).
+  - `10/10` lệnh nghiệm thu PASS trên working tree (bao gồm kiểm tra lặp 2 lần `13/13` trong `database-cheatsheet-examples.test.mjs`, E2E `"Copy -> SQL Playground -> chạy lặp 2 lần"` cho `lec08-2` và `lec12-24` với `0` console/page error, và retry sạch cho `sql-playground-e2e.mjs` sau 1 lần Vite reload ở Scenario 8c).
+  - Bảo toàn `18/18` file không được sửa + `2` file nguồn đã duyệt (`100%` SHA-256 khớp); GitNexus `NOT VERIFIED` (repo chưa index).
+- **Kiểm chứng trên cây `T8` và hash `C8`:** xem báo cáo ngoài repo (`/Users/zero/Desktop/PROJECT/zc-evidence/2026-12-17-cheatsheet-dot2/BAO-CAO-DOT2.md`).
+
 ## Stage 5 (Phụ lục Đợt 1b 2026-12-17 — Hiện toàn bộ nội dung bảng lệnh SQL & ẩn Lecture 10 khỏi giao diện; kèm commit cục bộ `C6`) — **`IN PROGRESS`** *(working tree `10/10 PASS` & bảo toàn 19/19; kiểm chứng trên cây `T7` và hash `C7`: xem báo cáo ngoài repo)* (2026-12-17)
 
 - **Commit `C6` (Đợt 1):** `1496be5b33ab430d414396d03197e3466ed684b0` trên `main` (`HEAD^{tree} = T6 = c82973750be5a440f98275eae2bc999ec769af58`, cha `d62a13dffea9e14ce499365165fcd6287301509c`). Toàn bộ 10/10 lệnh Đợt 1 đã `PASS` trên export `T6` (`/Users/zero/Desktop/PROJECT/zc-evidence/2026-12-17-cheatsheet-ui-dot1b/t6-verify/`, trong đó `#7` truyền `GIT_DIR` của repo và `#5` đạt ở lần chạy lại sau khi Vite khởi tạo `.vite/deps`), index trống, working tree giữ nguyên 5 file nhóm Firebase/env.

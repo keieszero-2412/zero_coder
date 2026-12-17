@@ -854,9 +854,10 @@ async function runLiveNegativeTest(browser) {
 // the original source Markdown (5 columns) and the owner-approved examples file (Example column).
 const CS_SOURCE_MD = process.env.CS_SOURCE_MD || '/Users/zero/Downloads/sql-commands-cheatsheet-by-lecture.md';
 const CS_EXAMPLES_MD = new URL('../../docs/database-cheatsheet/sql-commands-examples.md', import.meta.url);
-const CS_EXAMPLES_SHA256 = 'baaa639284893a7c3444124ccad49ff6006b26a715356abe31ec970e305c8861';
+const CS_EXPECTED_JSON = new URL('../../docs/database-cheatsheet/sql-commands-examples.expected.json', import.meta.url);
+const CS_EXAMPLES_SHA256 = '80868588d8e35f76f123466067fa6215df8c503b2048d8d745001a62d67fda19';
 const CS_SOURCE_SHA256 = '03bd5db30a0e7a7bdad68da5de4ad47988f117ae40c8e03d2341523b3160aebc';
-const CS_EXAMPLE_ONLY_QUERY = '#Course';
+const CS_EXAMPLE_ONLY_QUERY = 'DemoCourse';
 
 function splitMdRow(line) {
   const inner = line.trim().slice(1, -1);
@@ -1002,7 +1003,7 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
   assert.ok(lec09Row12CodeText.includes('/* comment */'), `${placeKey}: lec09-12 missing /* comment */ <code>`);
   assert.equal(await scope.locator('[data-testid="db-cs-command-reference"] em').count(), 0, `${placeKey}: expected 0 <em> across visible 100 rows`);
 
-  // Vietnamese badge ("Không chạy trong SQL Playground") on exact 31 rows; no lec12-7; no "T-SQL only" / "Moodle"
+  // Vietnamese badge ("Không chạy trong SQL Playground") on exact 18 rows; no lec12-7; no "T-SQL only" / "Moodle"
   assert.equal(await scope.locator('[data-testid="db-cs-tsql-only-lec12-7"]').count(), 0, `${placeKey}: lec12-7 must not have badge`);
   const tsqlLabelKeys = (
     await scope
@@ -1013,7 +1014,7 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
     .filter(([, r]) => r.verification === 'sqlserver_verified' || r.verification === 'doc_only')
     .map(([key]) => `${key}|Không chạy trong SQL Playground`)
     .sort();
-  assert.equal(expectedBadgeRows.length, 31, 'Expected 31 badge rows after lec12-7 update');
+  assert.equal(expectedBadgeRows.length, 18, 'Expected 18 badge rows after Dot 2 update');
   assert.deepEqual(tsqlLabelKeys, expectedBadgeRows, `${placeKey}: badge set must match approved verification`);
   const fullViewText = await view.evaluate((el) => el.textContent || '');
   assert.equal(fullViewText.includes('T-SQL only'), false, `${placeKey}: view must not contain "T-SQL only"`);
@@ -1212,6 +1213,130 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+function selectPlaygroundRerunKeys(approvedRows) {
+  const lec08 = [];
+  const lec12 = [];
+  for (const [key, r] of approvedRows) {
+    if (r.verification !== 'sqlite_verified' || !r.example.includes('DROP TABLE IF EXISTS')) continue;
+    const [sec, noStr] = key.split('-');
+    const no = Number(noStr);
+    if (sec === 'lec08') lec08.push({ key, no });
+    if (sec === 'lec12') lec12.push({ key, no });
+  }
+  lec08.sort((a, b) => a.no - b.no);
+  lec12.sort((a, b) => a.no - b.no);
+  const pickFrom = (arr, preferredKey) => arr.find((x) => x.key === preferredKey)?.key || arr[0]?.key || null;
+  if (lec08.length > 0 && lec12.length > 0) {
+    return [pickFrom(lec08, 'lec08-2'), pickFrom(lec12, 'lec12-24')];
+  }
+  const combined = [...lec08, ...lec12].map((x) => x.key);
+  return combined.slice(0, 2);
+}
+
+function assertUiTableMatchesExpected(actualRs, expected, label) {
+  if (expected.compare === 'scalar') {
+    assert.equal(actualRs.rows.length, 1, `${label}: scalar expects 1 row, got ${actualRs.rows.length}`);
+    assert.equal(actualRs.rows[0].length, 1, `${label}: scalar expects 1 col, got ${actualRs.rows[0].length}`);
+    assert.equal(String(actualRs.rows[0][0] ?? ''), String(expected.value ?? ''), `${label}: scalar value mismatch`);
+    return;
+  }
+  if (expected.columns) {
+    assert.deepEqual(actualRs.columns, expected.columns, `${label}: column names mismatch`);
+  }
+  const normRow = (row) => row.map((v) => (v === null || v === undefined ? null : String(v)));
+  const actualRows = actualRs.rows.map(normRow);
+  const wantRows = expected.value.map(normRow);
+  if (expected.compare === 'ordered') {
+    assert.deepEqual(actualRows, wantRows, `${label}: ordered rows mismatch`);
+    return;
+  }
+  assert.equal(expected.compare, 'multiset', `${label}: unsupported compare mode ${expected.compare}`);
+  const sortKey = (r) => JSON.stringify(r);
+  assert.deepEqual([...actualRows].sort((a, b) => sortKey(a).localeCompare(sortKey(b))), [...wantRows].sort((a, b) => sortKey(a).localeCompare(sortKey(b))), `${label}: multiset rows mismatch`);
+}
+
+async function runPlaygroundCopyRerunCheck(page, screenshotDir, approvedRows) {
+  const expectedDoc = JSON.parse(readFileSync(CS_EXPECTED_JSON, 'utf8'));
+  const expMap = new Map(expectedDoc.rows.map((r) => [`lec${String(r.lecture).padStart(2, '0')}-${r.no}`, r]));
+  const rerunKeys = selectPlaygroundRerunKeys(approvedRows);
+  assert.equal(rerunKeys.length, 2, `Expected 2 converted rows for Playground re-run check, got ${JSON.stringify(rerunKeys)}`);
+  const selectAllKey = process.platform === 'darwin' ? 'Meta+A' : 'Control+A';
+
+  for (const key of rerunKeys) {
+    const row = approvedRows.get(key);
+    const exp = expMap.get(key);
+    assert.ok(row && exp, `Missing row/expected for ${key}`);
+    const dbId = exp.db === 'none' ? 'adventureworks' : exp.db;
+
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'cheatsheet')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector(`[data-testid="db-cs-copy-${key}"]`, { timeout: 15000 });
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await page.click(`[data-testid="db-cs-copy-${key}"]`);
+    await page.waitForFunction((want) => navigator.clipboard.readText().then((t) => t === want), row.example, { timeout: 3000 })
+      .catch(() => {});
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copied, row.example, `Copy->Playground(${key}): clipboard mismatch`);
+
+    await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'learn')}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="sql-playground-view"]', { timeout: 20000 });
+    await page.click(`[data-testid="sql-db-btn-${dbId}"]`);
+    await page.waitForSelector(`[data-testid="sql-db-btn-${dbId}"] .zc-sql-dot.is-active`, { timeout: 45000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="sql-run-btn"]')?.disabled, null, { timeout: 30000 });
+
+    await page.locator('[data-testid="sql-playground-view"] .cm-content').click();
+    await page.keyboard.press(selectAllKey);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText(copied);
+
+    for (const runNo of [1, 2]) {
+      const prevMeta = await page.evaluate(() => document.querySelector('.zc-sql-resultset-meta')?.textContent || '');
+      await page.click('[data-testid="sql-run-btn"]');
+      await page.waitForFunction(
+        ({ runIndex, oldMeta }) => {
+          const btn = document.querySelector('[data-testid="sql-run-btn"]');
+          if (!btn || btn.disabled) return false;
+          if (document.body.innerText.includes('Executing query...')) return false;
+          const hasErr = document.querySelectorAll('.zc-sql-msg.is-error').length > 0;
+          const hasTbl = document.querySelectorAll('.zc-sql-table').length > 0;
+          if (!hasErr && !hasTbl) return false;
+          if (runIndex === 2) {
+            const curMeta = document.querySelector('.zc-sql-resultset-meta')?.textContent || '';
+            // Ensure React re-rendered the 2nd run or elapsed time/DOM is settled
+            return Boolean(curMeta) && (curMeta !== oldMeta || !btn.disabled);
+          }
+          return true;
+        },
+        { runIndex: runNo, oldMeta: prevMeta },
+        { timeout: 20000 }
+      );
+      await page.waitForTimeout(200);
+      assert.equal(
+        await page.locator('.zc-sql-msg.is-error').count(),
+        0,
+        `Copy->Playground(${key}) run ${runNo}: unexpected SQL error: ${await page.locator('.zc-sql-msg.is-error').allInnerTexts()}`
+      );
+      const actualRs = await page.evaluate(() => {
+        const tables = document.querySelectorAll('.zc-sql-table');
+        const tbl = tables[tables.length - 1];
+        if (!tbl) return null;
+        const columns = Array.from(tbl.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+        const rows = Array.from(tbl.querySelectorAll('tbody tr')).map((tr) =>
+          Array.from(tr.querySelectorAll('td')).map((td) =>
+            td.querySelector('.zc-sql-null-badge') ? null : td.textContent
+          )
+        );
+        return { columns, rows };
+      });
+      assert.ok(actualRs, `Copy->Playground(${key}) run ${runNo}: missing result table`);
+      assertUiTableMatchesExpected(actualRs, exp, `Copy->Playground(${key}) run ${runNo}`);
+      const shotPath = join(screenshotDir, `playground-rerun-${key}-run${runNo}.png`);
+      await page.screenshot({ path: shotPath, fullPage: false });
+      console.log(`[SCREENSHOT] playground-rerun(${key})@run${runNo}: ${shotPath}`);
+    }
+  }
+  console.log(`Copy -> Playground 2x rerun: PASS (${rerunKeys.join(', ')})`);
+}
+
 async function main() {
   if (process.argv.includes('--self-test')) {
     runClassifierSelfTests();
@@ -1384,6 +1509,14 @@ async function main() {
     await runCheatsheetAssertions(page, page.locator('[data-testid="database-cheatsheet-view"]').locator('..'), 'dashboard', screenshotDir, approvedRows);
     console.log('Dashboard Cheatsheet: PASS');
 
+    // 1b. Copy -> paste into SQL Playground -> run twice consecutively
+    if (wranglerProc && catalogSmokePassed) {
+      currentScreen = 'playground-rerun';
+      await runPlaygroundCopyRerunCheck(page, screenshotDir, approvedRows);
+    } else {
+      throw new Error('Copy -> Playground rerun blocked: Wrangler or catalog smoke unavailable');
+    }
+
     // 2. Midterm Quiz modal
     currentScreen = 'midterm-modal';
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
@@ -1424,7 +1557,7 @@ async function main() {
       authSuccessTimestamp: collected.authSuccessTimestamp,
     });
 
-    const screens = ['auth', 'dashboard', 'midterm-modal', 'mock-test-modal', 'programming-smoke'];
+    const screens = ['auth', 'dashboard', 'playground-rerun', 'midterm-modal', 'mock-test-modal', 'programming-smoke'];
     const screenSummary = {};
     for (const s of screens) {
       screenSummary[s] = {

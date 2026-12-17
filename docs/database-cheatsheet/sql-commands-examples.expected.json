@@ -30,7 +30,7 @@
   {
    "lecture": 8,
    "no": 2,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -48,7 +48,7 @@
   {
    "lecture": 8,
    "no": 3,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "ordered",
@@ -70,7 +70,7 @@
   {
    "lecture": 8,
    "no": 4,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "ordered",
@@ -89,7 +89,7 @@
   {
    "lecture": 8,
    "no": 5,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -102,7 +102,7 @@
   {
    "lecture": 8,
    "no": 6,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -154,25 +154,23 @@
   {
    "lecture": 8,
    "no": 11,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
    "value": [
     [
-     "saved",
-     0
+     "saved"
     ]
    ],
    "columns": [
-    "Msg",
-    "OpenTran"
+    "Msg"
    ]
   },
   {
    "lecture": 8,
    "no": 12,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "scalar",
@@ -1834,7 +1832,7 @@
   {
    "lecture": 12,
    "no": 18,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -1852,7 +1850,7 @@
   {
    "lecture": 12,
    "no": 19,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -1883,7 +1881,7 @@
   {
    "lecture": 12,
    "no": 21,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -1904,7 +1902,7 @@
   {
    "lecture": 12,
    "no": 23,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -1924,7 +1922,7 @@
   {
    "lecture": 12,
    "no": 24,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "multiset",
@@ -1946,7 +1944,7 @@
   {
    "lecture": 12,
    "no": 25,
-   "verification": "sqlserver_verified",
+   "verification": "sqlite_verified",
    "db": "none",
    "setup": "",
    "compare": "scalar",
