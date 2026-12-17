@@ -9,7 +9,7 @@
 	"vars": {
 		"IMAGES_ENABLED": "true",
 		"FIREBASE_PROJECT_ID": "zerocoder-staging",
-		"ALLOWED_ORIGINS": "http://localhost:5173"
+		"ALLOWED_ORIGINS": "http://localhost:5173,https://zero-coder-git-claude-staging-preview-build-khanh-tran1.vercel.app"
 	},
 	"r2_buckets": [
 		{
