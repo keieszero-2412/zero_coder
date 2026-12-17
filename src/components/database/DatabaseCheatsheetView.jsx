@@ -6,6 +6,8 @@ import '../../styles/database-cheatsheet.css';
 
 const INLINE_MD_RE = /`([^`\n]+)`|\*\*(?=\S)([^*\n]*?\S|\S)\*\*|\*(?=\S)([^*\n]*?\S|\S)\*/g;
 const UNAVAILABLE_IN_PLAYGROUND = new Set(['sqlserver_verified', 'doc_only']);
+// Owner decision (2026-12-17): Lecture 10 has no new SQL command (practice only), so hide it in UI while preserving JSON/fixture data.
+const HIDDEN_SECTION_IDS = new Set(['lec10']);
 
 function parseInlineMarkdown(text) {
   const str = String(text ?? '');
@@ -83,66 +85,19 @@ function groupRowsByCategory(rows) {
 export function DatabaseCheatsheetView() {
   const [searchQuery, setSearchQuery] = useState('');
   const [lectureFilter, setLectureFilter] = useState('all');
-  const [expandedKeys, setExpandedKeys] = useState(() => new Set());
-  const [preSearchSnapshot, setPreSearchSnapshot] = useState(null);
   const [copiedKey, setCopiedKey] = useState(null);
 
-  // Lecture cards stay in the data file (owner decision B) but are no longer rendered.
+  // Lecture cards and hidden sections stay in the data file while remaining hidden from the view.
   const tableSections = useMemo(
     () =>
       (cheatsheetData.sections || []).filter(
-        (section) => Array.isArray(section.commandTable?.rows) && section.commandTable.rows.length > 0
+        (section) =>
+          !HIDDEN_SECTION_IDS.has(section.id) &&
+          Array.isArray(section.commandTable?.rows) &&
+          section.commandTable.rows.length > 0
       ),
     []
   );
-
-  const findMatchingKeys = (q) => {
-    const matched = new Set();
-    for (const section of tableSections) {
-      for (const row of section.commandTable.rows) {
-        if (rowMatchesQuery(row, q)) {
-          matched.add(`${section.id}-${row.no}`);
-        }
-      }
-    }
-    return matched;
-  };
-
-  const applySearchChange = (nextQuery, { resetLecture = false } = {}) => {
-    const prevTrimmed = searchQuery.trim();
-    const nextTrimmed = nextQuery.trim().toLowerCase();
-
-    if (!prevTrimmed && nextTrimmed) {
-      const snapshot = new Set(expandedKeys);
-      const matched = findMatchingKeys(nextTrimmed);
-      setPreSearchSnapshot(snapshot);
-      setExpandedKeys(new Set([...snapshot, ...matched]));
-    } else if (prevTrimmed && nextTrimmed) {
-      const snapshot = preSearchSnapshot || new Set();
-      const matched = findMatchingKeys(nextTrimmed);
-      setExpandedKeys(new Set([...snapshot, ...matched]));
-    } else if (prevTrimmed && !nextTrimmed) {
-      setExpandedKeys(new Set(preSearchSnapshot || []));
-      setPreSearchSnapshot(null);
-    }
-
-    setSearchQuery(nextQuery);
-    if (resetLecture) {
-      setLectureFilter('all');
-    }
-  };
-
-  const toggleRow = (rowKey) => {
-    setExpandedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(rowKey)) {
-        next.delete(rowKey);
-      } else {
-        next.add(rowKey);
-      }
-      return next;
-    });
-  };
 
   const filteredSections = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -185,7 +140,7 @@ export function DatabaseCheatsheetView() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => applySearchChange(e.target.value)}
+              onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter SQL commands (Lectures 08–12)..."
               className="zc-cs-search-input"
               aria-label="Filter database cheatsheet commands"
@@ -195,7 +150,7 @@ export function DatabaseCheatsheetView() {
               <button
                 type="button"
                 className="zc-cs-clear-btn"
-                onClick={() => applySearchChange('')}
+                onClick={() => setSearchQuery('')}
                 aria-label="Clear cheatsheet filter"
               >
                 <X size={14} />
@@ -237,7 +192,10 @@ export function DatabaseCheatsheetView() {
           <button
             type="button"
             className="button-secondary"
-            onClick={() => applySearchChange('', { resetLecture: true })}
+            onClick={() => {
+              setSearchQuery('');
+              setLectureFilter('all');
+            }}
           >
             Reset Filters
           </button>
@@ -276,23 +234,15 @@ export function DatabaseCheatsheetView() {
                       <div className="zc-db-cs-rows">
                         {group.rows.map((row) => {
                           const rowKey = `${section.id}-${row.no}`;
-                          const panelId = `db-cs-panel-${rowKey}`;
-                          const isExpanded = expandedKeys.has(rowKey);
                           const copied = copiedKey === rowKey;
 
                           return (
                             <article
                               key={row.no}
-                              className={`zc-db-cs-row${isExpanded ? ' is-expanded' : ''}`}
+                              className="zc-db-cs-row"
                               data-testid={`db-cs-row-${rowKey}`}
                             >
-                              <button
-                                type="button"
-                                className="zc-db-cs-row-btn"
-                                aria-expanded={isExpanded}
-                                aria-controls={panelId}
-                                onClick={() => toggleRow(rowKey)}
-                              >
+                              <div className="zc-db-cs-row-head">
                                 <span className="zc-db-cs-row-no">{row.no}</span>
                                 <span className="zc-db-cs-row-cmd">
                                   {renderInlineMarkdown(row.command)}
@@ -300,19 +250,9 @@ export function DatabaseCheatsheetView() {
                                 <span className="zc-db-cs-row-explain">
                                   {renderInlineMarkdown(row.explain)}
                                 </span>
-                                <span className="zc-db-cs-row-chevron" aria-hidden="true">
-                                  {isExpanded ? '▾' : '▸'}
-                                </span>
-                              </button>
+                              </div>
 
-                              <div
-                                id={panelId}
-                                className="zc-db-cs-row-panel"
-                                hidden={!isExpanded}
-                              >
-                                <p className="zc-db-cs-row-explain-body">
-                                  {renderInlineMarkdown(row.explain)}
-                                </p>
+                              <div className="zc-db-cs-row-panel">
                                 <p className="zc-db-cs-row-notes">
                                   <span className="zc-db-cs-notes-label">Lưu ý: </span>
                                   {renderInlineMarkdown(row.notes)}

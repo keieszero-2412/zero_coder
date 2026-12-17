@@ -911,10 +911,16 @@ function loadApprovedCheatsheetRows() {
   return rows;
 }
 
+const HIDDEN_SECTION_IDS = new Set(['lec10']);
+
 function expectedMatchKeys(rows, query) {
   const q = query.toLowerCase();
   return [...rows]
-    .filter(([, r]) => [...r.sourceCells, r.example].some((cell) => cell.toLowerCase().includes(q)))
+    .filter(([key, r]) => {
+      const sectionId = key.split('-')[0];
+      if (HIDDEN_SECTION_IDS.has(sectionId)) return false;
+      return [...r.sourceCells, r.example].some((cell) => cell.toLowerCase().includes(q));
+    })
     .map(([key]) => key)
     .sort();
 }
@@ -926,85 +932,75 @@ async function visibleRowKeys(scope) {
   return ids.sort();
 }
 
-async function expandedRowKeys(scope) {
-  const ids = await scope
-    .locator('[data-testid^="db-cs-row-"]:has(.zc-db-cs-row-btn[aria-expanded="true"])')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid').replace('db-cs-row-', '')));
-  return ids.sort();
-}
-
-async function setRowExpanded(scope, key, wantExpanded) {
-  const btn = scope.locator(`[data-testid="db-cs-row-${key}"] .zc-db-cs-row-btn`);
-  const cur = (await btn.getAttribute('aria-expanded')) === 'true';
-  if (cur !== wantExpanded) {
-    await btn.click();
-    await scope.locator(`[data-testid="db-cs-row-${key}"] .zc-db-cs-row-btn[aria-expanded="${wantExpanded}"]`).waitFor({ state: 'attached' });
-  }
-}
-
 async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, approvedRows) {
   const view = scope.locator('[data-testid="database-cheatsheet-view"]');
   await view.waitFor({ state: 'visible', timeout: 15000 });
 
-  // 1. Structure: Layout C (0 cards, 5 sections, 101 collapsible articles, no old table/caption/region)
+  const visibleApprovedRows = new Map(
+    [...approvedRows].filter(([key]) => !HIDDEN_SECTION_IDS.has(key.split('-')[0]))
+  );
+  assert.equal(visibleApprovedRows.size, 100, 'Expected 100 approved rows after hiding Lecture 10');
+
+  // 1. Structure: always-expanded command rows (0 cards, 4 sections, 100 articles, lec10 hidden, no collapse controls)
   assert.equal(await scope.locator('[data-testid^="db-cs-card-"]').count(), 0, `${placeKey}: expected 0 cards`);
   assert.equal(await scope.locator('#db-cs-cmd-ref-heading').count(), 0, `${placeKey}: #db-cs-cmd-ref-heading must be removed`);
   assert.equal(await scope.locator('.zc-db-cs-table-caption').count(), 0, `${placeKey}: .zc-db-cs-table-caption must be removed`);
   assert.equal(await scope.locator('[data-testid^="db-cs-table-"]').count(), 0, `${placeKey}: table scroller must be removed`);
-  assert.equal(await scope.locator('[data-testid^="db-cs-section-"]').count(), 5, `${placeKey}: expected 5 lecture sections`);
-  assert.equal(await scope.locator('article[data-testid^="db-cs-row-"]').count(), 101, `${placeKey}: expected 101 command articles`);
+  assert.equal(await scope.locator('.zc-db-cs-row-btn').count(), 0, `${placeKey}: .zc-db-cs-row-btn must be removed`);
+  assert.equal(
+    await scope.locator('[data-testid="db-cs-command-reference"] [aria-expanded]').count(),
+    0,
+    `${placeKey}: [aria-expanded] must be removed from command reference`
+  );
+  assert.equal(
+    await scope.locator('article[data-testid^="db-cs-row-"] [hidden]').count(),
+    0,
+    `${placeKey}: no [hidden] element allowed inside command articles`
+  );
+  assert.equal(await scope.locator('.zc-db-cs-row-explain-body').count(), 0, `${placeKey}: .zc-db-cs-row-explain-body must be removed`);
+
+  // Lecture 10 hidden
+  assert.equal(await scope.locator('[data-testid="db-cs-filter-lec10"]').count(), 0, `${placeKey}: lec10 filter pill must not render`);
+  assert.equal(await scope.locator('[data-testid="db-cs-section-lec10"]').count(), 0, `${placeKey}: lec10 section must not render`);
+  assert.equal(await scope.locator('[data-testid="db-cs-row-lec10-1"]').count(), 0, `${placeKey}: lec10-1 row must not render`);
+
+  assert.equal(await scope.locator('[data-testid^="db-cs-section-"]').count(), 4, `${placeKey}: expected 4 lecture sections`);
+  assert.equal(await scope.locator('article[data-testid^="db-cs-row-"]').count(), 100, `${placeKey}: expected 100 command articles`);
+  assert.deepEqual(await visibleRowKeys(scope), [...visibleApprovedRows.keys()].sort(), `${placeKey}: rendered row set must match visibleApprovedRows`);
 
   const rowContract = await scope.locator('article[data-testid^="db-cs-row-"]').evaluateAll((articles) =>
     articles.map((art) => {
-      const btn = art.querySelector(':scope > button.zc-db-cs-row-btn');
-      const controls = btn?.getAttribute('aria-controls') || '';
-      const panel = controls ? document.getElementById(controls) : null;
-      const code = art.querySelector('[data-testid^="db-cs-example-"] pre code');
+      const box = art.querySelector('[data-testid^="db-cs-example-"]');
+      const code = box?.querySelector('pre.zc-db-cs-example-pre code');
+      const rect = box ? box.getBoundingClientRect() : null;
+      const boxVisible = Boolean(
+        box &&
+        (typeof box.checkVisibility === 'function' ? box.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : true) &&
+        rect && rect.width > 0 && rect.height > 0
+      );
       return {
         id: art.getAttribute('data-testid'),
-        hasButton: Boolean(btn && btn.tagName === 'BUTTON'),
-        ariaExpanded: btn?.getAttribute('aria-expanded'),
-        panelExists: Boolean(panel && art.contains(panel)),
-        panelHidden: Boolean(panel?.hasAttribute('hidden')),
+        boxVisible,
         codeText: code?.textContent ?? null,
       };
     })
   );
-  assert.equal(rowContract.length, 101, `${placeKey}: expected 101 row contracts`);
+  assert.equal(rowContract.length, 100, `${placeKey}: expected 100 row contracts`);
   for (const r of rowContract) {
     const key = r.id.replace('db-cs-row-', '');
-    assert.ok(r.hasButton, `${placeKey}: ${r.id} missing native button.zc-db-cs-row-btn`);
-    assert.equal(r.ariaExpanded, 'false', `${placeKey}: ${r.id} must start collapsed`);
-    assert.ok(r.panelExists && r.panelHidden, `${placeKey}: ${r.id} controlled panel must exist with hidden attribute`);
-    assert.equal(r.codeText, approvedRows.get(key).example, `${placeKey}: ${r.id} example textContent mismatch`);
+    assert.ok(r.boxVisible, `${placeKey}: ${r.id} example block must be visible without click`);
+    assert.equal(r.codeText, visibleApprovedRows.get(key).example, `${placeKey}: ${r.id} example textContent mismatch`);
   }
 
-  // 2. Toggle expand/collapse + inline formatting + Vietnamese badge + SQL highlighting
-  await setRowExpanded(scope, 'lec11-3', true);
-  assert.equal(
-    await scope.locator('[data-testid="db-cs-row-lec11-3"] .zc-db-cs-row-panel').evaluate((el) => !el.hasAttribute('hidden')),
-    true,
-    `${placeKey}: lec11-3 panel must become visible when expanded`
-  );
-  await setRowExpanded(scope, 'lec11-3', false);
-  assert.equal(
-    await scope.locator('[data-testid="db-cs-row-lec11-3"] .zc-db-cs-row-panel').evaluate((el) => el.hasAttribute('hidden')),
-    true,
-    `${placeKey}: lec11-3 panel must return to hidden when collapsed`
-  );
-
-  for (const k of ['lec09-9', 'lec09-4', 'lec10-1']) {
-    await setRowExpanded(scope, k, true);
-  }
+  // 2. Inline formatting (Option 1: lec09-9 code, lec09-4 strong, lec09-12 code /* comment */ & 0 em) + Vietnamese badge + SQL highlighting
   const lec09Row9Text = await scope.locator('[data-testid="db-cs-row-lec09-9"]').innerText();
   assert.ok(lec09Row9Text.includes('ORDER BY <col> [ASC | DESC]'), `${placeKey}: lec09-9 missing expected ORDER BY text`);
   assert.equal(lec09Row9Text.includes('\\'), false, `${placeKey}: lec09-9 must not show backslash`);
   assert.ok((await scope.locator('[data-testid="db-cs-row-lec09-9"] code').count()) >= 1, `${placeKey}: expected <code> in lec09-9`);
   assert.ok((await scope.locator('[data-testid="db-cs-row-lec09-4"] strong').count()) >= 1, `${placeKey}: expected <strong> in lec09-4`);
-  assert.ok((await scope.locator('[data-testid="db-cs-row-lec10-1"] em').count()) >= 1, `${placeKey}: expected <em> in lec10-1`);
-  for (const k of ['lec09-9', 'lec09-4', 'lec10-1']) {
-    await setRowExpanded(scope, k, false);
-  }
+  const lec09Row12CodeText = await scope.locator('[data-testid="db-cs-row-lec09-12"] .zc-db-cs-row-cmd code').innerText();
+  assert.ok(lec09Row12CodeText.includes('/* comment */'), `${placeKey}: lec09-12 missing /* comment */ <code>`);
+  assert.equal(await scope.locator('[data-testid="db-cs-command-reference"] em').count(), 0, `${placeKey}: expected 0 <em> across visible 100 rows`);
 
   // Vietnamese badge ("Không chạy trong SQL Playground") on exact 31 rows; no lec12-7; no "T-SQL only" / "Moodle"
   assert.equal(await scope.locator('[data-testid="db-cs-tsql-only-lec12-7"]').count(), 0, `${placeKey}: lec12-7 must not have badge`);
@@ -1013,7 +1009,7 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
       .locator('[data-testid^="db-cs-tsql-only-"]')
       .evaluateAll((els) => els.map((el) => `${el.getAttribute('data-testid').replace('db-cs-tsql-only-', '')}|${el.textContent.trim()}`))
   ).sort();
-  const expectedBadgeRows = [...approvedRows]
+  const expectedBadgeRows = [...visibleApprovedRows]
     .filter(([, r]) => r.verification === 'sqlserver_verified' || r.verification === 'doc_only')
     .map(([key]) => `${key}|Không chạy trong SQL Playground`)
     .sort();
@@ -1023,17 +1019,15 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
   assert.equal(fullViewText.includes('T-SQL only'), false, `${placeKey}: view must not contain "T-SQL only"`);
   assert.equal(fullViewText.includes('Moodle'), false, `${placeKey}: view must not mention "Moodle"`);
 
-  // SQL Syntax highlighting on lec11-30 (keyword, fn, string, number)
-  await setRowExpanded(scope, 'lec11-30', true);
+  // SQL Syntax highlighting on lec11-30 directly visible (keyword, fn, string, number)
   for (const tokCls of ['.zc-sql-tok-keyword', '.zc-sql-tok-fn', '.zc-sql-tok-string', '.zc-sql-tok-number']) {
     assert.ok(
       (await scope.locator(`[data-testid="db-cs-example-lec11-30"] pre code ${tokCls}`).count()) >= 1,
       `${placeKey}: lec11-30 missing syntax token span ${tokCls}`
     );
   }
-  await setRowExpanded(scope, 'lec11-30', false);
 
-  // 3. Search PATINDEX -> exact rows computed from approved content, including lec11-28
+  // 3. Search PATINDEX -> exact rows computed from visibleApprovedRows, including lec11-28
   const searchInput = scope.locator('[data-testid="db-cs-search-input"]');
   assert.equal(
     await searchInput.getAttribute('placeholder'),
@@ -1046,7 +1040,7 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
   assert.deepEqual(await visibleRowKeys(scope), expectedPatindex, `${placeKey}: PATINDEX row set differs`);
   assert.equal(await scope.locator('.zc-empty-state').count(), 0, `${placeKey}: PATINDEX must not show empty state`);
 
-  // 4. Search rules (§2.3 Case A & Case B), nonsense -> empty state -> Reset restores 101
+  // 4. Search #Course (excluding lec10), search lec10-only phrase "3 bộ bài tập" -> empty state, nonsense -> Reset restores 100
   const expectedExampleOnly = expectedMatchKeys(approvedRows, CS_EXAMPLE_ONLY_QUERY);
   assert.ok(expectedExampleOnly.length >= 2, `Example-only query ${CS_EXAMPLE_ONLY_QUERY} must match >= 2 approved rows`);
   for (const key of expectedExampleOnly) {
@@ -1057,43 +1051,18 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
       `${CS_EXAMPLE_ONLY_QUERY} must occur only in Example (found in source columns of ${key})`
     );
   }
-  assert.equal(expectedExampleOnly.includes('lec11-3'), false, 'lec11-3 must not match #Course');
-
-  // Case A: all collapsed -> search #Course -> all matching auto-expanded -> clear -> all collapsed
-  await searchInput.fill('');
-  assert.deepEqual(await expandedRowKeys(scope), [], `${placeKey}: Case A precondition expects 0 expanded rows`);
   await searchInput.fill(CS_EXAMPLE_ONLY_QUERY);
   assert.deepEqual(await visibleRowKeys(scope), expectedExampleOnly, `${placeKey}: ${CS_EXAMPLE_ONLY_QUERY} row set differs`);
-  assert.deepEqual(await expandedRowKeys(scope), expectedExampleOnly, `${placeKey}: Case A must auto-expand all matching rows`);
-  await searchInput.fill('');
-  assert.deepEqual(await expandedRowKeys(scope), [], `${placeKey}: Case A clearing search must return to all collapsed`);
 
-  // Case B: pre-open lec11-3 + firstCourseKey -> search #Course -> collapse one auto-expanded row -> clear -> exact snapshot S restored
-  const firstCourseKey = expectedExampleOnly[0];
-  const toggleDuringSearchKey = expectedExampleOnly[1];
-  await setRowExpanded(scope, 'lec11-3', true);
-  await setRowExpanded(scope, firstCourseKey, true);
-  await searchInput.fill(CS_EXAMPLE_ONLY_QUERY);
-  assert.deepEqual(await expandedRowKeys(scope), expectedExampleOnly, `${placeKey}: Case B must auto-expand all visible matching rows`);
-  await setRowExpanded(scope, toggleDuringSearchKey, false);
-  assert.equal(
-    await scope.locator(`[data-testid="db-cs-row-${toggleDuringSearchKey}"] .zc-db-cs-row-btn`).getAttribute('aria-expanded'),
-    'false',
-    `${placeKey}: Case B manual collapse during search must persist while query unchanged`
-  );
-  await searchInput.fill('');
-  assert.deepEqual(
-    await expandedRowKeys(scope),
-    [firstCourseKey, 'lec11-3'].sort(),
-    `${placeKey}: Case B clearing search must restore exact pre-search snapshot S`
-  );
-  await setRowExpanded(scope, 'lec11-3', false);
-  await setRowExpanded(scope, firstCourseKey, false);
+  await searchInput.fill('3 bộ bài tập');
+  await scope.locator('.zc-empty-state').waitFor({ state: 'visible' });
+  await scope.locator('.zc-empty-state button:has-text("Reset Filters")').click();
+  assert.equal(await scope.locator('[data-testid^="db-cs-row-"]').count(), 100, `${placeKey}: Reset Filters must restore 100 rows`);
 
   await searchInput.fill('__NO_SUCH_SQL_CMD_XYZ__');
   await scope.locator('.zc-empty-state').waitFor({ state: 'visible' });
   await scope.locator('.zc-empty-state button:has-text("Reset Filters")').click();
-  assert.equal(await scope.locator('[data-testid^="db-cs-row-"]').count(), 101, `${placeKey}: Reset Filters must restore 101 rows`);
+  assert.equal(await scope.locator('[data-testid^="db-cs-row-"]').count(), 100, `${placeKey}: Reset Filters must restore 100 rows`);
 
   // 5. Select Lec 12 -> 1 section with 25 rows
   await scope.locator('[data-testid="db-cs-filter-lec12"]').click();
@@ -1103,73 +1072,63 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
   assert.equal(await scope.locator('.zc-empty-state').count(), 0, `${placeKey}: lec12 must not show empty state`);
   await scope.locator('[data-testid="db-cs-filter-all"]').click();
 
-  // 6. No type filter; lecture pills are exactly All + Lec 08–12
+  // 6. No type filter; lecture pills are exactly All + Lec 08, 09, 11, 12
   for (const label of ['All Types', 'Runnable in SQL Playground', 'T-SQL only', 'Concept / Modeling']) {
     assert.equal(await scope.locator(`button.zc-cs-pill:has-text("${label}")`).count(), 0, `${placeKey}: type filter "${label}" must be gone`);
   }
   const pillIds = await scope.locator('button.zc-cs-pill').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
   assert.deepEqual(
     pillIds,
-    ['db-cs-filter-all', 'db-cs-filter-lec08', 'db-cs-filter-lec09', 'db-cs-filter-lec10', 'db-cs-filter-lec11', 'db-cs-filter-lec12'],
-    `${placeKey}: lecture pills must be All + Lec 08–12`
+    ['db-cs-filter-all', 'db-cs-filter-lec08', 'db-cs-filter-lec09', 'db-cs-filter-lec11', 'db-cs-filter-lec12'],
+    `${placeKey}: lecture pills must be All + Lec 08, 09, 11, 12`
   );
   assert.equal((await scope.locator('[data-testid="db-cs-filter-all"]').innerText()).trim(), 'All', `${placeKey}: All button must not have count`);
 
-  // 7. Copy buttons: expand row first, copy clipboard matches exact approved example
-  const multiLineKey = [...approvedRows].find(([, r]) => r.example.includes('\n'))?.[0];
+  // 7. Copy buttons: click directly without opening, clipboard matches exact approved example
+  const multiLineKey = [...visibleApprovedRows].find(([, r]) => r.example.includes('\n'))?.[0];
   assert.ok(multiLineKey, 'Approved content must contain a multi-line example');
   const copyKeys = [...new Set([multiLineKey, 'lec11-28', 'lec12-8'])];
   assert.ok(copyKeys.length >= 3, 'Need at least 3 copy rows');
   for (const key of copyKeys) {
     const [sectionId, no] = key.split('-');
     const lectureNo = sectionId.replace('lec', '');
-    await setRowExpanded(scope, key, true);
     const btn = scope.locator(`[data-testid="db-cs-copy-${key}"]`);
-    assert.equal(await btn.isVisible(), true, `${placeKey}: copy button for ${key} must be visible when expanded`);
+    assert.equal(await btn.isVisible(), true, `${placeKey}: copy button for ${key} must be visible`);
     assert.equal(await btn.getAttribute('aria-label'), `Copy example Lecture ${lectureNo} No ${no}`, `${placeKey}: copy aria-label for ${key}`);
     await page.evaluate(() => navigator.clipboard.writeText(''));
     await btn.click();
-    await page.waitForFunction((want) => navigator.clipboard.readText().then((t) => t === want), approvedRows.get(key).example, { timeout: 3000 })
+    await page.waitForFunction((want) => navigator.clipboard.readText().then((t) => t === want), visibleApprovedRows.get(key).example, { timeout: 3000 })
       .catch(() => {});
     const clip = await page.evaluate(() => navigator.clipboard.readText());
-    assert.equal(clip, approvedRows.get(key).example, `${placeKey}: clipboard for ${key} differs from approved example`);
-    await setRowExpanded(scope, key, false);
+    assert.equal(clip, visibleApprovedRows.get(key).example, `${placeKey}: clipboard for ${key} differs from approved example`);
   }
   console.log(`[COPY] ${placeKey}: ${copyKeys.join(', ')} (multi-line: ${multiLineKey})`);
 
-  // 8. Keyboard navigation: search -> filter pills -> lec08-1 row button -> Enter -> Tab -> lec08-1 copy button
+  // 8. Keyboard navigation: Tab from search input across 5 filter pills lands directly on db-cs-copy-lec08-1 with visible focus ring
   await searchInput.focus();
-  let landedOnFirstRow = false;
-  for (let step = 0; step < 12; step += 1) {
+  let pillTabs = 0;
+  let reachedCopy = false;
+  for (let step = 0; step < 8; step += 1) {
     await page.keyboard.press('Tab');
-    const testId = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') || null);
-    if (testId === 'db-cs-row-btn-lec08-1' || (await page.evaluate(() => Boolean(document.activeElement?.closest('[data-testid="db-cs-row-lec08-1"]') && document.activeElement?.classList?.contains('zc-db-cs-row-btn'))))) {
-      landedOnFirstRow = true;
-      break;
+    const activeInfo = await page.evaluate(() => ({
+      testId: document.activeElement?.getAttribute('data-testid') || null,
+      isPill: Boolean(document.activeElement?.classList?.contains('zc-cs-pill')),
+      outlineStyle: document.activeElement ? getComputedStyle(document.activeElement).outlineStyle : '',
+    }));
+    if (activeInfo.isPill) {
+      pillTabs += 1;
+      continue;
     }
+    if (activeInfo.testId === 'db-cs-copy-lec08-1') {
+      assert.equal(pillTabs, 5, `${placeKey}: expected 5 filter pills between search input and first copy button, got ${pillTabs}`);
+      assert.notEqual(activeInfo.outlineStyle, 'none', `${placeKey}: focus ring must be visible on copy button`);
+      reachedCopy = true;
+    }
+    break;
   }
-  assert.ok(landedOnFirstRow, `${placeKey}: Tab from search did not reach first row button (lec08-1)`);
-  const rowFocusOutline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
-  assert.notEqual(rowFocusOutline, 'none', `${placeKey}: focus ring must be visible on row button`);
-  await page.keyboard.press('Enter');
-  assert.equal(
-    await scope.locator('[data-testid="db-cs-row-lec08-1"] .zc-db-cs-row-btn').getAttribute('aria-expanded'),
-    'true',
-    `${placeKey}: Enter on row button must expand lec08-1`
-  );
-  await page.keyboard.press('Tab');
-  const copyFocus = await page.evaluate(() => ({
-    testId: document.activeElement?.getAttribute('data-testid') || null,
-    outlineStyle: document.activeElement ? getComputedStyle(document.activeElement).outlineStyle : '',
-  }));
-  assert.equal(copyFocus.testId, 'db-cs-copy-lec08-1', `${placeKey}: Tab from expanded row button must focus its copy button`);
-  assert.notEqual(copyFocus.outlineStyle, 'none', `${placeKey}: focus ring must be visible on copy button`);
-  await setRowExpanded(scope, 'lec08-1', false);
+  assert.ok(reachedCopy, `${placeKey}: Tab from search across 5 pills did not land on db-cs-copy-lec08-1`);
 
-  // 9. Responsive 1440 / 375 / 320 px: 3-layer no horizontal overflow, single Explain placement, screenshots with badge row open
-  for (const k of ['lec11-2', 'lec11-6', 'lec11-28']) {
-    await setRowExpanded(scope, k, true);
-  }
+  // 9. Responsive 1440 / 375 / 320 px: 3-layer no horizontal overflow, single .zc-db-cs-row-explain visible at all 3 viewports
   const viewports = [
     { name: '1440', width: 1440, height: 900 },
     { name: '375', width: 375, height: 812 },
@@ -1198,22 +1157,28 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
           continue;
         }
         const rect = box.getBoundingClientRect();
-        if (pre.scrollWidth > pre.clientWidth + 1) {
-          exampleFailures.push(`${k}: pre scrollWidth ${pre.scrollWidth} > clientWidth ${pre.clientWidth}`);
-        }
         if (rect.left < -1 || rect.right > window.innerWidth + 1) {
           exampleFailures.push(`${k}: rect [${rect.left.toFixed(1)}, ${rect.right.toFixed(1)}] outside viewport 0..${window.innerWidth}`);
         }
       }
-      const headerExplain = document.querySelector('[data-testid="db-cs-row-lec11-2"] .zc-db-cs-row-explain');
-      const bodyExplain = document.querySelector('[data-testid="db-cs-row-lec11-2"] .zc-db-cs-row-explain-body');
-      const isVis = (el) => Boolean(el && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().height > 0);
+      for (const pre of document.querySelectorAll('pre.zc-db-cs-example-pre')) {
+        if (pre.scrollWidth > pre.clientWidth + 1) {
+          const id = pre.closest('[data-testid]')?.getAttribute('data-testid') || 'pre';
+          exampleFailures.push(`${id}: pre scrollWidth ${pre.scrollWidth} > clientWidth ${pre.clientWidth}`);
+          break;
+        }
+      }
+      const explain = document.querySelector('[data-testid="db-cs-row-lec11-2"] .zc-db-cs-row-explain');
+      const explainVisible = Boolean(
+        explain &&
+        explain.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+        explain.getBoundingClientRect().height > 0
+      );
       return {
         pageOverflow,
         modalOverflow,
         exampleFailures,
-        headerExplainVisible: isVis(headerExplain),
-        bodyExplainVisible: isVis(bodyExplain),
+        explainVisible,
       };
     }, { isModal: placeKey !== 'dashboard', modalSel: placeKey === 'midterm-modal' ? '[data-testid="midterm-cheatsheet-modal"]' : '[data-testid="db-test-cheatsheet-modal"]' });
 
@@ -1221,14 +1186,7 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
     assert.equal(layoutCheck.pageOverflow, false, `${placeKey}@${vp.name}: page horizontal overflow`);
     assert.equal(layoutCheck.modalOverflow, false, `${placeKey}@${vp.name}: modal body horizontal overflow`);
     assert.deepEqual(layoutCheck.exampleFailures, [], `${placeKey}@${vp.name}: example box/pre overflow: ${layoutCheck.exampleFailures.join('; ')}`);
-
-    if (vp.width >= 768) {
-      assert.equal(layoutCheck.headerExplainVisible, true, `${placeKey}@${vp.name}: header explain must be visible`);
-      assert.equal(layoutCheck.bodyExplainVisible, false, `${placeKey}@${vp.name}: body explain must be hidden at >=768px`);
-    } else {
-      assert.equal(layoutCheck.headerExplainVisible, false, `${placeKey}@${vp.name}: header explain must be hidden at <768px`);
-      assert.equal(layoutCheck.bodyExplainVisible, true, `${placeKey}@${vp.name}: body explain must be visible at <768px`);
-    }
+    assert.equal(layoutCheck.explainVisible, true, `${placeKey}@${vp.name}: .zc-db-cs-row-explain must be visible`);
 
     await scope.locator('[data-testid="db-cs-row-lec11-28"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(100);
@@ -1251,9 +1209,6 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
     await page.evaluate(() => { document.body.className = 'theme-midnight'; });
   }
 
-  for (const k of ['lec11-2', 'lec11-6', 'lec11-28']) {
-    await setRowExpanded(scope, k, false);
-  }
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 

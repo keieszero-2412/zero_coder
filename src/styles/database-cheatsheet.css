@@ -180,24 +180,14 @@ body.theme-amber .zc-db-cs-view {
   border-top: 1px solid var(--border-color);
 }
 
-.zc-db-cs-row-btn {
+.zc-db-cs-row-head {
   width: 100%;
-  min-height: 44px;
   display: grid;
-  grid-template-columns: 2.2rem minmax(170px, 38%) minmax(0, 1fr) 1.25rem;
-  align-items: center;
+  grid-template-columns: 2.2rem minmax(170px, 38%) minmax(0, 1fr);
+  align-items: baseline;
   gap: 0.75rem;
-  padding: 0.6rem 1.1rem;
-  border: 0;
-  background: transparent;
+  padding: 0.85rem 1.1rem 0.45rem;
   color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-}
-
-.zc-db-cs-row-btn:hover {
-  background: color-mix(in srgb, var(--accent-primary) 5%, transparent);
 }
 
 .zc-db-cs-row-no {
@@ -234,33 +224,16 @@ body.theme-amber .zc-db-cs-view {
 
 .zc-db-cs-row-explain {
   min-width: 0;
-  font-size: 0.84rem;
-  line-height: 1.4;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zc-db-cs-row-chevron {
-  justify-self: end;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.zc-db-cs-row-panel {
-  padding: 0.15rem 1.1rem 0.9rem 4.05rem;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.zc-db-cs-row-explain-body {
-  display: none;
-  margin: 0 0 0.5rem;
   font-size: 0.85rem;
   line-height: 1.5;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+.zc-db-cs-row-panel {
+  padding: 0 1.1rem 0.95rem 4.05rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .zc-db-cs-row-notes {
@@ -386,22 +359,19 @@ body.theme-amber .zc-db-cs-view {
     padding: 0.6rem 0.85rem 0.3rem;
   }
 
-  .zc-db-cs-row-btn {
-    grid-template-columns: 1.75rem minmax(0, 1fr) 1.15rem;
-    gap: 0.55rem;
-    padding: 0.6rem 0.85rem;
+  .zc-db-cs-row-head {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    column-gap: 0.55rem;
+    row-gap: 0.45rem;
+    padding: 0.75rem 0.85rem 0.4rem;
   }
 
   .zc-db-cs-row-explain {
-    display: none;
+    grid-column: 1 / -1;
   }
 
   .zc-db-cs-row-panel {
-    padding: 0.15rem 0.85rem 0.85rem 0.85rem;
-  }
-
-  .zc-db-cs-row-explain-body {
-    display: block;
+    padding: 0 0.85rem 0.9rem 0.85rem;
   }
 }
 

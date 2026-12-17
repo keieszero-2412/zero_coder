@@ -935,10 +935,13 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'cheatsheet')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-cheatsheet-view"]', { timeout: 15000 });
     assert.ok((await page.locator('.zc-cs-toolbar').count()) === 1, 'Database Cheatsheet must share .zc-cs-toolbar');
+    // Matches HIDDEN_SECTION_IDS in src/components/database/DatabaseCheatsheetView.jsx (Lecture 10 hidden: practice only, no new command)
+    const HIDDEN_SECTION_IDS = new Set(['lec10']);
     const tsqlOnlyVerifications = new Set(['sqlserver_verified', 'doc_only']);
     const expectedCsRowIds = [];
     const expectedCsTsqlOnlyIds = [];
     for (const section of databaseCheatsheetData.sections || []) {
+      if (HIDDEN_SECTION_IDS.has(section.id)) continue;
       for (const row of section.commandTable?.rows || []) {
         expectedCsRowIds.push(`db-cs-row-${section.id}-${row.no}`);
         if (tsqlOnlyVerifications.has(row.verification)) {
@@ -978,13 +981,12 @@ async function main() {
         csBadgeDiff.extra.length === 0,
       `Scenario 8b T-SQL only badge set mismatch (expected=${expectedCsTsqlOnlyIds.length}, actual=${actualCsTsqlOnlyIds.length}): duplicates=${JSON.stringify(csBadgeDiff.duplicates)}, missing=${JSON.stringify(csBadgeDiff.missing)}, extra=${JSON.stringify(csBadgeDiff.extra)}`
     );
-    await page.click('[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-btn');
-    await page.click('[data-testid="db-cs-row-lec11-30"] .zc-db-cs-row-btn');
-    const csCommonTextSelectors = [
+    const csTextSelectors = [
       '[data-testid="db-cs-section-lec11"] .zc-db-cs-lecture-title',
       '[data-testid^="db-cs-group-lec11-"]:has([data-testid="db-cs-row-lec11-28"]) .zc-db-cs-group-title',
       '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-no',
       '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-cmd',
+      '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-explain',
       '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-notes',
       '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-example-pre code',
       '[data-testid="db-cs-tsql-only-lec11-28"]',
@@ -995,24 +997,18 @@ async function main() {
       '.zc-db-cs-source',
       '.zc-cs-pill.active',
     ];
-    const csDesktopTextSelectors = [...csCommonTextSelectors, '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-explain'];
-    const csMobileTextSelectors = [...csCommonTextSelectors, '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-explain-body'];
     const csUiSelectors = [
       '.zc-cs-search-box',
       '.zc-cs-pill',
-      '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-btn',
       '[data-testid="db-cs-copy-lec11-28"]',
     ];
-    for (const sel of [...csDesktopTextSelectors, '[data-testid="db-cs-row-lec11-28"] .zc-db-cs-row-explain-body', ...csUiSelectors]) {
+    for (const sel of [...csTextSelectors, ...csUiSelectors]) {
       assert.ok(
         (await page.locator(sel).count()) >= 1,
         `Scenario 8b WCAG selector must match at least 1 element: ${sel}`
       );
     }
-    const desktopTabletMatrix = stage4Matrix.filter((c) => c.width >= 768);
-    const mobileMatrix = stage4Matrix.filter((c) => c.width < 768);
-    await runFixedSurfaceAudit('db-cheatsheet-desktop', csDesktopTextSelectors, csUiSelectors, { matrix: desktopTabletMatrix, requireVisible: true });
-    await runFixedSurfaceAudit('db-cheatsheet-mobile', csMobileTextSelectors, csUiSelectors, { matrix: mobileMatrix, requireVisible: true });
+    await runFixedSurfaceAudit('db-cheatsheet', csTextSelectors, csUiSelectors, { matrix: stage4Matrix, requireVisible: true });
 
     // 8c. Database -> Final-term -> Tests (Mock Test 1) + Live Check + Mid-term switch + 10-combo WCAG
     await page.setViewportSize({ width: 1280, height: 800 });
