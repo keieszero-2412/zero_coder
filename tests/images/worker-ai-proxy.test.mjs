@@ -491,3 +491,87 @@ test('AI proxy rate limiter binding rejects before any upstream call or KV count
   assert.equal(upstream, 0);
   assert.equal(kv.puts, 0);
 });
+
+test('Worker /v1/ai/chat falls back Groq -> Gemini -> OpenRouter (31b then 26b) and skips cooled slots via KV', async () => {
+  const fakeKv = createFakeKv();
+  let fakeNow = 200000;
+  const env = makeEnv({
+    AI_STATE_KV: fakeKv,
+    GROQ_API_KEY: 'secret-groq-k0',
+    GEMINI_API_KEY: 'secret-gemini-k0',
+    OPENROUTER_API_KEY: 'secret-openrouter-k0',
+  });
+
+  const calls = [];
+  let failOpenRouterPrimary = false;
+  const fetcher = async (url, init) => {
+    const u = String(url);
+    const body = JSON.parse(init.body);
+    const model = u.includes('generativelanguage.googleapis.com') ? 'gemini-3-flash-preview' : body.model;
+    calls.push({ url: u, model, auth: init.headers.Authorization || null, gKey: init.headers['x-goog-api-key'] || null });
+
+    if (u.includes('api.groq.com')) {
+      return new Response('{}', { status: 429, headers: { 'Retry-After': '30' } });
+    }
+    if (u.includes('generativelanguage.googleapis.com')) {
+      return new Response('{}', { status: 500 });
+    }
+    if (u === 'https://openrouter.ai/api/v1/chat/completions') {
+      assert.equal(init.headers.Authorization, 'Bearer secret-openrouter-k0');
+      if (failOpenRouterPrimary && model === 'google/gemma-4-31b-it:free') {
+        return new Response('{}', { status: 429, headers: { 'Retry-After': '30' } });
+      }
+      return okOpenAi(`OpenRouter OK (${model})`);
+    }
+    throw new Error(`Unexpected upstream URL: ${u}`);
+  };
+
+  // Pass 1: Groq (2 models -> 429) -> Gemini (500) -> OpenRouter primary model (200)
+  const r1 = await handleAiChatRequest({
+    request: chatReq(),
+    env,
+    headers: {},
+    json: jsonResp,
+    claims: { sub: 'uid-or-1' },
+    fetcher,
+    now: () => fakeNow,
+    stateStore: createAiStateStore(env),
+  });
+  assert.equal(r1.status, 200);
+  assert.deepEqual(await r1.json(), {
+    content: 'OpenRouter OK (google/gemma-4-31b-it:free)',
+    provider: 'openrouter',
+    model: 'google/gemma-4-31b-it:free',
+  });
+  assert.deepEqual(
+    calls.map((c) => c.model),
+    ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'gemini-3-flash-preview', 'google/gemma-4-31b-it:free']
+  );
+
+  // Pass 2 (fresh store, +1s): KV cooldown skips Groq & Gemini directly to OpenRouter,
+  // and primary OpenRouter 429 falls back to google/gemma-4-26b-a4b-it:free
+  calls.length = 0;
+  fakeNow += 1000;
+  failOpenRouterPrimary = true;
+  const r2 = await handleAiChatRequest({
+    request: chatReq(),
+    env,
+    headers: {},
+    json: jsonResp,
+    claims: { sub: 'uid-or-1' },
+    fetcher,
+    now: () => fakeNow,
+    stateStore: createAiStateStore(env),
+  });
+  assert.equal(r2.status, 200);
+  assert.deepEqual(await r2.json(), {
+    content: 'OpenRouter OK (google/gemma-4-26b-a4b-it:free)',
+    provider: 'openrouter',
+    model: 'google/gemma-4-26b-a4b-it:free',
+  });
+  assert.deepEqual(
+    calls.map((c) => c.model),
+    ['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free'],
+    'Cooled Groq & Gemini slots must be skipped via KV cooldown'
+  );
+});
