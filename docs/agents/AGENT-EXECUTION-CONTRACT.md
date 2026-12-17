@@ -257,3 +257,128 @@ Scoped Approval Gate any required out-of-scope fix stops only that item as
   - `CONTENT PENDING`: Functional scope separated from unprovided domain content;
     never counted as `PASS` for content completion.
 
+## 12. Active task contract: Database Tests Quiz 9–12 and Gen Quiz 9–12
+
+**Added:** 2026-12-17 on owner request. This section is the shared part of every
+phase prompt for this task; each phase prompt only names the phase (A–E) and its
+specific work. Sections 1–11 still apply; where this section is more specific, it
+wins for this task only.
+
+### 12.1 Goal and scope
+
+Add five SQL sets to the final-term Database Tests (`term: "final"`): Quiz 9 (CTE,
+10 questions), Quiz 10 (JOIN and filtering, 10), Quiz 11 (aggregate functions,
+10), Quiz 12 (window functions, 15 = 10 regular + 5 Bonus), and Gen Quiz 9–12
+(10 = 5 regular + 5 Bonus). Total 55 questions; the final term goes from 74
+questions / 5 groups to 129 questions / 10 groups. Work is split into Phases A–E;
+a phase prompt assigns exactly one phase and the agent MUST NOT do work of
+another phase.
+
+| Phase | Work | Final-term question count after the phase |
+|---|---|---|
+| A | Git baseline, GitNexus index, exam-id answer-loader registry; no new sets | 74 |
+| B | Quiz 9, 10, 11 with tie-break fixes | 104 |
+| C | Quiz 12 (15 questions, visible "reconstructed" note) | 119 |
+| D | Gen Quiz 9–12 (Bonus copies with independent ids and state) | 129 |
+| E | Full verification: E2E, mobile, six themes, build, lint, ledger | 129 |
+
+### 12.2 Authoritative sources (read in full before working)
+
+1. `AGENTS.md`, this contract, `.agents/rules/phase-execution.md`,
+   `.agents/rules/agent-workflow.md`, `.agents/skills/INDEX.md`, and the latest
+   entries of `docs/agents/phase-ledger.md`.
+2. Patterns to follow: `src/data/database/quiz5.json`,
+   `src/data/database/quiz5Answers.js`, `tests/sql/quiz5-and-midterm.test.mjs`,
+   `tests/sql/fixtures/quiz-5-reference-sql.json`.
+3. Read-only course sources in `/Users/zero/Desktop/FTU/3.1/DATABASE` (Quiz
+   folder and Lecture 12), as named by the phase prompt.
+4. The phase prompt itself, including its question specifications and reference
+   SQL for Phases C and D.
+
+If any source cannot be read verbatim, the phase is `BLOCKED`: stop and do not
+reconstruct it from memory.
+
+### 12.3 Owner-approved decisions (MUST NOT be changed)
+
+- **D1:** one JSON file (no answers) and one dynamically imported answer module
+  per set, following Quiz 5.
+- **D2:** questions whose result depends on the order of tied rows get an extra
+  sort key in the Vietnamese prompt, the English prompt, and the answer;
+  `orderSensitive` stays `true`.
+- **D3:** date-time values use the SQLite format, e.g. `2008-06-01 00:00:00`.
+- **D4:** table names in metadata and answers use `SalesLT.X`, never `SalesLT_X`.
+- **D5:** final-term group order: Mock test 1 → Quiz 5 → Quiz 9 → Quiz 10 →
+  Quiz 11 → Quiz 12 → Gen 9–12 → Exercise 1 → 2 → 3.
+- **D6:** Quiz 9 answers come from `quiz9-cte.md`, with the added tie-break keys.
+- **D7:** Quiz 12 shows a "reconstructed from Lecture 12" note where learners
+  actually see it; the navigation bar only shows the short label.
+- **D8:** Quiz 12 has 15 questions; questions 11–15 are Bonus.
+- **D9:** the five Bonus questions appear in both Quiz 12 and Gen, with
+  `isBonus: true`, different ids, and independent solved/flag/failed-check state.
+- **D10:** Gen title "Gen Quiz 9–12 — Tổng hợp CTE, JOIN, Aggregate, Window",
+  short label "Gen 9–12".
+
+### 12.4 Preconditions and preservation
+
+- Record the Git baseline (branch, HEAD, ahead/behind, full status) at execution
+  time per A3. Never rely on a HEAD written in any document.
+- If any Cheatsheet round or the Firebase/env files of the AI proxy work
+  (`src/config/*`, `.env.*.example`, `tests/regression/env-guard*`,
+  `tests/regression/firebase-init-config*`) still have uncommitted changes, the
+  phase is `BLOCKED`: stop and do not commit them.
+- Preserve unrelated uncommitted changes, including in
+  `tests/sql/sql-playground-e2e.mjs`; edit only the lines the phase requires.
+- The course source folder is read-only: no edits, renames, or moves.
+- If an output file already exists, stop and report; do not rename it.
+
+### 12.5 Out of scope
+
+`src/utils/sql/tsqlTranspiler.js`, `src/utils/sql/sqlResultComparator.js`, the
+hint/answer thresholds in `src/utils/sql/sqlMockTestStore.js`, the Worker and R2,
+Firestore and its rules, Mid-term (`MidtermQuizWorkspace`, `midtermQuizzes.json`),
+the Cheatsheet, `package.json` and dependencies, staging and production. If one
+of these must change to finish a phase, stop, report why, and wait for approval.
+
+### 12.6 GitNexus
+
+- The repository is not indexed yet: create or refresh the index only with
+  `analyze --index-only`.
+- Before editing code, run upstream impact for the symbols being changed; warn on
+  HIGH/CRITICAL; confirm UNKNOWN callers in source.
+- Before every commit of Phases A–E, run `detect_changes(scope: all)`; handle
+  truncated or partial output, confirm only the phase's files are included, and
+  preserve changes outside the task.
+
+### 12.7 SQL data and verification method
+
+- `expectedResultSet` is produced by running the answer through `transpileTsql`
+  and SQLite WASM on `.local/sql-dbs/adventureworks.sqlite`, exactly like
+  `runSqlOnDb` in `tests/sql/quiz5-and-midterm.test.mjs`. `examples` are those
+  rows (at most 5).
+- Tie check: every answer with `LIMIT` is re-run 24 times with `random()`
+  appended to the outer `ORDER BY` and to the `ORDER BY` inside `OVER(...)` of
+  `ROW_NUMBER` (not `RANK`/`DENSE_RANK`, which would change their meaning); the
+  result MUST NOT change.
+- Each question has at least two wrong queries (for example a missing tie-break
+  key, a reversed sort, a wrong column) that `compareSqlResultSets` rejects.
+- Quiz 9–11 results are also compared independently with the LMS examples copied
+  from the course sources; Quiz 12 and Gen use the meaning assertions listed in
+  their phase prompts.
+- Follow TDD: write the test, see it fail, then implement. Do not weaken or skip
+  assertions, reduce test scope, or change method because a run is slow.
+
+### 12.8 Commit authorization
+
+For this task only, the owner authorizes exactly one local commit per phase,
+containing only that phase's files, as a conventional commit in English. No
+push, merge, rebase, or deploy. Fix commits in Phase E follow the Phase E prompt.
+
+### 12.9 Conflicts and reporting
+
+A conflict between a phase prompt, this contract, the rules, or the actual code
+means stop and report; do not pick the convenient option, and drop any
+self-proposed plan that differs from the phase prompt. The phase report follows
+section 9 and A7 and is written in Vietnamese; it adds GitNexus impact and
+`detect_changes` results, the unique test count per command (without summing
+overlapping suites), Red-before-Green evidence, and the commit hash. Each phase
+appends one entry to `docs/agents/phase-ledger.md`.
