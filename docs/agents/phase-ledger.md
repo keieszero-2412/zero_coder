@@ -1,5 +1,23 @@
 # ZeroCoder sequential phase ledger
 
+## GĐ6 Phase E — Kiểm chứng tổng Quiz 9–12 & Gen Quiz 9–12 (A–E) — **`PASS`** (2026-12-18)
+
+- **Bảng trước / sau (Database Final-term Tests):**
+  - Trước GĐ6: `74` câu / `5` nhóm (Mock Test 1: 15, Quiz 5: 10, Exercise 1: 7, Exercise 2: 30, Exercise 3: 12).
+  - Sau GĐ6 (A–D): `129` câu / `10` nhóm (+Quiz 9: 10, +Quiz 10: 10, +Quiz 11: 10, +Quiz 12: 15 [5 Bonus `q11–q15`, ghi chú D7 `reconstructedNote`], +Gen 9–12: 10 [5 Bonus `q04/05/08/09/10`]).
+- **Danh sách commit GĐ6 (`d02f04c` → `main`):**
+  - Phase A: `88185ce` (`refactor(sql): load database test answers through an exam-id registry`)
+  - Phase B: `1affaf4` (`feat(database): add Quiz 9-11 SQL sets with tie-safe ordering`)
+  - Phase C: `e0404cc` (`feat(database): add Quiz 12 window-function set with bonus questions`)
+  - Phase D: `802aad6` (`feat(database): add Gen Quiz 9-12 mixed practice set`)
+  - Phase E (E2E): `30f4166` (`test(sql): extend E2E for Quiz 9-12 and Gen Phase E verification`) + commit ledger Phase E này.
+- **Kết quả kiểm chứng Phase E:**
+  - `16` file `tests/sql/*.test.mjs` (`VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true`): `79 PASS / 0 FAIL / 1 SKIP` (thiếu `.local/sql-dbs/fidelity-report.json`).
+  - `tests/regression/firebase-init-config.test.mjs`: `1 PASS / 0 FAIL`; `tests/regression/phase5-regression.test.mjs`: `8 PASS / 0 FAIL`; `tests/regression/env-guard.test.mjs`: `38/39 PASS` (1 fail tĩnh đã biết `BL-01` do `.claude/worktrees/ai-proxy-staging-config/` chưa xóa theo quy tắc).
+  - `npm run lint`: `0` errors (`225` warnings); `node tools/agents/check-config.mjs`: `0` errors; `VITE_APP_ENV=production npm run build`: `PASS` (`1.27s`), toàn bộ 8 module đáp án + `midtermQuizKeys` tách chunk lazy riêng (`leaks: 0` trên 55 đáp án mới trong `DatabaseTestsView-*`, `index-*`, `SqlPlaygroundView-*`).
+  - `node tests/sql/sql-playground-e2e.mjs`: `SQL_PLAYGROUND_E2E: PASS` (`2m33s`, `0` console/page/4xx/5xx/409 errors, `typeB=0`), phủ Run+Check PASS & 3x wrong Show answer trên Quiz 9, 10, 11, 12, Gen + 10-group nav trên desktop (`1280×800`) và mobile (`375×812`) cả 6 themes (`nav-desktop-1280-*.png`, `nav-mobile-375-*.png`).
+- **Hạng mục `NOT VERIFIED`:** Gõ bộ gõ IME tiếng Việt thật và kiểm trên thiết bị di động vật lý thật (chỉ kiểm trên headless Chrome desktop/mobile viewport).
+
 ## GĐ6 Phase D — Bổ sung Gen Quiz 9–12 (10 câu, 5 Bonus; kỳ cuối 119 → 129 câu) — **`PASS`** (2026-12-18)
 
 - **Phạm vi & files chính:**
