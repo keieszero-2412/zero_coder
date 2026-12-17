@@ -1,5 +1,22 @@
 # ZeroCoder sequential phase ledger
 
+## GĐ7 (Phụ lục 6 — `OPS-D9`) — K1 Show answer dạng diff & K2 Debug SQL sửa thật — **`PASS`** (2026-12-18)
+
+- **Thay đổi có chủ đích so với quyết định đã duyệt (PL-14/12):**
+  1. PL-14/12 §6.4 ("chỉ đọc có nút Copy, không ghi đè editor"): nút `Show answer` / `Xem đáp án tham khảo` nay nằm ở thanh tiêu đề sticky `Problem Description`, đồng thời mở **view diff** (`Compare with answer` / `So sánh với đáp án`) qua `AiFixReviewBar` (`Accept` / `Reject`) mà **không** tự ghi đè editor cho tới khi người học bấm `Accept` (chưa đánh dấu `Solved`).
+  2. Luật anti-spoiler `mode: 'test'` trong `src/config/aiService.js` được nới **chỉ cho `intent: 'debug'`** (nút `Debug SQL`): trả lời tiếng Việt gồm phần chẩn đoán **Gợi ý** + câu SQL hoàn chỉnh sửa tối thiểu trong một khối ```` ```sql ```` và stage diff theo `TEST_MODE_MANUAL_APPLY_POLICY` ngay từ lần đầu; chat tự do giữ nguyên `ANTI-SPOILER TEST MODE RULES`. Theo `PL6-P3`: editor trống hoặc chỉ có comment (`--`, `/* */`) hiển thị `"Enter your SQL query before using Debug."` với `0` request AI. Theo `PL6-P6`: Mock Test / Quiz dùng nhãn tiếng Anh (`Show answer` / `Hide answer` / `Loading answer...` / `Compare with answer` / `Your SQL already matches the answer`), Practice giữ nhãn tiếng Việt.
+- **Files K1 & K2 & Test (`11` files):**
+  - K1: `src/components/AiFixReviewBar.jsx`, `src/components/database/SqlMockTestWorkspace.jsx`, `src/styles/database-tests.css`.
+  - K2: `src/utils/aiCodeStaging.js` (`hasExecutableSql`), `src/config/aiService.js` (`intent`), `src/components/LearningAIChat.jsx` (`hasExecutableSql` guard + `TEST_MODE_MANUAL_APPLY_POLICY`), `src/components/database/SqlMockTestWorkspace.jsx` (`debugPrompt`).
+  - Tests: `tests/ai/ai-service-rules.test.mjs`, `tests/ai/ai-code-staging.test.mjs`, `tests/sql/sql-playground-e2e.mjs`, `tests/ai/ai-panel-e2e.mjs`.
+- **Kết quả kiểm tra:**
+  - `18` file unit (`16` `tests/sql/*.test.mjs` + `tests/ai/ai-service-rules.test.mjs` + `tests/ai/ai-code-staging.test.mjs`, `VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true`): PASS (`0` fail, `1` skip baseline `sqlite-wasm-fidelity.test.mjs`).
+  - `npm run lint`: `0` errors (`225` warnings, không tăng so với baseline); `node tools/agents/check-config.mjs`: `0` errors.
+  - `VITE_APP_ENV=production npm run build`: `PASS` (`1.37s`), 8 module `*Answers*` + `midtermQuizKeys` vẫn tách chunk lazy riêng (`leaks: 0`).
+  - `node tests/sql/sql-playground-e2e.mjs`: `SQL_PLAYGROUND_E2E: PASS` (`2m36s`, K1 sticky header + diff + Quiz 10 + Quiz 12 Bonus + Practice + 6 themes desktop `1280×800` & mobile `390×844` + screenshots).
+  - `node tests/ai/ai-panel-e2e.mjs`: `AI_PANEL_E2E: PASS` (`36s`, PL6-P3 0-request guards, K2 oversized & 1→4 line Debug SQL staging, free chat anti-spoiler).
+- **`NOT VERIFIED`:** Gọi AI thật qua Worker proxy production/staging (chỉ kiểm qua mock upstream local trong `ai-panel-e2e.mjs`).
+
 ## GĐ6 Phase E — Kiểm chứng tổng Quiz 9–12 & Gen Quiz 9–12 (A–E) — **`PASS`** (2026-12-18)
 
 - **Bảng trước / sau (Database Final-term Tests):**

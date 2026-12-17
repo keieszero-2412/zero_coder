@@ -427,3 +427,49 @@ test('H1: LearningAIChat and AIAssistant scope storage writes to request keys an
   assert.ok(assistantSrc.includes('activeSessionKeyRef.current === reqSessionKey'), 'AIAssistant guards async UI updates by active session key');
   assert.equal(assistantSrc.includes('}, [messages, problemId, uid]);'), false, 'AIAssistant must not run cross-problem save effect');
 });
+
+test('PL6 K2: database test-mode Debug intent returns complete minimally-fixed SQL while free chat stays hint-first', () => {
+  const baseArgs = {
+    course: 'database',
+    mode: 'test',
+    notebookTitle: 'MockTest1 · Q1',
+    cellCode: 'SELECT TOP 5 Name FROM SalesLT.Product;',
+    outputText: 'NOT MATCHED: Row count mismatch',
+    contextLabel: 'SQL Mock Test 1 · Q1',
+    questionPrompt: 'List Red products with ListPrice > 1000',
+  };
+
+  const debugPromptSys = buildLearningSystemPrompt({ ...baseArgs, intent: 'debug' });
+  assert.equal(
+    debugPromptSys.includes('Do NOT dump a complete final SQL solution'),
+    false,
+    'PL6 K2: test-mode Debug intent must allow returning the complete fixed SQL'
+  );
+  assert.ok(
+    debugPromptSys.includes('Gợi ý') && /complete minimally-fixed SQL/i.test(debugPromptSys),
+    'PL6 K2: Debug prompt must ask for Gợi ý diagnosis + complete minimally-fixed SQL'
+  );
+  assert.ok(
+    debugPromptSys.includes('Never fabricate hidden expected output rows or reference SQL'),
+    'PL6 K2: Debug prompt must keep anti-fabrication rule'
+  );
+
+  const freeChatSys = buildLearningSystemPrompt(baseArgs);
+  assert.ok(
+    freeChatSys.includes('Do NOT dump a complete final SQL solution'),
+    'PL6 K2: Free chat in test mode must remain hint-first'
+  );
+
+  const learnSys = buildLearningSystemPrompt({ ...baseArgs, mode: 'learn' });
+  assert.ok(learnSys.includes('LEARN PLAYGROUND MODE RULES'), 'Learn mode prompt unchanged');
+
+  const wsSrc = readFileSync(
+    join(process.cwd(), 'src', 'components', 'database', 'SqlMockTestWorkspace.jsx'),
+    'utf8'
+  );
+  assert.equal(
+    wsSrc.includes('chỉ gợi ý sửa tối thiểu'),
+    false,
+    'PL6 K2: SqlMockTestWorkspace debugPrompt must not restrict AI to hints only'
+  );
+});

@@ -259,7 +259,7 @@ body.theme-amber .zc-db-tests-view {
 }
 
 .zc-db-test-prompt-pane {
-  padding: 1rem 1.1rem;
+  padding: 0 1.1rem 1rem;
   border-right: 1px solid var(--border-color);
   background: var(--bg-surface);
   overflow-y: auto;
@@ -280,16 +280,28 @@ body.theme-amber .zc-db-tests-view {
 }
 
 .zc-db-problem-section-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0 !important;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0 0.6rem !important;
   margin: 0 !important;
   border: none !important;
-  background: transparent !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  background: var(--bg-surface) !important;
   color: var(--text-primary);
   font-size: 0.92rem;
   font-weight: 700;
+}
+
+.zc-db-problem-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
 }
 
 .zc-db-problem-title-row {
@@ -1333,7 +1345,19 @@ body.theme-amber .zc-db-tests-view {
 }
 
 .zc-db-answer-toggle-btn {
-  align-self: flex-start;
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-color: var(--accent-primary) !important;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 480px) {
+  .zc-db-answer-toggle-btn {
+    padding: 0.24rem 0.55rem;
+    font-size: 0.75rem;
+  }
 }
 
 .zc-db-answer-box {
@@ -1388,7 +1412,8 @@ body.theme-amber .zc-db-tests-view {
   word-break: break-word;
 }
 
-.zc-db-answer-missing {
+.zc-db-answer-missing,
+.zc-db-answer-matches {
   padding: 0.65rem 0.85rem;
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--db-test-control-border);

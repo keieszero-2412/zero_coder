@@ -16,6 +16,18 @@ export function normalizeLineEndings(text) {
   return String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 }
 
+/**
+ * Returns true if the SQL editor contains any statement/token beyond
+ * whitespace, single-line (`--`) comments, and block comments.
+ */
+export function hasExecutableSql(sql) {
+  const cleaned = normalizeLineEndings(sql)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/--[^\n]*/g, '')
+    .trim();
+  return cleaned.length > 0;
+}
+
 const LANG_ALIASES = {
   sql: new Set(['sql', 'tsql', 'mssql', 'sqlite', 'postgresql', 'mysql', '']),
   python: new Set(['python', 'py', 'python3', '']),

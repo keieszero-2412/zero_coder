@@ -5,6 +5,7 @@ import os from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { getDestinationUrl } from '../../src/utils/termRouting.js';
+import { computeLineDiff } from '../../src/utils/aiCodeStaging.js';
 import { SQL_WORKSPACE_DB_NAME, SQL_WORKSPACE_STORE } from '../../src/utils/sql/sqlWorkspaceDb.js';
 import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-local-r2.mjs';
 
@@ -1300,14 +1301,48 @@ async function main() {
     const preClickDomText = await page.locator('[data-testid="db-mock-test-workspace"]').innerText();
     assert.equal(preClickDomText.includes("Color = 'Red' AND ListPrice > 1000"), false, 'H3: DOM must not contain answer SQL before click');
 
-    // Click Show Answer -> chunk loads, read-only SQL box renders, Copy works, editor & Solved untouched
-    assert.equal(
-      ((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(),
-      'Show answer',
-      'Mock Test reveal button must say Show answer'
-    );
+    // PL6 K1: Show answer sits inside sticky Problem Description header and stays visible in viewport both scrolled and at top (scrollTop = 0)
+    const k1HeaderGeomScrolled = await page.evaluate(() => {
+      const pane = document.querySelector('.zc-db-test-prompt-pane');
+      const header = document.querySelector('.zc-db-problem-section-header');
+      const title = document.querySelector('.zc-db-problem-section-title');
+      const btn = document.querySelector('[data-testid="db-test-reveal-answer-btn"]');
+      const pRect = pane.getBoundingClientRect();
+      const tRect = title.getBoundingClientRect();
+      const bRect = btn.getBoundingClientRect();
+      return {
+        inHeader: Boolean(header?.contains(btn)),
+        inPaneViewport: bRect.top >= pRect.top - 1 && bRect.bottom <= pRect.bottom + 1 && bRect.right <= pRect.right + 1,
+        noTitleOverlap: bRect.left >= tRect.right - 1,
+        btnText: (btn?.innerText || '').trim(),
+      };
+    });
+    assert.equal(k1HeaderGeomScrolled.inHeader, true, 'PL6 K1: Show answer button must sit inside sticky Problem Description header');
+    assert.equal(k1HeaderGeomScrolled.inPaneViewport, true, 'PL6 K1: Sticky Show answer button must stay inside prompt pane viewport when scrolled');
+    assert.equal(k1HeaderGeomScrolled.noTitleOverlap, true, 'PL6 K1: Show answer button must not overlap Problem Description title');
+    assert.equal(k1HeaderGeomScrolled.btnText, 'Show answer', 'Mock Test reveal button must say Show answer');
+
+    await page.evaluate(() => {
+      const pane = document.querySelector('.zc-db-test-prompt-pane');
+      if (pane) pane.scrollTop = 0;
+    });
+    const k1HeaderGeomTop = await page.evaluate(() => {
+      const pane = document.querySelector('.zc-db-test-prompt-pane');
+      const btn = document.querySelector('[data-testid="db-test-reveal-answer-btn"]');
+      const pRect = pane.getBoundingClientRect();
+      const bRect = btn.getBoundingClientRect();
+      return {
+        scrollTop: pane.scrollTop,
+        inPaneViewport: bRect.top >= pRect.top - 1 && bRect.bottom <= pRect.bottom + 1 && bRect.right <= pRect.right + 1,
+      };
+    });
+    assert.equal(k1HeaderGeomTop.scrollTop, 0);
+    assert.equal(k1HeaderGeomTop.inPaneViewport, true, 'PL6 K1: Show answer button must be visible at top without scrolling');
+
+    // Click Show Answer -> chunk loads, read-only SQL box renders, Compare with answer diff bar renders, editor & Solved untouched
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
     await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
     assert.equal(
       ((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(),
       'Hide answer',
@@ -1315,18 +1350,108 @@ async function main() {
     );
     assert.ok(answerChunkRequests.length >= 1, 'H3: Clicking Show Answer must request lazy answer chunk');
     const q1ReferenceSql = mockTest1RefFixture['db-mock1-q01'];
+    const expectedQ1Diff = computeLineDiff('SELECT 3 AS WrongCol;', q1ReferenceSql);
+    assert.ok(
+      ((await page.locator('[data-testid="ai-fix-review-bar"] .zc-ai-review-title').innerText()) || '').includes('Compare with answer'),
+      'PL6 K1: Diff bar must use Compare with answer title'
+    );
+    assert.equal(
+      ((await page.locator('[data-testid="ai-fix-review-bar"] .zc-ai-stat-add').innerText()) || '').trim(),
+      `+${expectedQ1Diff.stats.added}`
+    );
+    assert.equal(
+      ((await page.locator('[data-testid="ai-fix-review-bar"] .zc-ai-stat-rem').innerText()) || '').trim(),
+      `-${expectedQ1Diff.stats.removed}`
+    );
+    assert.equal(await page.locator('[data-testid="ai-fix-destructive-warning"]').count(), 0, 'PL6 K1: Answer diff must not show Large rewrite warning');
     const answerCodeText = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
     assert.equal(
       answerCodeText,
       q1ReferenceSql,
       'H3: Revealed Q1 answer <code> must match fixture 1-to-1 including whitespace and newlines'
     );
+
+    // PL6 K1 visual check across all 6 themes on desktop (1280x800) & mobile (390x844) + GD7 screenshots
+    const gd7ScreenshotDir = process.env.GD7_SCREENSHOT_DIR || '';
+    if (gd7ScreenshotDir) {
+      mkdirSync(gd7ScreenshotDir, { recursive: true });
+    }
+    const k1VisualCombos = [
+      ...themes.map((t) => ({ theme: t, name: 'desktop-1280', width: 1280, height: 800 })),
+      ...themes.map((t) => ({ theme: t, name: 'mobile-390', width: 390, height: 844 })),
+    ];
+    for (const combo of k1VisualCombos) {
+      await page.setViewportSize({ width: combo.width, height: combo.height });
+      await page.evaluate((t) => { document.body.className = `theme-${t}`; }, combo.theme);
+      await page.waitForTimeout(80);
+      const k1VisualAudit = await page.evaluate(() => {
+        const hdr = document.querySelector('.zc-db-problem-section-header');
+        const titleEl = document.querySelector('.zc-db-problem-section-title');
+        const btnEl = document.querySelector('[data-testid="db-test-reveal-answer-btn"]');
+        const hRect = hdr.getBoundingClientRect();
+        const tRect = titleEl.getBoundingClientRect();
+        const bRect = btnEl.getBoundingClientRect();
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+          noOverlap: bRect.left >= tRect.right - 1,
+          btnFitsHeader: bRect.right <= hRect.right + 2 && bRect.bottom <= hRect.bottom + 2,
+        };
+      });
+      assert.equal(k1VisualAudit.overflowX, false, `PL6 K1 [${combo.theme}/${combo.name}] must not overflow horizontally`);
+      assert.equal(k1VisualAudit.noOverlap, true, `PL6 K1 [${combo.theme}/${combo.name}] Show answer button must not overlap title`);
+      assert.equal(k1VisualAudit.btnFitsHeader, true, `PL6 K1 [${combo.theme}/${combo.name}] Show answer button must stay inside header`);
+      if (gd7ScreenshotDir && (combo.theme === 'midnight' || combo.theme === 'daylight')) {
+        await page.screenshot({ path: join(gd7ScreenshotDir, `k1-${combo.name}-${combo.theme}.png`) });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+
     await page.click('[data-testid="db-test-copy-answer-btn"]');
     const copiedAnswer = await page.evaluate(() => navigator.clipboard.readText());
     assert.equal(copiedAnswer, q1ReferenceSql, 'H3: Copy answer button must copy exact Q1 SQL');
     const editorAfterReveal = await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').innerText();
     assert.ok(editorAfterReveal.includes('SELECT 3 AS WrongCol;'), 'H3: Revealing/copying answer must not overwrite editor');
     assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'H3: Revealing/copying answer must not mark Solved');
+
+    // PL6 K1: Reject closes diff bar & keeps editor byte-for-byte
+    await page.click('[data-testid="ai-fix-reject"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
+    assert.equal((await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').innerText()).trim(), 'SELECT 3 AS WrongCol;', 'PL6 K1: Reject keeps editor unchanged');
+
+    // PL6 K1: Reopen -> switch to Q2 clears diff -> back to Q1 -> Accept puts answer into editor without Solved
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { state: 'detached', timeout: 5000 });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    await page.click('[data-testid="db-test-next-btn"]');
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').count(), 0, 'PL6 K1: Switching question clears Q1 diff');
+    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Q2 counter must be independent from Q1');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: Q2 Show Answer must stay hidden');
+    await page.click('[data-testid="db-test-prev-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    await page.click('[data-testid="ai-fix-accept"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
+    const q1AcceptedText = await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').innerText();
+    assert.ok(q1AcceptedText.includes("Color = 'Red'") && q1AcceptedText.includes('ListPrice > 1000'), 'PL6 K1: Accept puts Q1 answer into editor');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'PL6 K1: Accept alone must not mark Solved');
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
+    // PL6 K1: After Accept, panel already reports matching SQL; toggling Hide -> Show answer again shows notice & no diff bar
+    await page.waitForSelector('[data-testid="db-test-answer-matches"]', { timeout: 5000 });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"]', { state: 'detached', timeout: 5000 });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-matches"]', { timeout: 5000 });
+    assert.ok(
+      ((await page.locator('[data-testid="db-test-answer-matches"]').innerText()) || '').includes('Your SQL already matches the answer'),
+      'PL6 K1: Already matching SQL must display English match notice'
+    );
+    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').count(), 0, 'PL6 K1: Already matching SQL must not show diff bar');
 
     // Edit draft + Reset + reload -> counter remains unlocked; Q2 remains independent (0)
     await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
@@ -1342,21 +1467,7 @@ async function main() {
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 15000 });
     await page.waitForSelector('[data-testid="db-test-hint-box"]', { timeout: 5000 });
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
-    await page.click('[data-testid="db-test-next-btn"]');
-    await page.waitForTimeout(200);
-    assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Q2 counter must be independent from Q1');
-    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'H3: Q2 Show Answer must stay hidden');
-    await page.click('[data-testid="db-test-prev-btn"]');
-    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
-
-    // Positive Check: correct Q1 SQL from the exact revealed fixture must pass and mark Solved
-    await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
-    await page.keyboard.press(SELECT_ALL_KEY);
-    await page.keyboard.press('Backspace');
-    await page.keyboard.insertText(q1ReferenceSql);
-    await page.click('[data-testid="db-test-check-btn"]');
-    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
-    await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 1, 'Solved Q1 persists across reload');
 
     // Verify Q15 shows Claude-authored reference answer verbatim after 3 failed Checks, Copy works, editor & Solved unchanged
     await page.click('[data-testid="db-test-back-btn"]');
@@ -1432,6 +1543,13 @@ async function main() {
     assert.equal(practiceDomBefore.includes('FROM SalesLT.Customer;'), false, 'B.4: answer SQL must not be in the DOM before the click');
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
     await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    assert.ok(
+      ((await page.locator('[data-testid="ai-fix-review-bar"] .zc-ai-review-title').innerText()) || '').includes('So sánh với đáp án'),
+      'PL6 K1: Practice diff bar must use Vietnamese title'
+    );
+    await page.click('[data-testid="ai-fix-reject"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
     assert.ok(practiceAnswerChunkRequests.length >= 1, 'B.4: clicking the button must request the lazy finalExercisesAnswers module');
     const practiceExpected = finalExercisesRefFixture['db-ex1-q01'];
     assert.strictEqual(
@@ -1592,14 +1710,21 @@ async function main() {
     assert.equal(((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(), 'Show answer');
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
     await page.waitForSelector('[data-testid="db-test-answer-box"] code', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    assert.ok(
+      ((await page.locator('[data-testid="ai-fix-review-bar"] .zc-ai-review-title').innerText()) || '').includes('Compare with answer'),
+      'PL6 K1: Quiz 10 diff bar must show Compare with answer'
+    );
     const q10RevealedSql = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
     assert.ok(q10RevealedSql.includes('ORDER BY soh.SalesOrderID, sod.OrderQty, p.Name, sod.SalesOrderDetailID'), 'Phase B: Quiz 10 Q1 answer must show tie-safe SQL');
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
 
-    // Phase C: Quiz 12 D7 reconstructed note + Bonus badge inside workspace
+    // Phase C: Quiz 12 D7 reconstructed note + Bonus badge inside workspace + PL6 K1 3x wrong Show answer + diff on Bonus question
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-quiz12-q11"]', { timeout: 10000 });
     await page.click('[data-testid="db-test-item-db-quiz12-q11"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
     assert.ok(
       (await page.locator('[data-testid="db-test-reconstructed-note"]').innerText()).includes('Đề soạn lại từ Lecture 12, chỉ Câu 1 là câu gốc'),
       'D7: Quiz 12 workspace must display reconstructed note'
@@ -1608,6 +1733,23 @@ async function main() {
       (await page.locator('[data-testid="db-test-problem-description"] .zc-db-test-badge.is-bonus').innerText()).includes('Bonus'),
       'D8: Quiz 12 q11 workspace must display Bonus badge'
     );
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+      await page.keyboard.press(SELECT_ALL_KEY);
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(`SELECT ${attempt} AS BadBonusQ12;`);
+      await page.click('[data-testid="db-test-check-btn"]');
+      await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    }
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    assert.strictEqual(
+      await page.locator('[data-testid="db-test-answer-box"] code').textContent(),
+      quiz12RefFixture.referenceSqlByQuestionId['db-quiz12-q11'],
+      'PL6 K1 regression: Quiz 12 Bonus q11 Show answer + diff must match fixture SQL'
+    );
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
 
     // Phase D: Solving/flagging Quiz 12 Bonus q11 must not affect its Gen Bonus copy (db-gen912-q08)
     await page.click('[data-testid="db-test-flag-btn"]');

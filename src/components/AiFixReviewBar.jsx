@@ -2,19 +2,27 @@ import React from 'react';
 import { AlertTriangle, Check, GitCompare, X } from 'lucide-react';
 import '../styles/ai-code-staging.css';
 
-export function AiFixReviewBar({ stagedFix, onAccept, onReject }) {
+export function AiFixReviewBar({
+  stagedFix,
+  onAccept,
+  onReject,
+  title = 'Reviewing AI Fix',
+  ariaLabel = 'AI Fix Review',
+  acceptLabel = 'Accept',
+  rejectLabel = 'Reject',
+}) {
   if (!stagedFix || !stagedFix.stagedCode) return null;
 
   const stats = stagedFix.diff?.stats || { added: 0, removed: 0 };
   const diffLines = Array.isArray(stagedFix.diff?.lines) ? stagedFix.diff.lines : [];
 
   return (
-    <div className="zc-ai-review-shell" role="region" aria-label="AI Fix Review">
+    <div className="zc-ai-review-shell" role="region" aria-label={ariaLabel}>
       <div className="zc-ai-review-bar" data-testid="ai-fix-review-bar">
         <div className="zc-ai-review-meta">
           <span className="zc-ai-review-title">
             <GitCompare size={14} />
-            <span>Reviewing AI Fix</span>
+            <span>{title}</span>
           </span>
           <span className="zc-ai-review-stats" aria-label="Diff line statistics">
             <span className="zc-ai-stat-add">+{stats.added}</span>
@@ -37,7 +45,7 @@ export function AiFixReviewBar({ stagedFix, onAccept, onReject }) {
             data-testid="ai-fix-accept"
           >
             <Check size={13} />
-            <span>Accept</span>
+            <span>{acceptLabel}</span>
           </button>
           <button
             type="button"
@@ -46,7 +54,7 @@ export function AiFixReviewBar({ stagedFix, onAccept, onReject }) {
             data-testid="ai-fix-reject"
           >
             <X size={13} />
-            <span>Reject</span>
+            <span>{rejectLabel}</span>
           </button>
         </div>
       </div>

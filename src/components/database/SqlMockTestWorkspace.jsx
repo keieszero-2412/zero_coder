@@ -34,6 +34,9 @@ import { buildCodeMirrorSchema, buildSqlAiContext } from '../../utils/sql/sqlUiH
 import { compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
 import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
 import { loadDatabaseTestAnswer } from '../../utils/sql/databaseAnswerLoaders';
+import { computeLineDiff } from '../../utils/aiCodeStaging';
+
+const normalizeSqlNewlines = (val) => String(val ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
 const DatabaseCheatsheetViewLazy = lazy(() =>
   import('./DatabaseCheatsheetView').then((m) => ({ default: m.DatabaseCheatsheetView }))
@@ -201,13 +204,22 @@ export function SqlMockTestWorkspace({
 
   const handleAcceptStagedSql = () => {
     if (!stagedFix) return;
-    onChangeDraft(question.id, stagedFix.stagedCode);
+    const isAnswerDiff = stagedFix.source === 'answer';
+    const nextSql = stagedFix.stagedCode;
+    onChangeDraft(question.id, nextSql);
     setStagedFixState(null);
+    if (isAnswerDiff) {
+      setRevealedAnswerState((prev) =>
+        prev && prev.questionId === question.id ? { ...prev, alreadyMatches: true } : prev
+      );
+    }
   };
 
   const handleRejectStagedSql = () => {
     if (!stagedFix) return;
-    onChangeDraft(question.id, stagedFix.originalCode);
+    if (stagedFix.source !== 'answer') {
+      onChangeDraft(question.id, stagedFix.originalCode);
+    }
     setStagedFixState(null);
   };
 
@@ -321,11 +333,43 @@ export function SqlMockTestWorkspace({
     }
   };
 
+  const openAnswerDiff = (sqlAnswer) => {
+    const baseSql = stagedFix && stagedFix.source !== 'answer' ? stagedFix.originalCode : draftSql;
+    if (normalizeSqlNewlines(baseSql) === normalizeSqlNewlines(sqlAnswer)) {
+      if (stagedFix) {
+        setStagedFixState(null);
+      }
+      return { alreadyMatches: true };
+    }
+    const diff = computeLineDiff(baseSql, sqlAnswer);
+    setStagedFix({
+      source: 'answer',
+      originalCode: baseSql,
+      stagedCode: sqlAnswer,
+      diff,
+      isDestructiveRewrite: false,
+    });
+    return { alreadyMatches: false };
+  };
+
   const handleToggleAnswer = async () => {
     if (!showAnswerButton || !question?.id || answerLoading) return;
     if (activeAnswer) {
+      if (activeAnswer.open) {
+        setRevealedAnswerState((prev) =>
+          prev && prev.questionId === question.id ? { ...prev, open: false } : prev
+        );
+        if (stagedFix?.source === 'answer') {
+          setStagedFixState(null);
+        }
+        return;
+      }
+      let alreadyMatches = false;
+      if (!activeAnswer.missing && activeAnswer.sql) {
+        alreadyMatches = openAnswerDiff(activeAnswer.sql).alreadyMatches;
+      }
       setRevealedAnswerState((prev) =>
-        prev && prev.questionId === question.id ? { ...prev, open: !prev.open } : prev
+        prev && prev.questionId === question.id ? { ...prev, open: true, alreadyMatches } : prev
       );
       return;
     }
@@ -340,11 +384,16 @@ export function SqlMockTestWorkspace({
       if (activeQuestionIdRef.current !== targetQid) {
         return;
       }
+      let alreadyMatches = false;
+      if (!missing && sqlAnswer) {
+        alreadyMatches = openAnswerDiff(sqlAnswer).alreadyMatches;
+      }
       setRevealedAnswerState({
         questionId: targetQid,
         open: true,
         sql: sqlAnswer,
         missing,
+        alreadyMatches,
       });
     } finally {
       if (activeQuestionIdRef.current === targetQid) {
@@ -519,9 +568,74 @@ export function SqlMockTestWorkspace({
         <section className="zc-db-test-prompt-pane" aria-label="Problem Description">
           <div className="problem-container zc-db-problem-container" data-testid="db-test-problem-description">
             <div className="section-header zc-db-problem-section-header">
-              <BookOpen size={17} color="var(--accent-primary)" />
-              <span>Problem Description</span>
+              <div className="zc-db-problem-section-title">
+                <BookOpen size={17} color="var(--accent-primary)" />
+                <span>Problem Description</span>
+              </div>
+              {showAnswerButton && (
+                <button
+                  type="button"
+                  className="zc-db-test-pill zc-db-answer-toggle-btn"
+                  onClick={handleToggleAnswer}
+                  disabled={answerLoading}
+                  aria-expanded={isAnswerOpen}
+                  aria-controls="db-test-answer-panel"
+                  data-testid="db-test-reveal-answer-btn"
+                >
+                  {isAnswerOpen ? <EyeOff size={14} /> : <Eye size={14} />}
+                  <span>
+                    {answerLoading
+                      ? (isPractice ? 'Đang tải đáp án...' : 'Loading answer...')
+                      : isPractice
+                        ? (isAnswerOpen ? 'Ẩn đáp án tham khảo' : 'Xem đáp án tham khảo')
+                        : (isAnswerOpen ? 'Hide answer' : 'Show answer')}
+                  </span>
+                </button>
+              )}
             </div>
+
+            {showAnswerButton && isAnswerOpen && (
+              <div
+                id="db-test-answer-panel"
+                className="zc-db-answer-section"
+                data-testid="db-test-answer-section"
+              >
+                {activeAnswer?.missing && (
+                  <div className="zc-db-answer-missing" data-testid="db-test-answer-missing">
+                    {isPractice ? 'Chưa có đáp án cho câu này' : 'No answer available for this question'}
+                  </div>
+                )}
+
+                {!activeAnswer?.missing && activeAnswer?.sql && (
+                  <>
+                    {activeAnswer.alreadyMatches && (
+                      <div className="zc-db-answer-matches" data-testid="db-test-answer-matches">
+                        {isPractice ? 'SQL hiện tại đã trùng đáp án' : 'Your SQL already matches the answer'}
+                      </div>
+                    )}
+                    <div className="zc-db-answer-box" data-testid="db-test-answer-box">
+                      <div className="zc-db-answer-head">
+                        <span>{isPractice ? 'Đáp án tham khảo (không phải đáp án chính thức)' : 'Đáp án tham khảo (SQL)'}</span>
+                        <button
+                          type="button"
+                          className="zc-db-answer-copy-btn"
+                          onClick={handleCopyAnswer}
+                          data-testid="db-test-copy-answer-btn"
+                          title="Copy SQL answer"
+                          aria-label="Copy SQL answer"
+                        >
+                          {answerCopied ? <Check size={14} /> : <Copy size={14} />}
+                          <span>{answerCopied ? 'Copied' : 'Copy'}</span>
+                        </button>
+                      </div>
+                      <pre className="zc-db-answer-pre">
+                        <code>{activeAnswer.sql}</code>
+                      </pre>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             <div className="zc-db-problem-title-row">
               <h2 className="problem-title zc-db-problem-title">{question.title}</h2>
@@ -664,56 +778,6 @@ export function SqlMockTestWorkspace({
               </div>
             )}
 
-            {showAnswerButton && (
-              <div className="zc-db-answer-section" data-testid="db-test-answer-section">
-                <button
-                  type="button"
-                  className="zc-db-test-pill zc-db-answer-toggle-btn"
-                  onClick={handleToggleAnswer}
-                  disabled={answerLoading}
-                  aria-expanded={isAnswerOpen}
-                  data-testid="db-test-reveal-answer-btn"
-                >
-                  {isAnswerOpen ? <EyeOff size={14} /> : <Eye size={14} />}
-                  <span>
-                    {answerLoading
-                      ? (isPractice ? 'Đang tải đáp án...' : 'Loading answer...')
-                      : isPractice
-                        ? (isAnswerOpen ? 'Ẩn đáp án tham khảo' : 'Xem đáp án tham khảo')
-                        : (isAnswerOpen ? 'Hide answer' : 'Show answer')}
-                  </span>
-                </button>
-
-                {isAnswerOpen && activeAnswer?.missing && (
-                  <div className="zc-db-answer-missing" data-testid="db-test-answer-missing">
-                    Chưa có đáp án cho câu này
-                  </div>
-                )}
-
-                {isAnswerOpen && !activeAnswer?.missing && activeAnswer?.sql && (
-                  <div className="zc-db-answer-box" data-testid="db-test-answer-box">
-                    <div className="zc-db-answer-head">
-                      <span>{isPractice ? 'Đáp án tham khảo (không phải đáp án chính thức)' : 'Đáp án tham khảo (SQL)'}</span>
-                      <button
-                        type="button"
-                        className="zc-db-answer-copy-btn"
-                        onClick={handleCopyAnswer}
-                        data-testid="db-test-copy-answer-btn"
-                        title="Copy SQL answer"
-                        aria-label="Copy SQL answer"
-                      >
-                        {answerCopied ? <Check size={14} /> : <Copy size={14} />}
-                        <span>{answerCopied ? 'Copied' : 'Copy'}</span>
-                      </button>
-                    </div>
-                    <pre className="zc-db-answer-pre">
-                      <code>{activeAnswer.sql}</code>
-                    </pre>
-                  </div>
-                )}
-              </div>
-            )}
-
             <div className="zc-db-engine-note">{exam.engineDisclaimer}</div>
           </div>
         </section>
@@ -743,6 +807,12 @@ export function SqlMockTestWorkspace({
             stagedFix={stagedFix}
             onAccept={handleAcceptStagedSql}
             onReject={handleRejectStagedSql}
+            title={
+              stagedFix?.source === 'answer'
+                ? (isPractice ? 'So sánh với đáp án' : 'Compare with answer')
+                : 'Reviewing AI Fix'
+            }
+            ariaLabel={stagedFix?.source === 'answer' ? 'Answer Diff Review' : 'AI Fix Review'}
           />
 
           <div
@@ -750,7 +820,7 @@ export function SqlMockTestWorkspace({
             style={{ flex: `0 0 ${Math.round(editorHeightResize.size)}px`, minHeight: '130px' }}
           >
             <CodeMirror
-              value={stagedFix ? stagedFix.stagedCode : draftSql}
+              value={stagedFix && stagedFix.source !== 'answer' ? stagedFix.stagedCode : draftSql}
               height="100%"
               placeholder="-- Write your T-SQL query here"
               theme={cmTheme}
@@ -759,12 +829,34 @@ export function SqlMockTestWorkspace({
                 editorViewRef.current = view;
               }}
               onChange={(val) => {
-                if (stagedFix) {
+                if (stagedFix && stagedFix.source !== 'answer') {
                   setStagedFixState((prev) =>
                     prev ? { ...prev, fix: { ...prev.fix, stagedCode: val } } : null
                   );
                 } else {
                   onChangeDraft(question.id, val);
+                  if (stagedFix?.source === 'answer') {
+                    const matched = normalizeSqlNewlines(val) === normalizeSqlNewlines(stagedFix.stagedCode);
+                    if (matched) {
+                      setStagedFixState(null);
+                      setRevealedAnswerState((prev) =>
+                        prev && prev.questionId === question.id ? { ...prev, alreadyMatches: true } : prev
+                      );
+                    } else {
+                      setStagedFixState((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              fix: {
+                                ...prev.fix,
+                                originalCode: val,
+                                diff: computeLineDiff(val, prev.fix.stagedCode),
+                              },
+                            }
+                          : null
+                      );
+                    }
+                  }
                 }
               }}
               basicSetup={{
@@ -823,15 +915,15 @@ export function SqlMockTestWorkspace({
                 explainLabel="Explain Prompt"
                 debugLabel="Debug SQL"
                 explainPrompt="Giải thích ngắn gọn yêu cầu bài SQL và các bảng/cột cần dùng (không đưa đáp án nguyên văn ngay nếu người dùng chỉ cần gợi ý)."
-                debugPrompt="Truy vấn SQL của mình chưa khớp kết quả mong đợi. Hãy phân tích lỗi hoặc điểm sai dựa trên schema và câu lệnh hiện tại, chỉ gợi ý sửa tối thiểu."
+                debugPrompt="Truy vấn SQL của mình chưa khớp kết quả mong đợi hoặc có lỗi. Hãy chẩn đoán ngắn gọn nguyên nhân sai theo 2 phần (Gợi ý ngắn gọn và Sửa: câu SQL hoàn chỉnh đã sửa tối thiểu trong một khối ```sql) dựa trên đề bài, schema và truy vấn hiện tại."
                 storageKeyPrefix="zerocoder_sql_mock_ai_chat"
                 course="database"
                 mode="test"
                 questionPrompt={safeQuestionPrompt}
                 onProposeFix={setStagedFix}
-                liveRawCode={stagedFix ? stagedFix.stagedCode : draftSql}
+                liveRawCode={stagedFix && stagedFix.source !== 'answer' ? stagedFix.stagedCode : draftSql}
                 getLiveRawCode={() =>
-                  stagedFix
+                  stagedFix && stagedFix.source !== 'answer'
                     ? stagedFix.stagedCode
                     : (editorViewRef.current?.state?.doc?.toString() ?? draftSql)
                 }

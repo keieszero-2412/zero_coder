@@ -887,14 +887,24 @@ export function buildLearningSystemPrompt({
   websiteContext = '',
   contextLabel = '',
   questionPrompt = '',
+  intent = '',
 } = {}) {
   const normalizedCourse = String(course || 'programming').toLowerCase();
   const normalizedMode = String(mode || 'learn').toLowerCase();
+  const normalizedIntent = String(intent || '').toLowerCase();
 
   if (normalizedCourse === 'database') {
     const testAntiSpoilerRule =
       normalizedMode === 'test'
-        ? `
+        ? normalizedIntent === 'debug'
+          ? `
+TEST MODE DEBUG SQL RULES:
+- The student clicked Debug SQL while working on a Database Mock Test query.
+- Respond in Vietnamese with two concise parts:
+  1. **Gợi ý:** Diagnose where and why the student's current SQL fails using the 5-POINT NOT MATCHED DIAGNOSIS.
+  2. **Sửa:** Return the complete minimally-fixed SQL query inside ONE \`\`\`sql code block so the student can review the diff and Apply/Accept or Reject it.
+- Never fabricate hidden expected output rows or reference SQL.`
+          : `
 ANTI-SPOILER TEST MODE RULES (STRICT):
 - The student is taking a Database Mock Test. Default to hint-first guidance: explain the requirement, point out relevant tables/columns from the schema, and guide the next step.
 - Do NOT dump a complete final SQL solution upfront unless the student explicitly asks for the full answer.
@@ -991,6 +1001,7 @@ export async function askAIForLearning(
     websiteContext,
     contextLabel: options?.contextLabel || '',
     questionPrompt: options?.questionPrompt || '',
+    intent: options?.intent || '',
   });
 
   let userMessage;

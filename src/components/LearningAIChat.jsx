@@ -14,6 +14,7 @@ import { TerminalNodeAiIcon } from './icons/TerminalNodeAiIcon';
 import {
   TEST_MODE_MANUAL_APPLY_POLICY,
   TEST_MODE_STAGING_POLICY,
+  hasExecutableSql,
   prepareStagedEdit,
 } from '../utils/aiCodeStaging';
 
@@ -429,6 +430,19 @@ export function LearningAIChat({
     const { code, output } = resolveLivePayload();
     const liveRaw = typeof getLiveRawCode === 'function' ? getLiveRawCode() : '';
 
+    if (isDebug && reqCourse === 'database' && !hasExecutableSql(liveRaw)) {
+      const guardMsg = {
+        id: nextLearningMsgId(),
+        role: 'assistant',
+        content: 'Enter your SQL query before using Debug.',
+        isNew: true,
+      };
+      appendAndPersistLearningMessage(reqPrefix, reqUid, reqTitle, guardMsg);
+      commitSessionMessage(reqSessionKey, reqPrefix, reqUid, reqTitle, guardMsg);
+      setSessionLoading(reqSessionKey, false);
+      return;
+    }
+
     try {
       const { askAIForLearning } = await import('../config/aiService');
       const { text, providerName } = await askAIForLearning(
@@ -437,18 +451,26 @@ export function LearningAIChat({
         output,
         activeCellIndex,
         [intentMessage],
-        { course: reqCourse, mode: reqMode, contextLabel, questionPrompt }
+        {
+          course: reqCourse,
+          mode: reqMode,
+          contextLabel,
+          questionPrompt,
+          intent: isDebug ? 'debug' : '',
+        }
       );
 
       const isStillSameSession = isMountedRef.current && activeSessionKeyRef.current === reqSessionKey;
       let finalContent = text;
 
       if (isDebug && onProposeFix && reqCourse === 'database') {
+        const policy = reqMode === 'test' ? TEST_MODE_MANUAL_APPLY_POLICY : TEST_MODE_STAGING_POLICY;
         const prepared = prepareStagedEdit({
           originalCode: liveRaw,
           responseText: text,
           language: 'sql',
           mode: reqMode,
+          policy,
         });
         if (prepared.canStage) {
           if (isStillSameSession) {

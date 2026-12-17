@@ -7,6 +7,7 @@ import {
   computeLineDiff,
   detectPartialSnippet,
   extractStagedCodeBlock,
+  hasExecutableSql,
   prepareStagedEdit,
 } from '../../src/utils/aiCodeStaging.js';
 
@@ -203,4 +204,43 @@ test('H2: TEST_MODE_MANUAL_APPLY_POLICY allows 1-line to 4-line SQL Apply Fix wh
   assert.equal(manualEmptyBlocked.canStage, false);
   assert.equal(manualEmptyBlocked.modeGuard.allowed, false);
   assert.ok(/trống/i.test(manualEmptyBlocked.blockedReason), 'Empty-editor reason must be Vietnamese');
+});
+
+test('PL6 K2: hasExecutableSql rejects empty and comment-only SQL and MANUAL_APPLY stages 1-to-5 line Debug fix', () => {
+  assert.equal(hasExecutableSql(''), false);
+  assert.equal(hasExecutableSql('   \n\t  '), false);
+  assert.equal(hasExecutableSql('-- single-line SQL comment'), false);
+  assert.equal(hasExecutableSql('/* block SQL comment */'), false);
+  assert.equal(hasExecutableSql('-- top comment\n/* multi\nline */\n   '), false);
+  assert.equal(hasExecutableSql('SELECT 1;'), true);
+  assert.equal(hasExecutableSql('-- header\nSELECT 1;'), true);
+  assert.equal(hasExecutableSql('/* note */ SELECT 1;'), true);
+
+  const oneLine = 'SELECT ProductID FROM SalesLT.Product;';
+  const fiveLines = [
+    'SELECT ProductID, Name, Color, ListPrice',
+    'FROM SalesLT.Product',
+    "WHERE Color = 'Red'",
+    '  AND ListPrice > 1000',
+    'ORDER BY ProductID ASC;',
+  ].join('\n');
+
+  const staged = prepareStagedEdit({
+    originalCode: oneLine,
+    responseText: `Gợi ý: thiếu cột và điều kiện lọc.\n\`\`\`sql\n${fiveLines}\n\`\`\``,
+    language: 'sql',
+    mode: 'test',
+    policy: TEST_MODE_MANUAL_APPLY_POLICY,
+  });
+  assert.equal(staged.canStage, true);
+  assert.equal(staged.stagedCode, fiveLines);
+
+  const emptyBlocked = prepareStagedEdit({
+    originalCode: '',
+    responseText: `\`\`\`sql\n${fiveLines}\n\`\`\``,
+    language: 'sql',
+    mode: 'test',
+    policy: TEST_MODE_MANUAL_APPLY_POLICY,
+  });
+  assert.equal(emptyBlocked.canStage, false);
 });

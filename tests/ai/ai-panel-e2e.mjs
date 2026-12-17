@@ -530,30 +530,44 @@ async function main() {
     });
     assert.equal(dbReopenT0Len, dbFullLen, `Reopening AI must render full history immediately at t0 (expected ${dbFullLen}, got ${dbReopenT0Len})`);
 
-    // Oversized rewrite in Mock Test 1 MUST be blocked from auto-staging (chat-only) with single Vietnamese notice
-    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT ProductID FROM SalesLT.Product -- OVERSIZED_REWRITE_MARKER');
+    // PL6-P3: Empty and comment-only editor on Debug SQL -> shows English prompt and sends ZERO AI requests
+    const aiReqCountBeforeEmpty = capturedAiRequests.length;
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', '');
     await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
     await page.waitForFunction(
-      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('gợi ý vẫn được giữ trong khung chat'),
+      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('Enter your SQL query before using Debug.'),
       null,
-      { timeout: 8000 }
+      { timeout: 5000 }
     );
-    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'Oversized rewrite in test mode must stay chat-only');
-    const oversizedChatText = await page.locator('[data-testid="db-test-ai-panel"]').innerText();
-    assert.equal(oversizedChatText.includes('Test mode allows only'), false, 'Oversized notice must not use old English text');
+    assert.equal(capturedAiRequests.length, aiReqCountBeforeEmpty, 'PL6-P3: Empty editor Debug SQL must send 0 AI requests');
+
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', '-- single line comment\n/* block comment */');
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForFunction(
+      () => {
+        const txt = document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '';
+        return txt.split('Enter your SQL query before using Debug.').length - 1 >= 2;
+      },
+      null,
+      { timeout: 5000 }
+    );
+    assert.equal(capturedAiRequests.length, aiReqCountBeforeEmpty, 'PL6-P3: Comment-only editor Debug SQL must send 0 AI requests');
+
+    // PL6 K2: Oversized & 1->4 line Debug SQL at 0 failed Checks stages diff directly -> Reject keeps original bytes, Accept updates editor
+    const oversizedOrig = 'SELECT ProductID FROM SalesLT.Product -- OVERSIZED_REWRITE_MARKER';
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', oversizedOrig);
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 8000 });
+    const lastDebugSysPrompt = capturedAiRequests[capturedAiRequests.length - 1]?.systemPrompt || '';
+    assert.equal(lastDebugSysPrompt.includes('Do NOT dump a complete final SQL solution'), false, 'PL6 K2: Debug SQL system prompt must allow complete minimal SQL fix');
+    await page.click('[data-testid="ai-fix-reject"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
     assert.equal(
-      oversizedChatText.split('gợi ý vẫn được giữ trong khung chat').length - 1,
-      1,
-      'Oversized Debug SQL must show exactly one Vietnamese notice in chat'
-    );
-    const oversizedToasts = await page.locator('[role="status"][aria-live="polite"]').allInnerTexts();
-    assert.deepEqual(
-      oversizedToasts.filter((t) => /gợi ý|vượt|apply fix|staged|localized|chỉ giữ/i.test(t)),
-      [],
-      `Oversized Debug SQL must not emit duplicate toast (toasts=${JSON.stringify(oversizedToasts)})`
+      (await getCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content')).trim(),
+      oversizedOrig,
+      'PL6 K2: Reject preserves original SQL bytes after oversized Debug SQL'
     );
 
-    // H2 E2E (Feedback #8): Q1 1-line SQL -> 4-line AI fix -> Debug SQL keeps chat-only, Apply Fix opens Confirm -> Accept/Reject (exact byte-for-byte)
     const feedback8Orig = 'SELECT TOP 5 Name, Color, ListPrice FROM SalesLT.Product;';
     await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', feedback8Orig);
     const fb8DebugPrevCount = await page.locator('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant').count();
@@ -562,20 +576,19 @@ async function main() {
       (minCount) => {
         const bubbles = document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant');
         const last = bubbles[bubbles.length - 1]?.innerText || '';
-        return bubbles.length >= minCount && last.includes('ORDER BY ListPrice DESC;') && last.includes('gợi ý vẫn được giữ trong khung chat');
+        return bubbles.length >= minCount && last.includes('ORDER BY ListPrice DESC;') && last.includes('Accept');
       },
       fb8DebugPrevCount + 1,
       { timeout: 10000 }
     );
-    const fb8LastText = await page.locator('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant').last().innerText();
-    assert.equal(fb8LastText.split('gợi ý vẫn được giữ trong khung chat').length - 1, 1, 'H2: Debug SQL 1->4 lines must emit exactly one Vietnamese notice');
-    const fb8DebugToasts = await page.locator('[role="status"][aria-live="polite"]').allInnerTexts();
-    assert.deepEqual(
-      fb8DebugToasts.filter((t) => /gợi ý|vượt|apply fix|staged|localized|chỉ giữ|khung chat/i.test(t)),
-      [],
-      `H2: Debug SQL 1->4 lines must not emit duplicate toast (toasts=${JSON.stringify(fb8DebugToasts)})`
-    );
-    assert.equal(await page.locator('[data-testid="ai-fix-review-bar"]').isVisible(), false, 'H2: Debug SQL 1->4 lines must stay chat-only');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
+    await page.click('[data-testid="ai-fix-accept"]');
+    await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
+    const afterK2Accept = await getCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content');
+    assert.ok(afterK2Accept.includes("WHERE Color = 'Red'"), 'PL6 K2: Accept applies staged 4-line SQL fix from Debug SQL');
+
+    // H2 E2E (Feedback #8): Apply Fix button in chat opens Confirm -> Reject/Accept (byte-for-byte)
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', feedback8Orig);
     const fb8ApplyBtn = page.locator('[data-testid="db-test-ai-panel"] [data-testid="ai-apply-sql-fix-btn"]').last();
     assert.equal(await fb8ApplyBtn.isDisabled(), false, 'H2: Apply Fix must be enabled for 1->4 line SQL fix');
     await fb8ApplyBtn.click();
@@ -681,7 +694,9 @@ async function main() {
     assert.ok(dbReqs[0].systemPrompt.includes('SQL_LOCAL_EDIT_MARKER'), 'Turn 1 must send live SQL_LOCAL_EDIT_MARKER');
     assert.ok(dbReqs[1].systemPrompt.includes('OVERSIZED_REWRITE_MARKER'), 'Turn 2 must send updated live OVERSIZED_REWRITE_MARKER');
     assert.ok(!dbReqs[0].systemPrompt.includes('```python'), 'Database AI prompt must NOT include python fence');
-    assert.ok(dbReqs[0].systemPrompt.includes('ANTI-SPOILER TEST MODE RULES'), 'Mock Test AI must include anti-spoiler rules');
+    assert.ok(dbReqs[0].systemPrompt.includes('TEST MODE DEBUG SQL RULES'), 'PL6 K2: Debug SQL request must use test-mode Debug SQL rules');
+    const freeChatDbReq = dbReqs.find((r) => r.userPrompt.includes('SLOW_SWITCH_MARKER'));
+    assert.ok(freeChatDbReq?.systemPrompt.includes('ANTI-SPOILER TEST MODE RULES'), 'PL6 K2: Free chat in Mock Test must still include anti-spoiler rules');
 
     for (const req of dbReqs) {
       const leakCheck = detectPromptLeaks(req.raw, forbiddenRefSqlList);
