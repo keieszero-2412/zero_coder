@@ -17,6 +17,13 @@
 			"bucket_name": "zerocoder-images-private"
 		}
 	],
+	"ratelimits": [
+		{
+			"name": "AI_RATE_LIMITER",
+			"namespace_id": "3001",
+			"simple": { "limit": 12, "period": 60 }
+		}
+	],
 	"kv_namespaces": [
 		{
 			"binding": "AI_STATE_KV",
