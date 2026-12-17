@@ -282,3 +282,212 @@ test('Worker /v1/ai/chat redacts secrets on total exhaustion and blocks SSRF AI_
   const bodyText = await res.text();
   assert.equal(bodyText.includes('super-secret-gsk-key-1234'), false, 'Response must never leak secret key');
 });
+
+// ---------------------------------------------------------------------------
+// Hardening: total deadline, reason-aware cooldown, per-slot in-flight cap.
+// ---------------------------------------------------------------------------
+
+const jsonResp = (v, s = 200) => Response.json(v, { status: s });
+const chatReq = (content = 'hi') =>
+  new Request('http://127.0.0.1:18787/v1/ai/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: [{ role: 'user', content }] }),
+  });
+const okOpenAi = (text = 'OK') =>
+  new Response(JSON.stringify({ choices: [{ message: { content: text } }] }), { status: 200 });
+const okGemini = (text = 'OK') =>
+  new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
+const hangUntilAbort = (init) =>
+  new Promise((_, reject) => {
+    init.signal.addEventListener('abort', () => {
+      const e = new Error('aborted');
+      e.name = 'AbortError';
+      reject(e);
+    });
+  });
+const slotOf = (url, init) => {
+  const u = String(url);
+  const provider = u.includes('groq') ? 'groq' : u.includes('generativelanguage') ? 'gemini' : 'openrouter';
+  const model = init.body ? JSON.parse(init.body).model || 'gemini' : '';
+  const key = init.headers.Authorization || init.headers['x-goog-api-key'];
+  return `${provider}|${model}|${key}`;
+};
+function createSlowKv(delayMs) {
+  const kv = createFakeKv();
+  const wait = () => new Promise((r) => setTimeout(r, delayMs));
+  return {
+    map: kv.map,
+    puts: 0,
+    async get(k) { await wait(); return kv.get(k); },
+    async put(k, v, o) { this.puts += 1; await wait(); return kv.put(k, v, o); },
+    async delete(k) { await wait(); return kv.delete(k); },
+  };
+}
+
+test('AI proxy returns 503 AI_TIMEOUT_BUDGET within the total budget when every provider hangs', async () => {
+  const env = makeEnv();
+  const t0 = Date.now();
+  const res = await handleAiChatRequest({
+    request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub: 'uid-hang' },
+    fetcher: (_u, init) => hangUntilAbort(init),
+    budgetMs: 700,
+  });
+  const elapsed = Date.now() - t0;
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).code, 'AI_TIMEOUT_BUDGET');
+  assert.ok(elapsed < 700 + 500, `must finish near the budget, took ${elapsed}ms`);
+});
+
+test('AI proxy does not hang on slow KV: KV work is bounded by the same deadline', async () => {
+  const env = makeEnv({ AI_STATE_KV: createSlowKv(5000), GEMINI_API_KEY: '', OPENROUTER_API_KEY: '' });
+  const t0 = Date.now();
+  const res = await handleAiChatRequest({
+    request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub: 'uid-slowkv' },
+    fetcher: async () => okOpenAi('fast upstream'),
+    budgetMs: 800,
+  });
+  const elapsed = Date.now() - t0;
+  assert.ok(elapsed < 800 + 500, `slow KV must not block past the budget, took ${elapsed}ms`);
+  assert.ok([200, 503].includes(res.status));
+});
+
+test('AI proxy error order: auth/server_error cooldowns are 503 AI_UNAVAILABLE, never 429', async () => {
+  const env = makeEnv();
+  const mem = new Map();
+  let calls = 0;
+  const fetcher = async () => { calls += 1; return new Response('{}', { status: 401 }); };
+  const r1 = await handleAiChatRequest({ request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub: 'u1' }, fetcher, isolateMemory: mem });
+  assert.equal(r1.status, 503);
+  assert.equal((await r1.json()).code, 'AI_UNAVAILABLE');
+  const firstCalls = calls;
+  const r2 = await handleAiChatRequest({ request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub: 'u2' }, fetcher, isolateMemory: mem });
+  assert.equal(r2.status, 503, 'slots cooling down for auth must not be reported as 429');
+  assert.equal((await r2.json()).code, 'AI_UNAVAILABLE');
+  assert.equal(calls, firstCalls, 'auth cooldown must skip every slot on the next request');
+
+  const r3 = await handleAiChatRequest({
+    request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub: 'u3' }, isolateMemory: new Map(),
+    fetcher: async () => new Response('{}', { status: 429, headers: { 'retry-after': '7' } }),
+  });
+  assert.equal(r3.status, 429);
+  assert.equal((await r3.json()).code, 'UPSTREAM_RATE_LIMITED');
+});
+
+for (const [status, cooldownMs] of [[401, 600000], [500, 30000]]) {
+  test(`AI proxy cools down only the failing provider:model:keySlot on ${status} for ${cooldownMs}ms`, async () => {
+    const env = makeEnv({ GROQ_API_KEY: 'shared-groq-key', GEMINI_API_KEY: '', OPENROUTER_API_KEY: '' });
+    const mem = new Map();
+    let clock = 1_000_000;
+    const seen = [];
+    const warns = [];
+    const origWarn = console.warn;
+    console.warn = (...a) => warns.push(a.join(' '));
+    try {
+      const fetcher = async (url, init) => {
+        const model = JSON.parse(init.body).model;
+        seen.push(model);
+        return model === 'qwen/qwen3.8-27b' ? new Response('{}', { status }) : okOpenAi('second model ok');
+      };
+      const run = (sub) => handleAiChatRequest({
+        request: chatReq('secret prompt body'), env, headers: {}, json: jsonResp, claims: { sub }, fetcher, isolateMemory: mem, now: () => clock,
+      });
+      assert.equal((await run('a')).status, 200);
+      assert.deepEqual(seen, ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b']);
+      seen.length = 0; clock += 1000;
+      assert.equal((await run('b')).status, 200);
+      assert.deepEqual(seen, ['openai/gpt-oss-120b'], 'same key on another model stays usable');
+      seen.length = 0; clock += cooldownMs;
+      assert.equal((await run('c')).status, 200);
+      assert.deepEqual(seen, ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b'], 'slot retried after cooldown expires');
+    } finally {
+      console.warn = origWarn;
+    }
+    const logs = warns.join('\n');
+    assert.ok(logs.includes('ai_upstream_error'));
+    assert.equal(logs.includes('shared-groq-key'), false, 'logs must not contain keys');
+    assert.equal(logs.includes('secret prompt body'), false, 'logs must not contain message content');
+  });
+}
+
+test('AI proxy concurrency: 30 users, in-flight <= 4 per slot, no new calls to a slot after its cooldown is recorded', async () => {
+  const kv = createSlowKv(40);
+  const env = makeEnv({ AI_STATE_KV: kv });
+  const mem = new Map();
+  const inflight = new Map();
+  const peak = new Map();
+  const cooled = new Set();
+  let violations = 0;
+  let groqCalls = 0;
+  let release;
+  const barrier = new Promise((r) => { release = r; });
+  const fetcher = async (url, init) => {
+    const slot = slotOf(url, init);
+    if (cooled.has(slot)) violations += 1;
+    inflight.set(slot, (inflight.get(slot) || 0) + 1);
+    peak.set(slot, Math.max(peak.get(slot) || 0, inflight.get(slot)));
+    try {
+      if (String(url).includes('groq')) {
+        groqCalls += 1;
+        await barrier;
+        cooled.add(slot);
+        return new Response('{}', { status: 429, headers: { 'retry-after': '30' } });
+      }
+      return String(url).includes('generativelanguage') ? okGemini('g') : okOpenAi('o');
+    } finally {
+      inflight.set(slot, inflight.get(slot) - 1);
+    }
+  };
+  const jobs = Array.from({ length: 30 }, (_, i) => handleAiChatRequest({
+    request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub: `user-${i}` }, fetcher, isolateMemory: mem,
+  }));
+  await new Promise((r) => setTimeout(r, 300));
+  release();
+  const results = await Promise.all(jobs);
+  for (const [slot, p] of peak) assert.ok(p <= 4, `peak in-flight ${p} on ${slot}`);
+  assert.equal(violations, 0, 'no upstream call may reach a slot after its 429 cooldown is recorded');
+  assert.ok(groqCalls <= 16, `groq calls ${groqCalls} must be bounded by 4 slots x 4 in-flight (baseline 120)`);
+  const statuses = results.map((r) => r.status);
+  assert.ok(statuses.every((s) => s === 200 || s === 503), `unexpected statuses ${statuses}`);
+  for (const [k, v] of mem) if (k.startsWith('inflight:')) assert.equal(v, 0, `slot ${k} not released`);
+  console.log(`concurrency probe: groqCalls=${groqCalls} statuses=${JSON.stringify(statuses.reduce((m, s) => ({ ...m, [s]: (m[s] || 0) + 1 }), {}))}`);
+});
+
+test('AI proxy keeps a newer cooldown when an older in-flight call on the same slot succeeds', async () => {
+  const env = makeEnv({ GROQ_API_KEY: 'k0', GEMINI_API_KEY: '', OPENROUTER_API_KEY: '' });
+  const mem = new Map();
+  let release;
+  const barrier = new Promise((r) => { release = r; });
+  let qwenCalls = 0;
+  const fetcher = async (_url, init) => {
+    const model = JSON.parse(init.body).model;
+    if (model !== 'qwen/qwen3.8-27b') return okOpenAi('fallback');
+    qwenCalls += 1;
+    if (qwenCalls === 1) { await barrier; return okOpenAi('slow success'); }
+    return new Response('{}', { status: 429, headers: { 'retry-after': '60' } });
+  };
+  const run = (sub) => handleAiChatRequest({ request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub }, fetcher, isolateMemory: mem });
+  const r1 = run('r1');
+  await new Promise((r) => setTimeout(r, 20));
+  const r2 = await run('r2');
+  assert.equal(r2.status, 200);
+  release();
+  assert.equal((await r1).status, 200);
+  const before = qwenCalls;
+  assert.equal((await run('r3')).status, 200);
+  assert.equal(qwenCalls, before, 'cooldown written by r2 must survive r1 success');
+});
+
+test('AI proxy rate limiter binding rejects before any upstream call or KV counter write', async () => {
+  const kv = createSlowKv(0);
+  let upstream = 0;
+  const env = makeEnv({ AI_STATE_KV: kv, AI_RATE_LIMITER: { limit: async () => ({ success: false }) } });
+  const res = await handleAiChatRequest({
+    request: chatReq(), env, headers: {}, json: jsonResp, claims: { sub: 'uid-rl' },
+    fetcher: async () => { upstream += 1; return okOpenAi(); },
+  });
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).code, 'USER_RATE_LIMITED');
+  assert.equal(upstream, 0);
+  assert.equal(kv.puts, 0);
+});

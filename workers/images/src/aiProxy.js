@@ -123,55 +123,154 @@ export function buildWorkerProvidersFromEnv(env = {}) {
   return list;
 }
 
-export function createAiStateStore(env, isolateMemory = new Map()) {
+const DEFAULT_AI_TOTAL_BUDGET_MS = 20000;
+const MIN_AI_TOTAL_BUDGET_MS = 5000;
+const MAX_AI_TOTAL_BUDGET_MS = 24000;
+const MIN_REMAINING_TO_TRY_MS = 1500;
+const MAX_INFLIGHT_PER_SLOT = 4;
+const MAX_KV_OP_MS = 1000;
+const BUSY_RETRY_DELAY_MS = 50;
+const AUTH_COOLDOWN_MS = 600000;
+const SERVER_ERROR_COOLDOWN_MS = 30000;
+
+class DeadlineError extends Error {
+  constructor() {
+    super('deadline exceeded');
+    this.name = 'DeadlineError';
+  }
+}
+
+// Races a promise against the remaining budget. Rejects with DeadlineError on timeout;
+// the original promise keeps running but is no longer awaited.
+function withinDeadline(promise, remainingMs) {
+  if (!(remainingMs > 0)) return Promise.reject(new DeadlineError());
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new DeadlineError()), remainingMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+export function resolveAiTotalBudgetMs(env) {
+  const raw = Number(env?.AI_TOTAL_BUDGET_MS);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_AI_TOTAL_BUDGET_MS;
+  return Math.min(MAX_AI_TOTAL_BUDGET_MS, Math.max(MIN_AI_TOTAL_BUDGET_MS, Math.round(raw)));
+}
+
+// Maps an upstream failure to a cooldown reason. 400/other 4xx get no cooldown because
+// they usually depend on the request itself, not on the slot.
+export function classifyUpstreamFailure(status) {
+  if (status === 429) return 'rate_limited';
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 408 || status >= 500) return 'server_error';
+  return null;
+}
+
+function parseCooldownRecord(raw) {
+  if (!raw) return null;
+  const expiresAt = Number(raw.expiresAt) || 0;
+  if (!expiresAt) return null;
+  const reason = ['rate_limited', 'auth', 'server_error'].includes(raw.reason) ? raw.reason : 'rate_limited';
+  return { expiresAt, reason, setAtMs: Number(raw.setAtMs) || 0 };
+}
+
+export function createAiStateStore(env, isolateMemory = new Map(), { remainingMs = null } = {}) {
   const kv =
     env?.AI_STATE_KV &&
     typeof env.AI_STATE_KV.get === 'function' &&
     typeof env.AI_STATE_KV.put === 'function'
       ? env.AI_STATE_KV
       : null;
+  // Every KV call is bounded by the request deadline when one is supplied; a timeout is
+  // treated like a KV failure and falls back to isolate memory.
+  // After one KV timeout the rest of the request skips KV instead of paying the wait again.
+  let kvDegraded = false;
+  const kvCall = async (fn) => {
+    if (typeof remainingMs !== 'function') return fn();
+    if (kvDegraded) throw new DeadlineError();
+    try {
+      return await withinDeadline(fn(), Math.min(MAX_KV_OP_MS, remainingMs()));
+    } catch (err) {
+      if (err instanceof DeadlineError) kvDegraded = true;
+      throw err;
+    }
+  };
+
+  const readLocalCooldown = (cooldownKey, nowMs) => {
+    const rec = isolateMemory.get(`cooldown:${cooldownKey}`);
+    if (!rec) return null;
+    if (rec.expiresAt <= nowMs) {
+      isolateMemory.delete(`cooldown:${cooldownKey}`);
+      return null;
+    }
+    return rec;
+  };
 
   return {
     isCentralized: Boolean(kv),
+    // Synchronous: safe to call between other synchronous checks without yielding.
+    getLocalCooldown: readLocalCooldown,
+    // Keeps whichever record expires later, so an older request can never shorten a newer cooldown.
+    setLocalCooldown(cooldownKey, rec) {
+      const current = isolateMemory.get(`cooldown:${cooldownKey}`);
+      if (!current || rec.expiresAt >= current.expiresAt) {
+        isolateMemory.set(`cooldown:${cooldownKey}`, rec);
+      }
+    },
+    // Isolate memory first; KV only when the isolate has no live record.
+    async getCooldown(cooldownKey, nowMs) {
+      const local = readLocalCooldown(cooldownKey, nowMs);
+      if (local || !kv) return local;
+      try {
+        const raw = await kvCall(() => kv.get(`cooldown:${cooldownKey}`));
+        const rec = raw ? parseCooldownRecord(JSON.parse(raw)) : null;
+        if (!rec || rec.expiresAt <= nowMs) return null;
+        this.setLocalCooldown(cooldownKey, rec);
+        return rec;
+      } catch {
+        return null;
+      }
+    },
+    async persistCooldown(cooldownKey, rec, nowMs) {
+      if (!kv) return;
+      const ttlSecs = Math.max(60, Math.ceil((rec.expiresAt - nowMs) / 1000) + 5);
+      try {
+        await kvCall(() => kv.put(`cooldown:${cooldownKey}`, JSON.stringify(rec), { expirationTtl: ttlSecs }));
+      } catch {
+        // The isolate copy already holds the cooldown.
+      }
+    },
+    // Backwards-compatible helpers.
     async getCooldownUntil(cooldownKey, nowMs) {
-      if (kv) {
-        try {
-          const raw = await kv.get(`cooldown:${cooldownKey}`);
-          if (!raw) return 0;
-          const parsed = JSON.parse(raw);
-          return Number(parsed?.expiresAt) || 0;
-        } catch {
-          return 0;
-        }
-      }
-      const val = isolateMemory.get(`cooldown:${cooldownKey}`) || 0;
-      if (val <= nowMs) {
-        isolateMemory.delete(`cooldown:${cooldownKey}`);
-        return 0;
-      }
-      return val;
+      return (await this.getCooldown(cooldownKey, nowMs))?.expiresAt || 0;
     },
     async setCooldownUntil(cooldownKey, expiresAt, nowMs) {
-      const ttlSecs = Math.max(60, Math.ceil((expiresAt - nowMs) / 1000) + 5);
-      if (kv) {
-        try {
-          await kv.put(`cooldown:${cooldownKey}`, JSON.stringify({ expiresAt }), { expirationTtl: ttlSecs });
-          return;
-        } catch {
-          // Fall through to isolate memory if KV write fails
-        }
-      }
-      isolateMemory.set(`cooldown:${cooldownKey}`, expiresAt);
+      const rec = { expiresAt, reason: 'rate_limited', setAtMs: nowMs };
+      this.setLocalCooldown(cooldownKey, rec);
+      await this.persistCooldown(cooldownKey, rec, nowMs);
     },
     async clearCooldown(cooldownKey) {
       if (kv) {
         try {
-          await kv.delete?.(`cooldown:${cooldownKey}`);
+          await kvCall(() => kv.delete?.(`cooldown:${cooldownKey}`));
         } catch {
           // Ignore delete failures
         }
       }
       isolateMemory.delete(`cooldown:${cooldownKey}`);
+    },
+    // Synchronous slot reservation: check and increment with no await in between.
+    tryAcquireSlot(slotKey, max = MAX_INFLIGHT_PER_SLOT) {
+      const key = `inflight:${slotKey}`;
+      const current = Number(isolateMemory.get(key) || 0);
+      if (current >= max) return false;
+      isolateMemory.set(key, current + 1);
+      return true;
+    },
+    releaseSlot(slotKey) {
+      const key = `inflight:${slotKey}`;
+      const current = Number(isolateMemory.get(key) || 0);
+      isolateMemory.set(key, Math.max(0, current - 1));
     },
     async checkAndIncrementUserLimit(uid, limitPerMin, nowMs) {
       const minute = Math.floor(nowMs / 60000);
@@ -180,15 +279,15 @@ export function createAiStateStore(env, isolateMemory = new Map()) {
 
       if (kv) {
         try {
-          const raw = await kv.get(bucketKey);
+          const raw = await kvCall(() => kv.get(bucketKey));
           const count = (raw ? Number(JSON.parse(raw)?.count) : 0) || 0;
           if (count >= limitPerMin) {
             return { allowed: false, count, retryAfterMs: Math.max(1000, resetMs) };
           }
-          await kv.put(bucketKey, JSON.stringify({ count: count + 1 }), { expirationTtl: 120 });
+          await kvCall(() => kv.put(bucketKey, JSON.stringify({ count: count + 1 }), { expirationTtl: 120 }));
           return { allowed: true, count: count + 1, retryAfterMs: 0 };
         } catch {
-          // Fall through to isolate memory on transient KV error
+          // Fall through to isolate memory on transient KV error or deadline
         }
       }
 
@@ -232,9 +331,10 @@ function toGeminiPayload(messages, temperature, maxTokens) {
   };
 }
 
-async function callUpstreamProvider(provider, { messages, temperature, maxTokens, fetcher }) {
+
+async function callUpstreamProvider(provider, { messages, temperature, maxTokens, fetcher, timeoutMs }) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), provider.timeoutMs || 12000);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs || provider.timeoutMs || 12000);
 
   try {
     const isGemini = provider.type === 'gemini';
@@ -291,6 +391,24 @@ async function callUpstreamProvider(provider, { messages, temperature, maxTokens
   }
 }
 
+function logUpstreamError(provider, status, reason, cooldownMs) {
+  try {
+    console.warn(
+      JSON.stringify({
+        evt: 'ai_upstream_error',
+        provider: provider.providerId,
+        model: provider.model,
+        keySlot: provider.keySlot,
+        status,
+        reason: reason || 'none',
+        cooldownMs,
+      })
+    );
+  } catch {
+    // Logging must never break the request.
+  }
+}
+
 export async function handleAiChatRequest({
   request,
   env,
@@ -301,7 +419,14 @@ export async function handleAiChatRequest({
   now = () => Date.now(),
   stateStore = null,
   isolateMemory = new Map(),
+  budgetMs = null,
 }) {
+  // Deadline: measured from handler entry; covers body read, rate limiting, KV and upstream calls.
+  const startMs = Date.now();
+  const totalBudgetMs = Number.isFinite(budgetMs) && budgetMs > 0 ? budgetMs : resolveAiTotalBudgetMs(env);
+  const deadlineMs = startMs + totalBudgetMs;
+  const remainingMs = () => deadlineMs - Date.now();
+
   if (request.method !== 'POST') {
     return json({ error: 'Method is not supported.', code: 'METHOD_NOT_ALLOWED' }, 405);
   }
@@ -358,12 +483,20 @@ export async function handleAiChatRequest({
   const rawTemp = Number(payload?.temperature);
   const temperature = Number.isFinite(rawTemp) ? Math.min(2, Math.max(0, rawTemp)) : 0.6;
 
-  const store = stateStore || createAiStateStore(env, isolateMemory);
+  const store = stateStore || createAiStateStore(env, isolateMemory, { remainingMs });
   const limitPerMin = Math.max(1, Number(env?.AI_RATE_LIMIT_PER_MIN) || DEFAULT_AI_RATE_LIMIT_PER_MIN);
   const nowMs = now();
 
+  // Layer 1: Cloudflare rate limiter binding (approximate, per location). Runs before any
+  // KV counter write or upstream call. A binding that does not answer in time fails open
+  // to layer 2.
   if (env?.AI_RATE_LIMITER && typeof env.AI_RATE_LIMITER.limit === 'function') {
-    const rl = await env.AI_RATE_LIMITER.limit({ key: `ai:${claims.sub}` });
+    let rl = { success: true };
+    try {
+      rl = await withinDeadline(env.AI_RATE_LIMITER.limit({ key: `ai:${claims.sub}` }), remainingMs());
+    } catch {
+      rl = { success: true };
+    }
     if (!rl?.success) {
       return Response.json(
         {
@@ -376,6 +509,7 @@ export async function handleAiChatRequest({
     }
   }
 
+  // Layer 2: per-uid counter in KV (isolate memory fallback).
   const userLimit = await store.checkAndIncrementUserLimit(claims.sub, limitPerMin, nowMs);
   if (!userLimit.allowed) {
     const retrySecs = Math.max(1, Math.ceil(userLimit.retryAfterMs / 1000));
@@ -394,48 +528,99 @@ export async function handleAiChatRequest({
     return json({ error: 'AI proxy has no provider keys configured.', code: 'AI_NOT_CONFIGURED' }, 503);
   }
 
-  const errors = [];
-  for (const provider of providers) {
-    const cooldownKey = `${provider.providerId}:${provider.model}:k${provider.keySlot}`;
-    const currentTs = now();
-    const blockedUntil = await store.getCooldownUntil(cooldownKey, currentTs);
-    if (blockedUntil > currentTs) {
-      errors.push({
-        provider: provider.providerId,
-        model: provider.model,
-        status: 429,
-        retryAfterMs: blockedUntil - currentTs,
-      });
-      continue;
-    }
+  let outcomes = [];
+  let attempts = 0;
+  let timedOutAttempts = 0;
+  let budgetExhausted = false;
+  const minRemainingToTryMs = Math.min(MIN_REMAINING_TO_TRY_MS, Math.floor(totalBudgetMs / 4));
 
-    try {
-      const content = await callUpstreamProvider(provider, { messages, temperature, maxTokens, fetcher });
-      await store.clearCooldown(cooldownKey);
-      return json({ content, provider: provider.providerId, model: provider.model }, 200);
-    } catch (err) {
-      const status = err?.status || 500;
-      const is429 = status === 429;
-      const retryMs = is429 ? err?.retryAfterMs || 15000 : 0;
-      if (is429) {
-        await store.setCooldownUntil(cooldownKey, now() + retryMs, now());
+  // One pass tries each slot at most once. A slot that is full is skipped without waiting.
+  // Only when a pass skipped some slot as busy, and nothing succeeded, does the request
+  // wait briefly and make another pass, so bursts queue inside the deadline instead of
+  // failing while every slot is momentarily occupied.
+  for (;;) {
+    outcomes = [];
+    let busySkipped = false;
+    for (const provider of providers) {
+      if (remainingMs() < minRemainingToTryMs) {
+        budgetExhausted = true;
+        break;
       }
-      errors.push({
-        provider: provider.providerId,
-        model: provider.model,
-        status,
-        retryAfterMs: retryMs,
-      });
+      const slotKey = `${provider.providerId}:${provider.model}:k${provider.keySlot}`;
+
+      // Isolate first, then KV (bounded by the deadline).
+      let cooldown = await store.getCooldown(slotKey, now());
+      if (!cooldown) {
+        // Re-check the isolate after the KV await: a concurrent request may have just failed here.
+        cooldown = store.getLocalCooldown(slotKey, now());
+      }
+      if (cooldown) {
+        outcomes.push({ reason: cooldown.reason, retryAfterMs: Math.max(0, cooldown.expiresAt - now()) });
+        continue;
+      }
+      if (!store.tryAcquireSlot(slotKey)) {
+        busySkipped = true;
+        outcomes.push({ reason: 'busy', retryAfterMs: 0 });
+        continue;
+      }
+
+      attempts += 1;
+      try {
+        const timeoutMs = Math.max(1, Math.min(provider.timeoutMs || 12000, remainingMs()));
+        const content = await callUpstreamProvider(provider, { messages, temperature, maxTokens, fetcher, timeoutMs });
+        // Success never clears a cooldown: any live cooldown on this slot was written by a
+        // concurrent request after this call started, and is newer information.
+        return json({ content, provider: provider.providerId, model: provider.model }, 200);
+      } catch (err) {
+        const status = err?.status || 500;
+        if (status === 408) timedOutAttempts += 1;
+        const reason = classifyUpstreamFailure(status);
+        const cooldownMs =
+          reason === 'rate_limited'
+            ? err?.retryAfterMs || 15000
+            : reason === 'auth'
+              ? AUTH_COOLDOWN_MS
+              : reason === 'server_error'
+                ? SERVER_ERROR_COOLDOWN_MS
+                : 0;
+        if (reason) {
+          const t = now();
+          const rec = { expiresAt: t + cooldownMs, reason, setAtMs: t };
+          store.setLocalCooldown(slotKey, rec); // synchronous, before any await
+          await store.persistCooldown(slotKey, rec, t);
+        }
+        logUpstreamError(provider, status, reason, cooldownMs);
+        outcomes.push({ reason: reason || 'failed', retryAfterMs: reason === 'rate_limited' ? cooldownMs : 0 });
+      } finally {
+        store.releaseSlot(slotKey);
+      }
     }
+    if (budgetExhausted || !busySkipped) break;
+    const waitMs = Math.min(BUSY_RETRY_DELAY_MS, remainingMs() - minRemainingToTryMs);
+    if (waitMs <= 0) {
+      budgetExhausted = true;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
   }
 
-  const all429 = errors.length > 0 && errors.every((e) => e.status === 429);
-  if (all429) {
-    const minWaitMs = errors.reduce((m, e) => (e.retryAfterMs > 0 ? Math.min(m, e.retryAfterMs) : m), 15000);
+  if (budgetExhausted || (attempts > 0 && timedOutAttempts === attempts)) {
+    return json(
+      {
+        error: 'Nhà cung cấp AI phản hồi quá chậm. Vui lòng thử lại sau ít phút.',
+        code: 'AI_TIMEOUT_BUDGET',
+      },
+      503
+    );
+  }
+
+  const allRateLimited = outcomes.length > 0 && outcomes.every((o) => o.reason === 'rate_limited');
+  if (allRateLimited) {
+    const minWaitMs = outcomes.reduce((m, o) => (o.retryAfterMs > 0 ? Math.min(m, o.retryAfterMs) : m), 15000);
     const waitSecs = Math.max(1, Math.ceil(minWaitMs / 1000));
     return Response.json(
       {
-        error: `Hệ thống AI đang bị quá tải (${errors.length} slot chạm giới hạn 429). Vui lòng đợi khoảng ${waitSecs} giây rồi thử lại.`,
+        error: `Hệ thống AI đang bị quá tải (${outcomes.length} slot chạm giới hạn 429). Vui lòng đợi khoảng ${waitSecs} giây rồi thử lại.`,
         code: 'UPSTREAM_RATE_LIMITED',
         retryAfterMs: minWaitMs,
       },
