@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,7 @@ import {
   isLoopbackOrRelativeUrl,
   resolveEnvironmentConfig,
 } from '../../src/config/envGuard.js';
+import * as envGuard from '../../src/config/envGuard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '../..');
@@ -18,6 +20,11 @@ const PROD_PROJECT_ID = ENV_ALLOWLIST.production.projectId;
 const STAGING_PROJECT_ID = ENV_ALLOWLIST.staging.projectId;
 const PROD_WORKER_URL = ENV_ALLOWLIST.production.workerUrl;
 const STAGING_WORKER_URL = ENV_ALLOWLIST.staging.workerUrl;
+const STAGING_WEB_ENV = {
+  VITE_FIREBASE_API_KEY: 'test-staging-web-key',
+  VITE_FIREBASE_APP_ID: '1:295463810709:web:abcdef123456',
+  VITE_FIREBASE_MESSAGING_SENDER_ID: '295463810709',
+};
 
 let passed = 0;
 function test(name, fn) {
@@ -148,6 +155,7 @@ test('local-emulator throws when authEmulatorUrl or firestoreEmulatorHost is non
 test('staging succeeds with allowlisted projectId and staging workerUrl (even on localhost)', () => {
   const cfg = resolveEnvironmentConfig({
     env: {
+      ...STAGING_WEB_ENV,
       VITE_APP_ENV: 'staging',
       VITE_IMAGES_ENABLED: 'true',
       VITE_IMAGES_WORKER_URL: STAGING_WORKER_URL,
@@ -158,7 +166,76 @@ test('staging succeeds with allowlisted projectId and staging workerUrl (even on
   assert.equal(cfg.projectId, STAGING_PROJECT_ID);
   assert.equal(cfg.workerUrl, STAGING_WORKER_URL);
   assert.equal(cfg.isProduction, false);
+  assert.deepEqual(envGuard.getFirebaseWebConfig(cfg), {
+    apiKey: STAGING_WEB_ENV.VITE_FIREBASE_API_KEY,
+    appId: STAGING_WEB_ENV.VITE_FIREBASE_APP_ID,
+    messagingSenderId: STAGING_WEB_ENV.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    authDomain: `${STAGING_PROJECT_ID}.firebaseapp.com`,
+    projectId: STAGING_PROJECT_ID,
+    storageBucket: `${STAGING_PROJECT_ID}.firebasestorage.app`,
+  });
 });
+
+function assertInvalidStagingWebConfig(field, value) {
+  const env = { ...STAGING_WEB_ENV, VITE_APP_ENV: 'staging' };
+  if (value === undefined) delete env[field];
+  else env[field] = value;
+  assert.throws(() => envGuard.getFirebaseWebConfig(resolveEnvironmentConfig({ env })), error => {
+    assert.match(error.message, /^\[EnvGuard\]/);
+    assert.ok(error.message.includes(field));
+    if (value?.trim()) assert.equal(error.message.includes(value), false);
+    return true;
+  });
+}
+
+const WEB_FIELDS = {
+  VITE_FIREBASE_API_KEY: 'apiKey',
+  VITE_FIREBASE_APP_ID: 'appId',
+  VITE_FIREBASE_MESSAGING_SENDER_ID: 'messagingSenderId',
+};
+
+for (const [field, configKey] of Object.entries(WEB_FIELDS)) {
+  for (const [label, value] of [['missing', undefined], ['empty', ''], ['whitespace', ' \t ']]) {
+    test(`staging rejects ${label} ${field}`, () => assertInvalidStagingWebConfig(field, value));
+  }
+  test(`staging rejects the production value for ${field}`, () => {
+    const production = resolveEnvironmentConfig({ env: { VITE_APP_ENV: 'production' } });
+    assertInvalidStagingWebConfig(field, envGuard.getFirebaseWebConfig(production)[configKey]);
+  });
+}
+
+test('staging rejects an App ID for another project number', () => {
+  assertInvalidStagingWebConfig('VITE_FIREBASE_APP_ID', '1:123456789012:web:abcdef123456');
+});
+
+test('staging rejects a Sender ID for another project number', () => {
+  assertInvalidStagingWebConfig('VITE_FIREBASE_MESSAGING_SENDER_ID', '123456789012');
+});
+
+for (const appEnv of ['local-emulator', 'production']) {
+  test(`${appEnv} preserves each Firebase SDK option from the baseline`, () => {
+    const cfg = resolveEnvironmentConfig({
+      env: {
+        ...STAGING_WEB_ENV,
+        VITE_APP_ENV: appEnv,
+        ...(appEnv === 'local-emulator' ? { VITE_USE_FIREBASE_EMULATOR: 'true' } : {}),
+      },
+      hostname: appEnv === 'production' ? 'build.zerocoder.invalid' : 'localhost',
+    });
+    const { apiKey, appId, ...rest } = envGuard.getFirebaseWebConfig(cfg);
+    assert.equal(createHash('sha256').update(apiKey).digest('hex'),
+      '8c5e8ca2258e808766fa0983ee335f81edc055cc29fb093882d2cf2b77745899');
+    assert.equal(createHash('sha256').update(appId).digest('hex'),
+      '4ed3da13e03a93f844724c04e6d10ec350b49b2121b500236a3639681489edc0');
+    const projectId = appEnv === 'production' ? PROD_PROJECT_ID : ENV_ALLOWLIST['local-emulator'].defaultProjectId;
+    assert.deepEqual(rest, {
+      authDomain: `${projectId}.firebaseapp.com`,
+      projectId,
+      storageBucket: `${projectId}.firebasestorage.app`,
+      messagingSenderId: '907038293031',
+    });
+  });
+}
 
 test('staging throws if emulator=true, prod projectId, or prod/other workerUrl', () => {
   assert.throws(() => resolveEnvironmentConfig({
