@@ -527,6 +527,11 @@ export function SqlMockTestWorkspace({
               <h2 className="problem-title zc-db-problem-title">{question.title}</h2>
               {question.isBonus && <span className="zc-db-test-badge is-bonus">Bonus</span>}
             </div>
+            {exam?.reconstructedNote && (
+              <p className="zc-db-reconstructed-note" data-testid="db-test-reconstructed-note">
+                {exam.reconstructedNote}
+              </p>
+            )}
 
             <div className="problem-description-content zc-db-problem-body">
               {question.promptVn && (

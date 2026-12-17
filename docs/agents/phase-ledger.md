@@ -1,5 +1,13 @@
 # ZeroCoder sequential phase ledger
 
+## GĐ6 Phase C — Bổ sung Quiz 12 Window Functions (15 câu, 5 Bonus; kỳ cuối 104 → 119 câu) — **`PASS`** (2026-12-18)
+
+- **Phạm vi:** Tạo `src/data/database/quiz12.json` (`15` câu, `q11–q15` `isBonus: true`, `reconstructedNote` theo D7), `src/data/database/quiz12Answers.js`, `tests/sql/fixtures/quiz-12-reference-sql.json`, `tests/sql/quiz12.test.mjs`; nối UI theo D5 (`DatabaseTestsView.jsx`, `SqlMockTestWorkspace.jsx` hiển thị ghi chú D7, `database-tests.css`, `databaseTestLabels.js`, `databaseAnswerLoaders.js`).
+- **TDD & Kiểm chứng (Local / Emulator):**
+  - Red trước Green: `tests/sql/quiz12.test.mjs` fail (`ENOENT` cho `quiz12.json`) trước khi sinh JSON/Answers.
+  - Sau triển khai: `tests/sql/quiz12.test.mjs`: **2/2 PASS** (`15/15` khớp `expectedResultSet`, `24× random()` đạt, các assertion ý nghĩa độc lập cho Q1/Q2/Q3/Q8/Q9/Q14 đạt, `≥ 2` truy vấn sai mỗi câu bị từ chối; riêng Q1 theo GĐ6 §2 kiểm bằng 2 truy vấn sai cho kết quả khác + kiểm `ROW_NUMBER()` thiếu `ProductID` trên bảng đồng giá trong bộ nhớ); `tests/sql/*.test.mjs` (15 file, `VITE_APP_ENV=local-emulator`): **77 PASS, 0 FAIL, 1 SKIP**; `npm run lint`: **0 errors** (225 warnings); `VITE_APP_ENV=production npm run build`: **PASS** (1.29s, `quiz12Answers` là chunk riêng); `tests/sql/sql-playground-e2e.mjs`: **PASS** (`119` câu, 9 nhóm D5, ghi chú D7 + huy hiệu Bonus `q11–q15` hiển thị).
+- **Báo cáo:** `/Users/zero/Desktop/PROJECT/zc-evidence/2026-12-18-dieu-phoi/GD6-PhaseC/attempt-01/BAO-CAO.md`.
+
 ## GĐ6 Phase B — Bổ sung Quiz 9, 10, 11 (30 câu; kỳ cuối 74 → 104 câu) — **`PASS`** (2026-12-18)
 
 - **Phạm vi:** Đọc nguyên văn từ `/Users/zero/Desktop/FTU/3.1/DATABASE/Quiz/` (`quiz9-cte.md`, `quiz9.txt`, `Quiz 10 ...html`, `quiz 11-aggregate function.md`), tạo `src/data/database/quiz9.json`, `quiz10.json`, `quiz11.json`, `quiz9Answers.js`, `quiz10Answers.js`, `quiz11Answers.js`, `tests/sql/fixtures/quiz-9-11-reference-sql.json`, `tests/sql/fixtures/quiz-9-11-lms-examples.json`, `tests/sql/quiz9-11.test.mjs`, kèm chỉnh D2/D3 cho 9 câu (Q9-1, Q9-4, Q9-7, Q10-1, Q10-3, Q10-9, Q10-10, Q11-4, Q11-6) và nối UI theo thứ tự D5 (`DatabaseTestsView.jsx`, `databaseTestLabels.js`, `databaseAnswerLoaders.js`).

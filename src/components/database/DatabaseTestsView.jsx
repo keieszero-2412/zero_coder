@@ -6,6 +6,7 @@ import quiz5Data from '../../data/database/quiz5.json';
 import quiz9Data from '../../data/database/quiz9.json';
 import quiz10Data from '../../data/database/quiz10.json';
 import quiz11Data from '../../data/database/quiz11.json';
+import quiz12Data from '../../data/database/quiz12.json';
 import finalExercisesData from '../../data/database/finalExercises.json';
 import midtermQuizzesData from '../../data/database/midtermQuizzes.json';
 import {
@@ -166,6 +167,13 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         kind: 'sql',
         exam: quiz11Data,
         questions: quiz11Data.questions || [],
+      },
+      {
+        id: quiz12Data.id,
+        title: quiz12Data.title,
+        kind: 'sql',
+        exam: quiz12Data,
+        questions: quiz12Data.questions || [],
       },
       ...(finalExercisesData.sets || []).map((exSet) => ({
         id: exSet.id,
@@ -740,6 +748,14 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                 <div className="category-header-sticky">
                   <h2 className="category-sticky-heading">{shortLabel}</h2>
                 </div>
+                {cat.exam?.reconstructedNote && (
+                  <p
+                    className="zc-db-reconstructed-note"
+                    data-testid={`db-cat-reconstructed-note-${cat.id}`}
+                  >
+                    {cat.exam.reconstructedNote}
+                  </p>
+                )}
 
                 <div className="category-problems-list">
                   {cat.items.map((item) => {

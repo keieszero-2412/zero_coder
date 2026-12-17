@@ -60,6 +60,16 @@ body.theme-amber .zc-db-tests-view {
   --sql-splitter-grip: #665c42;
 }
 
+.zc-db-reconstructed-note {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0.35rem 0 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-left: 3px solid var(--db-test-warn-border);
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 0.375rem;
+}
+
 .zc-db-tests-view :is(button, input, a):focus-visible {
   outline: 2px solid var(--db-test-focus-ring) !important;
   outline-offset: 2px !important;

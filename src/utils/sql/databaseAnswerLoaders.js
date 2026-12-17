@@ -30,6 +30,10 @@ export const DATABASE_ANSWER_LOADERS = Object.freeze({
     const { QUIZ_11_ANSWERS } = await import('../../data/database/quiz11Answers.js');
     return QUIZ_11_ANSWERS;
   },
+  'database-quiz-12': async () => {
+    const { QUIZ_12_ANSWERS } = await import('../../data/database/quiz12Answers.js');
+    return QUIZ_12_ANSWERS;
+  },
   'database-exercise-1': loadFinalExercisesAnswers,
   'database-exercise-2': loadFinalExercisesAnswers,
   'database-exercise-3': loadFinalExercisesAnswers,
