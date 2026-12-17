@@ -302,13 +302,40 @@ export function getFirebaseWebConfig(envConfig) {
   return options;
 }
 
-export function assertValidBuildEnv(env = {}) {
+/**
+ * Build-time guard. `deployEnv` is the hosting deploy target (Vercel's VERCEL_ENV):
+ * - unset or "production": only a production build is allowed (unchanged behaviour);
+ * - "preview": only a fully configured staging build is allowed, so a Preview never
+ *   talks to the production Firebase project or Worker.
+ */
+export function assertValidBuildEnv(env = {}, { deployEnv } = {}) {
   if (
     Object.prototype.hasOwnProperty.call(env, 'VITE_USE_FIREBASE_EMULATOR') &&
     env.VITE_USE_FIREBASE_EMULATOR !== undefined
   ) {
     throw new Error(
-      '[EnvGuard] Production build aborted: VITE_USE_FIREBASE_EMULATOR must not be defined for production builds.'
+      '[EnvGuard] Build aborted: VITE_USE_FIREBASE_EMULATOR must not be defined for deployed builds.'
+    );
+  }
+  const target = typeof deployEnv === 'string' ? deployEnv.trim() : '';
+  if (target === 'preview') {
+    if (env.VITE_APP_ENV !== 'staging') {
+      throw new Error(
+        `[EnvGuard] Preview build aborted: VITE_APP_ENV must be "staging", got "${env.VITE_APP_ENV || '(unset)'}".`
+      );
+    }
+    const config = resolveEnvironmentConfig({ env, hostname: 'build.zerocoder.invalid' });
+    if (config.workerUrl !== ENV_ALLOWLIST.staging.workerUrl) {
+      throw new Error(
+        `[EnvGuard] Preview build aborted: VITE_IMAGES_WORKER_URL must be "${ENV_ALLOWLIST.staging.workerUrl}".`
+      );
+    }
+    getFirebaseWebConfig(config);
+    return config;
+  }
+  if (target && target !== 'production') {
+    throw new Error(
+      `[EnvGuard] Build aborted: unsupported deploy target "${target}" (VITE_APP_ENV "${env.VITE_APP_ENV || '(unset)'}").`
     );
   }
   if (env.VITE_APP_ENV !== 'production') {
