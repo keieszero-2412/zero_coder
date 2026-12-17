@@ -1491,6 +1491,34 @@ async function main() {
     await page.click('[data-testid="db-test-copy-answer-btn"]');
     assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 1, 'H3: Revealing/copying answer on Solved Quiz 5 question must preserve Solved badge');
 
+    // Phase A: switching questions while answer module is loading must not show old question answer on new question
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="db-test-item-db-ex1-q02"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-ex1-q02"]');
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 10000 });
+    let markAnswerReqSeen;
+    const answerReqSeen = new Promise((resolve) => { markAnswerReqSeen = resolve; });
+    let releaseAnswerReq;
+    const answerReqGate = new Promise((resolve) => { releaseAnswerReq = resolve; });
+    await page.route('**/finalExercisesAnswers*', async (route) => {
+      markAnswerReqSeen();
+      await answerReqGate;
+      await route.continue();
+    });
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await answerReqSeen;
+    await page.click('[data-testid="db-test-next-btn"]');
+    await page.waitForFunction(
+      () => document.body.innerText.includes('Exercise 1.3'),
+      null,
+      { timeout: 5000 }
+    );
+    releaseAnswerReq();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('[data-testid="db-test-answer-box"]').count(), 0, 'Phase A: stale answer must not appear after switching question mid-load');
+    assert.equal((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()).trim(), 'Xem đáp án tham khảo', 'Phase A: new question answer button must remain ready');
+    await page.unroute('**/finalExercisesAnswers*');
+
     // Verify Mid-term -> Tests renders 1 summary card per Quiz (B4) with zero notice/Hỗ trợ & zero pill bar
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="workspace-database-mid-tests"]', { timeout: 15000 });

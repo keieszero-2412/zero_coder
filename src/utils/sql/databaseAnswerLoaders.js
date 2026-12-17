@@ -1,0 +1,44 @@
+/**
+ * Lazy exam-id -> answer-module loader registry for Database Tests.
+ * Answer modules are dynamically imported ONLY when the user explicitly clicks
+ * "Show answer" / "Xem đáp án tham khảo" — never statically imported or preloaded.
+ */
+
+const loadFinalExercisesAnswers = async () => {
+  const { FINAL_EXERCISES_ANSWERS } = await import('../../data/database/finalExercisesAnswers.js');
+  return FINAL_EXERCISES_ANSWERS;
+};
+
+export const DATABASE_ANSWER_LOADERS = Object.freeze({
+  'database-mock-test-1': async () => {
+    const { MOCK_TEST_1_ANSWERS } = await import('../../data/database/mockTest1Answers.js');
+    return MOCK_TEST_1_ANSWERS;
+  },
+  'database-quiz-5': async () => {
+    const { QUIZ_5_ANSWERS } = await import('../../data/database/quiz5Answers.js');
+    return QUIZ_5_ANSWERS;
+  },
+  'database-exercise-1': loadFinalExercisesAnswers,
+  'database-exercise-2': loadFinalExercisesAnswers,
+  'database-exercise-3': loadFinalExercisesAnswers,
+});
+
+/**
+ * Dynamically loads the reference SQL answer for a question by examId.
+ * Returns { sql: '', missing: true } when examId is unknown or questionId has no entry.
+ * @param {{ examId?: string, questionId?: string, registry?: Record<string, () => Promise<Record<string, string>>> }} params
+ * @returns {Promise<{ sql: string, missing: boolean }>}
+ */
+export async function loadDatabaseTestAnswer({
+  examId,
+  questionId,
+  registry = DATABASE_ANSWER_LOADERS,
+} = {}) {
+  const loader = examId && registry ? registry[examId] : null;
+  if (typeof loader !== 'function' || !questionId) {
+    return { sql: '', missing: true };
+  }
+  const answersMap = await loader();
+  const sql = answersMap?.[questionId] || '';
+  return { sql, missing: !sql };
+}

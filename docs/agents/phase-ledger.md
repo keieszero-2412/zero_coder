@@ -1,5 +1,14 @@
 # ZeroCoder sequential phase ledger
 
+## GĐ6 Phase A — Bảng tra nạp đáp án theo `examId` (Quiz 9–12 & Gen Quiz 9–12) — **`PASS`** (2026-12-18)
+
+- **Phạm vi:** Tách chuỗi `if/else` nạp đáp án trong `src/components/database/SqlMockTestWorkspace.jsx` (`handleToggleAnswer`) sang bảng tra `DATABASE_ANSWER_LOADERS` trong `src/utils/sql/databaseAnswerLoaders.js` chỉ cho 5 bộ hiện có (`database-mock-test-1`, `database-quiz-5`, `database-exercise-1`, `database-exercise-2`, `database-exercise-3`), giữ nguyên lazy dynamic `import()`, guard `activeQuestionIdRef`, luật Practice/3 lần Check sai; kỳ cuối giữ nguyên `74` câu / `5` nhóm.
+- **TDD & Kiểm chứng (Local / Emulator):**
+  - Red trước Green: `tests/sql/database-answer-loaders.test.mjs` fail (`ERR_MODULE_NOT_FOUND`) trước khi tạo `databaseAnswerLoaders.js`.
+  - Sau triển khai: `tests/sql/*.test.mjs` (13 file liệt kê tường minh, `VITE_APP_ENV=local-emulator`): **73 PASS, 0 FAIL, 1 SKIP** (skip có sẵn ở `sqlite-wasm-fidelity.test.mjs` do thiếu `fidelity-report.json`); `npm run lint`: **0 errors** (225 warnings); `VITE_APP_ENV=production npm run build`: **PASS** (1.29s, 3 module đáp án nằm ở chunk riêng); `tests/sql/sql-playground-e2e.mjs`: **PASS** (kèm kiểm tra mới chuyển câu giữa lúc tải đáp án không rò đáp án cũ sang câu mới, `0` console/page error, `typeB=0`).
+- **GitNexus:** `impact(handleToggleAnswer)` = `UNKNOWN` (đã xác nhận caller duy nhất qua `grep` là nút tại `SqlMockTestWorkspace.jsx:L675`); `detect_changes(scope: all)` trước commit chỉ gồm các file của Phase A.
+- **Báo cáo:** `/Users/zero/Desktop/PROJECT/zc-evidence/2026-12-18-dieu-phoi/GD6-PhaseA/attempt-01/BAO-CAO.md`.
+
 ## Stage 5 (Phụ lục Đợt 2 2026-12-17 — Viết lại 13 ví dụ bảng tạm `#` sang bảng thường `Demo*` bắt đầu bằng `DROP TABLE IF EXISTS` chạy được trong SQL Playground) — **`IN PROGRESS`** *(working tree `10/10 PASS` & bảo toàn `18/18`; kiểm chứng trên cây `T8` và hash `C8`: xem báo cáo ngoài repo)* (2026-12-17)
 
 - **Phạm vi & kết quả Giai đoạn A:**

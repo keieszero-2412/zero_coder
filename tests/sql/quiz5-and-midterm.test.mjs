@@ -663,12 +663,18 @@ test('Phụ lục 5 Phần B (B.4): lazy finalExercisesAnswers module matches th
   }
 
   const sqlWsSrc = readFileSync(new URL('../../src/components/database/SqlMockTestWorkspace.jsx', import.meta.url), 'utf8');
-  assert.ok(sqlWsSrc.includes("import('../../data/database/finalExercisesAnswers.js')"), 'Practice answers must be lazy-loaded');
+  const loadersSrc = readFileSync(new URL('../../src/utils/sql/databaseAnswerLoaders.js', import.meta.url), 'utf8');
+  assert.ok(loadersSrc.includes("import('../../data/database/finalExercisesAnswers.js')"), 'Practice answers must be lazy-loaded via registry');
+  assert.ok(sqlWsSrc.includes('loadDatabaseTestAnswer'), 'SqlMockTestWorkspace must delegate answer loading to registry');
   assert.ok(sqlWsSrc.includes('Xem đáp án tham khảo'), 'Practice must expose the "Xem đáp án tham khảo" button');
   assert.ok(sqlWsSrc.includes('Đáp án tham khảo (không phải đáp án chính thức)'), 'Practice answer box title must disclaim official status');
-  for (const rel of ['../../src/components/database/SqlMockTestWorkspace.jsx', '../../src/components/database/DatabaseTestsView.jsx']) {
+  for (const rel of [
+    '../../src/components/database/SqlMockTestWorkspace.jsx',
+    '../../src/components/database/DatabaseTestsView.jsx',
+    '../../src/utils/sql/databaseAnswerLoaders.js',
+  ]) {
     const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
-    assert.equal(/import\s+[^;]*from\s+['"][^'"]*finalExercisesAnswers/.test(src), false, `${rel} must not statically import finalExercisesAnswers`);
+    assert.equal(/import\s+[^;]*from\s+['"][^'"]*Answers/.test(src), false, `${rel} must not statically import any answer module`);
   }
 });
 

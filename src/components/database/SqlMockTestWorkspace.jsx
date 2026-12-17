@@ -33,6 +33,7 @@ import { TerminalNodeAiIcon } from '../icons/TerminalNodeAiIcon';
 import { buildCodeMirrorSchema, buildSqlAiContext } from '../../utils/sql/sqlUiHelpers';
 import { compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
 import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
+import { loadDatabaseTestAnswer } from '../../utils/sql/databaseAnswerLoaders';
 
 const DatabaseCheatsheetViewLazy = lazy(() =>
   import('./DatabaseCheatsheetView').then((m) => ({ default: m.DatabaseCheatsheetView }))
@@ -332,27 +333,18 @@ export function SqlMockTestWorkspace({
     const targetExamId = exam?.id;
     setAnswerLoading(true);
     try {
-      let sqlAnswer = '';
-      if (targetExamId === 'database-quiz-5' || targetQid.startsWith('db-quiz5-')) {
-        const { QUIZ_5_ANSWERS } = await import('../../data/database/quiz5Answers.js');
-        if (activeQuestionIdRef.current !== targetQid) return;
-        sqlAnswer = QUIZ_5_ANSWERS?.[targetQid] || '';
-      } else if (targetExamId === 'database-mock-test-1' || targetQid.startsWith('db-mock1-')) {
-        const { MOCK_TEST_1_ANSWERS } = await import('../../data/database/mockTest1Answers.js');
-        if (activeQuestionIdRef.current !== targetQid) return;
-        sqlAnswer = MOCK_TEST_1_ANSWERS?.[targetQid] || '';
-      } else if (isPractice) {
-        const { FINAL_EXERCISES_ANSWERS } = await import('../../data/database/finalExercisesAnswers.js');
-        if (activeQuestionIdRef.current !== targetQid) return;
-        sqlAnswer = FINAL_EXERCISES_ANSWERS?.[targetQid] || '';
-      } else if (activeQuestionIdRef.current !== targetQid) {
+      const { sql: sqlAnswer, missing } = await loadDatabaseTestAnswer({
+        examId: targetExamId,
+        questionId: targetQid,
+      });
+      if (activeQuestionIdRef.current !== targetQid) {
         return;
       }
       setRevealedAnswerState({
         questionId: targetQid,
         open: true,
         sql: sqlAnswer,
-        missing: !sqlAnswer,
+        missing,
       });
     } finally {
       if (activeQuestionIdRef.current === targetQid) {
