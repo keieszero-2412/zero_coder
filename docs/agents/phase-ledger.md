@@ -1,5 +1,16 @@
 # ZeroCoder sequential phase ledger
 
+## GĐ6 Phase D — Bổ sung Gen Quiz 9–12 (10 câu, 5 Bonus; kỳ cuối 119 → 129 câu) — **`PASS`** (2026-12-18)
+
+- **Phạm vi & files chính:**
+  - Data & lazy answers: `src/data/database/genQuiz9to12.json` (10 câu tổng hợp 4 chủ đề Quiz 9–12; `q04`, `q05`, `q08`, `q09`, `q10` gắn `isBonus: true` tham chiếu `db-quiz12-q11..q15`), `src/data/database/genQuiz9to12Answers.js` (riêng lazy chunk `genQuiz9to12Answers-*.js`).
+  - Registry & UI: `src/utils/sql/databaseTestLabels.js` (`'database-gen-quiz-9-12': 'Gen 9–12'`), `src/utils/sql/databaseAnswerLoaders.js` (`database-gen-quiz-9-12` loader), `src/components/database/DatabaseTestsView.jsx` (10 nhóm theo thứ tự D5).
+  - Tests & E2E: `tests/sql/fixtures/gen-quiz-9-12-reference-sql.json`, `tests/sql/gen-quiz-9-12.test.mjs` (10/10 câu thực thi trên `northwind_core.sqlite`), `tests/sql/quiz5-and-midterm.test.mjs` (129 câu, 10 nhóm), `tests/sql/sql-playground-e2e.mjs` (kiểm tra 129 câu, 10 nhóm theo thứ tự D5, badge `Bonus` trên `q04/q05/q08/q09/q10`, kiểm tra `isBonus` và trạng thái solved/failed-checks độc lập giữa `db-quiz12-q11` và `db-gen912-q08`).
+- **Kết quả kiểm tra trước commit:**
+  - 16 file `tests/sql/*.test.mjs` (`VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true`): `79 PASS / 0 FAIL / 1 SKIP` (baseline thiếu `fidelity-report.json`).
+  - `npm run lint`: `0` errors (`225` warnings); `VITE_APP_ENV=production npm run build`: `PASS` (`1.28s`, chunk riêng `genQuiz9to12Answers-BANBrTug.js`).
+  - `node tests/sql/sql-playground-e2e.mjs`: `SQL_PLAYGROUND_E2E: PASS` (`0` console/page/4xx/5xx/409 errors, `typeB=0`).
+
 ## GĐ6 Phase C — Bổ sung Quiz 12 Window Functions (15 câu, 5 Bonus; kỳ cuối 104 → 119 câu) — **`PASS`** (2026-12-18)
 
 - **Phạm vi:** Tạo `src/data/database/quiz12.json` (`15` câu, `q11–q15` `isBonus: true`, `reconstructedNote` theo D7), `src/data/database/quiz12Answers.js`, `tests/sql/fixtures/quiz-12-reference-sql.json`, `tests/sql/quiz12.test.mjs`; nối UI theo D5 (`DatabaseTestsView.jsx`, `SqlMockTestWorkspace.jsx` hiển thị ghi chú D7, `database-tests.css`, `databaseTestLabels.js`, `databaseAnswerLoaders.js`).

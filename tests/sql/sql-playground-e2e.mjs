@@ -1016,14 +1016,20 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 119, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 15 Quiz 12 + 49 Exercises = 119 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 129, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 15 Quiz 12 + 10 Gen + 49 Exercises = 129 items');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.deepEqual(
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
-      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Exercise 1', 'Exercise 2', 'Exercise 3']
+      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 9–12', 'Exercise 1', 'Exercise 2', 'Exercise 3']
     );
+    for (const genNum of ['04', '05', '08', '09', '10']) {
+      assert.ok(
+        (await page.locator(`[data-testid="db-test-item-db-gen912-q${genNum}"]`).innerText()).includes('Bonus'),
+        `D9: Gen q${genNum} must display Bonus badge`
+      );
+    }
     assert.ok(
       (await page.locator('[data-testid="db-cat-reconstructed-note-database-quiz-12"]').innerText()).includes('Đề soạn lại từ Lecture 12, chỉ Câu 1 là câu gốc'),
       'D7: Quiz 12 reconstructed note must be visible on list'
@@ -1084,7 +1090,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 119, 'Clicking All pill must keep all 119 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 129, 'Clicking All pill must keep all 129 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1569,6 +1575,16 @@ async function main() {
       (await page.locator('[data-testid="db-test-problem-description"] .zc-db-test-badge.is-bonus').innerText()).includes('Bonus'),
       'D8: Quiz 12 q11 workspace must display Bonus badge'
     );
+
+    // Phase D: Solving/flagging Quiz 12 Bonus q11 must not affect its Gen Bonus copy (db-gen912-q08)
+    await page.click('[data-testid="db-test-flag-btn"]');
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-gen912-q08"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-gen912-q08"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'D9: Gen copy must remain unsolved');
+    assert.equal(await page.locator('[data-testid="db-test-flag-btn"].is-flagged').count(), 0, 'D9: Gen copy must remain unflagged');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'D9: Gen copy failed-check count must start at 0');
 
     // Verify Mid-term -> Tests renders 1 summary card per Quiz (B4) with zero notice/Hỗ trợ & zero pill bar
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });
