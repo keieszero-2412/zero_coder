@@ -1,0 +1,278 @@
+{
+  "sourceNote": "LMS Expected outputs copied verbatim from quiz9-cte.md / quiz9.txt, Quiz 10 HTML, and quiz 11-aggregate function.md.",
+  "lmsExamplesByQuestionId": {
+    "db-quiz9-q01": {
+      "columns": ["Name", "ListPrice"],
+      "rows": [
+        ["Road-150 Red, 62", 3578.27],
+        ["Road-150 Red, 44", 3578.27],
+        ["Road-150 Red, 48", 3578.27],
+        ["Road-150 Red, 52", 3578.27],
+        ["Road-150 Red, 56", 3578.27]
+      ]
+    },
+    "db-quiz9-q02": {
+      "columns": ["FirstName", "LastName"],
+      "rows": [
+        ["Janet", "Gates"],
+        ["Johnny", "Caprio"],
+        ["John", "Beaver"],
+        ["Jean", "Handley"],
+        ["Jinghao", "Liu"]
+      ]
+    },
+    "db-quiz9-q03": {
+      "columns": ["FirstName"],
+      "rows": [
+        ["Christopher"],
+        ["John"],
+        ["Richard"],
+        ["Mari"],
+        ["Gustavo"]
+      ]
+    },
+    "db-quiz9-q04": {
+      "columns": ["Name", "OrderQty"],
+      "rows": [
+        ["Sport-100 Helmet, Red", 10],
+        ["Sport-100 Helmet, Red", 10],
+        ["Sport-100 Helmet, Red", 6],
+        ["Sport-100 Helmet, Red", 3],
+        ["Sport-100 Helmet, Red", 3]
+      ]
+    },
+    "db-quiz9-q05": {
+      "columns": ["SalesOrderID", "LineTotal"],
+      "rows": [
+        [71783, 19136.1375],
+        [71784, 16261.264656],
+        [71784, 14304.42],
+        [71936, 13769.94],
+        [71796, 12873.978]
+      ]
+    },
+    "db-quiz9-q06": {
+      "columns": ["Name"],
+      "rows": [
+        ["Sport-100 Helmet, Red"],
+        ["Sport-100 Helmet, Black"],
+        ["Sport-100 Helmet, Blue"]
+      ]
+    },
+    "db-quiz9-q07": {
+      "columns": ["Name", "Margin"],
+      "rows": [
+        ["Mountain-100 Silver, 38", 1487.8356],
+        ["Mountain-100 Silver, 42", 1487.8356],
+        ["Mountain-100 Silver, 44", 1487.8356],
+        ["Mountain-100 Silver, 48", 1487.8356],
+        ["Mountain-100 Black, 38", 1476.8956]
+      ]
+    },
+    "db-quiz9-q08": {
+      "columns": ["FirstName", "SalesOrderID"],
+      "rows": [
+        ["David", 71774],
+        ["Andrea", 71776],
+        ["Raja", 71780],
+        ["Catherine", 71782],
+        ["Kevin", 71783]
+      ]
+    },
+    "db-quiz9-q09": {
+      "columns": ["City"],
+      "rows": [
+        ["Sacramento"],
+        ["Saginaw"],
+        ["Saginaw"],
+        ["Saint Ann"],
+        ["Saint John"]
+      ]
+    },
+    "db-quiz9-q10": {
+      "columns": ["SalesOrderID", "Tot"],
+      "rows": [
+        [71784, 89869.276314],
+        [71936, 79589.616024],
+        [71938, 74160.228],
+        [71783, 65683.367986],
+        [71797, 65123.463418]
+      ]
+    },
+    "db-quiz10-q01": {
+      "columns": ["SalesOrderID", "Name", "OrderQty"],
+      "rows": [
+        [71774, "ML Road Frame-W - Yellow, 38", 1],
+        [71774, "ML Road Frame-W - Yellow, 48", 1],
+        [71776, "Rear Brakes", 1],
+        [71780, "HL Mountain Frame - Black, 42", 1],
+        [71780, "HL Mountain Handlebars", 1]
+      ]
+    },
+    "db-quiz10-q02": {
+      "columns": ["FirstName", "LastName"],
+      "rows": [
+        ["Christopher", "Beck"],
+        ["John", "Brooks"],
+        ["Mari", "Caldwell"],
+        ["Janice", "Hows"],
+        ["Denean", "Ison"]
+      ]
+    },
+    "db-quiz10-q03": {
+      "columns": ["Name", "OrderQty"],
+      "rows": [
+        ["Sport-100 Helmet, Red", 10],
+        ["Sport-100 Helmet, Red", 10],
+        ["Sport-100 Helmet, Red", 6],
+        ["Sport-100 Helmet, Red", 3],
+        ["Sport-100 Helmet, Red", 3]
+      ]
+    },
+    "db-quiz10-q04": {
+      "columns": ["SalesOrderID", "ProductID", "LineTotal"],
+      "rows": [
+        [71783, 976, 19136.1375],
+        [71784, 957, 16261.264656],
+        [71784, 969, 14304.42],
+        [71936, 783, 13769.94],
+        [71796, 969, 12873.978]
+      ]
+    },
+    "db-quiz10-q05": {
+      "columns": ["FirstName", "LastName", "City"],
+      "rows": [
+        ["Catherine", "Abel", "Van Nuys"],
+        ["Kim", "Abercrombie", "Branch"],
+        ["Frances", "Adams", "Modesto"],
+        ["Margaret", "Smith", "Lewiston"],
+        ["Jay", "Adams", "Kansas City"]
+      ]
+    },
+    "db-quiz10-q06": {
+      "columns": ["Name"],
+      "rows": [
+        ["HL Road Frame - Black, 58"],
+        ["HL Road Frame - Red, 58"],
+        ["Mountain Bike Socks, M"],
+        ["Mountain Bike Socks, L"],
+        ["Long-Sleeve Logo Jersey, S"]
+      ]
+    },
+    "db-quiz10-q07": {
+      "columns": ["Name", "Name"],
+      "rows": [
+        ["HL Road Frame - Black, 58", "Road Frames"],
+        ["HL Road Frame - Red, 58", "Road Frames"],
+        ["Sport-100 Helmet, Red", "Helmets"],
+        ["Sport-100 Helmet, Black", "Helmets"],
+        ["Mountain Bike Socks, M", "Socks"]
+      ]
+    },
+    "db-quiz10-q08": {
+      "columns": ["FirstName", "TotalDue"],
+      "rows": [
+        ["Jon", 86222.8072],
+        ["Jeffrey", 81834.9826],
+        ["Joyce", 14017.9083],
+        ["Joseph", 3754.9733]
+      ]
+    },
+    "db-quiz10-q09": {
+      "columns": ["FirstName", "OrderDate", "TotalDue"],
+      "rows": [
+        ["Terry", "2008-06-01T00:00:00", 119960.824],
+        ["Krishna", "2008-06-01T00:00:00", 108597.9536],
+        ["Christopher", "2008-06-01T00:00:00", 98138.2131],
+        ["Kevin", "2008-06-01T00:00:00", 92663.5609],
+        ["Jon", "2008-06-01T00:00:00", 86222.8072]
+      ]
+    },
+    "db-quiz10-q10": {
+      "columns": ["Name", "ListPrice"],
+      "rows": [
+        ["Road-150 Red, 44", 3578.27],
+        ["Road-150 Red, 48", 3578.27],
+        ["Road-150 Red, 52", 3578.27],
+        ["Road-150 Red, 56", 3578.27],
+        ["Road-150 Red, 62", 3578.27]
+      ]
+    },
+    "db-quiz11-q01": {
+      "columns": ["TotalProducts"],
+      "rows": [[295]]
+    },
+    "db-quiz11-q02": {
+      "columns": ["AvgPrice"],
+      "rows": [[744.595220338983]]
+    },
+    "db-quiz11-q03": {
+      "columns": ["MaxCost", "MinCost"],
+      "rows": [[2171.2942, 0.8565]]
+    },
+    "db-quiz11-q04": {
+      "columns": ["Color", "ProductCount"],
+      "rows": [
+        ["Black", 89],
+        ["Red", 38],
+        ["Yellow", 36],
+        ["Silver", 36],
+        ["Blue", 26]
+      ]
+    },
+    "db-quiz11-q05": {
+      "columns": ["CustomerID", "GrandTotal"],
+      "rows": [
+        [29736, 119960.824],
+        [30050, 108597.9536],
+        [29546, 98138.2131],
+        [29957, 92663.5609],
+        [29796, 86222.8072]
+      ]
+    },
+    "db-quiz11-q06": {
+      "columns": ["City", "AddressCount"],
+      "rows": [
+        ["Toronto", 24],
+        ["London", 14],
+        ["Montreal", 13],
+        ["Calgary", 11],
+        ["Vancouver", 6]
+      ]
+    },
+    "db-quiz11-q07": {
+      "columns": ["ProductID", "AvgQty"],
+      "rows": [
+        [864, 8.7],
+        [708, 8.5],
+        [976, 8.4],
+        [867, 8.0],
+        [877, 7.85714285714286]
+      ]
+    },
+    "db-quiz11-q08": {
+      "columns": ["CustomerID", "Tot"],
+      "rows": [
+        [29736, 119960.824],
+        [30050, 108597.9536],
+        [29546, 98138.2131],
+        [29957, 92663.5609],
+        [29796, 86222.8072]
+      ]
+    },
+    "db-quiz11-q09": {
+      "columns": ["ProductCategoryID", "ProdCount"],
+      "rows": [
+        [6, 43],
+        [18, 33],
+        [5, 32],
+        [16, 28],
+        [7, 22]
+      ]
+    },
+    "db-quiz11-q10": {
+      "columns": ["Revenue"],
+      "rows": [[956303.5949]]
+    }
+  }
+}

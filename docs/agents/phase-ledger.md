@@ -1,5 +1,13 @@
 # ZeroCoder sequential phase ledger
 
+## GĐ6 Phase B — Bổ sung Quiz 9, 10, 11 (30 câu; kỳ cuối 74 → 104 câu) — **`PASS`** (2026-12-18)
+
+- **Phạm vi:** Đọc nguyên văn từ `/Users/zero/Desktop/FTU/3.1/DATABASE/Quiz/` (`quiz9-cte.md`, `quiz9.txt`, `Quiz 10 ...html`, `quiz 11-aggregate function.md`), tạo `src/data/database/quiz9.json`, `quiz10.json`, `quiz11.json`, `quiz9Answers.js`, `quiz10Answers.js`, `quiz11Answers.js`, `tests/sql/fixtures/quiz-9-11-reference-sql.json`, `tests/sql/fixtures/quiz-9-11-lms-examples.json`, `tests/sql/quiz9-11.test.mjs`, kèm chỉnh D2/D3 cho 9 câu (Q9-1, Q9-4, Q9-7, Q10-1, Q10-3, Q10-9, Q10-10, Q11-4, Q11-6) và nối UI theo thứ tự D5 (`DatabaseTestsView.jsx`, `databaseTestLabels.js`, `databaseAnswerLoaders.js`).
+- **TDD & Kiểm chứng (Local / Emulator):**
+  - Red trước Green: `tests/sql/quiz9-11.test.mjs` fail (`ENOENT` cho `quiz9.json`) trước khi sinh JSON/Answers.
+  - Sau triển khai: `tests/sql/quiz9-11.test.mjs`: **2/2 PASS** (`30/30` khớp `expectedResultSet`, `30/30` khớp LMS với sai số `1e-6` và Q10-9 theo D3, `24× random()` đạt cho mọi câu có `LIMIT`, `≥ 2` truy vấn sai mỗi câu + đảo cột Q10-7 bị từ chối); `tests/sql/*.test.mjs` (14 file liệt kê tường minh, `VITE_APP_ENV=local-emulator`): **75 PASS, 0 FAIL, 1 SKIP**; `npm run lint`: **0 errors** (225 warnings); `VITE_APP_ENV=production npm run build`: **PASS** (1.34s, `quiz9Answers`, `quiz10Answers`, `quiz11Answers` nằm ở 3 chunk tách biệt); `tests/sql/sql-playground-e2e.mjs`: **PASS** (`104` câu, thứ tự 8 nhóm D5, Quiz 10 sai 3 lần hiện `Show answer` tiếng Anh).
+- **Báo cáo:** `/Users/zero/Desktop/PROJECT/zc-evidence/2026-12-18-dieu-phoi/GD6-PhaseB/attempt-01/BAO-CAO.md`.
+
 ## GĐ6 Phase A — Bảng tra nạp đáp án theo `examId` (Quiz 9–12 & Gen Quiz 9–12) — **`PASS`** (2026-12-18)
 
 - **Phạm vi:** Tách chuỗi `if/else` nạp đáp án trong `src/components/database/SqlMockTestWorkspace.jsx` (`handleToggleAnswer`) sang bảng tra `DATABASE_ANSWER_LOADERS` trong `src/utils/sql/databaseAnswerLoaders.js` chỉ cho 5 bộ hiện có (`database-mock-test-1`, `database-quiz-5`, `database-exercise-1`, `database-exercise-2`, `database-exercise-3`), giữ nguyên lazy dynamic `import()`, guard `activeQuestionIdRef`, luật Practice/3 lần Check sai; kỳ cuối giữ nguyên `74` câu / `5` nhóm.

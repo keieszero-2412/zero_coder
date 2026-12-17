@@ -18,6 +18,18 @@ export const DATABASE_ANSWER_LOADERS = Object.freeze({
     const { QUIZ_5_ANSWERS } = await import('../../data/database/quiz5Answers.js');
     return QUIZ_5_ANSWERS;
   },
+  'database-quiz-9': async () => {
+    const { QUIZ_9_ANSWERS } = await import('../../data/database/quiz9Answers.js');
+    return QUIZ_9_ANSWERS;
+  },
+  'database-quiz-10': async () => {
+    const { QUIZ_10_ANSWERS } = await import('../../data/database/quiz10Answers.js');
+    return QUIZ_10_ANSWERS;
+  },
+  'database-quiz-11': async () => {
+    const { QUIZ_11_ANSWERS } = await import('../../data/database/quiz11Answers.js');
+    return QUIZ_11_ANSWERS;
+  },
   'database-exercise-1': loadFinalExercisesAnswers,
   'database-exercise-2': loadFinalExercisesAnswers,
   'database-exercise-3': loadFinalExercisesAnswers,

@@ -1,0 +1,958 @@
+{
+  "id": "database-quiz-10",
+  "title": "Quiz 10 — AdventureWorks SalesLT JOIN & Filter",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-quiz10-q01",
+      "number": 1,
+      "title": "Quiz 10 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối SalesOrderHeader, SalesOrderDetail và Product. Hiển thị mã đơn hàng, tên sản phẩm và số lượng đặt (OrderQty). Sắp xếp theo SalesOrderID, rồi OrderQty, tên sản phẩm, SalesOrderDetailID tăng dần, giới hạn 5 dòng.",
+      "promptVn": "Kết nối SalesOrderHeader, SalesOrderDetail và Product. Hiển thị mã đơn hàng, tên sản phẩm và số lượng đặt (OrderQty). Sắp xếp theo SalesOrderID, rồi OrderQty, tên sản phẩm, SalesOrderDetailID tăng dần, giới hạn 5 dòng.",
+      "promptEn": "Join SalesOrderHeader, SalesOrderDetail, and Product. Show SalesOrderID, Product Name, and OrderQty. Order by SalesOrderID, then OrderQty, Name, SalesOrderDetailID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "Name",
+            "OrderQty",
+            "ProductID",
+            "SalesOrderDetailID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "Name",
+            "OrderQty"
+          ],
+          "rows": [
+            [
+              71774,
+              "ML Road Frame-W - Yellow, 38",
+              1
+            ],
+            [
+              71774,
+              "ML Road Frame-W - Yellow, 48",
+              1
+            ],
+            [
+              71776,
+              "Rear Brakes",
+              1
+            ],
+            [
+              71780,
+              "HL Mountain Frame - Black, 42",
+              1
+            ],
+            [
+              71780,
+              "HL Mountain Handlebars",
+              1
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "Name",
+          "OrderQty"
+        ],
+        "rows": [
+          [
+            71774,
+            "ML Road Frame-W - Yellow, 38",
+            1
+          ],
+          [
+            71774,
+            "ML Road Frame-W - Yellow, 48",
+            1
+          ],
+          [
+            71776,
+            "Rear Brakes",
+            1
+          ],
+          [
+            71780,
+            "HL Mountain Frame - Black, 42",
+            1
+          ],
+          [
+            71780,
+            "HL Mountain Handlebars",
+            1
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html",
+      "sourceNote": "Added OrderQty, Name, SalesOrderDetailID tie-break keys (D2) to LMS Quiz 10 Q1."
+    },
+    {
+      "id": "db-quiz10-q02",
+      "number": 2,
+      "title": "Quiz 10 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối 3 bảng để tìm khách hàng sống tại 'London'. Lấy tên và họ, sắp xếp theo CustomerID, giới hạn 5.",
+      "promptVn": "Kết nối 3 bảng để tìm khách hàng sống tại 'London'. Lấy tên và họ, sắp xếp theo CustomerID, giới hạn 5.",
+      "promptEn": "Join Customer, CustomerAddress, and Address to find customers living in 'London'. Select FirstName and LastName, order by CustomerID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FirstName",
+            "LastName",
+            "City",
+            "CustomerID",
+            "AddressID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "LastName"
+          ],
+          "rows": [
+            [
+              "Christopher",
+              "Beck"
+            ],
+            [
+              "John",
+              "Brooks"
+            ],
+            [
+              "Mari",
+              "Caldwell"
+            ],
+            [
+              "Janice",
+              "Hows"
+            ],
+            [
+              "Denean",
+              "Ison"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "LastName"
+        ],
+        "rows": [
+          [
+            "Christopher",
+            "Beck"
+          ],
+          [
+            "John",
+            "Brooks"
+          ],
+          [
+            "Mari",
+            "Caldwell"
+          ],
+          [
+            "Janice",
+            "Hows"
+          ],
+          [
+            "Denean",
+            "Ison"
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html"
+    },
+    {
+      "id": "db-quiz10-q03",
+      "number": 3,
+      "title": "Quiz 10 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối Product và SalesOrderDetail. Lấy tên sản phẩm và số lượng đặt đối với các sản phẩm màu đỏ ('Red'). Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo SalesOrderDetailID tăng dần), giới hạn 5.",
+      "promptVn": "Kết nối Product và SalesOrderDetail. Lấy tên sản phẩm và số lượng đặt đối với các sản phẩm màu đỏ ('Red'). Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo SalesOrderDetailID tăng dần), giới hạn 5.",
+      "promptEn": "Join Product and SalesOrderDetail. Select Name and OrderQty where Color is 'Red'. Order by OrderQty descending, then by SalesOrderDetailID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "OrderQty",
+            "Color",
+            "ProductID",
+            "SalesOrderDetailID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "OrderQty"
+          ],
+          "rows": [
+            [
+              "Sport-100 Helmet, Red",
+              10
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              10
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              6
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              3
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              3
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "OrderQty"
+        ],
+        "rows": [
+          [
+            "Sport-100 Helmet, Red",
+            10
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            10
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            6
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            3
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            3
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html",
+      "sourceNote": "Added SalesOrderDetailID ascending tie-break (D2) to LMS Quiz 10 Q3."
+    },
+    {
+      "id": "db-quiz10-q04",
+      "number": 4,
+      "title": "Quiz 10 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối SalesOrderHeader và SalesOrderDetail. Lấy mã đơn hàng, mã sản phẩm và tổng dòng (LineTotal) cho các đơn có TotalDue > 5000. Sắp xếp theo LineTotal giảm dần, giới hạn 5.",
+      "promptVn": "Kết nối SalesOrderHeader và SalesOrderDetail. Lấy mã đơn hàng, mã sản phẩm và tổng dòng (LineTotal) cho các đơn có TotalDue > 5000. Sắp xếp theo LineTotal giảm dần, giới hạn 5.",
+      "promptEn": "Join SalesOrderHeader and SalesOrderDetail. Select SalesOrderID, ProductID, and LineTotal where TotalDue > 5000. Order by LineTotal descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "ProductID",
+            "LineTotal",
+            "TotalDue"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "ProductID",
+            "LineTotal"
+          ],
+          "rows": [
+            [
+              71783,
+              976,
+              19136.1375
+            ],
+            [
+              71784,
+              957,
+              16261.264656
+            ],
+            [
+              71784,
+              969,
+              14304.42
+            ],
+            [
+              71936,
+              783,
+              13769.94
+            ],
+            [
+              71796,
+              969,
+              12873.978
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "ProductID",
+          "LineTotal"
+        ],
+        "rows": [
+          [
+            71783,
+            976,
+            19136.1375
+          ],
+          [
+            71784,
+            957,
+            16261.264656
+          ],
+          [
+            71784,
+            969,
+            14304.42
+          ],
+          [
+            71936,
+            783,
+            13769.94
+          ],
+          [
+            71796,
+            969,
+            12873.978
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html"
+    },
+    {
+      "id": "db-quiz10-q05",
+      "number": 5,
+      "title": "Quiz 10 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối 3 bảng Customer, CustomerAddress và Address. Lấy tên, họ của khách hàng và thành phố họ sống. Sắp xếp theo CustomerID, giới hạn 5 dòng.",
+      "promptVn": "Kết nối 3 bảng Customer, CustomerAddress và Address. Lấy tên, họ của khách hàng và thành phố họ sống. Sắp xếp theo CustomerID, giới hạn 5 dòng.",
+      "promptEn": "Join Customer, CustomerAddress, and Address tables to select FirstName, LastName, and City. Order by CustomerID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FirstName",
+            "LastName",
+            "City",
+            "CustomerID",
+            "AddressID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "LastName",
+            "City"
+          ],
+          "rows": [
+            [
+              "Catherine",
+              "Abel",
+              "Van Nuys"
+            ],
+            [
+              "Kim",
+              "Abercrombie",
+              "Branch"
+            ],
+            [
+              "Frances",
+              "Adams",
+              "Modesto"
+            ],
+            [
+              "Margaret",
+              "Smith",
+              "Lewiston"
+            ],
+            [
+              "Jay",
+              "Adams",
+              "Kansas City"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "LastName",
+          "City"
+        ],
+        "rows": [
+          [
+            "Catherine",
+            "Abel",
+            "Van Nuys"
+          ],
+          [
+            "Kim",
+            "Abercrombie",
+            "Branch"
+          ],
+          [
+            "Frances",
+            "Adams",
+            "Modesto"
+          ],
+          [
+            "Margaret",
+            "Smith",
+            "Lewiston"
+          ],
+          [
+            "Jay",
+            "Adams",
+            "Kansas City"
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html"
+    },
+    {
+      "id": "db-quiz10-q06",
+      "number": 6,
+      "title": "Quiz 10 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Sử dụng LEFT JOIN để tìm các sản phẩm chưa từng được đặt hàng (SalesOrderID bị NULL). Lấy tên sản phẩm, sắp xếp theo ProductID, giới hạn 5.",
+      "promptVn": "Sử dụng LEFT JOIN để tìm các sản phẩm chưa từng được đặt hàng (SalesOrderID bị NULL). Lấy tên sản phẩm, sắp xếp theo ProductID, giới hạn 5.",
+      "promptEn": "LEFT JOIN Product and SalesOrderDetail to find products never ordered. Select Name, order by ProductID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "SalesOrderID",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name"
+          ],
+          "rows": [
+            [
+              "HL Road Frame - Black, 58"
+            ],
+            [
+              "HL Road Frame - Red, 58"
+            ],
+            [
+              "Mountain Bike Socks, M"
+            ],
+            [
+              "Mountain Bike Socks, L"
+            ],
+            [
+              "Long-Sleeve Logo Jersey, S"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name"
+        ],
+        "rows": [
+          [
+            "HL Road Frame - Black, 58"
+          ],
+          [
+            "HL Road Frame - Red, 58"
+          ],
+          [
+            "Mountain Bike Socks, M"
+          ],
+          [
+            "Mountain Bike Socks, L"
+          ],
+          [
+            "Long-Sleeve Logo Jersey, S"
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html"
+    },
+    {
+      "id": "db-quiz10-q07",
+      "number": 7,
+      "title": "Quiz 10 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối bảng Sản phẩm và Danh mục Sản phẩm. Lấy tên sản phẩm và tên danh mục. Sắp xếp theo ProductID, giới hạn 5 dòng.",
+      "promptVn": "Kết nối bảng Sản phẩm và Danh mục Sản phẩm. Lấy tên sản phẩm và tên danh mục. Sắp xếp theo ProductID, giới hạn 5 dòng.",
+      "promptEn": "Join Product and ProductCategory tables. Select Product Name and Category Name. Order by ProductID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Product.Name",
+            "ProductCategory.Name",
+            "Product.ProductID",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Name"
+          ],
+          "rows": [
+            [
+              "HL Road Frame - Black, 58",
+              "Road Frames"
+            ],
+            [
+              "HL Road Frame - Red, 58",
+              "Road Frames"
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              "Helmets"
+            ],
+            [
+              "Sport-100 Helmet, Black",
+              "Helmets"
+            ],
+            [
+              "Mountain Bike Socks, M",
+              "Socks"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Name"
+        ],
+        "rows": [
+          [
+            "HL Road Frame - Black, 58",
+            "Road Frames"
+          ],
+          [
+            "HL Road Frame - Red, 58",
+            "Road Frames"
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            "Helmets"
+          ],
+          [
+            "Sport-100 Helmet, Black",
+            "Helmets"
+          ],
+          [
+            "Mountain Bike Socks, M",
+            "Socks"
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html"
+    },
+    {
+      "id": "db-quiz10-q08",
+      "number": 8,
+      "title": "Quiz 10 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối Customer và SalesOrderHeader. Lấy tên khách hàng và tổng tiền cho các đơn lớn hơn 1000 VÀ tên khách hàng bắt đầu bằng 'J'. Sắp xếp theo tổng tiền giảm dần, giới hạn 5.",
+      "promptVn": "Kết nối Customer và SalesOrderHeader. Lấy tên khách hàng và tổng tiền cho các đơn lớn hơn 1000 VÀ tên khách hàng bắt đầu bằng 'J'. Sắp xếp theo tổng tiền giảm dần, giới hạn 5.",
+      "promptEn": "Join Customer and SalesOrderHeader. Select FirstName and TotalDue where TotalDue > 1000 AND FirstName starts with 'J'. Order descending by TotalDue, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FirstName",
+            "TotalDue",
+            "CustomerID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "TotalDue"
+          ],
+          "rows": [
+            [
+              "Jon",
+              86222.8072
+            ],
+            [
+              "Jeffrey",
+              81834.9826
+            ],
+            [
+              "Joyce",
+              14017.9083
+            ],
+            [
+              "Joseph",
+              3754.9733
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "TotalDue"
+        ],
+        "rows": [
+          [
+            "Jon",
+            86222.8072
+          ],
+          [
+            "Jeffrey",
+            81834.9826
+          ],
+          [
+            "Joyce",
+            14017.9083
+          ],
+          [
+            "Joseph",
+            3754.9733
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html"
+    },
+    {
+      "id": "db-quiz10-q09",
+      "number": 9,
+      "title": "Quiz 10 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối Customer và SalesOrderHeader. Lấy tên khách hàng, ngày đặt hàng (OrderDate) và tổng tiền (TotalDue). Sắp xếp theo tổng tiền giảm dần, giới hạn 5.",
+      "promptVn": "Kết nối Customer và SalesOrderHeader. Lấy tên khách hàng, ngày đặt hàng (OrderDate) và tổng tiền (TotalDue). Sắp xếp theo tổng tiền giảm dần, giới hạn 5.",
+      "promptEn": "Join Customer and SalesOrderHeader. Select FirstName, OrderDate, and TotalDue. Order by TotalDue descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FirstName",
+            "OrderDate",
+            "TotalDue",
+            "CustomerID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "OrderDate",
+            "TotalDue"
+          ],
+          "rows": [
+            [
+              "Terry",
+              "2008-06-01 00:00:00",
+              119960.824
+            ],
+            [
+              "Krishna",
+              "2008-06-01 00:00:00",
+              108597.9536
+            ],
+            [
+              "Christopher",
+              "2008-06-01 00:00:00",
+              98138.2131
+            ],
+            [
+              "Kevin",
+              "2008-06-01 00:00:00",
+              92663.5609
+            ],
+            [
+              "Jon",
+              "2008-06-01 00:00:00",
+              86222.8072
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "OrderDate",
+          "TotalDue"
+        ],
+        "rows": [
+          [
+            "Terry",
+            "2008-06-01 00:00:00",
+            119960.824
+          ],
+          [
+            "Krishna",
+            "2008-06-01 00:00:00",
+            108597.9536
+          ],
+          [
+            "Christopher",
+            "2008-06-01 00:00:00",
+            98138.2131
+          ],
+          [
+            "Kevin",
+            "2008-06-01 00:00:00",
+            92663.5609
+          ],
+          [
+            "Jon",
+            "2008-06-01 00:00:00",
+            86222.8072
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html",
+      "sourceNote": "OrderDate formatted in SQLite space-separated format \"2008-06-01 00:00:00\" (D3) instead of ISO \"T\"."
+    },
+    {
+      "id": "db-quiz10-q10",
+      "number": 10,
+      "title": "Quiz 10 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Kết nối Product và ProductCategory. Lấy tên sản phẩm và giá niêm yết thuộc danh mục chứa từ 'Bikes' (sử dụng LIKE). Sắp xếp theo giá giảm dần (đồng giá thì theo tên tăng dần), giới hạn 5.",
+      "promptVn": "Kết nối Product và ProductCategory. Lấy tên sản phẩm và giá niêm yết thuộc danh mục chứa từ 'Bikes' (sử dụng LIKE). Sắp xếp theo giá giảm dần (đồng giá thì theo tên tăng dần), giới hạn 5.",
+      "promptEn": "Join Product and ProductCategory. Select Product Name and ListPrice where Category Name contains 'Bikes'. Order by ListPrice desc, then by Name ascending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Product.Name",
+            "ListPrice",
+            "ProductCategory.Name",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "Road-150 Red, 44",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 48",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 52",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 56",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 62",
+              3578.27
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "Road-150 Red, 44",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 48",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 52",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 56",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 62",
+            3578.27
+          ]
+        ]
+      },
+      "source": "Quiz 10 - SQL II - JOIN, FILTER_ Attempt review _ CTAS LMS.html",
+      "sourceNote": "Added Name ascending tie-break (D2) to LMS Quiz 10 Q10."
+    }
+  ]
+}

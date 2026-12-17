@@ -1016,10 +1016,14 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 74, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 49 Exercises = 74 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 104, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 49 Exercises = 104 items');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
-    // Verify P0b/P0d/P0e horizontal pill bar, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
+    // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
+    assert.deepEqual(
+      await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
+      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Exercise 1', 'Exercise 2', 'Exercise 3']
+    );
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-mock-test-1"] .category-nav-label').innerText(), 'Mock test 1');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-5"] .category-nav-label').innerText(), 'Quiz 5');
     assert.equal(await page.locator('[data-testid="db-cat-pill-database-exercise-1"] .category-nav-label').innerText(), 'Exercise 1');
@@ -1070,7 +1074,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 74, 'Clicking All pill must keep all 74 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 104, 'Clicking All pill must keep all 104 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1518,6 +1522,29 @@ async function main() {
     assert.equal(await page.locator('[data-testid="db-test-answer-box"]').count(), 0, 'Phase A: stale answer must not appear after switching question mid-load');
     assert.equal((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()).trim(), 'Xem đáp án tham khảo', 'Phase A: new question answer button must remain ready');
     await page.unroute('**/finalExercisesAnswers*');
+
+    // Phase B: Quiz 10 3x wrong Check -> English message + Show answer reveals exact Quiz 10 Q1 SQL
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-quiz10-q01"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-quiz10-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+      await page.keyboard.press(SELECT_ALL_KEY);
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(`SELECT ${attempt} AS BadQuiz10;`);
+      await page.click('[data-testid="db-test-check-btn"]');
+      await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    }
+    const q10VerdictText = (await page.locator('[data-testid="db-test-check-verdict"]').innerText()).trim();
+    assert.match(q10VerdictText, /Result does not match|Check failed|Output differs|Column/i, 'Phase B: Quiz 10 Check message must be in English');
+    await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
+    assert.equal(((await page.locator('[data-testid="db-test-reveal-answer-btn"]').innerText()) || '').trim(), 'Show answer');
+    await page.click('[data-testid="db-test-reveal-answer-btn"]');
+    await page.waitForSelector('[data-testid="db-test-answer-box"] code', { timeout: 10000 });
+    const q10RevealedSql = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
+    assert.ok(q10RevealedSql.includes('ORDER BY soh.SalesOrderID, sod.OrderQty, p.Name, sod.SalesOrderDetailID'), 'Phase B: Quiz 10 Q1 answer must show tie-safe SQL');
 
     // Verify Mid-term -> Tests renders 1 summary card per Quiz (B4) with zero notice/Hỗ trợ & zero pill bar
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'mid', 'tests')}`, { waitUntil: 'domcontentloaded' });

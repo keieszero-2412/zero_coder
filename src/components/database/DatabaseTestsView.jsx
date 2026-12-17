@@ -3,6 +3,9 @@ import { CheckCircle, ChevronRight, Circle, Flag, Lock, Search, X } from 'lucide
 import { useAuth } from '../../context/AuthContext';
 import examData from '../../data/database/mockTest1.json';
 import quiz5Data from '../../data/database/quiz5.json';
+import quiz9Data from '../../data/database/quiz9.json';
+import quiz10Data from '../../data/database/quiz10.json';
+import quiz11Data from '../../data/database/quiz11.json';
 import finalExercisesData from '../../data/database/finalExercises.json';
 import midtermQuizzesData from '../../data/database/midtermQuizzes.json';
 import {
@@ -142,6 +145,27 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         kind: 'sql',
         exam: quiz5Data,
         questions: quiz5Data.questions || [],
+      },
+      {
+        id: quiz9Data.id,
+        title: quiz9Data.title,
+        kind: 'sql',
+        exam: quiz9Data,
+        questions: quiz9Data.questions || [],
+      },
+      {
+        id: quiz10Data.id,
+        title: quiz10Data.title,
+        kind: 'sql',
+        exam: quiz10Data,
+        questions: quiz10Data.questions || [],
+      },
+      {
+        id: quiz11Data.id,
+        title: quiz11Data.title,
+        kind: 'sql',
+        exam: quiz11Data,
+        questions: quiz11Data.questions || [],
       },
       ...(finalExercisesData.sets || []).map((exSet) => ({
         id: exSet.id,

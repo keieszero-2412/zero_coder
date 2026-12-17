@@ -1,0 +1,864 @@
+{
+  "id": "database-quiz-9",
+  "title": "Quiz 9 — AdventureWorks SalesLT CTE",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "quiz9-cte.md",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-quiz9-q01",
+      "number": 1,
+      "title": "Quiz 9 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo một CTE tên `ExpProds` chứa các sản phẩm có `ListPrice > 1000`. Truy vấn CTE này để lấy tên và giá, sắp xếp theo giá giảm dần (đồng giá thì theo ProductID tăng dần), giới hạn 5.",
+      "promptVn": "Tạo một CTE tên `ExpProds` chứa các sản phẩm có `ListPrice > 1000`. Truy vấn CTE này để lấy tên và giá, sắp xếp theo giá giảm dần (đồng giá thì theo ProductID tăng dần), giới hạn 5.",
+      "promptEn": "Create a CTE named `ExpProds` for products with `ListPrice > 1000`. Select `Name` and `ListPrice` from it. Order by price descending, then by ProductID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ListPrice",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "Road-150 Red, 62",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 44",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 48",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 52",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 56",
+              3578.27
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            "Road-150 Red, 62",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 44",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 48",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 52",
+            3578.27
+          ],
+          [
+            "Road-150 Red, 56",
+            3578.27
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md",
+      "sourceNote": "Added ProductID ascending tie-break (D2) to LMS Quiz 9 Q1."
+    },
+    {
+      "id": "db-quiz9-q02",
+      "number": 2,
+      "title": "Quiz 9 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo một CTE tên `JCust` chứa khách hàng có tên bắt đầu bằng `'J'`. Truy xuất tên và họ từ CTE này, sắp xếp theo `CustomerID`, giới hạn 5.",
+      "promptVn": "Tạo một CTE tên `JCust` chứa khách hàng có tên bắt đầu bằng `'J'`. Truy xuất tên và họ từ CTE này, sắp xếp theo `CustomerID`, giới hạn 5.",
+      "promptEn": "Create a CTE named `JCust` for Customers whose `FirstName` starts with `'J'`. Select `FirstName` and `LastName` from it. Order by `CustomerID`, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FirstName",
+            "LastName",
+            "CustomerID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "LastName"
+          ],
+          "rows": [
+            [
+              "Janet",
+              "Gates"
+            ],
+            [
+              "Johnny",
+              "Caprio"
+            ],
+            [
+              "John",
+              "Beaver"
+            ],
+            [
+              "Jean",
+              "Handley"
+            ],
+            [
+              "Jinghao",
+              "Liu"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "LastName"
+        ],
+        "rows": [
+          [
+            "Janet",
+            "Gates"
+          ],
+          [
+            "Johnny",
+            "Caprio"
+          ],
+          [
+            "John",
+            "Beaver"
+          ],
+          [
+            "Jean",
+            "Handley"
+          ],
+          [
+            "Jinghao",
+            "Liu"
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md"
+    },
+    {
+      "id": "db-quiz9-q03",
+      "number": 3,
+      "title": "Quiz 9 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE tên `UK` chứa mã địa chỉ (`AddressID`) thuộc `'United Kingdom'`. Kết nối nó với bảng `Customer` và `CustomerAddress` để lấy tên khách hàng. Sắp xếp theo `CustomerID`, giới hạn 5.",
+      "promptVn": "Tạo CTE tên `UK` chứa mã địa chỉ (`AddressID`) thuộc `'United Kingdom'`. Kết nối nó với bảng `Customer` và `CustomerAddress` để lấy tên khách hàng. Sắp xếp theo `CustomerID`, giới hạn 5.",
+      "promptEn": "Create a CTE named `UK` for `AddressID`s in `'United Kingdom'`. Join it to `Customer` and `CustomerAddress` to select `FirstName`. Order by `CustomerID`, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Address",
+            "SalesLT.Customer",
+            "SalesLT.CustomerAddress"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CountryRegion",
+            "AddressID",
+            "FirstName",
+            "CustomerID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName"
+          ],
+          "rows": [
+            [
+              "Christopher"
+            ],
+            [
+              "John"
+            ],
+            [
+              "Richard"
+            ],
+            [
+              "Mari"
+            ],
+            [
+              "Gustavo"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName"
+        ],
+        "rows": [
+          [
+            "Christopher"
+          ],
+          [
+            "John"
+          ],
+          [
+            "Richard"
+          ],
+          [
+            "Mari"
+          ],
+          [
+            "Gustavo"
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md"
+    },
+    {
+      "id": "db-quiz9-q04",
+      "number": 4,
+      "title": "Quiz 9 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE tên `RedProds` cho sản phẩm màu đỏ. Kết nối nó với `SalesOrderDetail` để lấy tên sản phẩm và số lượng đặt. Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo SalesOrderDetailID tăng dần), giới hạn 5.",
+      "promptVn": "Tạo CTE tên `RedProds` cho sản phẩm màu đỏ. Kết nối nó với `SalesOrderDetail` để lấy tên sản phẩm và số lượng đặt. Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo SalesOrderDetailID tăng dần), giới hạn 5.",
+      "promptEn": "Create a CTE named `RedProds` for products colored `'Red'`. Join it to `SalesOrderDetail` to select `Name` and `OrderQty`. Order by `OrderQty` descending, then by SalesOrderDetailID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Color",
+            "ProductID",
+            "Name",
+            "OrderQty",
+            "SalesOrderDetailID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "OrderQty"
+          ],
+          "rows": [
+            [
+              "Sport-100 Helmet, Red",
+              10
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              10
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              6
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              3
+            ],
+            [
+              "Sport-100 Helmet, Red",
+              3
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "OrderQty"
+        ],
+        "rows": [
+          [
+            "Sport-100 Helmet, Red",
+            10
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            10
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            6
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            3
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            3
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md",
+      "sourceNote": "Added SalesOrderDetailID ascending tie-break (D2) to LMS Quiz 9 Q4."
+    },
+    {
+      "id": "db-quiz9-q05",
+      "number": 5,
+      "title": "Quiz 9 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo 2 CTEs: `BigOrd` (chứa `SalesOrderID` có `TotalDue > 5000`) và `OrdLine` (chứa chi tiết đơn). Kết nối chúng lấy mã đơn và tổng dòng. Sắp xếp tổng dòng giảm dần, giới hạn 5.",
+      "promptVn": "Tạo 2 CTEs: `BigOrd` (chứa `SalesOrderID` có `TotalDue > 5000`) và `OrdLine` (chứa chi tiết đơn). Kết nối chúng lấy mã đơn và tổng dòng. Sắp xếp tổng dòng giảm dần, giới hạn 5.",
+      "promptEn": "Create two CTEs: `BigOrd` (`SalesOrderID` where `TotalDue > 5000`) and `OrdLine` (`SalesOrderDetail`). Join them to select `SalesOrderID` and `LineTotal`. Order descending by `LineTotal`, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "TotalDue",
+            "LineTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "LineTotal"
+          ],
+          "rows": [
+            [
+              71783,
+              19136.1375
+            ],
+            [
+              71784,
+              16261.264656
+            ],
+            [
+              71784,
+              14304.42
+            ],
+            [
+              71936,
+              13769.94
+            ],
+            [
+              71796,
+              12873.978
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "LineTotal"
+        ],
+        "rows": [
+          [
+            71783,
+            19136.1375
+          ],
+          [
+            71784,
+            16261.264656
+          ],
+          [
+            71784,
+            14304.42
+          ],
+          [
+            71936,
+            13769.94
+          ],
+          [
+            71796,
+            12873.978
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md"
+    },
+    {
+      "id": "db-quiz9-q06",
+      "number": 6,
+      "title": "Quiz 9 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE tên `Cat` chứa `ProductCategoryID` nơi tên danh mục là `'Helmets'`. Kết nối với `Product` lấy tên sản phẩm. Sắp xếp theo `ProductID`, giới hạn 5.",
+      "promptVn": "Tạo CTE tên `Cat` chứa `ProductCategoryID` nơi tên danh mục là `'Helmets'`. Kết nối với `Product` lấy tên sản phẩm. Sắp xếp theo `ProductID`, giới hạn 5.",
+      "promptEn": "Create a CTE `Cat` for `ProductCategoryID` where `Name` is `'Helmets'`. Join to `Product` to select Product `Name`. Order by `ProductID`, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.ProductCategory",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ProductCategoryID",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name"
+          ],
+          "rows": [
+            [
+              "Sport-100 Helmet, Red"
+            ],
+            [
+              "Sport-100 Helmet, Black"
+            ],
+            [
+              "Sport-100 Helmet, Blue"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name"
+        ],
+        "rows": [
+          [
+            "Sport-100 Helmet, Red"
+          ],
+          [
+            "Sport-100 Helmet, Black"
+          ],
+          [
+            "Sport-100 Helmet, Blue"
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md"
+    },
+    {
+      "id": "db-quiz9-q07",
+      "number": 7,
+      "title": "Quiz 9 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE `PriceDiff` tính khoảng chênh lệch bằng `(ListPrice - StandardCost)` đặt tên là `Margin`. Lấy `Name` và `Margin` từ CTE. Sắp xếp `Margin` giảm dần (đồng Margin thì theo ProductID tăng dần), giới hạn 5.",
+      "promptVn": "Tạo CTE `PriceDiff` tính khoảng chênh lệch bằng `(ListPrice - StandardCost)` đặt tên là `Margin`. Lấy `Name` và `Margin` từ CTE. Sắp xếp `Margin` giảm dần (đồng Margin thì theo ProductID tăng dần), giới hạn 5.",
+      "promptEn": "Create a CTE `PriceDiff` selecting `Name` and `(ListPrice - StandardCost) AS Margin`. Select both columns from it, order by `Margin` descending, then by ProductID, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ListPrice",
+            "StandardCost",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Margin"
+          ],
+          "rows": [
+            [
+              "Mountain-100 Silver, 38",
+              1487.8355999999999
+            ],
+            [
+              "Mountain-100 Silver, 42",
+              1487.8355999999999
+            ],
+            [
+              "Mountain-100 Silver, 44",
+              1487.8355999999999
+            ],
+            [
+              "Mountain-100 Silver, 48",
+              1487.8355999999999
+            ],
+            [
+              "Mountain-100 Black, 38",
+              1476.8955999999998
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "Margin"
+        ],
+        "rows": [
+          [
+            "Mountain-100 Silver, 38",
+            1487.8355999999999
+          ],
+          [
+            "Mountain-100 Silver, 42",
+            1487.8355999999999
+          ],
+          [
+            "Mountain-100 Silver, 44",
+            1487.8355999999999
+          ],
+          [
+            "Mountain-100 Silver, 48",
+            1487.8355999999999
+          ],
+          [
+            "Mountain-100 Black, 38",
+            1476.8955999999998
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md",
+      "sourceNote": "Added ProductID ascending tie-break (D2) to LMS Quiz 9 Q7."
+    },
+    {
+      "id": "db-quiz9-q08",
+      "number": 8,
+      "title": "Quiz 9 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE `RecOrd` chứa đơn hàng có `OrderDate >= '2008-01-01'`. Kết nối với `Customer` lấy tên khách hàng và mã đơn. Sắp xếp theo mã đơn, giới hạn 5.",
+      "promptVn": "Tạo CTE `RecOrd` chứa đơn hàng có `OrderDate >= '2008-01-01'`. Kết nối với `Customer` lấy tên khách hàng và mã đơn. Sắp xếp theo mã đơn, giới hạn 5.",
+      "promptEn": "Create CTE `RecOrd` for `SalesOrderHeader` where `OrderDate >= '2008-01-01'`. Join `Customer` to select `FirstName` and `SalesOrderID`. Order by `SalesOrderID`, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "OrderDate",
+            "SalesOrderID",
+            "CustomerID",
+            "FirstName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "SalesOrderID"
+          ],
+          "rows": [
+            [
+              "David",
+              71774
+            ],
+            [
+              "Andrea",
+              71776
+            ],
+            [
+              "Raja",
+              71780
+            ],
+            [
+              "Catherine",
+              71782
+            ],
+            [
+              "Kevin",
+              71783
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "SalesOrderID"
+        ],
+        "rows": [
+          [
+            "David",
+            71774
+          ],
+          [
+            "Andrea",
+            71776
+          ],
+          [
+            "Raja",
+            71780
+          ],
+          [
+            "Catherine",
+            71782
+          ],
+          [
+            "Kevin",
+            71783
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md"
+    },
+    {
+      "id": "db-quiz9-q09",
+      "number": 9,
+      "title": "Quiz 9 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE `CityList` chứa các địa chỉ có thành phố bắt đầu bằng `'S'`. Truy xuất cột `City` từ CTE, sắp xếp theo bảng chữ cái, giới hạn 5.",
+      "promptVn": "Tạo CTE `CityList` chứa các địa chỉ có thành phố bắt đầu bằng `'S'`. Truy xuất cột `City` từ CTE, sắp xếp theo bảng chữ cái, giới hạn 5.",
+      "promptEn": "Create CTE `CityList` for Addresses where `City` starts with `'S'`. Select `City` from it, order alphabetically, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "City"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "City"
+          ],
+          "rows": [
+            [
+              "Sacramento"
+            ],
+            [
+              "Saginaw"
+            ],
+            [
+              "Saginaw"
+            ],
+            [
+              "Saint Ann"
+            ],
+            [
+              "Saint John"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "City"
+        ],
+        "rows": [
+          [
+            "Sacramento"
+          ],
+          [
+            "Saginaw"
+          ],
+          [
+            "Saginaw"
+          ],
+          [
+            "Saint Ann"
+          ],
+          [
+            "Saint John"
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md"
+    },
+    {
+      "id": "db-quiz9-q10",
+      "number": 10,
+      "title": "Quiz 9 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE `OrdTots` gom nhóm theo `SalesOrderID` và tính `SUM(LineTotal) AS Tot` trong chi tiết đơn. Lấy mã đơn và `Tot`, sắp xếp `Tot` giảm dần, giới hạn 5.",
+      "promptVn": "Tạo CTE `OrdTots` gom nhóm theo `SalesOrderID` và tính `SUM(LineTotal) AS Tot` trong chi tiết đơn. Lấy mã đơn và `Tot`, sắp xếp `Tot` giảm dần, giới hạn 5.",
+      "promptEn": "Create CTE `OrdTots` calculating `SUM(LineTotal) AS Tot` grouped by `SalesOrderID` in `SalesOrderDetail`. Select `SalesOrderID` and `Tot`, order by `Tot` descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "LineTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "Tot"
+          ],
+          "rows": [
+            [
+              71784,
+              89869.276314
+            ],
+            [
+              71936,
+              79589.616024
+            ],
+            [
+              71938,
+              74160.228
+            ],
+            [
+              71783,
+              65683.367986
+            ],
+            [
+              71797,
+              65123.463418
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "Tot"
+        ],
+        "rows": [
+          [
+            71784,
+            89869.276314
+          ],
+          [
+            71936,
+            79589.616024
+          ],
+          [
+            71938,
+            74160.228
+          ],
+          [
+            71783,
+            65683.367986
+          ],
+          [
+            71797,
+            65123.463418
+          ]
+        ]
+      },
+      "source": "quiz9-cte.md"
+    }
+  ]
+}

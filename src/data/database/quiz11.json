@@ -1,0 +1,746 @@
+{
+  "id": "database-quiz-11",
+  "title": "Quiz 11 — AdventureWorks SalesLT Aggregate Functions",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "quiz 11-aggregate function.md",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-quiz11-q01",
+      "number": 1,
+      "title": "Quiz 11 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Đếm tổng số dòng trong bảng Product, đặt tên cột là `TotalProducts`. (Không cần LIMIT cho câu này).",
+      "promptVn": "Đếm tổng số dòng trong bảng Product, đặt tên cột là `TotalProducts`. (Không cần LIMIT cho câu này).",
+      "promptEn": "Select the total count of all rows in the Product table as `TotalProducts`. (No limit needed).",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Tính tổng số dòng"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "TotalProducts"
+          ],
+          "rows": [
+            [
+              295
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "TotalProducts"
+        ],
+        "rows": [
+          [
+            295
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    },
+    {
+      "id": "db-quiz11-q02",
+      "number": 2,
+      "title": "Quiz 11 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính giá niêm yết trung bình của tất cả sản phẩm, đặt tên là `AvgPrice`.",
+      "promptVn": "Tính giá niêm yết trung bình của tất cả sản phẩm, đặt tên là `AvgPrice`.",
+      "promptEn": "Select the average ListPrice across all products as `AvgPrice`.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ListPrice"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "AvgPrice"
+          ],
+          "rows": [
+            [
+              744.595220338983
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "AvgPrice"
+        ],
+        "rows": [
+          [
+            744.595220338983
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    },
+    {
+      "id": "db-quiz11-q03",
+      "number": 3,
+      "title": "Quiz 11 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tìm chi phí tiêu chuẩn cao nhất (đặt là `MaxCost`) và thấp nhất (đặt là `MinCost`) trong bảng sản phẩm.",
+      "promptVn": "Tìm chi phí tiêu chuẩn cao nhất (đặt là `MaxCost`) và thấp nhất (đặt là `MinCost`) trong bảng sản phẩm.",
+      "promptEn": "Select the maximum StandardCost as `MaxCost` and minimum StandardCost as `MinCost` from the Product table.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "StandardCost"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "MaxCost",
+            "MinCost"
+          ],
+          "rows": [
+            [
+              2171.2942,
+              0.8565
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "MaxCost",
+          "MinCost"
+        ],
+        "rows": [
+          [
+            2171.2942,
+            0.8565
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    },
+    {
+      "id": "db-quiz11-q04",
+      "number": 4,
+      "title": "Quiz 11 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Gom nhóm theo màu sắc, đếm số lượng sản phẩm mỗi màu là `ProductCount` (Bỏ qua màu NULL). Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo Color giảm dần), giới hạn 5.",
+      "promptVn": "Gom nhóm theo màu sắc, đếm số lượng sản phẩm mỗi màu là `ProductCount` (Bỏ qua màu NULL). Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo Color giảm dần), giới hạn 5.",
+      "promptEn": "Group by Color and count products as `ProductCount` (exclude NULL colors). Order by count descending, then by Color descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Color"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Color",
+            "ProductCount"
+          ],
+          "rows": [
+            [
+              "Black",
+              89
+            ],
+            [
+              "Red",
+              38
+            ],
+            [
+              "Yellow",
+              36
+            ],
+            [
+              "Silver",
+              36
+            ],
+            [
+              "Blue",
+              26
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Color",
+          "ProductCount"
+        ],
+        "rows": [
+          [
+            "Black",
+            89
+          ],
+          [
+            "Red",
+            38
+          ],
+          [
+            "Yellow",
+            36
+          ],
+          [
+            "Silver",
+            36
+          ],
+          [
+            "Blue",
+            26
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md",
+      "sourceNote": "Added Color descending tie-break (D2) to LMS Quiz 11 Q4."
+    },
+    {
+      "id": "db-quiz11-q05",
+      "number": 5,
+      "title": "Quiz 11 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Gom nhóm bảng đơn hàng theo mã khách hàng, tính tổng tiền TotalDue đặt là `GrandTotal`. Sắp xếp GrandTotal giảm dần, giới hạn 5.",
+      "promptVn": "Gom nhóm bảng đơn hàng theo mã khách hàng, tính tổng tiền TotalDue đặt là `GrandTotal`. Sắp xếp GrandTotal giảm dần, giới hạn 5.",
+      "promptEn": "Group SalesOrderHeader by CustomerID, calculate sum of TotalDue as `GrandTotal`. Order descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "TotalDue"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "GrandTotal"
+          ],
+          "rows": [
+            [
+              29736,
+              119960.824
+            ],
+            [
+              30050,
+              108597.9536
+            ],
+            [
+              29546,
+              98138.2131
+            ],
+            [
+              29957,
+              92663.5609
+            ],
+            [
+              29796,
+              86222.8072
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "GrandTotal"
+        ],
+        "rows": [
+          [
+            29736,
+            119960.824
+          ],
+          [
+            30050,
+            108597.9536
+          ],
+          [
+            29546,
+            98138.2131
+          ],
+          [
+            29957,
+            92663.5609
+          ],
+          [
+            29796,
+            86222.8072
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    },
+    {
+      "id": "db-quiz11-q06",
+      "number": 6,
+      "title": "Quiz 11 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Gom nhóm địa chỉ theo thành phố, đếm số dòng là `AddressCount`. Sắp xếp theo đếm giảm dần (đồng số lượng thì theo City giảm dần), giới hạn 5.",
+      "promptVn": "Gom nhóm địa chỉ theo thành phố, đếm số dòng là `AddressCount`. Sắp xếp theo đếm giảm dần (đồng số lượng thì theo City giảm dần), giới hạn 5.",
+      "promptEn": "Group Address by City, counting rows as `AddressCount`. Order by count descending, then by City descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "City"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "City",
+            "AddressCount"
+          ],
+          "rows": [
+            [
+              "Toronto",
+              24
+            ],
+            [
+              "London",
+              14
+            ],
+            [
+              "Montreal",
+              13
+            ],
+            [
+              "Calgary",
+              11
+            ],
+            [
+              "Vancouver",
+              6
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "City",
+          "AddressCount"
+        ],
+        "rows": [
+          [
+            "Toronto",
+            24
+          ],
+          [
+            "London",
+            14
+          ],
+          [
+            "Montreal",
+            13
+          ],
+          [
+            "Calgary",
+            11
+          ],
+          [
+            "Vancouver",
+            6
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md",
+      "sourceNote": "Added City descending tie-break (D2) to LMS Quiz 11 Q6."
+    },
+    {
+      "id": "db-quiz11-q07",
+      "number": 7,
+      "title": "Quiz 11 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Gom nhóm chi tiết đơn theo ProductID, tính trung bình số lượng đặt (OrderQty) gọi là `AvgQty`. Sắp xếp giảm dần, giới hạn 5.",
+      "promptVn": "Gom nhóm chi tiết đơn theo ProductID, tính trung bình số lượng đặt (OrderQty) gọi là `AvgQty`. Sắp xếp giảm dần, giới hạn 5.",
+      "promptEn": "Group SalesOrderDetail by ProductID, calculating the average OrderQty as `AvgQty`. Order descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "OrderQty"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "AvgQty"
+          ],
+          "rows": [
+            [
+              864,
+              8.7
+            ],
+            [
+              708,
+              8.5
+            ],
+            [
+              976,
+              8.4
+            ],
+            [
+              867,
+              8
+            ],
+            [
+              877,
+              7.857142857142857
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "AvgQty"
+        ],
+        "rows": [
+          [
+            864,
+            8.7
+          ],
+          [
+            708,
+            8.5
+          ],
+          [
+            976,
+            8.4
+          ],
+          [
+            867,
+            8
+          ],
+          [
+            877,
+            7.857142857142857
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    },
+    {
+      "id": "db-quiz11-q08",
+      "number": 8,
+      "title": "Quiz 11 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Gom nhóm đơn hàng theo CustomerID. Tính tổng TotalDue (đặt là `Tot`). Dùng HAVING để chỉ lấy khách hàng có tổng > 10000. Sắp xếp Tot giảm dần, giới hạn 5.",
+      "promptVn": "Gom nhóm đơn hàng theo CustomerID. Tính tổng TotalDue (đặt là `Tot`). Dùng HAVING để chỉ lấy khách hàng có tổng > 10000. Sắp xếp Tot giảm dần, giới hạn 5.",
+      "promptEn": "Group SalesOrderHeader by CustomerID. Calculate SUM(TotalDue) as `Tot`. Use HAVING to only show Tot > 10000. Order descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "TotalDue"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "Tot"
+          ],
+          "rows": [
+            [
+              29736,
+              119960.824
+            ],
+            [
+              30050,
+              108597.9536
+            ],
+            [
+              29546,
+              98138.2131
+            ],
+            [
+              29957,
+              92663.5609
+            ],
+            [
+              29796,
+              86222.8072
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "Tot"
+        ],
+        "rows": [
+          [
+            29736,
+            119960.824
+          ],
+          [
+            30050,
+            108597.9536
+          ],
+          [
+            29546,
+            98138.2131
+          ],
+          [
+            29957,
+            92663.5609
+          ],
+          [
+            29796,
+            86222.8072
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    },
+    {
+      "id": "db-quiz11-q09",
+      "number": 9,
+      "title": "Quiz 11 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Gom nhóm sản phẩm theo danh mục (ProductCategoryID), đếm số lượng là `ProdCount`. Sắp xếp giảm dần, giới hạn 5.",
+      "promptVn": "Gom nhóm sản phẩm theo danh mục (ProductCategoryID), đếm số lượng là `ProdCount`. Sắp xếp giảm dần, giới hạn 5.",
+      "promptEn": "Group Product by ProductCategoryID, counting rows as `ProdCount`. Order descending, limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductCategoryID",
+            "ProdCount"
+          ],
+          "rows": [
+            [
+              6,
+              43
+            ],
+            [
+              18,
+              33
+            ],
+            [
+              5,
+              32
+            ],
+            [
+              16,
+              28
+            ],
+            [
+              7,
+              22
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductCategoryID",
+          "ProdCount"
+        ],
+        "rows": [
+          [
+            6,
+            43
+          ],
+          [
+            18,
+            33
+          ],
+          [
+            5,
+            32
+          ],
+          [
+            16,
+            28
+          ],
+          [
+            7,
+            22
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    },
+    {
+      "id": "db-quiz11-q10",
+      "number": 10,
+      "title": "Quiz 11 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tổng tiền (TotalDue) của toàn bộ các đơn hàng và đặt tên là `Revenue`.",
+      "promptVn": "Tính tổng tiền (TotalDue) của toàn bộ các đơn hàng và đặt tên là `Revenue`.",
+      "promptEn": "Select the sum of TotalDue across the entire SalesOrderHeader table as `Revenue`.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "TotalDue"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Revenue"
+          ],
+          "rows": [
+            [
+              956303.5948999999
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Revenue"
+        ],
+        "rows": [
+          [
+            956303.5948999999
+          ]
+        ]
+      },
+      "source": "quiz 11-aggregate function.md"
+    }
+  ]
+}
