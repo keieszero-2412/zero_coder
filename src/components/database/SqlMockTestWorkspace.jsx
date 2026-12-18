@@ -35,6 +35,7 @@ import { compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
 import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
 import { loadDatabaseTestAnswer } from '../../utils/sql/databaseAnswerLoaders';
 import { computeLineDiff } from '../../utils/aiCodeStaging';
+import { getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels.js';
 
 const normalizeSqlNewlines = (val) => String(val ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
@@ -246,6 +247,13 @@ export function SqlMockTestWorkspace({
   );
 
   const targetDbId = question?.databaseId || 'adventureworks';
+  // AI chat history and label must be scoped to the active set, not only the question number.
+  // Mock Test 1 keeps its legacy key so existing chat history is preserved.
+  const aiNotebookTitle = !exam?.id || exam.id === 'database-mock-test-1'
+    ? `MockTest1 · Q${question.number}`
+    : `${exam.id} · ${question.id}`;
+  const aiContextLabel = `${getShortDatabaseSetLabel(exam?.id, exam?.title) || 'SQL Test'} · Q${question.number}`;
+
   const safeQuestionPrompt = useMemo(() => {
     if (!question) return '';
     const parts = [question.title || ''];
@@ -902,11 +910,11 @@ export function SqlMockTestWorkspace({
                   setStagedFixState(null);
                   setAiOpen(false);
                 }}
-                notebookTitle={`MockTest1 · Q${question.number}`}
+                notebookTitle={aiNotebookTitle}
                 activeCellCode={sqlAiContext.contextText}
                 activeCellOutput={sqlAiContext.errorText ? [{ text: sqlAiContext.errorText }] : []}
                 activeCellIndex={null}
-                contextLabel={`SQL Mock Test 1 · Q${question.number}`}
+                contextLabel={aiContextLabel}
                 explainLabel="Explain Prompt"
                 debugLabel="Debug SQL"
                 explainPrompt="Giải thích ngắn gọn yêu cầu bài SQL và các bảng/cột cần dùng (không đưa đáp án nguyên văn ngay nếu người dùng chỉ cần gợi ý)."

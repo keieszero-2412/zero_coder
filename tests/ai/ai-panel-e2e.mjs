@@ -706,6 +706,131 @@ async function main() {
     const positiveControl = detectPromptLeaks(`-- comment\n${forbiddenRefSqlList[0].toUpperCase()}`, forbiddenRefSqlList);
     assert.equal(positiveControl.leaked, true, 'Positive control must catch leaked referenceSql');
 
+    // BL-06 E2E: AI chat history and context label must be scoped per set (bidirectional + same-set + reload persistence)
+    console.log('[AI-E2E] 2b. BL-06 set-scoped AI chat history & context label (Mock Test 1 <-> Gen 4, Gen 2 <-> Gen 3, Q1 <-> Q2, reload)...');
+    const getAiStorageKeys = async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('zerocoder_sql_mock_ai_chat_')));
+    const bl06MockReqs = [];
+    await page.route('**/v1/ai/chat', async (route) => {
+      const reqBody = route.request().postDataJSON();
+      bl06MockReqs.push(reqBody);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          content: `Mock BL-06 scoped reply #${bl06MockReqs.length}`,
+          provider: 'groq',
+          model: 'qwen/qwen3.8-27b',
+        }),
+      });
+    });
+    const sendAiChatAndWait = async (marker) => {
+      const prevAssistantCount = await page.locator('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant').count();
+      const input = page.locator('[data-testid="db-test-ai-panel"] input[type="text"]');
+      await input.fill(marker);
+      await input.press('Enter');
+      await page.waitForFunction(
+        ({ minCount }) => document.querySelectorAll('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant').length >= minCount,
+        { minCount: prevAssistantCount + 1 },
+        { timeout: 10000 }
+      );
+      await page.waitForTimeout(200);
+    };
+
+    const mockKeysBefore = await getAiStorageKeys();
+    assert.ok(mockKeysBefore.some((k) => k.endsWith('_MockTest1 · Q1')), `BL-06: Mock Test 1 Q1 must keep legacy key MockTest1 · Q1 (got ${JSON.stringify(mockKeysBefore)})`);
+    assert.ok(
+      (await page.locator('[data-testid="db-test-ai-panel"]').innerText()).includes('Mock test 1 · Q1'),
+      'BL-06: Mock Test 1 Q1 AI label must be Mock test 1 · Q1'
+    );
+
+    // Mock Test 1 Q1 -> Gen 4 Q1
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-gen912-4-q01"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-gen912-4-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+    const gen4InitialPanel = await page.locator('[data-testid="db-test-ai-panel"]').innerText();
+    assert.ok(gen4InitialPanel.includes('Gen 4 · Q1'), `BL-06: Gen 4 Q1 must display label Gen 4 · Q1, got: ${gen4InitialPanel.slice(0, 200)}`);
+    assert.equal(gen4InitialPanel.includes('Localized fix'), false, 'BL-06: Gen 4 Q1 must not inherit Mock Test 1 Q1 chat history');
+    await sendAiChatAndWait('BL06_GEN4_Q1_MARKER');
+
+    // Gen 4 Q1 -> Mock Test 1 Q1 (bidirectional check)
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-mock1-q01"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-mock1-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+    const mock1BackMsgs = await page.locator('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages').innerText();
+    assert.equal(mock1BackMsgs.includes('Localized fix'), true, 'BL-06: Mock Test 1 Q1 must retain its own history');
+    assert.equal(mock1BackMsgs.includes('BL06_GEN4_Q1_MARKER'), false, 'BL-06: Mock Test 1 Q1 must not show Gen 4 Q1 history');
+
+    // Gen 2 Q1 -> Gen 3 Q1 -> Gen 2 Q1 -> same set Gen 2 Q2 -> Gen 2 Q1
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-gen912-2-q01"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-gen912-2-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+    assert.ok((await page.locator('[data-testid="db-test-ai-panel"]').innerText()).includes('Gen 2 · Q1'), 'BL-06: Gen 2 Q1 label check');
+    await sendAiChatAndWait('BL06_GEN2_Q1_MARKER');
+
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-gen912-3-q01"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-gen912-3-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+    const gen3Panel = await page.locator('[data-testid="db-test-ai-panel"]').innerText();
+    assert.ok(gen3Panel.includes('Gen 3 · Q1'), 'BL-06: Gen 3 Q1 label check');
+    assert.equal(gen3Panel.includes('BL06_GEN2_Q1_MARKER'), false, 'BL-06: Gen 3 Q1 must not see Gen 2 Q1 history');
+    await sendAiChatAndWait('BL06_GEN3_Q1_MARKER');
+
+    // Return to Gen 2 Q1 -> switch Next to Gen 2 Q2 -> Prev back to Gen 2 Q1
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-gen912-2-q01"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-gen912-2-q01"]');
+    await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-ai-btn"]');
+    await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+    const gen2BackMsgs = await page.locator('[data-testid="db-test-ai-panel"] .learning-ai-chat-messages').innerText();
+    assert.equal(gen2BackMsgs.includes('BL06_GEN2_Q1_MARKER'), true, 'BL-06: Gen 2 Q1 retains its own history');
+    assert.equal(gen2BackMsgs.includes('BL06_GEN3_Q1_MARKER'), false, 'BL-06: Gen 2 Q1 must not see Gen 3 Q1 history');
+    await page.click('[data-testid="db-test-next-btn"]');
+    await page.waitForTimeout(200);
+    const gen2Q2Panel = await page.locator('[data-testid="db-test-ai-panel"]').innerText();
+    assert.ok(gen2Q2Panel.includes('Gen 2 · Q2'), 'BL-06: Same-set Next switches label to Gen 2 · Q2');
+    assert.equal(gen2Q2Panel.includes('BL06_GEN2_Q1_MARKER'), false, 'BL-06: Gen 2 Q2 must not inherit Gen 2 Q1 history');
+
+    // Reload persistence across scoped sets
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    for (const checkItem of [
+      { item: 'db-gen912-4-q01', label: 'Gen 4 · Q1', mustHave: 'BL06_GEN4_Q1_MARKER', mustNotHave: 'BL06_GEN2_Q1_MARKER' },
+      { item: 'db-gen912-3-q01', label: 'Gen 3 · Q1', mustHave: 'BL06_GEN3_Q1_MARKER', mustNotHave: 'BL06_GEN4_Q1_MARKER' },
+      { item: 'db-gen912-2-q01', label: 'Gen 2 · Q1', mustHave: 'BL06_GEN2_Q1_MARKER', mustNotHave: 'BL06_GEN3_Q1_MARKER' },
+      { item: 'db-mock1-q01', label: 'Mock test 1 · Q1', mustHave: 'Localized fix', mustNotHave: 'BL06_GEN4_Q1_MARKER' },
+    ]) {
+      await page.waitForSelector(`[data-testid="db-test-item-${checkItem.item}"]`, { timeout: 15000 });
+      await page.click(`[data-testid="db-test-item-${checkItem.item}"]`);
+      await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
+      await page.click('[data-testid="db-test-ai-btn"]');
+      await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
+      const panelText = await page.locator('[data-testid="db-test-ai-panel"]').innerText();
+      assert.ok(panelText.includes(checkItem.label), `BL-06 reload: ${checkItem.item} label check`);
+      assert.equal(panelText.includes(checkItem.mustHave), true, `BL-06 reload: ${checkItem.item} must preserve ${checkItem.mustHave}`);
+      assert.equal(panelText.includes(checkItem.mustNotHave), false, `BL-06 reload: ${checkItem.item} must isolate ${checkItem.mustNotHave}`);
+      if (checkItem.item !== 'db-mock1-q01') {
+        await page.click('[data-testid="db-test-back-btn"]');
+      }
+    }
+    const bl06KeysAfter = await getAiStorageKeys();
+    assert.ok(bl06KeysAfter.some((k) => k.endsWith('_MockTest1 · Q1')), 'BL-06: MockTest1 legacy key preserved');
+    assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-4 · db-gen912-4-q01')), 'BL-06: Gen 4 Q1 key scoped to set+qid');
+    assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-2 · db-gen912-2-q01')), 'BL-06: Gen 2 Q1 key scoped to set+qid');
+    assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-3 · db-gen912-3-q01')), 'BL-06: Gen 3 Q1 key scoped to set+qid');
+    await page.unroute('**/v1/ai/chat');
+
     // === 3. D2 + Fix 3 on Database Mock Test 1: Resizable Split Panes (1280x800 & 1160x800) + 6-Theme Contrast ===
     console.log('[AI-E2E] 3. Resizable panes & 6x3 viewport-fit / handle contrast on Database Mock Test...');
     const dbPromptBeforeDrag = await page.locator('.zc-db-test-prompt-pane').first().evaluate((el) => el.getBoundingClientRect().width);

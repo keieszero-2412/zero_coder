@@ -21,6 +21,7 @@ import {
   trimChatHistory,
 } from '../../src/config/aiService.js';
 import { buildSqlAiContext } from '../../src/utils/sql/sqlUiHelpers.js';
+import { getShortDatabaseSetLabel } from '../../src/utils/sql/databaseTestLabels.js';
 
 const MOCK_TEST_PATH = join(process.cwd(), 'src', 'data', 'database', 'mockTest1.json');
 const REF_SQL_FIXTURE_PATH = join(process.cwd(), 'tests', 'sql', 'fixtures', 'mock-test-1-reference-sql.json');
@@ -472,4 +473,47 @@ test('PL6 K2: database test-mode Debug intent returns complete minimally-fixed S
     false,
     'PL6 K2: SqlMockTestWorkspace debugPrompt must not restrict AI to hints only'
   );
+});
+
+test('BL-06: SqlMockTestWorkspace scopes AI chat history key and context label by active set while preserving Mock Test 1 legacy key', () => {
+  const wsSrc = readFileSync(
+    join(process.cwd(), 'src', 'components', 'database', 'SqlMockTestWorkspace.jsx'),
+    'utf8'
+  );
+
+  assert.ok(wsSrc.includes('const aiNotebookTitle ='), 'BL-06: workspace must compute scoped aiNotebookTitle');
+  assert.ok(wsSrc.includes('const aiContextLabel ='), 'BL-06: workspace must compute scoped aiContextLabel');
+  assert.ok(wsSrc.includes('notebookTitle={aiNotebookTitle}'), 'BL-06: LearningAIChat must use aiNotebookTitle');
+  assert.ok(wsSrc.includes('contextLabel={aiContextLabel}'), 'BL-06: LearningAIChat must use aiContextLabel');
+  assert.equal(
+    wsSrc.includes('notebookTitle={`MockTest1 · Q${question.number}`}'),
+    false,
+    'BL-06: LearningAIChat must not hardcode MockTest1 key across all sets'
+  );
+  assert.equal(
+    wsSrc.includes('contextLabel={`SQL Mock Test 1 · Q${question.number}`}'),
+    false,
+    'BL-06: LearningAIChat must not hardcode SQL Mock Test 1 label across all sets'
+  );
+
+  const computeKeyAndLabel = (examId, examTitle, questionId, questionNumber) => ({
+    aiNotebookTitle:
+      !examId || examId === 'database-mock-test-1'
+        ? `MockTest1 · Q${questionNumber}`
+        : `${examId} · ${questionId}`,
+    aiContextLabel: `${getShortDatabaseSetLabel(examId, examTitle) || 'SQL Test'} · Q${questionNumber}`,
+  });
+
+  const mock1Q1 = computeKeyAndLabel('database-mock-test-1', 'Mock Test 1', 'db-mock1-q01', 1);
+  const gen4Q1 = computeKeyAndLabel('database-gen-quiz-9-12-4', 'Gen 4', 'db-gen912-4-q01', 1);
+  const gen2Q1 = computeKeyAndLabel('database-gen-quiz-9-12-2', 'Gen 2', 'db-gen912-2-q01', 1);
+  const gen3Q1 = computeKeyAndLabel('database-gen-quiz-9-12-3', 'Gen 3', 'db-gen912-3-q01', 1);
+
+  assert.equal(mock1Q1.aiNotebookTitle, 'MockTest1 · Q1', 'Mock Test 1 Q1 keeps legacy storage key');
+  assert.equal(gen4Q1.aiNotebookTitle, 'database-gen-quiz-9-12-4 · db-gen912-4-q01');
+  assert.equal(gen4Q1.aiContextLabel, 'Gen 4 · Q1');
+  assert.notEqual(gen4Q1.aiNotebookTitle, mock1Q1.aiNotebookTitle);
+  assert.notEqual(gen2Q1.aiNotebookTitle, gen3Q1.aiNotebookTitle);
+  assert.equal(gen2Q1.aiContextLabel, 'Gen 2 · Q1');
+  assert.equal(gen3Q1.aiContextLabel, 'Gen 3 · Q1');
 });
