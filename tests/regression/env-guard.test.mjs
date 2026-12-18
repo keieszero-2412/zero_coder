@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -562,6 +563,134 @@ test('initialization order: guard throws before firebase initializeApp runs', ()
   });
   assert.equal(res.status, 0, `Init-order child failed (${res.status}): ${res.stderr || res.stdout}`);
   assert.match(res.stdout, /INIT_ORDER_OK/);
+});
+
+// 8b. Local-only benchmark build mode (Q-3 / Đ2-5)
+test('assertValidBuildEnv benchmarkMode allows strictly local-emulator loopback config into non-dist outDir', () => {
+  assert.throws(
+    () =>
+      assertValidBuildEnv(
+        { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true' },
+        { deployEnv: 'production', benchmarkMode: true, outDir: 'dist-benchmark' }
+      ),
+    /benchmark.*deploy|deploy.*benchmark/i
+  );
+  assert.throws(
+    () =>
+      assertValidBuildEnv(
+        { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true' },
+        { deployEnv: 'preview', benchmarkMode: true, outDir: 'dist-benchmark' }
+      ),
+    /benchmark.*deploy|deploy.*benchmark/i
+  );
+  for (const badOut of ['', 'dist', './dist', 'dist/']) {
+    assert.throws(
+      () =>
+        assertValidBuildEnv(
+          { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true' },
+          { benchmarkMode: true, outDir: badOut }
+        ),
+      /outDir|dist/i
+    );
+  }
+  for (const badEnv of [
+    { VITE_APP_ENV: 'production', VITE_USE_FIREBASE_EMULATOR: 'true' },
+    { VITE_APP_ENV: 'staging', VITE_USE_FIREBASE_EMULATOR: 'true' },
+    { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'false' },
+    { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true', VITE_FIREBASE_PROJECT_ID: PROD_PROJECT_ID },
+    { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true', VITE_FIREBASE_PROJECT_ID: STAGING_PROJECT_ID },
+    { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true', VITE_IMAGES_WORKER_URL: PROD_WORKER_URL },
+    { VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true', VITE_IMAGES_WORKER_URL: STAGING_WORKER_URL },
+  ]) {
+    assert.throws(
+      () => assertValidBuildEnv(badEnv, { benchmarkMode: true, outDir: 'dist-benchmark' }),
+      /\[EnvGuard\]/
+    );
+  }
+
+  const ok = assertValidBuildEnv(
+    {
+      VITE_APP_ENV: 'local-emulator',
+      VITE_USE_FIREBASE_EMULATOR: 'true',
+      VITE_FIREBASE_PROJECT_ID: 'demo-zerocoder-r2',
+      VITE_IMAGES_WORKER_URL: 'http://127.0.0.1:18787',
+    },
+    { deployEnv: '', benchmarkMode: true, outDir: 'dist-benchmark' }
+  );
+  assert.equal(ok.appEnv, 'local-emulator');
+  assert.equal(ok.useEmulator, true);
+  assert.equal(ok.workerUrl, 'http://127.0.0.1:18787');
+});
+
+test('vite build rejects local-benchmark without opt-in/non-dist or with VERCEL_ENV, and marks benchmark artifacts', () => {
+  const viteBin = path.join(ROOT_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
+  const tmpBenchOut = fs.mkdtempSync(path.join(os.tmpdir(), 'zc-bench-guard-'));
+  try {
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.VERCEL_ENV;
+    delete cleanEnv.ZC_LOCAL_BENCHMARK_BUILD;
+
+    // Without ZC_LOCAL_BENCHMARK_BUILD=true, --mode local-benchmark must abort
+    const missingFlag = spawnSync(
+      process.execPath,
+      [viteBin, 'build', '--mode', 'local-benchmark', '--outDir', tmpBenchOut],
+      {
+        cwd: ROOT_DIR,
+        env: { ...cleanEnv, VITE_APP_ENV: 'local-emulator', VITE_USE_FIREBASE_EMULATOR: 'true' },
+        encoding: 'utf8',
+      }
+    );
+    assert.notEqual(missingFlag.status, 0, 'Benchmark build without ZC_LOCAL_BENCHMARK_BUILD=true must fail');
+
+    // Staging or production VERCEL_ENV must abort benchmark build even with opt-in flag
+    const withVercel = spawnSync(
+      process.execPath,
+      [viteBin, 'build', '--mode', 'local-benchmark', '--outDir', tmpBenchOut],
+      {
+        cwd: ROOT_DIR,
+        env: {
+          ...cleanEnv,
+          ZC_LOCAL_BENCHMARK_BUILD: 'true',
+          VERCEL_ENV: 'production',
+          VITE_APP_ENV: 'local-emulator',
+          VITE_USE_FIREBASE_EMULATOR: 'true',
+        },
+        encoding: 'utf8',
+      }
+    );
+    assert.notEqual(withVercel.status, 0, 'Benchmark build with VERCEL_ENV=production must fail');
+
+    // Valid local-only benchmark build emits non-deployable marker + meta tag
+    const validRes = spawnSync(
+      process.execPath,
+      [viteBin, 'build', '--mode', 'local-benchmark', '--outDir', tmpBenchOut],
+      {
+        cwd: ROOT_DIR,
+        env: {
+          ...cleanEnv,
+          ZC_LOCAL_BENCHMARK_BUILD: 'true',
+          VITE_APP_ENV: 'local-emulator',
+          VITE_USE_FIREBASE_EMULATOR: 'true',
+          VITE_FIREBASE_PROJECT_ID: 'demo-zerocoder-r2',
+          VITE_IMAGES_WORKER_URL: 'http://127.0.0.1:18787',
+        },
+        encoding: 'utf8',
+      }
+    );
+    assert.equal(validRes.status, 0, `Valid benchmark build failed: ${validRes.stderr || validRes.stdout}`);
+    const markerPath = path.join(tmpBenchOut, '.benchmark-only.json');
+    assert.equal(fs.existsSync(markerPath), true, 'Benchmark build must emit .benchmark-only.json marker');
+    const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+    assert.equal(marker.benchmarkOnly, true);
+    assert.equal(marker.doNotDeploy, true);
+    const indexHtml = fs.readFileSync(path.join(tmpBenchOut, 'index.html'), 'utf8');
+    assert.ok(
+      indexHtml.includes('<meta name="zerocoder-build-mode" content="local-benchmark-do-not-deploy"'),
+      'Benchmark build index.html must embed do-not-deploy meta marker'
+    );
+  } finally {
+    fs.rmSync(tmpBenchOut, { recursive: true, force: true });
+  }
 });
 
 // 9. Repo-wide static check: Production projectId & Worker URL single source of truth

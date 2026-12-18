@@ -308,7 +308,31 @@ export function getFirebaseWebConfig(envConfig) {
  * - "preview": only a fully configured staging build is allowed, so a Preview never
  *   talks to the production Firebase project or Worker.
  */
-export function assertValidBuildEnv(env = {}, { deployEnv } = {}) {
+export function assertValidBuildEnv(env = {}, { deployEnv, benchmarkMode = false, outDir = '' } = {}) {
+  const target = typeof deployEnv === 'string' ? deployEnv.trim() : '';
+  if (benchmarkMode) {
+    if (target) {
+      throw new Error(
+        `[EnvGuard] Local benchmark build is forbidden when deploy target "${target}" is set.`
+      );
+    }
+    const normalizedOut = String(outDir ?? '')
+      .trim()
+      .replace(/\\/g, '/')
+      .replace(/^\.\//, '')
+      .replace(/\/+$/, '');
+    if (!normalizedOut || normalizedOut === 'dist') {
+      throw new Error(
+        `[EnvGuard] Local benchmark build requires a non-dist outDir (got "${outDir || '(unset)'}").`
+      );
+    }
+    if (env.VITE_APP_ENV !== 'local-emulator' || env.VITE_USE_FIREBASE_EMULATOR !== 'true') {
+      throw new Error(
+        '[EnvGuard] Local benchmark build requires VITE_APP_ENV="local-emulator" and VITE_USE_FIREBASE_EMULATOR="true".'
+      );
+    }
+    return resolveEnvironmentConfig({ env, hostname: '127.0.0.1' });
+  }
   if (
     Object.prototype.hasOwnProperty.call(env, 'VITE_USE_FIREBASE_EMULATOR') &&
     env.VITE_USE_FIREBASE_EMULATOR !== undefined
@@ -317,7 +341,6 @@ export function assertValidBuildEnv(env = {}, { deployEnv } = {}) {
       '[EnvGuard] Build aborted: VITE_USE_FIREBASE_EMULATOR must not be defined for deployed builds.'
     );
   }
-  const target = typeof deployEnv === 'string' ? deployEnv.trim() : '';
   if (target === 'preview') {
     if (env.VITE_APP_ENV !== 'staging') {
       throw new Error(

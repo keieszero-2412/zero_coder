@@ -1,3 +1,4 @@
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { assertValidBuildEnv } from './src/config/envGuard.js';
@@ -56,6 +57,43 @@ function emulatorAuthWorkerPlugin() {
   };
 }
 
+function resolveCliOutDir(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--outDir' && argv[i + 1]) return argv[i + 1];
+    if (arg.startsWith('--outDir=')) return arg.slice('--outDir='.length);
+  }
+  return '';
+}
+
+function localBenchmarkMarkerPlugin(enabled) {
+  if (!enabled) return null;
+  return {
+    name: 'zerocoder-local-benchmark-marker',
+    transformIndexHtml(html) {
+      return html.replace(
+        '</head>',
+        '  <meta name="zerocoder-build-mode" content="local-benchmark-do-not-deploy" />\n  </head>'
+      );
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: '.benchmark-only.json',
+        source: JSON.stringify(
+          {
+            benchmarkOnly: true,
+            doNotDeploy: true,
+            mode: 'local-benchmark',
+          },
+          null,
+          2
+        ),
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   const fileViteEnv = loadEnv(mode, process.cwd(), 'VITE_');
@@ -64,26 +102,69 @@ export default defineConfig(({ command, mode }) => {
   );
   const mergedEnv = { ...fileViteEnv, ...processViteEnv };
 
+  const isLocalBenchmark =
+    command === 'build' &&
+    mode === 'local-benchmark' &&
+    process.env.ZC_LOCAL_BENCHMARK_BUILD === 'true';
+
+  const cliOutDir = resolveCliOutDir(process.argv);
+  const effectiveOutDir = isLocalBenchmark ? (cliOutDir || 'dist-benchmark') : '';
+  const safeOutDirForGuard = isLocalBenchmark &&
+    path.resolve(process.cwd(), effectiveOutDir) === path.resolve(process.cwd(), 'dist')
+    ? 'dist'
+    : effectiveOutDir;
+
   if (command === 'build') {
-    assertValidBuildEnv(mergedEnv, { deployEnv: process.env.VERCEL_ENV });
+    const guardInput = isLocalBenchmark
+      ? {
+          ...mergedEnv,
+          VITE_IMAGES_WORKER_URL: process.env.VITE_IMAGES_WORKER_URL || '',
+          VITE_LOCAL_PREAUTH_URL: process.env.VITE_LOCAL_PREAUTH_URL || '',
+        }
+      : mergedEnv;
+    assertValidBuildEnv(guardInput, {
+      deployEnv: process.env.VERCEL_ENV,
+      benchmarkMode: isLocalBenchmark,
+      outDir: safeOutDirForGuard,
+    });
   }
 
   const isLocalEmulator =
-    mode === 'local-emulator' || mergedEnv.VITE_APP_ENV === 'local-emulator';
+    isLocalBenchmark ||
+    mode === 'local-emulator' ||
+    mergedEnv.VITE_APP_ENV === 'local-emulator';
 
   const define = {};
-  if (command === 'serve' && isLocalEmulator) {
-    // Never let .env's remote VITE_IMAGES_WORKER_URL or preauth URL leak into local-emulator mode.
+  if ((command === 'serve' || isLocalBenchmark) && isLocalEmulator) {
+    // Never let .env's remote VITE_IMAGES_WORKER_URL or preauth URL leak into local-emulator or benchmark mode.
     const explicitLocalWorker = process.env.VITE_IMAGES_WORKER_URL || '';
     const explicitPreauthUrl = process.env.VITE_LOCAL_PREAUTH_URL || '';
     define['import.meta.env.VITE_APP_ENV'] = JSON.stringify('local-emulator');
     define['import.meta.env.VITE_USE_FIREBASE_EMULATOR'] = JSON.stringify('true');
     define['import.meta.env.VITE_IMAGES_WORKER_URL'] = JSON.stringify(explicitLocalWorker);
     define['import.meta.env.VITE_LOCAL_PREAUTH_URL'] = JSON.stringify(explicitPreauthUrl);
+    if (isLocalBenchmark) {
+      define['import.meta.env.VITE_FIREBASE_PROJECT_ID'] = JSON.stringify(
+        process.env.VITE_FIREBASE_PROJECT_ID || 'demo-zerocoder-r2'
+      );
+      define['import.meta.env.VITE_AUTH_EMULATOR_URL'] = JSON.stringify(
+        process.env.VITE_AUTH_EMULATOR_URL || 'http://127.0.0.1:9099'
+      );
+      define['import.meta.env.VITE_FIRESTORE_EMULATOR_HOST'] = JSON.stringify(
+        process.env.VITE_FIRESTORE_EMULATOR_HOST || '127.0.0.1'
+      );
+      define['import.meta.env.VITE_FIRESTORE_EMULATOR_PORT'] = JSON.stringify(
+        process.env.VITE_FIRESTORE_EMULATOR_PORT || '8080'
+      );
+      define['import.meta.env.VITE_IMAGES_ENABLED'] = JSON.stringify(
+        process.env.VITE_IMAGES_ENABLED || 'true'
+      );
+    }
   }
 
   return {
-    plugins: [react(), emulatorAuthWorkerPlugin()],
+    plugins: [react(), emulatorAuthWorkerPlugin(), localBenchmarkMarkerPlugin(isLocalBenchmark)].filter(Boolean),
+    ...(isLocalBenchmark ? { build: { outDir: effectiveOutDir } } : {}),
     ...(Object.keys(define).length > 0 ? { define } : {}),
   };
 });
