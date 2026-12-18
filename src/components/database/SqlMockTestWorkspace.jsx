@@ -325,7 +325,10 @@ export function SqlMockTestWorkspace({
 
   const handleCheck = async () => {
     setVerdictState(null);
-    const result = await ws.executeSql(draftSql);
+    const longestExpected = expectedSequence?.reduce((max, set) => Math.max(max, set.rows.length), 0) || 0;
+    const result = longestExpected >= 1000
+      ? await ws.executeSql(draftSql, { maxRows: longestExpected + 1, previewRows: 100 })
+      : await ws.executeSql(draftSql);
     if (!result || result.error) {
       const reason = !String(draftSql || '').trim()
         ? 'Please enter a SQL query before checking.'

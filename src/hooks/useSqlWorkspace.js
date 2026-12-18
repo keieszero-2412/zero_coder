@@ -339,7 +339,7 @@ export function useSqlWorkspace({
   );
 
   const executeSql = useCallback(
-    async (sqlOverride = null) => {
+    async (sqlOverride = null, { maxRows, previewRows } = {}) => {
       if (!currentUid || !stateRef.current.loadedDbId) return null;
       const dbId = stateRef.current.loadedDbId;
       const sqlToRun = typeof sqlOverride === 'string'
@@ -423,7 +423,7 @@ export function useSqlWorkspace({
             if (batch.sqlAfterUse) {
               const repeatCount = Math.max(1, batch.repeatCount || 1);
               for (let rep = 0; rep < repeatCount; rep += 1) {
-                const stepRes = await adapter.execute(batch.sqlAfterUse);
+                const stepRes = await adapter.execute(batch.sqlAfterUse, { maxRows });
                 if (sessionSeqRef.current !== sessionSeq || querySeqRef.current !== runSeq) {
                   return null;
                 }
@@ -447,7 +447,7 @@ export function useSqlWorkspace({
             error: batchError,
           };
         } else {
-          res = await getAdapter().execute(sqlToRun);
+          res = await getAdapter().execute(sqlToRun, { maxRows });
         }
 
         if (sessionSeqRef.current !== sessionSeq || querySeqRef.current !== runSeq) {
@@ -472,7 +472,11 @@ export function useSqlWorkspace({
             isRunning: false,
             queryHistory: updatedWs.queryHistory,
             executionResult: {
-              resultSets: res.resultSets || [],
+              resultSets: (res.resultSets || []).map((set) =>
+                previewRows && set.rows.length > previewRows
+                  ? { ...set, rows: set.rows.slice(0, previewRows), isPreview: true }
+                  : set
+              ),
               messages: res.messages || [],
               collationHint,
               translatedSql: res.translatedSql || '',

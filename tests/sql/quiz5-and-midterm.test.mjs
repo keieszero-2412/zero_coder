@@ -47,7 +47,7 @@ function runSqlOnDb(sqlite3, db, rawSql) {
   return { columns, rows };
 }
 
-test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (7 graded + 42 practice), and Midterm Quizzes (47 graded + 2 shown-not-graded)', () => {
+test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (37 graded + 12 practice), and Midterm Quizzes (47 graded + 2 shown-not-graded)', () => {
   assert.equal(quiz5Data.questions.length, 10);
   assert.equal(quiz5Raw.includes('"referenceSql"'), false, 'quiz5.json must not expose referenceSql');
   for (const q of quiz5Data.questions) {
@@ -62,7 +62,7 @@ test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (7 graded + 42 practic
   for (const [setIndex, set] of finalExData.sets.entries()) {
     for (const q of set.questions) {
       assert.equal(q.status, 'active', `${q.id} must stay visible`);
-      if (setIndex === 0) {
+      if (setIndex < 2) {
         assert.equal(q.mode, undefined);
         assert.equal(q.keyStatus, 'verified-key');
         assert.ok(q.expectedResultSets?.length);
@@ -580,60 +580,37 @@ function readFinalExercisesFixture() {
   return { bytes, json: JSON.parse(bytes.toString('utf8')) };
 }
 
-test('Phụ lục 5 Phần B (B.2/B.3): Exercise 2 and 3 preserve the approved practice content', () => {
-  const baseRaw = execFileSync('git', ['show', `${PART_B_BASE_COMMIT}:src/data/database/finalExercises.json`], {
+test('Exercise 2 keeps course requirements and Exercise 3 preserves the approved practice content', () => {
+  const pilotBase = JSON.parse(execFileSync('git', ['show', '6cc6b79:src/data/database/finalExercises.json'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
-  });
-  const baseData = JSON.parse(baseRaw);
-  const inPracticeSets = (q) => q._setId !== 'database-exercise-1';
-  const baseQuestions = allFinalExerciseQuestions(baseData).filter(inPracticeSets);
-  const curQuestions = allFinalExerciseQuestions(finalExData).filter(inPracticeSets);
-  assert.deepEqual(curQuestions.map((q) => q.id), baseQuestions.map((q) => q.id), 'Question ids/order must be unchanged');
-  assert.deepEqual(
-    finalExData.sets.map(({ questions: _questions, ...rest }) => rest),
-    baseData.sets.map(({ questions: _questions, ...rest }) => rest),
-    'Set-level metadata must be unchanged'
-  );
+  }));
+  assert.deepEqual(finalExData.sets[0], pilotBase.sets[0]);
+  assert.deepEqual(finalExData.sets[2], pilotBase.sets[2]);
+  const legacy = JSON.parse(execFileSync('git', ['show', `${PART_B_BASE_COMMIT}:src/data/database/finalExercises.json`], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  }));
+  assert.deepEqual(legacy.sets[1].questions.filter((q) => q.promptVn.length === 500).map((q) => q.id), EX2_TRUNCATED_IDS);
+  const original = pilotBase.sets[1];
+  const graded = finalExData.sets[1];
+  assert.equal(graded.questions.length, original.questions.length);
 
-  // The baseline really had the 24 truncated prompts listed in Phụ lục 5 B.0
-  assert.deepEqual(
-    baseQuestions.filter((q) => (q.promptVn || '').length === 500).map((q) => q.id),
-    EX2_TRUNCATED_IDS
-  );
-
-  for (const [idx, cur] of curQuestions.entries()) {
-    const base = baseQuestions[idx];
-    for (const field of ['id', 'number', 'title', 'summary', 'mode', 'status', 'keyStatus', 'source', 'examples', 'promptEn']) {
-      assert.deepEqual(cur[field], base[field], `${cur.id}.${field} must be unchanged`);
+  for (const [index, question] of graded.questions.entries()) {
+    const previous = original.questions[index];
+    const revised = [5, 9, 19].includes(question.number);
+    assert.equal(question.id, previous.id + (revised ? '-v2' : ''));
+    for (const field of ['number', 'title', 'status', 'databaseId']) {
+      assert.equal(question[field], previous[field], `${question.id}.${field}`);
     }
-    assert.deepEqual(Object.keys(cur).sort(), Object.keys(base).sort(), `${cur.id} must not gain or lose fields`);
-    const expectedDb = DW2020_IDS.includes(cur.id) ? 'adventureworksdw2020' : base.databaseId;
-    assert.equal(cur.databaseId, expectedDb, `${cur.id} databaseId`);
-
-    const promptVn = cur.promptVn || '';
-    const lastChar = promptVn.slice(-1);
-    assert.equal(
-      promptVn.length === 500 && /[\p{L}\p{N}]/u.test(lastChar),
-      false,
-      `${cur.id} promptVn must not be cut at exactly 500 characters mid-word`
-    );
-
-    if (cur._setId === 'database-exercise-2') {
-      assert.ok(collapseWs(promptVn).includes(collapseWs(base.promptVn)), `${cur.id}: old prompt must be a substring of the restored prompt`);
-      assert.ok(promptVn.startsWith('Bối cảnh / Context\nVI: '), `${cur.id} must start with the Context section (VI first)`);
-      assert.ok(promptVn.includes('\n\nYêu cầu / Requirements\nVI: '), `${cur.id} must contain the Requirements section on its own paragraph`);
-      assert.ok(/\nEN: /.test(promptVn), `${cur.id} must keep EN text on its own line`);
-      assert.ok(promptVn.indexOf('Bối cảnh / Context') < promptVn.indexOf('Yêu cầu / Requirements'), `${cur.id} section order`);
-      if (EX2_TRUNCATED_IDS.includes(cur.id)) {
-        assert.ok(promptVn.length > base.promptVn.length, `${cur.id} must be longer than the truncated baseline`);
-      }
-    } else {
-      assert.equal(cur.promptVn, base.promptVn, `${cur.id} (Exercise 3) promptVn must be unchanged`);
+    assert.ok(question.promptVn.includes('Nộp SQL / SQL submission'));
+    if (![5, 19].includes(question.number)) {
+      assert.ok(question.promptVn.startsWith(previous.promptVn), `${question.id} retains the source prompt`);
     }
   }
 
-  const ex2 = finalExData.sets.find((s) => s.id === 'database-exercise-2').questions;
+  const ex2 = graded.questions;
+  assert.deepEqual(ex2.filter((q) => q.databaseId === 'adventureworksdw2020').map((q) => q.id), DW2020_IDS);
   const byNumber = (n) => collapseWs(ex2.find((q) => q.number === n).promptVn);
   const requiredPhrases = [
     [15, 'trên 10.000 và mua ít nhất 3 đơn hàng'],
@@ -661,9 +638,9 @@ test('Phụ lục 5 Phần B (B.4): the 49 legacy answers match Phụ lục Đ a
   const { FINAL_EXERCISES_ANSWERS } = await import('../../src/data/database/finalExercisesAnswers.js');
   const allIds = allFinalExerciseQuestions(finalExData).map((q) => q.id);
   assert.equal(allIds.length, 49);
-  const legacyIds = allIds.map((id) => id === 'db-ex1-q07-v2' ? 'db-ex1-q07' : id);
+  const legacyIds = allIds.map((id) => id.replace(/-v2$/, ''));
   assert.deepEqual(Object.keys(fixture).sort(), legacyIds.sort());
-  assert.deepEqual(Object.keys(FINAL_EXERCISES_ANSWERS).sort(), [...new Set([...allIds, 'db-ex1-q07'])].sort());
+  assert.deepEqual(Object.keys(FINAL_EXERCISES_ANSWERS).sort(), [...legacyIds, 'db-ex1-q07-v2'].sort());
   for (const [id, sql] of Object.entries(fixture)) {
     assert.strictEqual(FINAL_EXERCISES_ANSWERS[id], sql, `${id} must match the fixture verbatim`);
   }
@@ -747,7 +724,7 @@ test('Phụ lục 5 Phần B (B.7.3): 49 Practice answers run via transpileTsql 
   const MISSING_DATA = ['db-ex2-q19'];
 
   const questions = allFinalExerciseQuestions(finalExData).map((q) =>
-    q.id === 'db-ex1-q07-v2' ? { ...q, id: 'db-ex1-q07' } : q
+    ({ ...q, id: q.id.replace(/-v2$/, '') })
   );
   const reasonable = [];
   try {

@@ -5,6 +5,7 @@ import os from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { getDestinationUrl } from '../../src/utils/termRouting.js';
+import { EXERCISE_2_ANSWERS } from '../../src/data/database/exercise2Answers.js';
 import { computeLineDiff } from '../../src/utils/aiCodeStaging.js';
 import { SQL_WORKSPACE_DB_NAME, SQL_WORKSPACE_STORE } from '../../src/utils/sql/sqlWorkspaceDb.js';
 import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-local-r2.mjs';
@@ -1522,7 +1523,7 @@ async function main() {
     // Exercise 1 pilot: a single Check grades both SQL parts, and Run remains exploratory.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
-    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 137 Solved/);
+    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 167 Solved/);
     const openPilotQuestion = async (id) => {
       await page.click(`[data-testid="db-test-item-${id}"]`);
       await page.waitForSelector('[data-testid="db-test-check-btn"]:enabled', { timeout: 45000 });
@@ -1593,12 +1594,82 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass');
     await pilotSolved.waitFor();
 
-    // Exercise 2 stays in Practice, including lazy reference answers and USE <db> GO.
+    // Exercise 2 Q30 uses the actual DW2020 dataset and full grading on a mobile viewport.
+    await page.getByTestId('db-test-back-btn').click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPilotQuestion('db-ex2-q30');
+    const rfmSql = EXERCISE_2_ANSWERS['db-ex2-q30'];
+    await setPilotSql(rfmSql);
+    await page.getByTestId('db-test-run-btn').click();
+    await page.waitForFunction(() =>
+      document.querySelector('.zc-sql-resultset-meta')?.innerText.includes('1000 rows')
+      && document.querySelector('.zc-sql-resultset-meta')?.innerText.includes('truncated')
+    );
+    assert.equal(await pilotSolved.count(), 0, 'Exploratory Run must not set Solved');
+
+    const mobileSession = await context.newCDPSession(page);
+    const timings = [];
+    try {
+      await mobileSession.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        await page.evaluate(() => {
+          const benchmark = { start: 0, rendered: 0, longestTask: 0 };
+          const button = document.querySelector('[data-testid="db-test-check-btn"]');
+          const observer = new PerformanceObserver((entries) => {
+            for (const entry of entries.getEntries()) {
+              if (entry.startTime >= benchmark.start) benchmark.longestTask = Math.max(benchmark.longestTask, entry.duration);
+            }
+          });
+          const verdictObserver = new MutationObserver(() => {
+            if (benchmark.start && document.querySelector('[data-testid="db-test-check-verdict"].is-pass')) {
+              requestAnimationFrame(() => requestAnimationFrame(() => { benchmark.rendered = performance.now(); }));
+              verdictObserver.disconnect();
+            }
+          });
+          button.addEventListener('click', () => {
+            benchmark.start = performance.now();
+            observer.observe({ entryTypes: ['longtask'] });
+            verdictObserver.observe(document.querySelector('[data-testid="db-mock-test-workspace"]'), {
+              childList: true, subtree: true,
+            });
+          }, { once: true, capture: true });
+          window.exercise2CheckBenchmark = { benchmark, observer };
+        });
+        await pilotCheck.click();
+        await page.waitForFunction(() => window.exercise2CheckBenchmark.benchmark.rendered > 0, null, { timeout: 15000 });
+        timings.push(await page.evaluate(() => {
+          const { benchmark, observer } = window.exercise2CheckBenchmark;
+          observer.disconnect();
+          delete window.exercise2CheckBenchmark;
+          return { checkMs: Math.round(benchmark.rendered - benchmark.start), longestTaskMs: benchmark.longestTask };
+        }));
+        assert.match(await page.locator('.zc-sql-resultset-meta').innerText(), /6865 rows.*showing first 100 rows/);
+        assert.equal(await page.locator('.zc-sql-resultset tbody tr').count(), 100);
+        await pilotSolved.waitFor();
+      }
+    } finally {
+      await mobileSession.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      await mobileSession.detach();
+    }
+    console.log('[E2E] Exercise 2 Q30 mobile Check:', JSON.stringify({ viewport: '390x844', cpuThrottle: 4, rows: 6865, timings }));
+    assert.ok(timings.every(({ checkMs, longestTaskMs }) => checkMs <= 3000 && longestTaskMs <= 250),
+      'Mobile Check must render within 3 s with no main-thread task over 250 ms after dataset warmup');
+
+    const rfmBody = rfmSql.replace(/\s+ORDER BY Monetary DESC, Recency ASC, CustomerKey;$/, '');
+    await setPilotSql(`WITH Scores AS (${rfmBody})
+SELECT * FROM Scores UNION ALL SELECT * FROM Scores WHERE CustomerKey = (SELECT MIN(CustomerKey) FROM Scores)
+ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail');
+    assert.match(await pilotVerdict.innerText(), /got 6866 row\(s\), expected 6865/);
+    await page.setViewportSize(originalPilotViewport);
+
+    // Exercise 3 stays in Practice, including lazy reference answers and USE <db> GO.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-quiz5-q01"]', { timeout: 10000 });
-    assert.equal(await page.locator('[data-testid="practice-badge-db-ex2-q21"]').isVisible(), true, 'Exercise 2.21 must show Practice (Run SQL only) badge');
+    assert.equal(await page.locator('[data-testid="practice-badge-db-ex3-q03"]').isVisible(), true, 'Exercise 3.3 must show Practice (Run SQL only) badge');
     const finalSolvedBadgeBeforePractice = (await page.locator('[data-testid="db-tests-solved-badge"]').innerText()).trim();
-    await page.click('[data-testid="db-test-item-db-ex2-q21"]');
+    await page.click('[data-testid="db-test-item-db-ex3-q03"]');
     await page.waitForSelector('[data-testid="db-test-practice-badge"]', { timeout: 10000 });
     assert.equal(await page.locator('[data-testid="db-test-check-btn"]').count(), 0, 'Practice exercise must hide Check button');
     assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Practice exercise must not render Hint block before Run');
@@ -1621,8 +1692,8 @@ async function main() {
 
     // B.4: button persists across reload; click loads the lazy chunk and shows the exact Phụ lục Đ answer; Copy works; editor/Solved untouched
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="db-test-item-db-ex2-q21"]', { timeout: 15000 });
-    await page.click('[data-testid="db-test-item-db-ex2-q21"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-ex3-q03"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-ex3-q03"]');
     await page.waitForSelector('[data-testid="db-test-practice-badge"]', { timeout: 10000 });
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
     assert.equal(practiceAnswerChunkRequests.length, 0, 'B.4: finalExercisesAnswers must not be requested after reload before the click');
@@ -1632,7 +1703,7 @@ async function main() {
     await page.keyboard.press('Backspace');
     await page.keyboard.insertText('SELECT 42 AS PracticeDraft;');
     const practiceDomBefore = await page.locator('[data-testid="db-mock-test-workspace"]').innerText();
-    assert.equal(practiceDomBefore.includes('FROM SalesLT.Customer;'), false, 'B.4: answer SQL must not be in the DOM before the click');
+    assert.equal(practiceDomBefore.includes('FROM SalesLT.SalesOrderHeader'), false, 'B.4: answer SQL must not be in the DOM before the click');
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
     await page.waitForSelector('[data-testid="db-test-answer-box"]', { timeout: 10000 });
     await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
@@ -1643,7 +1714,7 @@ async function main() {
     await page.click('[data-testid="ai-fix-reject"]');
     await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
     assert.ok(practiceAnswerChunkRequests.length >= 1, 'B.4: clicking the button must request the lazy finalExercisesAnswers module');
-    const practiceExpected = finalExercisesRefFixture['db-ex2-q21'];
+    const practiceExpected = finalExercisesRefFixture['db-ex3-q03'];
     assert.strictEqual(
       await page.locator('[data-testid="db-test-answer-box"] code').textContent(),
       practiceExpected,
@@ -1756,8 +1827,8 @@ async function main() {
 
     // Phase A: switching questions while answer module is loading must not show old question answer on new question
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="db-test-item-db-ex2-q01"]', { timeout: 15000 });
-    await page.click('[data-testid="db-test-item-db-ex2-q01"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-ex3-q01"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-ex3-q01"]');
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 10000 });
     let markAnswerReqSeen;
     const answerReqSeen = new Promise((resolve) => { markAnswerReqSeen = resolve; });
@@ -1772,7 +1843,7 @@ async function main() {
     await answerReqSeen;
     await page.click('[data-testid="db-test-next-btn"]');
     await page.waitForFunction(
-      () => document.body.innerText.includes('Bài 2 — Danh sách khách hàng mục tiêu'),
+      () => document.body.innerText.includes('Practical Problem 2'),
       null,
       { timeout: 5000 }
     );
@@ -2310,7 +2381,7 @@ async function main() {
     console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
       isolatedPorts: { auth: ISO_AUTH_PORT, firestore: ISO_FS_PORT, worker: ISO_WORKER_PORT, vite: ISO_VITE_PORT },
       wranglerLocalR2Seeded: seedInfo.uploaded.length,
-      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload'],
+      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload', 'exercise-2-mobile-check-6865'],
       idbCheck,
       sqlWorker4xx5xxCount: sqlWorker4xx5xx.length,
       firestoreCommit409Count,

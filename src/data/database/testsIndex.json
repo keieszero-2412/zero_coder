@@ -935,212 +935,182 @@
         {
           "id": "db-ex2-q01",
           "title": "Bài 1 — Biên lợi nhuận danh mục sản phẩm / Product catalogue margin",
-          "summary": "VI: Liệt kê các sản phẩm thành phẩm (FinishedGoodsFlag = 1), đang kinh doanh (Status = 'Current') và có giá niêm yết (ListPrice) trên 1.000. Hiển thị: mã sản phẩm (ProductAlternate",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Liệt kê các sản phẩm thành phẩm (FinishedGoodsFlag = 1), đang kinh doanh (Status = 'Current') và có giá niêm yết (ListPrice) trên 1.000. Hiển thị: mã sản phẩm (ProductAlternateKey)",
+          "status": "active"
         },
         {
           "id": "db-ex2-q02",
           "title": "Bài 2 — Danh sách khách hàng mục tiêu cho chiến dịch email",
-          "summary": "VI: Lấy họ tên (FirstName, LastName), email, thu nhập năm (YearlyIncome), số ô tô (NumberCarsOwned) và nghề nghiệp (EnglishOccupation) của khách hàng có YearlyIncome >= 100.000, Ho",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Lấy họ tên (FirstName, LastName), email, thu nhập năm (YearlyIncome), số ô tô (NumberCarsOwned) và nghề nghiệp (EnglishOccupation) của khách hàng có YearlyIncome >= 100.000, HouseO",
+          "status": "active"
         },
         {
           "id": "db-ex2-q03",
           "title": "Bài 3 — Tra cứu khung xe theo màu và tầm giá",
-          "summary": "VI: Liệt kê sản phẩm đang kinh doanh có tên chứa từ 'Frame', màu thuộc ('Black', 'Red'), giá niêm yết trong khoảng 300 đến 1.500. Hiển thị tên, màu, kích cỡ (Size), giá niêm yết, g",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Liệt kê sản phẩm đang kinh doanh có tên chứa từ 'Frame', màu thuộc ('Black', 'Red'), giá niêm yết trong khoảng 300 đến 1.500. Hiển thị tên, màu, kích cỡ (Size), giá niêm yết, giá đ",
+          "status": "active"
         },
         {
           "id": "db-ex2-q04",
           "title": "Bài 4 — Kiểm tra chất lượng dữ liệu sản phẩm / Product data-quality audit",
-          "summary": "VI: Liệt kê các thành phẩm đang kinh doanh có Color = 'NA' HOẶC Weight IS NULL HOẶC Size IS NULL. Hiển thị ProductKey, tên, Color, Size, Weight. Sắp xếp theo ProductSubcategoryKey,",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Liệt kê các thành phẩm đang kinh doanh có Color = 'NA' HOẶC Weight IS NULL HOẶC Size IS NULL. Hiển thị ProductKey, tên, Color, Size, Weight. Sắp xếp theo ProductSubcategoryKey, rồi",
+          "status": "active"
         },
         {
-          "id": "db-ex2-q05",
+          "id": "db-ex2-q05-v2",
           "title": "Bài 5 — Top đơn hàng lớn nhất và phân trang / Top order lines and paging",
-          "summary": "VI: (a) Lấy 10 dòng đơn hàng có SalesAmount lớn nhất năm 2013: SalesOrderNumber, SalesOrderLineNumber, OrderDate, CustomerKey, ProductKey, OrderQuantity, UnitPrice, SalesAmount. Lọ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "(a) Lấy 10 dòng đơn hàng có SalesAmount lớn nhất năm 2013: SalesOrderNumber, SalesOrderLineNumber, OrderDate, CustomerKey, ProductKey, OrderQuantity, UnitPrice, SalesAmount. Lọc ng",
+          "status": "active"
         },
         {
           "id": "db-ex2-q06",
           "title": "Bài 6 — Nhân viên tồn nhiều ngày phép / Employees with large leave balances",
-          "summary": "VI: Liệt kê nhân viên đang làm việc (Status = 'Current') có tổng VacationHours + SickLeaveHours > 150. Hiển thị họ tên, chức danh (Title), phòng ban (DepartmentName), ngày vào làm ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Liệt kê nhân viên đang làm việc (Status = 'Current') có tổng VacationHours + SickLeaveHours > 150. Hiển thị họ tên, chức danh (Title), phòng ban (DepartmentName), ngày vào làm (Hir",
+          "status": "active"
         },
         {
           "id": "db-ex2-q07",
           "title": "Bài 7 — Bảng KPI tổng quan năm 2013 / 2013 headline KPIs",
-          "summary": "VI: Tính cho năm 2013: số dòng đơn hàng, số đơn hàng (COUNT DISTINCT SalesOrderNumber), số khách hàng mua hàng, tổng sản lượng (OrderQuantity), doanh thu (SalesAmount), lợi nhuận g",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Tính cho năm 2013: số dòng đơn hàng, số đơn hàng (COUNT DISTINCT SalesOrderNumber), số khách hàng mua hàng, tổng sản lượng (OrderQuantity), doanh thu (SalesAmount), lợi nhuận gộp (",
+          "status": "active"
         },
         {
           "id": "db-ex2-q08",
           "title": "Bài 8 — Doanh thu và biên lợi nhuận theo năm / Revenue and margin by year",
-          "summary": "VI: Theo từng năm đặt hàng: số đơn hàng, số khách hàng, doanh thu, lợi nhuận gộp và biên lợi nhuận gộp (%) làm tròn 2 chữ số. Sắp xếp theo năm tăng dần. Câu hỏi: Năm nào có dữ liệu",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Theo từng năm đặt hàng: số đơn hàng, số khách hàng, doanh thu, lợi nhuận gộp và biên lợi nhuận gộp (%) làm tròn 2 chữ số. Sắp xếp theo năm tăng dần.",
+          "status": "active"
         },
         {
-          "id": "db-ex2-q09",
+          "id": "db-ex2-q09-v2",
           "title": "Bài 9 — Tính mùa vụ theo tháng năm 2013 / Monthly seasonality in 2013",
-          "summary": "VI: Với năm 2013, theo từng tháng: số tháng (1–12), tên tháng, số đơn hàng, sản lượng, doanh thu và AOV. Sắp xếp theo số tháng. Sau đó viết lại truy vấn để sắp xếp theo doanh thu g",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Với năm 2013, theo từng tháng: số tháng (1–12), tên tháng, số đơn hàng, sản lượng, doanh thu và AOV. Sắp xếp theo số tháng. Sau đó viết lại truy vấn để sắp xếp theo doanh thu giảm ",
+          "status": "active"
         },
         {
           "id": "db-ex2-q10",
           "title": "Bài 10 — Chân dung khách hàng theo học vấn và giới tính",
-          "summary": "VI: Theo trình độ học vấn (EnglishEducation) và giới tính (Gender): số khách hàng, thu nhập trung bình, thu nhập thấp nhất, cao nhất và số con trung bình (TotalChildren, làm tròn 2",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Theo trình độ học vấn (EnglishEducation) và giới tính (Gender): số khách hàng, thu nhập trung bình, thu nhập thấp nhất, cao nhất và số con trung bình (TotalChildren, làm tròn 2 chữ",
+          "status": "active"
         },
         {
           "id": "db-ex2-q11",
           "title": "Bài 11 — Khoảng cách đi làm và cơ hội bán xe đạp",
-          "summary": "VI: Theo CommuteDistance: số khách hàng, số ô tô trung bình, tỷ lệ % khách hàng có nhà riêng (HouseOwnerFlag) và thu nhập trung bình. Sắp xếp theo thứ tự quãng đường TỰ NHIÊN (0-1,",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Theo CommuteDistance: số khách hàng, số ô tô trung bình, tỷ lệ % khách hàng có nhà riêng (HouseOwnerFlag) và thu nhập trung bình. Sắp xếp theo thứ tự quãng đường TỰ NHIÊN (0-1, 1-2",
+          "status": "active"
         },
         {
           "id": "db-ex2-q12",
           "title": "Bài 12 — Cấu trúc giá theo dòng sản phẩm và phân khúc",
-          "summary": "VI: Chỉ xét thành phẩm đang kinh doanh, có ProductLine và Class khác NULL. Theo ProductLine và Class: số sản phẩm, giá thấp nhất, cao nhất, trung bình (làm tròn 2 chữ số) và chênh ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Chỉ xét thành phẩm đang kinh doanh, có ProductLine và Class khác NULL. Theo ProductLine và Class: số sản phẩm, giá thấp nhất, cao nhất, trung bình (làm tròn 2 chữ số) và chênh lệch",
+          "status": "active"
         },
         {
           "id": "db-ex2-q13",
           "title": "Bài 13 — Hiệu suất nhân viên kinh doanh kênh đại lý",
-          "summary": "VI: Với năm 2013, theo EmployeeKey: số đơn hàng, số đại lý phục vụ (ResellerKey), doanh thu, lợi nhuận gộp, tổng tiền chiết khấu (DiscountAmount) và tỷ lệ chiết khấu bình quân (AVG",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Với năm 2013, theo EmployeeKey: số đơn hàng, số đại lý phục vụ (ResellerKey), doanh thu, lợi nhuận gộp, tổng tiền chiết khấu (DiscountAmount) và tỷ lệ chiết khấu bình quân (AVG Uni",
+          "status": "active"
         },
         {
           "id": "db-ex2-q14",
           "title": "Bài 14 — Chi phí của các chương trình khuyến mãi / Cost of promotions",
-          "summary": "VI: Loại bỏ PromotionKey = 1. Theo PromotionKey: số dòng đơn hàng, sản lượng, doanh thu, tổng chiết khấu và tỷ lệ chiết khấu trên doanh thu trước chiết khấu (SUM(DiscountAmount) / ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Loại bỏ PromotionKey = 1. Theo PromotionKey: số dòng đơn hàng, sản lượng, doanh thu, tổng chiết khấu và tỷ lệ chiết khấu trên doanh thu trước chiết khấu (SUM(DiscountAmount) / SUM(",
+          "status": "active"
         },
         {
           "id": "db-ex2-q15",
           "title": "Bài 15 — Nhận diện khách hàng VIP / Identifying VIP customers",
-          "summary": "VI: Theo CustomerKey: số đơn hàng, tổng chi tiêu, giá trị trung bình mỗi đơn, ngày mua đầu tiên, ngày mua gần nhất và số ngày giữa hai mốc đó. Chỉ giữ khách thỏa điều kiện VIP. Sắp",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Theo CustomerKey: số đơn hàng, tổng chi tiêu, giá trị trung bình mỗi đơn, ngày mua đầu tiên, ngày mua gần nhất và số ngày giữa hai mốc đó. Chỉ giữ khách thỏa điều kiện VIP. Sắp xếp",
+          "status": "active"
         },
         {
           "id": "db-ex2-q16",
           "title": "Bài 16 — Sản phẩm doanh thu lớn nhưng biên lợi nhuận mỏng",
-          "summary": "VI: Năm 2013, theo ProductKey: sản lượng, doanh thu, lợi nhuận gộp, biên lợi nhuận (%). Chỉ giữ sản phẩm có doanh thu > 300.000 VÀ biên lợi nhuận < 40%. Sắp xếp theo biên lợi nhuận",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Năm 2013, theo ProductKey: sản lượng, doanh thu, lợi nhuận gộp, biên lợi nhuận (%). Chỉ giữ sản phẩm có doanh thu > 300.000 VÀ biên lợi nhuận < 40%. Sắp xếp theo biên lợi nhuận tăn",
+          "status": "active"
         },
         {
           "id": "db-ex2-q17",
           "title": "Bài 17 — Phân khúc đại lý: WHERE hay HAVING?",
-          "summary": "VI: Chỉ xét đại lý có YearOpened <= 2000. Theo loại hình (BusinessType) và dòng sản phẩm chính (ProductLine): số đại lý, doanh số năm trung bình (AnnualSales), số nhân viên trung b",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Chỉ xét đại lý có YearOpened <= 2000. Theo loại hình (BusinessType) và dòng sản phẩm chính (ProductLine): số đại lý, doanh số năm trung bình (AnnualSales), số nhân viên trung bình,",
+          "status": "active"
         },
         {
           "id": "db-ex2-q18",
           "title": "Bài 18 — Hiệu quả tổng đài theo ca làm việc / Call-centre efficiency by shift",
-          "summary": "VI: Theo Shift và WageType: số ngày ghi nhận, số tổng đài viên trung bình (TotalOperators), tổng cuộc gọi, tổng đơn hàng, tỷ lệ chuyển đổi = tổng đơn / tổng cuộc gọi (%), số đơn tr",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Theo Shift và WageType: số ngày ghi nhận, số tổng đài viên trung bình (TotalOperators), tổng cuộc gọi, tổng đơn hàng, tỷ lệ chuyển đổi = tổng đơn / tổng cuộc gọi (%), số đơn trung ",
+          "status": "active"
         },
         {
-          "id": "db-ex2-q19",
+          "id": "db-ex2-q19-v2",
           "title": "Bài 19 — Cảnh báo tồn kho sụt giảm / Inventory drawdown alert",
-          "summary": "VI: Năm 2013 (theo MovementDate), theo ProductKey: tổng nhập (UnitsIn), tổng xuất (UnitsOut), chênh lệch ròng (nhập − xuất), giá vốn đơn vị trung bình (UnitCost) và giá trị hao hụt",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Từ 01/01/2014 đến hết 30/06/2014 (theo MovementDate), theo ProductKey: tổng nhập (UnitsIn), tổng xuất (UnitsOut), chênh lệch ròng (nhập − xuất), giá vốn đơn vị trung bình (UnitCost",
+          "status": "active"
         },
         {
           "id": "db-ex2-q20",
           "title": "Bài 20 — (Tổng hợp) Phân tầng giá trị dòng đơn hàng",
-          "summary": "VI: Phân mỗi dòng đơn hàng năm 2013 vào một tầng theo SalesAmount: '1. < 100' : SalesAmount < 100 '2. 100 - 999' : 100 <= SalesAmount < 1.000 '3. 1,000 - 1,999' : 1.000 <= SalesAmo",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Phân mỗi dòng đơn hàng năm 2013 vào một tầng theo SalesAmount:",
+          "status": "active"
         },
         {
           "id": "db-ex2-q21",
           "title": "Bài 21 — Danh bạ khách hàng cho nhân viên kinh doanh",
-          "summary": "VI: Lọc khách hàng do 'adventure-works\\jillian0' phụ trách VÀ tên công ty chứa 'Bike' HOẶC 'Cycle'. Hiển thị: tên công ty, tên người liên hệ ghép từ FirstName và LastName (ContactN",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Lọc khách hàng do 'adventure-works\\jillian0' phụ trách VÀ tên công ty chứa 'Bike' HOẶC 'Cycle'. Hiển thị: tên công ty, tên người liên hệ ghép từ FirstName và LastName (ContactName)",
+          "status": "active"
         },
         {
           "id": "db-ex2-q22",
           "title": "Bài 22 — Bảng giá xe đạp đang kinh doanh / Price list of bikes still on sale",
-          "summary": "VI: Hiển thị: tên, mã sản phẩm (ProductNumber), màu (thay NULL bằng 'N/A'), kích cỡ, khối lượng quy đổi từ gram sang kg (làm tròn 2 chữ số), giá niêm yết, giá vốn và hệ số markup =",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Hiển thị: tên, mã sản phẩm (ProductNumber), màu (thay NULL bằng 'N/A'), kích cỡ, khối lượng quy đổi từ gram sang kg (làm tròn 2 chữ số), giá niêm yết, giá vốn và hệ số markup = Lis",
+          "status": "active"
         },
         {
           "id": "db-ex2-q23",
           "title": "Bài 23 — Mức độ đầy đủ dữ liệu theo danh mục sản phẩm",
-          "summary": "VI: (a) Theo ProductCategoryID: tổng số sản phẩm, số sản phẩm có Color, có Size, có Weight, số sản phẩm đã ngừng bán (SellEndDate khác NULL – dùng SUM(CASE …)) và giá niêm yết trun",
-          "status": "active",
-          "mode": "practice"
+          "summary": "(a) Theo ProductCategoryID: tổng số sản phẩm, số sản phẩm có Color, có Size, có Weight, số sản phẩm đã ngừng bán (SellEndDate khác NULL – dùng SUM(CASE …)) và giá niêm yết trung bì",
+          "status": "active"
         },
         {
           "id": "db-ex2-q24",
           "title": "Bài 24 — Kiểm tra cấu trúc giá trị đơn hàng / Auditing order value structure",
-          "summary": "VI: (a) Liệt kê các đơn hàng: SalesOrderNumber, PurchaseOrderNumber, CustomerID, SubTotal, TaxAmt, Freight, TotalDue, tỷ lệ thuế (%) và tỷ lệ phí vận chuyển (%) trên SubTotal (làm ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "(a) Liệt kê các đơn hàng: SalesOrderNumber, PurchaseOrderNumber, CustomerID, SubTotal, TaxAmt, Freight, TotalDue, tỷ lệ thuế (%) và tỷ lệ phí vận chuyển (%) trên SubTotal (làm tròn",
+          "status": "active"
         },
         {
           "id": "db-ex2-q25",
           "title": "Bài 25 — Sản phẩm bán chạy và hiệu quả chiết khấu",
-          "summary": "VI: (a) Theo ProductID: số đơn hàng có sản phẩm đó (COUNT DISTINCT SalesOrderID), tổng số lượng (OrderQty), doanh thu (SUM LineTotal) và mức chiết khấu trung bình (%). Chỉ giữ sản ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "(a) Theo ProductID: số đơn hàng có sản phẩm đó (COUNT DISTINCT SalesOrderID), tổng số lượng (OrderQty), doanh thu (SUM LineTotal) và mức chiết khấu trung bình (%). Chỉ giữ sản phẩm",
+          "status": "active"
         },
         {
           "id": "db-ex2-q26",
           "title": "Bài 26 — Cơ cấu nhân sự và quỹ lương theo phòng ban",
-          "summary": "VI: Chỉ xét nhân viên đang làm việc (CurrentFlag = 1). Theo DepartmentName: số nhân viên, số nhân viên hưởng lương cố định (SalariedFlag – cần CAST sang INT trước khi SUM), lương g",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Chỉ xét nhân viên đang làm việc (CurrentFlag = 1). Theo DepartmentName: số nhân viên, số nhân viên hưởng lương cố định (SalariedFlag – cần CAST sang INT trước khi SUM), lương giờ t",
+          "status": "active"
         },
         {
           "id": "db-ex2-q27",
           "title": "Bài 27 — So sánh chi phí thực tế với ngân sách năm 2019",
-          "summary": "VI: (a) Theo AccountKey: Actual, Budget (mỗi cột là một SUM(CASE …)), chênh lệch (Actual − Budget) và tỷ lệ chênh lệch (%) = chênh lệch / Budget (dùng NULLIF để tránh chia cho 0). ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "(a) Theo AccountKey: Actual, Budget (mỗi cột là một SUM(CASE …)), chênh lệch (Actual − Budget) và tỷ lệ chênh lệch (%) = chênh lệch / Budget (dùng NULLIF để tránh chia cho 0). Chỉ ",
+          "status": "active"
         },
         {
           "id": "db-ex2-q28",
           "title": "Bài 28 — Biến động tỷ giá năm 2020 / Exchange-rate volatility in 2020",
-          "summary": "VI: (a) Năm 2020, theo CurrencyKey: số ngày có tỷ giá, AverageRate nhỏ nhất, lớn nhất, trung bình (làm tròn 6 chữ số) và biên độ dao động (%) = (max − min) / trung bình. Chỉ giữ đồ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "(a) Năm 2020, theo CurrencyKey: số ngày có tỷ giá, AverageRate nhỏ nhất, lớn nhất, trung bình (làm tròn 6 chữ số) và biên độ dao động (%) = (max − min) / trung bình. Chỉ giữ đồng t",
+          "status": "active"
         },
         {
           "id": "db-ex2-q29",
           "title": "Bài 29 — Doanh thu kênh đại lý theo năm tài chính",
-          "summary": "VI: (a) Theo năm tài chính và quý tài chính: số đơn hàng, số đại lý mua hàng, sản lượng, doanh thu, lợi nhuận gộp (SalesAmount − TotalProductCost) và biên lợi nhuận (%). Sắp xếp th",
-          "status": "active",
-          "mode": "practice"
+          "summary": "(a) Theo năm tài chính và quý tài chính: số đơn hàng, số đại lý mua hàng, sản lượng, doanh thu, lợi nhuận gộp (SalesAmount − TotalProductCost) và biên lợi nhuận (%). Sắp xếp theo n",
+          "status": "active"
         },
         {
           "id": "db-ex2-q30",
           "title": "Bài 30 — (Tổng hợp) Phân khúc khách hàng RFM",
-          "summary": "VI: Xét các đơn hàng đến hết ngày 31/01/2021. Theo CustomerKey: ngày mua đầu tiên, ngày mua gần nhất, Recency, Frequency, Monetary, giá trị trung bình mỗi đơn và phân khúc (CASE tr",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Xét các đơn hàng đến hết ngày 31/01/2021. Theo CustomerKey: ngày mua đầu tiên, ngày mua gần nhất, Recency, Frequency, Monetary, giá trị trung bình mỗi đơn và phân khúc (CASE trên c",
+          "status": "active"
         }
       ]
     },

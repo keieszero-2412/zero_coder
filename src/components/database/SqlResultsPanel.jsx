@@ -53,16 +53,17 @@ function ResultSetTable({ rs, idx, copiedIdx, onCopyCsv }) {
       <div className="zc-sql-resultset-meta">
         <span>
           {rs.rowCount} row{rs.rowCount === 1 ? '' : 's'} ({rs.elapsedMs} ms)
-          {rs.truncated ? ' — truncated at 1,000 rows' : ''}
+          {rs.truncated ? ' — output truncated' : ''}
+          {rs.isPreview ? ` — showing first ${rs.rows.length.toLocaleString()} rows` : ''}
         </span>
         <button
           type="button"
           className="zc-sql-icon-btn"
           onClick={() => onCopyCsv(rs, idx)}
-          title="Copy result set as CSV"
+          title={rs.isPreview ? 'Copy preview as CSV' : 'Copy result set as CSV'}
         >
           {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
-          <span>{copiedIdx === idx ? 'Copied' : 'Copy CSV'}</span>
+          <span>{copiedIdx === idx ? 'Copied' : rs.isPreview ? 'Copy preview CSV' : 'Copy CSV'}</span>
         </button>
       </div>
 
