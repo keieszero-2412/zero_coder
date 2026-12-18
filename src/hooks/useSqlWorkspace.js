@@ -42,6 +42,22 @@ function makeEmptyOwnerState(uid) {
   };
 }
 
+export async function startParallelDatasetLoad({ fetchDataset, adapterInit, isCurrentSeq }) {
+  const initPromise = Promise.resolve().then(() => adapterInit());
+  // Prevent unhandled rejections if fetchDataset rejects while initPromise is running.
+  initPromise.catch(() => {});
+
+  const downloaded = await fetchDataset();
+  if (!isCurrentSeq()) {
+    return { aborted: true, downloaded: null };
+  }
+  await initPromise;
+  if (!isCurrentSeq()) {
+    return { aborted: true, downloaded: null };
+  }
+  return { aborted: false, downloaded };
+}
+
 export function useSqlWorkspace({
   datasetClient = sqlDatasetClient,
   workspaceStorage = sqlWorkspaceStorage,
@@ -99,18 +115,20 @@ export function useSqlWorkspace({
       });
 
       try {
-        const downloaded = await datasetClient.fetchDataset(dbEntry.id, {
-          expectedSha256: dbEntry.sha256,
-          onProgress: (progress) => {
-            if (sessionSeqRef.current !== seq) return;
-            setRawState((prev) => (prev.ownerUid === uid ? { ...prev, downloadProgress: progress } : prev));
-          },
-        });
-        if (sessionSeqRef.current !== seq) return;
-
         const adapter = getAdapter();
-        await adapter.init();
-        if (sessionSeqRef.current !== seq) return;
+        const { aborted, downloaded } = await startParallelDatasetLoad({
+          fetchDataset: () =>
+            datasetClient.fetchDataset(dbEntry.id, {
+              expectedSha256: dbEntry.sha256,
+              onProgress: (progress) => {
+                if (sessionSeqRef.current !== seq) return;
+                setRawState((prev) => (prev.ownerUid === uid ? { ...prev, downloadProgress: progress } : prev));
+              },
+            }),
+          adapterInit: () => adapter.init(),
+          isCurrentSeq: () => sessionSeqRef.current === seq,
+        });
+        if (aborted) return;
 
         const loadRes = await adapter.loadDataset(downloaded.bytes, dbEntry);
         if (sessionSeqRef.current !== seq) return;

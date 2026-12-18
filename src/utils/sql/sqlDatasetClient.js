@@ -1,6 +1,7 @@
 import { auth, envConfig } from '../../config/firebase.js';
 
 export const SQL_DB_CACHE_NAME = 'zerocoder-sql-dbs-v1';
+export const DEFAULT_SQL_IDLE_TIMEOUT_MS = 30000;
 const DB_ID_RE = /^[a-z0-9_-]{1,64}$/;
 const SHA256_RE = /^[a-f0-9]{64}$/i;
 const CACHE_ORIGIN = 'https://zerocoder-sql-cache.local';
@@ -47,10 +48,18 @@ function buildCacheUrl(dbId, sha256Hex) {
   return `${CACHE_ORIGIN}/v1/sql-dbs/${encodeURIComponent(dbId)}${cleanSha ? `?sha256=${cleanSha}` : ''}`;
 }
 
-async function readResponseBytes(response, onProgress) {
+function createSqlStallError(idleTimeoutMs) {
+  const secs = Math.max(1, Math.round(idleTimeoutMs / 1000));
+  return Object.assign(
+    new Error(`SQL dataset download stalled for ${secs}s without receiving data. Please retry.`),
+    { code: 'DOWNLOAD_STALLED' }
+  );
+}
+
+async function readResponseBytes(response, onProgress, { idleTimeoutMs = DEFAULT_SQL_IDLE_TIMEOUT_MS, idleController = null } = {}) {
   const totalHeader = response.headers?.get?.('content-length');
   const totalBytes = totalHeader && /^\d+$/.test(totalHeader) ? Number(totalHeader) : null;
-  if (!onProgress || !response.body?.getReader) {
+  if (!response.body?.getReader) {
     const bytes = new Uint8Array(await response.arrayBuffer());
     onProgress?.({ stage: 'downloading', loadedBytes: bytes.byteLength, totalBytes: totalBytes ?? bytes.byteLength });
     return bytes;
@@ -59,16 +68,43 @@ async function readResponseBytes(response, onProgress) {
   const reader = response.body.getReader();
   const chunks = [];
   let loadedBytes = 0;
+  let timer = null;
+  let stalled = false;
+
+  const armTimer = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      stalled = true;
+      const err = createSqlStallError(idleTimeoutMs);
+      idleController?.abort(err);
+      reader.cancel(err).catch(() => {});
+    }, idleTimeoutMs);
+  };
+
+  armTimer();
   try {
     while (true) {
       const { done, value } = await reader.read();
+      if (stalled) throw createSqlStallError(idleTimeoutMs);
       if (done) break;
-      chunks.push(value);
-      loadedBytes += value.byteLength;
-      onProgress({ stage: 'downloading', loadedBytes, totalBytes });
+      if (value?.byteLength > 0) {
+        armTimer();
+        chunks.push(value);
+        loadedBytes += value.byteLength;
+        onProgress?.({ stage: 'downloading', loadedBytes, totalBytes });
+      }
     }
+    if (stalled) throw createSqlStallError(idleTimeoutMs);
+  } catch (err) {
+    if (stalled) throw createSqlStallError(idleTimeoutMs);
+    throw err;
   } finally {
-    reader.releaseLock();
+    if (timer) clearTimeout(timer);
+    try {
+      reader.releaseLock();
+    } catch {
+      // Ignore already released reader
+    }
   }
   const merged = new Uint8Array(loadedBytes);
   let offset = 0;
@@ -86,6 +122,7 @@ export function createSqlDatasetClient({
   fetcher = (...args) => globalThis.fetch(...args),
   allowLoopback = false,
   cacheStorage = typeof globalThis.caches !== 'undefined' ? globalThis.caches : null,
+  idleTimeoutMs = DEFAULT_SQL_IDLE_TIMEOUT_MS,
 } = {}) {
   const root = validateBaseUrl(baseUrl, allowLoopback);
 
@@ -171,7 +208,7 @@ export function createSqlDatasetClient({
       };
     },
 
-    async fetchDataset(id, { getIdToken, expectedSha256 = '', onProgress, signal } = {}) {
+    async fetchDataset(id, { getIdToken, expectedSha256 = '', onProgress, signal, idleTimeoutMs: overrideIdleMs } = {}) {
       if (!DB_ID_RE.test(String(id || ''))) {
         throw new Error('Invalid SQL database identifier.');
       }
@@ -229,13 +266,32 @@ export function createSqlDatasetClient({
         reqHeaders['If-None-Match'] = existingEntry.etag;
       }
 
+      const effectiveIdleMs = Number.isFinite(overrideIdleMs) && overrideIdleMs > 0 ? overrideIdleMs : idleTimeoutMs;
+      const idleController = new AbortController();
+      let connectStalled = false;
+      const connectTimer = setTimeout(() => {
+        connectStalled = true;
+        idleController.abort(createSqlStallError(effectiveIdleMs));
+      }, effectiveIdleMs);
+      const combinedSignal = signal
+        ? AbortSignal.any([signal, idleController.signal])
+        : idleController.signal;
+
       onProgress?.({ stage: 'downloading', loadedBytes: 0, totalBytes: null });
-      const response = await sendAuthedRequest(`/v1/sql-dbs/${encodeURIComponent(id)}`, {
-        method: 'GET',
-        headers: reqHeaders,
-        getIdToken,
-        signal,
-      });
+      let response;
+      try {
+        response = await sendAuthedRequest(`/v1/sql-dbs/${encodeURIComponent(id)}`, {
+          method: 'GET',
+          headers: reqHeaders,
+          getIdToken,
+          signal: combinedSignal,
+        });
+      } catch (err) {
+        if (connectStalled) throw createSqlStallError(effectiveIdleMs);
+        throw err;
+      } finally {
+        clearTimeout(connectTimer);
+      }
 
       if (response.status === 304 && existingEntry?.response) {
         const cachedBytes = new Uint8Array(await existingEntry.response.arrayBuffer());
@@ -254,7 +310,10 @@ export function createSqlDatasetClient({
         };
       }
 
-      const bytes = await readResponseBytes(response, onProgress);
+      const bytes = await readResponseBytes(response, onProgress, {
+        idleTimeoutMs: effectiveIdleMs,
+        idleController,
+      });
       if (bytes.byteLength === 0) {
         throw new Error('Downloaded SQLite dataset is empty.');
       }

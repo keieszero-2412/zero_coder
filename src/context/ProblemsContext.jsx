@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../config/firebase';
 
@@ -9,6 +9,19 @@ export function useProblems() {
 }
 
 const CACHE_VERSION = 'v18_debug_problems';
+
+export function shouldAutoLoadProblems(pathname = '', search = '') {
+  const path = String(pathname || '');
+  if (path.startsWith('/auth') || path.startsWith('/unauthorized')) {
+    return false;
+  }
+  const params = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+  const course = String(params.get('course') || '').trim().toLowerCase();
+  if (course === 'database') {
+    return false;
+  }
+  return true;
+}
 
 export function ProblemsProvider({ children }) {
   // Initialize from localStorage for instant load (SWR pattern)
@@ -30,15 +43,34 @@ export function ProblemsProvider({ children }) {
     }
     return [];
   });
-  
-  const [isLoading, setIsLoading] = useState(problems.length === 0);
+
+  const [isLoading, setIsLoading] = useState(() => {
+    if (problems.length > 0) return false;
+    if (typeof window === 'undefined') return false;
+    return shouldAutoLoadProblems(window.location.pathname, window.location.search);
+  });
   const [isFetching, setIsFetching] = useState(false);
+  const fetchPromiseRef = useRef(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
-    let isMounted = true;
-    
-    const fetchProblems = async () => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const ensureProblemsLoaded = useCallback(() => {
+    if (fetchPromiseRef.current) return fetchPromiseRef.current;
+
+    if (problems.length === 0 && isMountedRef.current) {
+      setIsLoading(true);
+    }
+    if (isMountedRef.current) {
       setIsFetching(true);
+    }
+
+    const run = (async () => {
       try {
         let fetchedProblems = [];
 
@@ -51,7 +83,7 @@ export function ProblemsProvider({ children }) {
         } catch (dbErr) {
           console.warn("Could not query DB directly, falling back to local problems.json:", dbErr);
         }
-        
+
         // Always fetch local problems.json and merge quiz data from it
         try {
           const res = await fetch('/problems.json');
@@ -83,7 +115,7 @@ export function ProblemsProvider({ children }) {
           console.error("Local fetch failed:", e);
         }
 
-        if (isMounted) {
+        if (isMountedRef.current) {
           setProblems(fetchedProblems);
           if (fetchedProblems.length > 0) {
             localStorage.setItem('cached_problems', JSON.stringify(fetchedProblems));
@@ -92,24 +124,49 @@ export function ProblemsProvider({ children }) {
           setIsLoading(false);
           setIsFetching(false);
         }
+        return fetchedProblems;
       } catch (err) {
         console.error("Failed to fetch problems:", err);
-        if (isMounted) {
+        fetchPromiseRef.current = null;
+        if (isMountedRef.current) {
           setIsLoading(false);
           setIsFetching(false);
         }
+        return [];
+      }
+    })();
+
+    fetchPromiseRef.current = run;
+    return run;
+  }, [problems.length]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if (shouldAutoLoadProblems(window.location.pathname, window.location.search)) {
+      ensureProblemsLoaded();
+    }
+
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        ensureProblemsLoaded();
       }
     };
-
-    fetchProblems();
-
-    return () => {
-      isMounted = false;
+    const onGlobalClick = (e) => {
+      const target = e.target;
+      if (target?.closest?.('.zc-search-trigger, [aria-label*="Quick Jump" i], [aria-label*="Search" i]')) {
+        ensureProblemsLoaded();
+      }
     };
-  }, []);
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('click', onGlobalClick, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('click', onGlobalClick, true);
+    };
+  }, [ensureProblemsLoaded]);
 
   return (
-    <ProblemsContext.Provider value={{ problems, isLoading, isFetching }}>
+    <ProblemsContext.Provider value={{ problems, isLoading, isFetching, ensureProblemsLoaded }}>
       {children}
     </ProblemsContext.Provider>
   );

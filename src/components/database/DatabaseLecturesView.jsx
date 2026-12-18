@@ -3,10 +3,31 @@ import { ArrowLeft, BookOpen, FileText, RefreshCw, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { listPublishedDatabaseLectures } from '../../utils/databaseLectures';
 import { pdfApi } from '../../utils/pdfService';
+import { getDefaultPdfCacheLifecycle } from '../../utils/pdfCacheLifecycle';
 
 const PdfWorkspaceLazy = lazy(() =>
   import('../pdf/PdfWorkspace').then((m) => ({ default: m.PdfWorkspace }))
 );
+
+export function createSessionLecturesStore() {
+  const byUid = new Map();
+  return {
+    get(uid) {
+      if (!uid) return null;
+      return byUid.has(uid) ? byUid.get(uid) : null;
+    },
+    set(uid, items) {
+      if (!uid) return;
+      byUid.set(uid, Array.isArray(items) ? items : []);
+    },
+    clear(uid) {
+      if (!uid) byUid.clear();
+      else byUid.delete(uid);
+    },
+  };
+}
+
+const defaultSessionLecturesStore = createSessionLecturesStore();
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -20,13 +41,22 @@ export function DatabaseLecturesView({
   listLectures = listPublishedDatabaseLectures,
   downloadPdf = (lectureId, opts) => pdfApi.downloadPdf(lectureId, opts),
   onOpenLecture = null,
+  sessionStore = defaultSessionLecturesStore,
+  cacheLifecycle = getDefaultPdfCacheLifecycle(),
 }) {
   const { currentUser, loading: authLoading } = useAuth();
   const currentUid = currentUser?.uid || null;
+  const sessionKey = currentUid ? `${currentUid}:${term || 'all'}` : null;
 
-  const [lectures, setLectures] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [lecturesState, setLecturesState] = useState(() => {
+    const cached = sessionKey ? sessionStore.get(sessionKey) : null;
+    return {
+      ownerKey: sessionKey,
+      items: cached || [],
+      loading: !cached,
+      error: '',
+    };
+  });
   const [search, setSearch] = useState('');
 
   const [pdfState, setPdfState] = useState({
@@ -34,6 +64,7 @@ export function DatabaseLecturesView({
     lecture: null,
     bytes: null,
     loadingId: '',
+    progressText: '',
     error: '',
   });
   const loadRequestRef = useRef(0);
@@ -43,46 +74,87 @@ export function DatabaseLecturesView({
     loadRequestRef.current += 1;
   }, [currentUid]);
 
+  const lectures = useMemo(
+    () => (lecturesState.ownerKey === sessionKey ? lecturesState.items : (sessionKey ? sessionStore.get(sessionKey) || [] : [])),
+    [lecturesState, sessionKey, sessionStore]
+  );
+  const loading = lecturesState.ownerKey === sessionKey ? lecturesState.loading : !(sessionKey && sessionStore.get(sessionKey));
+  const error = lecturesState.ownerKey === sessionKey ? lecturesState.error : '';
+
   const isSameOwner = Boolean(currentUid && pdfState.uid === currentUid);
   const activeLecture = isSameOwner ? pdfState.lecture : null;
   const activePdfBytes = isSameOwner ? pdfState.bytes : null;
   const loadingPdfId = isSameOwner ? pdfState.loadingId : '';
+  const loadingProgressText = isSameOwner ? pdfState.progressText : '';
   const pdfError = pdfState.uid === currentUid ? pdfState.error : '';
 
   useEffect(() => {
     let cancelled = false;
+    const capturedUid = currentUid;
+    const capturedKey = sessionKey;
+    const capturedGen = cacheLifecycle?.getPdfCacheContext?.().generation ?? 0;
+    const cached = capturedKey ? sessionStore.get(capturedKey) : null;
+    setLecturesState({
+      ownerKey: capturedKey,
+      items: cached || [],
+      loading: !cached,
+      error: '',
+    });
+
     listLectures({ term })
-      .then((items) => {
+      .then(async (items) => {
+        if (cancelled) return;
+        if (capturedKey) sessionStore.set(capturedKey, items);
+        if (capturedUid && cacheLifecycle?.registerPublishedLectures) {
+          await cacheLifecycle.registerPublishedLectures(capturedUid, capturedGen, items);
+        }
         if (!cancelled) {
-          setLectures(items);
-          setError('');
+          setLecturesState({ ownerKey: capturedKey, items, loading: false, error: '' });
         }
       })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err?.message || 'Failed to load published database lectures.');
+      .catch(async (err) => {
+        if (cancelled) return;
+        if (capturedUid && cacheLifecycle?.handleLecturesListError) {
+          await cacheLifecycle.handleLecturesListError(capturedUid, capturedGen, err);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLecturesState((prev) => ({
+            ownerKey: capturedKey,
+            items: prev.ownerKey === capturedKey ? prev.items : [],
+            loading: false,
+            error: err?.message || 'Failed to load published database lectures.',
+          }));
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [term, listLectures]);
+  }, [term, listLectures, currentUid, sessionKey, sessionStore, cacheLifecycle]);
 
   const handleRefresh = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    const capturedUid = currentUid;
+    const capturedKey = sessionKey;
+    const capturedGen = cacheLifecycle?.getPdfCacheContext?.().generation ?? 0;
+    setLecturesState((prev) => ({ ...prev, ownerKey: capturedKey, loading: true, error: '' }));
     try {
       const items = await listLectures({ term });
-      setLectures(items);
+      if (capturedKey) sessionStore.set(capturedKey, items);
+      if (capturedUid && cacheLifecycle?.registerPublishedLectures) {
+        await cacheLifecycle.registerPublishedLectures(capturedUid, capturedGen, items);
+      }
+      setLecturesState({ ownerKey: capturedKey, items, loading: false, error: '' });
     } catch (err) {
-      setError(err?.message || 'Failed to load published database lectures.');
-    } finally {
-      setLoading(false);
+      if (capturedUid && cacheLifecycle?.handleLecturesListError) {
+        await cacheLifecycle.handleLecturesListError(capturedUid, capturedGen, err);
+      }
+      setLecturesState((prev) => ({
+        ownerKey: capturedKey,
+        items: prev.ownerKey === capturedKey ? prev.items : [],
+        loading: false,
+        error: err?.message || 'Failed to load published database lectures.',
+      }));
     }
-  }, [term, listLectures]);
+  }, [term, listLectures, currentUid, sessionKey, sessionStore, cacheLifecycle]);
 
   const filteredLectures = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -116,11 +188,25 @@ export function DatabaseLecturesView({
       lecture: prev.uid === capturedUid ? prev.lecture : null,
       bytes: prev.uid === capturedUid ? prev.bytes : null,
       loadingId: lecture.lectureId,
+      progressText: 'Loading PDF...',
       error: '',
     }));
 
     try {
-      const result = await downloadPdf(lecture.lectureId);
+      const result = await downloadPdf(lecture.lectureId, {
+        expectedSha256: lecture.sha256 || '',
+        expectedVersion: lecture.version || null,
+        onProgress: (prog) => {
+          if (loadRequestRef.current !== requestId || capturedUid !== currentUid) return;
+          if (prog?.stage === 'downloading' && Number.isFinite(prog.loadedBytes)) {
+            const total = prog.totalBytes || lecture.byteSize;
+            const text = total
+              ? `Loading ${formatBytes(prog.loadedBytes)} / ${formatBytes(total)}`
+              : `Loading ${formatBytes(prog.loadedBytes)}`;
+            setPdfState((prev) => (prev.uid === capturedUid && prev.loadingId === lecture.lectureId ? { ...prev, progressText: text } : prev));
+          }
+        },
+      });
       if (loadRequestRef.current !== requestId || capturedUid !== currentUid) {
         return;
       }
@@ -135,6 +221,7 @@ export function DatabaseLecturesView({
         lecture,
         bytes: result.bytes,
         loadingId: '',
+        progressText: '',
         error: '',
       });
     } catch (err) {
@@ -144,6 +231,7 @@ export function DatabaseLecturesView({
           lecture: prev.uid === capturedUid ? prev.lecture : null,
           bytes: prev.uid === capturedUid ? prev.bytes : null,
           loadingId: '',
+          progressText: '',
           error: err?.message || 'Failed to download PDF lecture.',
         }));
       }
@@ -157,6 +245,7 @@ export function DatabaseLecturesView({
       lecture: null,
       bytes: null,
       loadingId: '',
+      progressText: '',
       error: '',
     });
   };
@@ -316,7 +405,7 @@ export function DatabaseLecturesView({
                     className="button-primary"
                     style={{ padding: '0.42rem 0.9rem', fontSize: '0.82rem', opacity: isOpening ? 0.65 : 1 }}
                   >
-                    {isOpening ? 'Loading PDF...' : 'Open PDF'}
+                    {isOpening ? (loadingProgressText || 'Loading PDF...') : 'Open PDF'}
                   </button>
                 </div>
               </article>

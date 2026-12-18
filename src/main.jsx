@@ -2,7 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import 'katex/dist/katex.min.css'
+import { initPdfCacheLifecycle } from './utils/pdfCacheLifecycle.js'
 import App from './App.jsx'
+
+initPdfCacheLifecycle()
 
 // After a new deploy, an open tab may still reference old hashed chunks that no longer exist.
 // Reload once to pick up the new index.html instead of showing "Failed to fetch dynamically imported module".

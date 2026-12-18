@@ -1,9 +1,6 @@
 import { getPageText, searchPageItems } from '../../utils/pdf/pdfUnicodeSearch';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import vnFontUrl from '@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff?url';
-import latinFontUrl from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?url';
 import { openSafePdfDocument, PDF_LIMITS } from '../../utils/pdf/pdfConfig';
-import { exportFlattenedPdf } from '../../utils/pdf/pdfExport';
 import {
   backfillAnnotationsPageId,
   computePdfSha256,
@@ -939,6 +936,13 @@ export function PdfWorkspace({
     setExportingPdf(true);
     setIoError(null);
     try {
+      const [{ exportFlattenedPdf }, vnFontMod, latinFontMod] = await Promise.all([
+        import('../../utils/pdf/pdfExport'),
+        import('@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff?url'),
+        import('@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?url'),
+      ]);
+      const vnFontUrl = vnFontMod.default;
+      const latinFontUrl = latinFontMod.default;
       const [vnRes, latinRes] = await Promise.all([
         fetch(vnFontUrl),
         fetch(latinFontUrl)

@@ -76,7 +76,7 @@ export function Dashboard() {
   const location = useLocation();
 
   const { currentUser } = useAuth();
-  const { problems, isLoading } = useProblems();
+  const { problems, isLoading, ensureProblemsLoaded } = useProblems();
 
   const rawCourseParam = searchParams.get('course');
   const rawTermParam = searchParams.get('term');
@@ -192,6 +192,18 @@ export function Dashboard() {
   const [homeSelectedIdx, setHomeSelectedIdx] = useState(0);
   const homeSearchInputRef = useRef(null);
   const homeSearchWrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!ensureProblemsLoaded) return;
+    if (
+      !isWorkspaceOpen ||
+      currentCourse === 'programming' ||
+      isHomeSearchOpen ||
+      location.state?.returnToId
+    ) {
+      ensureProblemsLoaded();
+    }
+  }, [ensureProblemsLoaded, isWorkspaceOpen, currentCourse, isHomeSearchOpen, location.state]);
 
   // Focus Home Search when header search button or Ctrl+K is triggered on Home
   useEffect(() => {

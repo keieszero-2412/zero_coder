@@ -1,6 +1,3 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
-
 async function inflateDeflate(bytes) {
   if (typeof DecompressionStream !== 'undefined') {
     const ds = new DecompressionStream('deflate');
@@ -77,7 +74,7 @@ async function ensureSfntFontBytes(fontBytes) {
   return out;
 }
 
-function hexToRgb(hex, fallback = { r: 0.98, g: 0.8, b: 0.08 }) {
+function hexToRgb(rgb, hex, fallback = { r: 0.98, g: 0.8, b: 0.08 }) {
   if (typeof hex !== 'string') return rgb(fallback.r, fallback.g, fallback.b);
   const clean = hex.trim().replace(/^#/, '');
   if (!/^[0-9a-fA-F]{6}$/.test(clean)) return rgb(fallback.r, fallback.g, fallback.b);
@@ -188,6 +185,12 @@ export async function exportFlattenedPdf({
     throw new Error('No source PDF bytes available for export.');
   }
 
+  const [{ PDFDocument, StandardFonts, rgb }, fontkitMod] = await Promise.all([
+    import('pdf-lib'),
+    import('@pdf-lib/fontkit'),
+  ]);
+  const fontkit = fontkitMod.default || fontkitMod;
+
   const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const srcCount = srcDoc.getPageCount();
   const srcFirstSize = srcCount > 0 ? srcDoc.getPage(0).getSize() : { width: 595, height: 842 };
@@ -236,11 +239,11 @@ export async function exportFlattenedPdf({
           y: ann.rect.y,
           width: ann.rect.width,
           height: ann.rect.height,
-          color: hexToRgb(ann.color || '#facc15'),
+          color: hexToRgb(rgb, ann.color || '#facc15'),
           opacity: typeof ann.opacity === 'number' ? ann.opacity : 0.35
         });
       } else if (ann.type === 'pen' && Array.isArray(ann.points) && ann.points.length >= 2) {
-        const strokeColor = hexToRgb(ann.color || '#ef4444', { r: 0.94, g: 0.27, b: 0.27 });
+        const strokeColor = hexToRgb(rgb, ann.color || '#ef4444', { r: 0.94, g: 0.27, b: 0.27 });
         const thickness = typeof ann.strokeWidth === 'number' ? ann.strokeWidth : 2;
         for (let j = 1; j < ann.points.length; j += 1) {
           page.drawLine({
@@ -264,7 +267,7 @@ export async function exportFlattenedPdf({
             x: x + 2,
             y: cursorY,
             fontSize,
-            color: hexToRgb(ann.color || '#111827', { r: 0.067, g: 0.094, b: 0.153 }),
+            color: hexToRgb(rgb, ann.color || '#111827', { r: 0.067, g: 0.094, b: 0.153 }),
             vnFont,
             latinFont
           });

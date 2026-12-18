@@ -1,8 +1,79 @@
 import { auth, envConfig } from '../config/firebase.js';
 import { LECTURE_ID_PATTERN } from './databaseLectures.js';
+import { getDefaultPdfCacheLifecycle } from './pdfCacheLifecycle.js';
 
 export const MAX_PDF_BYTES = 20 * 1024 * 1024; // Provisional 20 MiB limit per Contract v4.0.
+export const DEFAULT_PDF_IDLE_TIMEOUT_MS = 30000;
 const OPERATION_ID_RE = /^[A-Za-z0-9_-]{8,128}$/;
+
+function createStallError(idleTimeoutMs) {
+  const secs = Math.max(1, Math.round(idleTimeoutMs / 1000));
+  return Object.assign(
+    new Error(`PDF download stalled for ${secs}s without receiving data. Please retry.`),
+    { code: 'DOWNLOAD_STALLED' }
+  );
+}
+
+async function readStreamWithIdleTimeout(response, { idleTimeoutMs, idleController, onProgress } = {}) {
+  const totalHeader = response.headers?.get?.('content-length');
+  const totalBytes = totalHeader && /^\d+$/.test(totalHeader) ? Number(totalHeader) : null;
+
+  if (!response.body?.getReader) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    onProgress?.({ stage: 'downloading', loadedBytes: bytes.byteLength, totalBytes: totalBytes ?? bytes.byteLength });
+    return bytes;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let loadedBytes = 0;
+  let timer = null;
+  let stalled = false;
+
+  const armTimer = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      stalled = true;
+      const err = createStallError(idleTimeoutMs);
+      idleController?.abort(err);
+      reader.cancel(err).catch(() => {});
+    }, idleTimeoutMs);
+  };
+
+  armTimer();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (stalled) throw createStallError(idleTimeoutMs);
+      if (done) break;
+      if (value?.byteLength > 0) {
+        armTimer();
+        chunks.push(value);
+        loadedBytes += value.byteLength;
+        onProgress?.({ stage: 'downloading', loadedBytes, totalBytes });
+      }
+    }
+    if (stalled) throw createStallError(idleTimeoutMs);
+  } catch (err) {
+    if (stalled) throw createStallError(idleTimeoutMs);
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    try {
+      reader.releaseLock();
+    } catch {
+      // Ignore already released reader
+    }
+  }
+
+  const merged = new Uint8Array(loadedBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
 
 function validateBaseUrl(baseUrl, allowLoopback) {
   if (!baseUrl) return '';
@@ -94,6 +165,8 @@ export function createPdfApi({
   enabled = false,
   fetcher = (...args) => globalThis.fetch(...args),
   allowLoopback = false,
+  idleTimeoutMs = DEFAULT_PDF_IDLE_TIMEOUT_MS,
+  cacheLifecycle = null,
 } = {}) {
   const root = validateBaseUrl(baseUrl, allowLoopback);
 
@@ -108,7 +181,7 @@ export function createPdfApi({
     }
   };
 
-  async function sendRequest(path, { method = 'GET', body, headers = {}, onProgress, stageLabel } = {}) {
+  async function sendRequest(path, { method = 'GET', body, headers = {}, onProgress, stageLabel, signal = null } = {}) {
     const uid = ensureUid();
     if (!enabled || !root) {
       throw new Error('PDF Worker API is not configured (VITE_IMAGES_WORKER_URL / VITE_IMAGES_ENABLED).');
@@ -121,7 +194,7 @@ export function createPdfApi({
       method,
       body,
       headers: { Authorization: `Bearer ${token}`, ...headers },
-      signal: AbortSignal.timeout(60000),
+      signal: signal || AbortSignal.timeout(60000),
       redirect: 'error',
     });
     checkAccountUnchanged(uid);
@@ -266,26 +339,99 @@ export function createPdfApi({
       return result;
     },
 
-    async downloadPdf(lectureId, { onProgress } = {}) {
+    async downloadPdf(
+      lectureId,
+      { onProgress, expectedSha256 = '', expectedVersion = null, signal: externalSignal = null, idleTimeoutMs: overrideIdleMs } = {}
+    ) {
       if (typeof lectureId !== 'string' || !LECTURE_ID_PATTERN.test(lectureId)) {
         throw new Error('Invalid lectureId.');
       }
-      const response = await sendRequest(`/v1/pdfs/${lectureId}`, {
-        method: 'GET',
+
+      if (cacheLifecycle && expectedSha256) {
+        const cached = await cacheLifecycle.getCachedLecturePdf({ lectureId, expectedSha256 });
+        if (cached?.bytes) {
+          onProgress?.({
+            stage: 'done',
+            message: 'Loaded from cache.',
+            loadedBytes: cached.bytes.byteLength,
+            totalBytes: cached.bytes.byteLength,
+            fromCache: true,
+          });
+          return {
+            bytes: cached.bytes,
+            lectureId,
+            version: expectedVersion || 1,
+            reportedVersion: expectedVersion || null,
+            sha256: cached.sha256,
+            fromCache: true,
+          };
+        }
+      }
+
+      const authCtx = cacheLifecycle?.getPdfCacheContext?.() || null;
+      const effectiveIdleMs = Number.isFinite(overrideIdleMs) && overrideIdleMs > 0 ? overrideIdleMs : idleTimeoutMs;
+      const idleController = new AbortController();
+      let connectStalled = false;
+      const connectTimer = setTimeout(() => {
+        connectStalled = true;
+        idleController.abort(createStallError(effectiveIdleMs));
+      }, effectiveIdleMs);
+
+      const combinedSignal = externalSignal
+        ? AbortSignal.any([externalSignal, idleController.signal])
+        : idleController.signal;
+
+      let response;
+      try {
+        response = await sendRequest(`/v1/pdfs/${lectureId}`, {
+          method: 'GET',
+          onProgress,
+          stageLabel: 'Downloading PDF...',
+          signal: combinedSignal,
+        });
+      } catch (err) {
+        if (connectStalled) throw createStallError(effectiveIdleMs);
+        throw err;
+      } finally {
+        clearTimeout(connectTimer);
+      }
+
+      const bytes = await readStreamWithIdleTimeout(response, {
+        idleTimeoutMs: effectiveIdleMs,
+        idleController,
         onProgress,
-        stageLabel: 'Downloading PDF...',
       });
-      const bytes = new Uint8Array(await response.arrayBuffer());
       if (bytes.byteLength === 0) {
         throw new Error('Downloaded PDF is empty.');
       }
+      if (authCtx) {
+        const liveCtx = cacheLifecycle.getPdfCacheContext();
+        if (!liveCtx.settled || liveCtx.uid !== authCtx.uid || liveCtx.generation !== authCtx.generation) {
+          throw new Error('Account changed during PDF download. Please retry.');
+        }
+      }
+
       const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
       const actualSha = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
       const headerSha = (response.headers?.get?.('x-pdf-sha256') || '').trim().toLowerCase();
       if (headerSha && actualSha !== headerSha) {
         throw new Error('Downloaded PDF integrity check failed.');
       }
-      onProgress?.({ stage: 'done', message: 'Download complete.' });
+
+      if (cacheLifecycle && authCtx) {
+        const cacheRes = await cacheLifecycle.putCachedLecturePdf({
+          lectureId,
+          sha256: actualSha,
+          bytes,
+          uid: authCtx.uid,
+          generation: authCtx.generation,
+        });
+        if (cacheRes?.aborted) {
+          throw new Error('Account changed during PDF download. Please retry.');
+        }
+      }
+
+      onProgress?.({ stage: 'done', message: 'Download complete.', loadedBytes: bytes.byteLength, totalBytes: bytes.byteLength });
       const rawVersion = response.headers?.get?.('x-pdf-version');
       const parsedVersion = rawVersion !== null && rawVersion !== undefined && rawVersion !== '' ? Number(rawVersion) : null;
       const hasValidVersion = parsedVersion !== null && Number.isFinite(parsedVersion) && parsedVersion >= 1;
@@ -295,6 +441,7 @@ export function createPdfApi({
         version: hasValidVersion ? parsedVersion : 1,
         reportedVersion: hasValidVersion ? parsedVersion : null,
         sha256: actualSha,
+        fromCache: false,
       };
     },
   };
@@ -304,7 +451,13 @@ const baseUrl = envConfig.workerUrl || '';
 const enabled = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_IMAGES_ENABLED === 'true');
 const allowLoopback = envConfig.useEmulator;
 
-export const pdfApi = createPdfApi({ auth, baseUrl, enabled, allowLoopback });
+export const pdfApi = createPdfApi({
+  auth,
+  baseUrl,
+  enabled,
+  allowLoopback,
+  cacheLifecycle: getDefaultPdfCacheLifecycle(),
+});
 
 export function isPdfApiConfigured() {
   return pdfApi.isConfigured();
