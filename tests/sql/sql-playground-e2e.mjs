@@ -12,6 +12,9 @@ import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-
 const mockTest1RefFixture = JSON.parse(
   readFileSync(new URL('./fixtures/mock-test-1-reference-sql.json', import.meta.url), 'utf8')
 );
+const test1RefFixture = JSON.parse(
+  readFileSync(new URL('./fixtures/test-1-reference-sql.json', import.meta.url), 'utf8')
+);
 const quiz5RefFixture = JSON.parse(
   readFileSync(new URL('./fixtures/quiz-5-reference-sql.json', import.meta.url), 'utf8')
 );
@@ -1029,13 +1032,13 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 169, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 15 Quiz 12 + 50 Gen + 49 Exercises = 169 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 179, 'Final Term must render 15 Mock Test 1 + 10 Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 15 Quiz 12 + 50 Gen + 49 Exercises = 179 items');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.deepEqual(
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
-      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1', 'Exercise 2', 'Exercise 3']
+      ['All', 'Mock test 1', 'Test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1', 'Exercise 2', 'Exercise 3']
     );
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 812 });
@@ -1046,7 +1049,7 @@ async function main() {
           return { id: section.id, sideBySide: first.left > heading.right, columns: getComputedStyle(section).gridTemplateColumns.split(' ').length };
         })
       );
-      assert.equal(layouts.length, 14);
+      assert.equal(layouts.length, 15);
       for (const layout of layouts) {
         assert.equal(layout.sideBySide, width === 1440, layout.id + ' at ' + width);
         assert.equal(layout.columns, width === 1440 ? 2 : 1);
@@ -1139,7 +1142,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 169, 'Clicking All pill must keep all 169 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 179, 'Clicking All pill must keep all 179 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1775,6 +1778,8 @@ async function main() {
 
     // Phase E: verify Run + Check PASS and 3x wrong -> Show answer across Quiz 9, 10, 11, 12, and Gen
     const phaseESamples = [
+      { qid: 'db-test1-q09', rows: 10, hint: 'FactInternetSales', sql: test1RefFixture.referenceSqlByQuestionId['db-test1-q09'], alreadyFailed3: false },
+      { qid: 'db-test1-q10', rows: 847, hint: 'SalesOrderHeader', sql: test1RefFixture.referenceSqlByQuestionId['db-test1-q10'], alreadyFailed3: false },
       { qid: 'db-quiz9-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz9-q01'], alreadyFailed3: false },
       { qid: 'db-quiz10-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz10-q01'], alreadyFailed3: true },
       { qid: 'db-quiz11-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz11-q01'], alreadyFailed3: false },
@@ -1788,6 +1793,11 @@ async function main() {
       await page.click(`[data-testid="db-test-item-${sample.qid}"]`);
       await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
       await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+      if (sample.hint) {
+        assert.equal(await page.getByTestId('db-test-hint-box').count(), 0);
+        assert.equal(await page.getByTestId('db-test-reveal-answer-btn').count(), 0);
+        assert.equal(await page.getByTestId('db-test-solved-badge').count(), 0);
+      }
       if (!sample.alreadyFailed3) {
         for (let attempt = 1; attempt <= 3; attempt += 1) {
           await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
@@ -1796,6 +1806,14 @@ async function main() {
           await page.keyboard.insertText(`SELECT ${attempt} AS BadPhaseE;`);
           await page.click('[data-testid="db-test-check-btn"]');
           await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+          if (sample.hint && attempt < 3) {
+            if (attempt === 1) {
+              await page.getByTestId('db-test-hint-toggle').click();
+              const hint = await page.getByTestId('db-test-hint-body').innerText();
+              assert.ok(hint.includes(sample.hint) && !hint.includes(sample.sql));
+            }
+            assert.equal(await page.getByTestId('db-test-reveal-answer-btn').count(), 0);
+          }
         }
         const failText = (await page.locator('[data-testid="db-test-check-verdict"]').innerText()).trim();
         assert.match(failText, /Result does not match|Check failed|Output differs|Column|Row/i, `Phase E: ${sample.qid} fail verdict must be English`);
@@ -1803,6 +1821,7 @@ async function main() {
         await page.click('[data-testid="db-test-reveal-answer-btn"]');
         await page.waitForSelector('[data-testid="db-test-answer-box"] code', { timeout: 10000 });
         const revealedSql = await page.locator('[data-testid="db-test-answer-box"] code').textContent();
+        if (sample.hint) assert.equal(await page.getByTestId('db-test-solved-badge').count(), 0);
         assert.strictEqual(revealedSql, sample.sql, `Phase E: ${sample.qid} Show answer must match reference SQL`);
         await page.click('[data-testid="db-test-reveal-answer-btn"]');
       }
@@ -1811,11 +1830,28 @@ async function main() {
       await page.keyboard.press('Backspace');
       await page.keyboard.insertText(sample.sql);
       await page.click('[data-testid="db-test-run-btn"]');
-      await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 15000 });
+      if (sample.rows) {
+        const results = page.locator('.zc-sql-results-body .zc-sql-resultset tbody tr');
+        await results.nth(sample.rows - 1).waitFor({ state: 'attached', timeout: 15000 });
+        assert.equal(await results.count(), sample.rows);
+      } else {
+        await page.waitForSelector('[data-testid="db-mock-test-workspace"] table tbody tr', { timeout: 15000 });
+      }
       assert.equal(await page.locator('[data-testid="db-mock-test-workspace"] .zc-sql-msg.is-error').count(), 0, `Phase E: ${sample.qid} Run must not error`);
       await page.click('[data-testid="db-test-check-btn"]');
       await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
       await page.waitForSelector('[data-testid="db-test-solved-badge"]', { timeout: 5000 });
+    }
+
+    // Re-open both datasets after a real reload to verify persisted progress and drafts.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    for (const sample of phaseESamples.filter(item => item.hint)) {
+      await page.getByTestId('db-test-item-' + sample.qid).click();
+      await page.getByTestId('db-test-solved-badge').waitFor();
+      await page.getByTestId('db-test-reveal-answer-btn').waitFor();
+      const lines = await page.locator('[data-testid="db-mock-test-workspace"] .cm-content .cm-line').allTextContents();
+      assert.equal(lines.join('\n').trim(), sample.sql.trim());
+      await page.getByTestId('db-test-back-btn').click();
     }
 
     // Verify Mid-term -> Tests renders 1 summary card per Quiz (B4) with zero notice/Hỗ trợ & zero pill bar

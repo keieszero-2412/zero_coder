@@ -14,6 +14,10 @@ export const DATABASE_ANSWER_LOADERS = Object.freeze({
     const { MOCK_TEST_1_ANSWERS } = await import('../../data/database/mockTest1Answers.js');
     return MOCK_TEST_1_ANSWERS;
   },
+  'database-test-1': async () => {
+    const { TEST_1_ANSWERS } = await import('../../data/database/test1Answers.js');
+    return TEST_1_ANSWERS;
+  },
   'database-quiz-5': async () => {
     const { QUIZ_5_ANSWERS } = await import('../../data/database/quiz5Answers.js');
     return QUIZ_5_ANSWERS;

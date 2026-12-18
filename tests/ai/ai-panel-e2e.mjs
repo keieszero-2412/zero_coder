@@ -743,6 +743,25 @@ async function main() {
       'BL-06: Mock Test 1 Q1 AI label must be Mock test 1 · Q1'
     );
 
+    // Test 1 has a separate history even though both exams start at Q1.
+    await page.getByTestId('db-test-back-btn').click();
+    await page.getByTestId('db-test-item-db-test1-q01').click();
+    await page.getByTestId('db-test-ai-btn').click();
+    const test1Panel = await page.getByTestId('db-test-ai-panel').innerText();
+    assert.ok(test1Panel.includes('Test 1 · Q1') && !test1Panel.includes('Localized fix'));
+    await sendAiChatAndWait('BL06_TEST1_Q1_MARKER');
+    const test1Answers = JSON.parse(readFileSync(new URL('../sql/fixtures/test-1-reference-sql.json', import.meta.url))).referenceSqlByQuestionId;
+    const request = JSON.stringify(bl06MockReqs.at(-1)).replace(/\\[rnt]/g, ' ');
+    assert.ok(request.includes('BL06_TEST1_Q1_MARKER'));
+    const leak = detectPromptLeaks(request, Object.values(test1Answers));
+    assert.equal(leak.patternCount, 10);
+    assert.equal(leak.leaked, false);
+
+    await page.getByTestId('db-test-back-btn').click();
+    await page.getByTestId('db-test-item-db-mock1-q01').click();
+    await page.getByTestId('db-test-ai-btn').click();
+    assert.ok(!(await page.getByTestId('db-test-ai-panel').innerText()).includes('BL06_TEST1_Q1_MARKER'));
+
     // Mock Test 1 Q1 -> Gen 4 Q1
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-gen912-4-q01-r2"]', { timeout: 10000 });
@@ -806,6 +825,7 @@ async function main() {
     // Reload persistence across scoped sets
     await page.reload({ waitUntil: 'domcontentloaded' });
     for (const checkItem of [
+      { item: 'db-test1-q01', label: 'Test 1 · Q1', mustHave: 'BL06_TEST1_Q1_MARKER', mustNotHave: 'Localized fix' },
       { item: 'db-gen912-4-q01-r2', label: 'Gen 4 · Q1', mustHave: 'BL06_GEN4_Q1_MARKER', mustNotHave: 'BL06_GEN2_Q1_MARKER' },
       { item: 'db-gen912-3-q01-r2', label: 'Gen 3 · Q1', mustHave: 'BL06_GEN3_Q1_MARKER', mustNotHave: 'BL06_GEN4_Q1_MARKER' },
       { item: 'db-gen912-2-q01-r2', label: 'Gen 2 · Q1', mustHave: 'BL06_GEN2_Q1_MARKER', mustNotHave: 'BL06_GEN3_Q1_MARKER' },
@@ -825,6 +845,7 @@ async function main() {
       }
     }
     const bl06KeysAfter = await getAiStorageKeys();
+    assert.ok(bl06KeysAfter.some(k => k.endsWith('_database-test-1 · db-test1-q01')));
     assert.ok(bl06KeysAfter.some((k) => k.endsWith('_MockTest1 · Q1')), 'BL-06: MockTest1 legacy key preserved');
     assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-4 · db-gen912-4-q01-r2')), 'BL-06: Gen 4 Q1 key scoped to set+qid');
     assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-2 · db-gen912-2-q01-r2')), 'BL-06: Gen 2 Q1 key scoped to set+qid');

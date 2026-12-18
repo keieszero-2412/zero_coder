@@ -99,6 +99,74 @@
       ]
     },
     {
+      "id": "database-test-1",
+      "title": "Test 1 — SQL Final Exam",
+      "kind": "sql",
+      "sourceKey": "test1.json",
+      "questions": [
+        {
+          "id": "db-test1-q01",
+          "title": "Test 1 · Question 1",
+          "summary": "Trong DimEmployee, chọn 20 dòng có EmployeeKey lớn nhất (EmployeeKey giảm dần). Lấy toàn bộ cột của 20 dòng đã chọn, sắp xếp lại theo FirstName giảm dần. Nếu trùng FirstName, xếp t",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q02",
+          "title": "Test 1 · Question 2",
+          "summary": "Nhóm DimEmployee theo Title. Lấy Title và số EmployeeKey khác nhau (EmployeeCount). Sắp xếp theo Title tăng dần.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q03",
+          "title": "Test 1 · Question 3",
+          "summary": "Từ SalesOrderHeader, lấy CustomerID và tổng Freight (TotalFreight) của từng khách hàng có tổng phí vận chuyển dưới 1.000. Sắp xếp theo CustomerID tăng dần.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q04",
+          "title": "Test 1 · Question 4",
+          "summary": "Từ DimEmployee, lấy EmployeeKey và FullName ghép từ FirstName, MiddleName, LastName theo thứ tự này. Bỏ qua MiddleName nếu NULL hoặc rỗng. Dùng một dấu cách giữa các phần. Sắp xếp ",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q05",
+          "title": "Test 1 · Question 5",
+          "summary": "Từ DimEmployee, lấy EmployeeKey, BirthDate và tuổi tròn (Age) vào ngày 08/06/2025. Trừ 1 khỏi hiệu hai năm nếu chưa đến sinh nhật. Sắp xếp theo EmployeeKey tăng dần.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q06",
+          "title": "Test 1 · Question 6",
+          "summary": "Từ DimEmployee, lấy EmployeeKey, BirthDate, HireDate và tuổi tròn khi tuyển dụng (AgeAtHire). Trừ 1 khỏi hiệu hai năm nếu HireDate trước sinh nhật năm đó. Sắp xếp theo EmployeeKey ",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q07",
+          "title": "Test 1 · Question 7",
+          "summary": "Tính tuổi tròn từng nhân viên trong DimEmployee vào ngày 08/06/2025, trừ 1 khỏi hiệu hai năm nếu chưa đến sinh nhật. Lấy trung bình các tuổi này (AvgAge), làm tròn đến 2 chữ số thậ",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q08",
+          "title": "Test 1 · Question 8",
+          "summary": "Giả định mọi nhân viên vẫn đang làm việc đến ngày 08/06/2025. Từ DimEmployee, lấy EmployeeKey, HireDate, EndDate và số năm làm việc tròn (YearsOfService) từ HireDate đến 08/06/2025",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q09",
+          "title": "Test 1 · Question 9",
+          "summary": "Nối DimCustomer với FactInternetSales theo CustomerKey. Lấy CustomerKey, FullName (ghép như câu 4), tổng SalesAmount (TotalSales), số SalesOrderNumber khác nhau (OrderCount) và giá",
+          "isBonus": false
+        },
+        {
+          "id": "db-test1-q10",
+          "title": "Test 1 · Question 10",
+          "summary": "Dùng LEFT JOIN giữa Customer và SalesOrderHeader theo CustomerID. Lấy CompanyName, FirstName ghép với LastName bằng một dấu cách (ContactName), SalesOrderID và TotalDue. Xếp đơn th",
+          "isBonus": false
+        }
+      ]
+    },
+    {
       "id": "database-quiz-5",
       "title": "Quiz 5 — AdventureWorks SalesLT SQL Practice",
       "kind": "sql",

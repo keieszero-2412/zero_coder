@@ -8,6 +8,7 @@ const DB_DATA_DIR = path.join(ROOT, 'src/data/database');
 
 const SOURCE_FILES = [
   'mockTest1.json',
+  'test1.json',
   'quiz5.json',
   'quiz9.json',
   'quiz10.json',
@@ -36,7 +37,7 @@ test('G3 DatabaseTestsView uses React.lazy for workspaces and lightweight testsI
   }
 });
 
-test('G3 testsIndex.json matches all 13 source database JSON files 1:1 (169 Final / 14 groups + 49 Midterm)', () => {
+test('G3 testsIndex.json matches all 14 source database JSON files 1:1 (179 Final / 15 groups + 49 Midterm)', () => {
   const idxPath = path.join(DB_DATA_DIR, 'testsIndex.json');
   assert.equal(fs.existsSync(idxPath), true, 'Missing src/data/database/testsIndex.json');
   const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
@@ -54,7 +55,7 @@ test('G3 testsIndex.json matches all 13 source database JSON files 1:1 (169 Fina
     expectedFinalSets.push({ id: s.id, title: s.title, sourceKey: 'finalExercises.json', questions: s.questions || [] });
   }
 
-  assert.equal(idx.final.length, 14, 'Final must have 14 groups');
+  assert.equal(idx.final.length, 15, 'Final must have 15 groups');
   assert.equal(idx.final.length, expectedFinalSets.length);
   let totalFinalQuestions = 0;
   for (let i = 0; i < expectedFinalSets.length; i += 1) {
@@ -80,7 +81,7 @@ test('G3 testsIndex.json matches all 13 source database JSON files 1:1 (169 Fina
       assert.equal(aq.examples, undefined, 'Index must not include examples');
     }
   }
-  assert.equal(totalFinalQuestions, 169, 'Final must total 169 questions');
+  assert.equal(totalFinalQuestions, 179, 'Final must total 179 questions');
 
   // Midterm parity
   const midData = readJson('midtermQuizzes.json');

@@ -23,6 +23,7 @@ const MidtermQuizWorkspaceLazy = lazy(() =>
 
 const DATABASE_SET_LOADERS = {
   'mockTest1.json': () => import('../../data/database/mockTest1.json').then((m) => m.default || m),
+  'test1.json': () => import('../../data/database/test1.json').then((m) => m.default || m),
   'quiz5.json': () => import('../../data/database/quiz5.json').then((m) => m.default || m),
   'quiz9.json': () => import('../../data/database/quiz9.json').then((m) => m.default || m),
   'quiz10.json': () => import('../../data/database/quiz10.json').then((m) => m.default || m),

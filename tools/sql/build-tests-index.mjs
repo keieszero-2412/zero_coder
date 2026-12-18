@@ -8,6 +8,7 @@ const DB_DIR = path.join(ROOT, 'src/data/database');
 
 const FINAL_SINGLE_FILES = [
   'mockTest1.json',
+  'test1.json',
   'quiz5.json',
   'quiz9.json',
   'quiz10.json',
