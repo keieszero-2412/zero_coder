@@ -770,6 +770,11 @@ def run_extraction(server: str, output_dir: Path) -> dict[str, Any]:
                 final_stats["rawBytes"], final_stats["gzipEstimateBytes"]
             )
 
+        gz_path = sqlite_path.with_name(f"{spec['filename']}.gz")
+        gz_bytes = gzip.compress(sqlite_path.read_bytes(), compresslevel=9)
+        gz_path.write_bytes(gz_bytes)
+        gz_sha256 = hashlib.sha256(gz_bytes).hexdigest().upper()
+
         needs_owner_input = final_stats["sizeTier"] == "Red"
         manifest_dbs.append(
             {
@@ -778,6 +783,9 @@ def run_extraction(server: str, output_dir: Path) -> dict[str, Any]:
                 "sqlServerDb": db_name,
                 "filename": spec["filename"],
                 "sha256": final_stats["sha256"],
+                "gzipFilename": gz_path.name,
+                "gzipBytes": len(gz_bytes),
+                "gzipSha256": gz_sha256,
                 "tier1RawBytes": tier1_raw,
                 "tier1GzipEstimateBytes": tier1_gzip,
                 "rawBytes": final_stats["rawBytes"],

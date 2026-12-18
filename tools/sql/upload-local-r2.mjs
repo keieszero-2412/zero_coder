@@ -168,7 +168,7 @@ export function seedLocalSqlR2({
       contentType: 'application/json',
       expectedSha256: sha256FileUpper(manifestPath),
     },
-    ...manifest.databases.map((db) => {
+    ...manifest.databases.flatMap((db) => {
       const filePath = path.join(absSource, db.filename);
       if (!fs.existsSync(filePath)) {
         throw new Error(`Missing SQLite database file: ${filePath}`);
@@ -177,12 +177,30 @@ export function seedLocalSqlR2({
       if (db.sha256 && actualSha !== String(db.sha256).toUpperCase()) {
         throw new Error(`SHA-256 mismatch for ${db.filename}: expected ${db.sha256}, got ${actualSha}`);
       }
-      return {
-        key: `sql-dbs/${db.filename}`,
-        filePath,
-        contentType: 'application/octet-stream',
-        expectedSha256: actualSha,
-      };
+      const out = [
+        {
+          key: `sql-dbs/${db.filename}`,
+          filePath,
+          contentType: 'application/octet-stream',
+          expectedSha256: actualSha,
+        },
+      ];
+      if (db.gzipFilename) {
+        const gzPath = path.join(absSource, db.gzipFilename);
+        if (fs.existsSync(gzPath)) {
+          const actualGzSha = sha256FileUpper(gzPath);
+          if (db.gzipSha256 && actualGzSha !== String(db.gzipSha256).toUpperCase()) {
+            throw new Error(`Gzip SHA-256 mismatch for ${db.gzipFilename}: expected ${db.gzipSha256}, got ${actualGzSha}`);
+          }
+          out.push({
+            key: `sql-dbs/${db.gzipFilename}`,
+            filePath: gzPath,
+            contentType: 'application/gzip',
+            expectedSha256: actualGzSha,
+          });
+        }
+      }
+      return out;
     }),
   ];
 

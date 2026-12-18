@@ -2,6 +2,7 @@ const SQL_DB_PREFIX = 'sql-dbs/';
 const SQL_MANIFEST_KEY = 'sql-dbs/manifest.json';
 const DB_ID_RE = /^[a-z0-9_-]{1,64}$/;
 const SAFE_SQLITE_FILE_RE = /^[A-Za-z0-9_-]+\.sqlite$/;
+const SAFE_GZIP_FILE_RE = /^[A-Za-z0-9_-]+\.sqlite\.gz$/;
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -51,6 +52,11 @@ function sanitizeDatabaseEntry(entry) {
   if (!DB_ID_RE.test(String(entry.id || ''))) return null;
   if (!SAFE_SQLITE_FILE_RE.test(String(entry.filename || ''))) return null;
   if (!SHA256_HEX_RE.test(String(entry.sha256 || ''))) return null;
+  const hasGzip =
+    SAFE_GZIP_FILE_RE.test(String(entry.gzipFilename || '')) &&
+    SHA256_HEX_RE.test(String(entry.gzipSha256 || '')) &&
+    Number.isFinite(Number(entry.gzipBytes)) &&
+    Number(entry.gzipBytes) > 0;
   return {
     id: entry.id,
     displayName: entry.displayName || entry.id,
@@ -59,6 +65,13 @@ function sanitizeDatabaseEntry(entry) {
     sha256: String(entry.sha256).toUpperCase(),
     rawBytes: entry.rawBytes,
     gzipEstimateBytes: entry.gzipEstimateBytes,
+    ...(hasGzip
+      ? {
+          gzipFilename: entry.gzipFilename,
+          gzipBytes: Number(entry.gzipBytes),
+          gzipSha256: String(entry.gzipSha256).toUpperCase(),
+        }
+      : {}),
     sizeTier: entry.sizeTier,
     isSubset: Boolean(entry.isSubset),
     subsetDetails: entry.subsetDetails ?? null,
@@ -147,11 +160,15 @@ export async function handleSqlDbRequest({ request, url, env, headers }) {
     throw fail(404, 'SQL database not found.');
   }
 
-  const r2Key = `${SQL_DB_PREFIX}${entry.filename}`;
-  const etag = normalizeEtag(entry.sha256);
+  const wantsGzip = url.searchParams.get('format') === 'gzip' && Boolean(entry.gzipFilename);
+  const r2Key = `${SQL_DB_PREFIX}${wantsGzip ? entry.gzipFilename : entry.filename}`;
+  const targetSha = wantsGzip ? entry.gzipSha256 : entry.sha256;
+  const expectedSize = wantsGzip ? entry.gzipBytes : entry.rawBytes;
+  const etag = normalizeEtag(targetSha);
   const dbHeaders = {
     ...headers,
-    'Content-Type': 'application/octet-stream',
+    'Content-Type': wantsGzip ? 'application/gzip' : 'application/octet-stream',
+    ...(wantsGzip ? { 'X-Sql-Encoding': 'gzip' } : {}),
     'Cache-Control': 'private, no-cache',
     'Vary': 'Origin, Authorization',
     'ETag': etag,
@@ -166,7 +183,7 @@ export async function handleSqlDbRequest({ request, url, env, headers }) {
   if (request.method === 'HEAD') {
     const head = await env.PRIVATE_R2.head(r2Key);
     if (!head) throw fail(404, 'SQL database file is unavailable.');
-    if (typeof entry.rawBytes === 'number' && typeof head.size === 'number' && head.size !== entry.rawBytes) {
+    if (typeof expectedSize === 'number' && typeof head.size === 'number' && head.size !== expectedSize) {
       throw fail(409, 'SQL database requires integrity recovery.');
     }
     return new Response(null, {
@@ -180,12 +197,12 @@ export async function handleSqlDbRequest({ request, url, env, headers }) {
 
   const object = await env.PRIVATE_R2.get(r2Key);
   if (!object) throw fail(404, 'SQL database file is unavailable.');
-  if (typeof entry.rawBytes === 'number' && typeof object.size === 'number' && object.size !== entry.rawBytes) {
+  if (typeof expectedSize === 'number' && typeof object.size === 'number' && object.size !== expectedSize) {
     throw fail(409, 'SQL database requires integrity recovery.');
   }
   if (!object.body) throw fail(503, 'SQL database stream is unavailable.');
 
-  const contentLength = typeof object.size === 'number' ? object.size : entry.rawBytes;
+  const contentLength = typeof object.size === 'number' ? object.size : expectedSize;
   return new Response(object.body, {
     status: 200,
     headers: {

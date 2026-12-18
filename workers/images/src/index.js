@@ -28,7 +28,7 @@ function secureHeaders(origin) {
   return { ...(origin ? { 'Access-Control-Allow-Origin': origin } : {}), 'Vary':'Origin, Authorization',
     'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff',
     'Content-Security-Policy':"default-src 'none'; sandbox", 'Referrer-Policy':'no-referrer',
-    'Access-Control-Expose-Headers':'X-Image-SHA256, X-PDF-SHA256, X-PDF-Version, X-Operation-Id, Content-Disposition, Content-Length, ETag' };
+    'Access-Control-Expose-Headers':'X-Image-SHA256, X-PDF-SHA256, X-PDF-Version, X-Operation-Id, X-Sql-Encoding, Content-Disposition, Content-Length, ETag' };
 }
 export function createImageWorker({ verifyToken = createTokenVerifier(), makeRepository = createFirestoreMetadata, fetcher = fetch } = {}) {
   // Best-effort isolate/IP burst protection. Distributed per-user quotas live in Firestore.

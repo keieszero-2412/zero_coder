@@ -5,6 +5,29 @@ export const DEFAULT_SQL_IDLE_TIMEOUT_MS = 30000;
 const DB_ID_RE = /^[a-z0-9_-]{1,64}$/;
 const SHA256_RE = /^[a-f0-9]{64}$/i;
 const CACHE_ORIGIN = 'https://zerocoder-sql-cache.local';
+const SQLITE_MAGIC = new TextEncoder().encode('SQLite format 3\0');
+
+function hasGzipMagic(bytes) {
+  return Boolean(bytes && bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b);
+}
+
+function hasSqliteMagic(bytes) {
+  if (!bytes || bytes.byteLength < SQLITE_MAGIC.length) return false;
+  for (let i = 0; i < SQLITE_MAGIC.length; i += 1) {
+    if (bytes[i] !== SQLITE_MAGIC[i]) return false;
+  }
+  return true;
+}
+
+async function gunzipBytes(bytes) {
+  const ds = new globalThis.DecompressionStream('gzip');
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  const decompressed = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (decompressed.byteLength === 0) {
+    throw new Error('Decompressed SQLite dataset is empty.');
+  }
+  return decompressed;
+}
 
 function validateBaseUrl(baseUrl, allowLoopback) {
   if (!baseUrl) return '';
@@ -123,6 +146,7 @@ export function createSqlDatasetClient({
   allowLoopback = false,
   cacheStorage = typeof globalThis.caches !== 'undefined' ? globalThis.caches : null,
   idleTimeoutMs = DEFAULT_SQL_IDLE_TIMEOUT_MS,
+  supportsGzipDecompression = typeof globalThis.DecompressionStream === 'function',
 } = {}) {
   const root = validateBaseUrl(baseUrl, allowLoopback);
 
@@ -208,7 +232,7 @@ export function createSqlDatasetClient({
       };
     },
 
-    async fetchDataset(id, { getIdToken, expectedSha256 = '', onProgress, signal, idleTimeoutMs: overrideIdleMs } = {}) {
+    async fetchDataset(id, { getIdToken, expectedSha256 = '', expectedGzipSha256 = '', gzipBytes = null, onProgress, signal, idleTimeoutMs: overrideIdleMs } = {}) {
       if (!DB_ID_RE.test(String(id || ''))) {
         throw new Error('Invalid SQL database identifier.');
       }
@@ -277,10 +301,12 @@ export function createSqlDatasetClient({
         ? AbortSignal.any([signal, idleController.signal])
         : idleController.signal;
 
-      onProgress?.({ stage: 'downloading', loadedBytes: 0, totalBytes: null });
+      const canDecompressGzip = Boolean(supportsGzipDecompression && typeof globalThis.DecompressionStream === 'function');
+      const requestPath = `/v1/sql-dbs/${encodeURIComponent(id)}${canDecompressGzip ? '?format=gzip' : ''}`;
+      onProgress?.({ stage: 'downloading', loadedBytes: 0, totalBytes: canDecompressGzip && gzipBytes ? gzipBytes : null });
       let response;
       try {
-        response = await sendAuthedRequest(`/v1/sql-dbs/${encodeURIComponent(id)}`, {
+        response = await sendAuthedRequest(requestPath, {
           method: 'GET',
           headers: reqHeaders,
           getIdToken,
@@ -310,22 +336,61 @@ export function createSqlDatasetClient({
         };
       }
 
-      const bytes = await readResponseBytes(response, onProgress, {
+      const wireBytes = await readResponseBytes(response, (prog) => {
+        if (!onProgress) return;
+        onProgress({
+          ...prog,
+          totalBytes: prog.totalBytes ?? (canDecompressGzip && gzipBytes ? gzipBytes : null),
+        });
+      }, {
         idleTimeoutMs: effectiveIdleMs,
         idleController,
       });
-      if (bytes.byteLength === 0) {
+      if (wireBytes.byteLength === 0) {
         throw new Error('Downloaded SQLite dataset is empty.');
       }
 
-      onProgress?.({ stage: 'verifying', loadedBytes: bytes.byteLength, totalBytes: bytes.byteLength });
+      const encodingHeader = String(response.headers?.get?.('x-sql-encoding') || '').trim().toLowerCase();
+      const headerEtag = response.headers?.get?.('etag')?.replace(/^W\//i, '').replace(/"/g, '').toUpperCase();
+      const isGzipWire = encodingHeader === 'gzip' && hasGzipMagic(wireBytes);
+      const isRawSqliteWire = !encodingHeader && hasSqliteMagic(wireBytes);
+
+      if (!isGzipWire && !isRawSqliteWire) {
+        throw new Error(`Invalid SQLite transport encoding/signature (header=${encodingHeader || 'none'}).`);
+      }
+      if (isGzipWire && !canDecompressGzip) {
+        throw new Error('Browser does not support DecompressionStream for gzipped SQLite dataset.');
+      }
+
+      onProgress?.({ stage: 'verifying', loadedBytes: wireBytes.byteLength, totalBytes: wireBytes.byteLength });
+      let bytes;
+      if (isGzipWire) {
+        const wireSha = await computeSha256Upper(wireBytes);
+        const normalizedExpectedGz = expectedGzipSha256 ? String(expectedGzipSha256).trim().toUpperCase() : '';
+        if (normalizedExpectedGz && wireSha !== normalizedExpectedGz) {
+          throw new Error(`Downloaded gzip SHA-256 mismatch for ${id}.`);
+        }
+        if (headerEtag && SHA256_RE.test(headerEtag) && headerEtag !== wireSha) {
+          throw new Error(`Gzip ETag SHA-256 mismatch for ${id}.`);
+        }
+        try {
+          bytes = await gunzipBytes(wireBytes);
+        } catch (err) {
+          throw new Error(`Failed to decompress gzipped SQLite dataset for ${id}: ${err?.message || err}`);
+        }
+        if (!hasSqliteMagic(bytes)) {
+          throw new Error(`Decompressed SQLite header is invalid for ${id}.`);
+        }
+      } else {
+        bytes = wireBytes;
+      }
+
       const actualSha = await computeSha256Upper(bytes);
       if (normalizedExpected && actualSha !== normalizedExpected) {
         throw new Error(`Downloaded SQLite SHA-256 mismatch for ${id}.`);
       }
 
-      const headerEtag = response.headers?.get?.('etag')?.replace(/^W\//i, '').replace(/"/g, '').toUpperCase();
-      if (headerEtag && SHA256_RE.test(headerEtag) && headerEtag !== actualSha) {
+      if (!isGzipWire && headerEtag && SHA256_RE.test(headerEtag) && headerEtag !== actualSha) {
         throw new Error(`ETag SHA-256 mismatch for ${id}.`);
       }
 
