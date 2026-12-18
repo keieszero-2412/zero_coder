@@ -243,7 +243,7 @@ test('Gen 2–5: distinct bilingual questions, lazy keys, stable grading and ind
   const mgr = createSqlMockTestStateManager(store);
   mgr.hydrate('gen', await store.load('gen'));
   try {
-    for (const n of [2, 3]) {
+    for (const n of [2, 3, 4]) {
       const raw = readFileSync(new URL(`../../src/data/database/genQuiz9to12_${n}.json`, import.meta.url), 'utf8');
       const set = JSON.parse(raw);
       const {

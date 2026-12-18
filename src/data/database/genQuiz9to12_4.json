@@ -1,0 +1,979 @@
+{
+  "id": "database-gen-quiz-9-12-4",
+  "title": "Gen 4 — Tổng hợp CTE, JOIN, Aggregate, Window",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "generated-quiz-9-12",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-gen912-4-q01",
+      "number": 1,
+      "title": "Gen 4 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tìm khách hàng có địa chỉ loại Shipping và hiển thị thành phố, mã bưu chính. Trả về CustomerID, City, PostalCode. Sắp xếp theo City, CustomerID, lấy 5 dòng đầu.",
+      "promptVn": "Tìm khách hàng có địa chỉ loại Shipping và hiển thị thành phố, mã bưu chính. Trả về CustomerID, City, PostalCode. Sắp xếp theo City, CustomerID, lấy 5 dòng đầu.",
+      "promptEn": "Find customers with a Shipping address and show the city and postal code. Return CustomerID, City, PostalCode. Order by City, CustomerID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "AddressID",
+            "AddressType",
+            "City",
+            "PostalCode"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "City",
+            "PostalCode"
+          ],
+          "rows": [
+            [
+              29772,
+              "Austin",
+              "78701"
+            ],
+            [
+              29559,
+              "Bellevue",
+              "98004"
+            ],
+            [
+              29545,
+              "Bothell",
+              "98011"
+            ],
+            [
+              30018,
+              "Bothell",
+              "98011"
+            ],
+            [
+              29954,
+              "Dallas",
+              "75201"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "City",
+          "PostalCode"
+        ],
+        "rows": [
+          [
+            29772,
+            "Austin",
+            "78701"
+          ],
+          [
+            29559,
+            "Bellevue",
+            "98004"
+          ],
+          [
+            29545,
+            "Bothell",
+            "98011"
+          ],
+          [
+            30018,
+            "Bothell",
+            "98011"
+          ],
+          [
+            29954,
+            "Dallas",
+            "75201"
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q02",
+      "number": 2,
+      "title": "Gen 4 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE đếm số khách hàng theo nhân viên bán hàng rồi chỉ giữ người phụ trách trên 50 khách. Trả về SalesPerson, Clients. Sắp xếp theo Clients DESC, SalesPerson, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE đếm số khách hàng theo nhân viên bán hàng rồi chỉ giữ người phụ trách trên 50 khách. Trả về SalesPerson, Clients. Sắp xếp theo Clients DESC, SalesPerson, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE to count customers per salesperson and keep those with more than 50 customers. Return SalesPerson, Clients. Order by Clients DESC, SalesPerson and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesPerson"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesPerson",
+            "Clients"
+          ],
+          "rows": [
+            [
+              "adventure-works\\shu0",
+              151
+            ],
+            [
+              "adventure-works\\jillian0",
+              148
+            ],
+            [
+              "adventure-works\\josé1",
+              142
+            ],
+            [
+              "adventure-works\\garrett1",
+              78
+            ],
+            [
+              "adventure-works\\jae0",
+              78
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesPerson",
+          "Clients"
+        ],
+        "rows": [
+          [
+            "adventure-works\\shu0",
+            151
+          ],
+          [
+            "adventure-works\\jillian0",
+            148
+          ],
+          [
+            "adventure-works\\josé1",
+            142
+          ],
+          [
+            "adventure-works\\garrett1",
+            78
+          ],
+          [
+            "adventure-works\\jae0",
+            78
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q03",
+      "number": 3,
+      "title": "Gen 4 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Nối khách hàng và đơn hàng để tính tổng tiền hàng chưa gồm thuế và cước theo nhân viên. Chỉ lấy người có ít nhất 2 đơn. Trả về SalesPerson, OrdersPlaced, Sales. Sắp xếp theo Sales DESC, SalesPerson, lấy 5 dòng đầu.",
+      "promptVn": "Nối khách hàng và đơn hàng để tính tổng tiền hàng chưa gồm thuế và cước theo nhân viên. Chỉ lấy người có ít nhất 2 đơn. Trả về SalesPerson, OrdersPlaced, Sales. Sắp xếp theo Sales DESC, SalesPerson, lấy 5 dòng đầu.",
+      "promptEn": "Join customers and orders to sum subtotals by salesperson. Keep salespeople with at least two orders. Return SalesPerson, OrdersPlaced, Sales. Order by Sales DESC, SalesPerson and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "SubTotal",
+            "SalesPerson"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesPerson",
+            "OrdersPlaced",
+            "Sales"
+          ],
+          "rows": [
+            [
+              "adventure-works\\jae0",
+              14,
+              518096.43
+            ],
+            [
+              "adventure-works\\linda3",
+              9,
+              209219.83
+            ],
+            [
+              "adventure-works\\shu0",
+              9,
+              138116.85
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesPerson",
+          "OrdersPlaced",
+          "Sales"
+        ],
+        "rows": [
+          [
+            "adventure-works\\jae0",
+            14,
+            518096.43
+          ],
+          [
+            "adventure-works\\linda3",
+            9,
+            209219.83
+          ],
+          [
+            "adventure-works\\shu0",
+            9,
+            138116.85
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q04",
+      "number": 4,
+      "title": "Gen 4 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Đánh số khách hàng bằng ROW_NUMBER trong từng nhóm cùng họ theo tên rồi mã khách hàng tăng dần. Trả về CustomerID, LastName, FirstName, SequenceNo. Sắp xếp theo SequenceNo DESC, CustomerID, lấy 5 dòng đầu.",
+      "promptVn": "Đánh số khách hàng bằng ROW_NUMBER trong từng nhóm cùng họ theo tên rồi mã khách hàng tăng dần. Trả về CustomerID, LastName, FirstName, SequenceNo. Sắp xếp theo SequenceNo DESC, CustomerID, lấy 5 dòng đầu.",
+      "promptEn": "Number customers using ROW_NUMBER within each last name by first name then customer ID. Return CustomerID, LastName, FirstName, SequenceNo. Order by SequenceNo DESC, CustomerID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "FirstName",
+            "LastName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "LastName",
+            "FirstName",
+            "SequenceNo"
+          ],
+          "rows": [
+            [
+              30018,
+              "Miller",
+              "Virginia",
+              10
+            ],
+            [
+              325,
+              "Miller",
+              "Virginia",
+              9
+            ],
+            [
+              29885,
+              "Johnson",
+              "David",
+              8
+            ],
+            [
+              30019,
+              "Miller",
+              "Matthew",
+              8
+            ],
+            [
+              218,
+              "Johnson",
+              "David",
+              7
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "LastName",
+          "FirstName",
+          "SequenceNo"
+        ],
+        "rows": [
+          [
+            30018,
+            "Miller",
+            "Virginia",
+            10
+          ],
+          [
+            325,
+            "Miller",
+            "Virginia",
+            9
+          ],
+          [
+            29885,
+            "Johnson",
+            "David",
+            8
+          ],
+          [
+            30019,
+            "Miller",
+            "Matthew",
+            8
+          ],
+          [
+            218,
+            "Johnson",
+            "David",
+            7
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q05",
+      "number": 5,
+      "title": "Gen 4 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng LEFT JOIN tìm khách hàng chưa có đơn hàng và có tên bắt đầu bằng A. Trả về CustomerID, FirstName, LastName. Sắp xếp theo LastName, CustomerID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng LEFT JOIN tìm khách hàng chưa có đơn hàng và có tên bắt đầu bằng A. Trả về CustomerID, FirstName, LastName. Sắp xếp theo LastName, CustomerID, lấy 5 dòng đầu.",
+      "promptEn": "Use a LEFT JOIN to find customers without orders whose first name starts with A. Return CustomerID, FirstName, LastName. Order by LastName, CustomerID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "FirstName",
+            "LastName",
+            "SalesOrderID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "FirstName",
+            "LastName"
+          ],
+          "rows": [
+            [
+              497,
+              "Amy",
+              "Alberts"
+            ],
+            [
+              29499,
+              "Amy",
+              "Alberts"
+            ],
+            [
+              294,
+              "Alberto",
+              "Baltazar"
+            ],
+            [
+              416,
+              "Angela",
+              "Barbariol"
+            ],
+            [
+              318,
+              "Ann",
+              "Beebe"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "FirstName",
+          "LastName"
+        ],
+        "rows": [
+          [
+            497,
+            "Amy",
+            "Alberts"
+          ],
+          [
+            29499,
+            "Amy",
+            "Alberts"
+          ],
+          [
+            294,
+            "Alberto",
+            "Baltazar"
+          ],
+          [
+            416,
+            "Angela",
+            "Barbariol"
+          ],
+          [
+            318,
+            "Ann",
+            "Beebe"
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q06",
+      "number": 6,
+      "title": "Gen 4 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE tìm khách có từ hai địa chỉ khác nhau rồi nối lấy tên công ty. Trả về CustomerID, CompanyName, Locations. Sắp xếp theo Locations DESC, CustomerID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE tìm khách có từ hai địa chỉ khác nhau rồi nối lấy tên công ty. Trả về CustomerID, CompanyName, Locations. Sắp xếp theo Locations DESC, CustomerID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE to find customers with at least two distinct addresses and join to show company names. Return CustomerID, CompanyName, Locations. Order by Locations DESC, CustomerID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.CustomerAddress",
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "AddressID",
+            "CompanyName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "CompanyName",
+            "Locations"
+          ],
+          "rows": [
+            [
+              29503,
+              "Family's Favorite Bike Shop",
+              2
+            ],
+            [
+              29545,
+              "Center Cycle Shop",
+              2
+            ],
+            [
+              29559,
+              "Safe Cycles Shop",
+              2
+            ],
+            [
+              29772,
+              "Modular Cycle Systems",
+              2
+            ],
+            [
+              29816,
+              "Progressive Sports",
+              2
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "CompanyName",
+          "Locations"
+        ],
+        "rows": [
+          [
+            29503,
+            "Family's Favorite Bike Shop",
+            2
+          ],
+          [
+            29545,
+            "Center Cycle Shop",
+            2
+          ],
+          [
+            29559,
+            "Safe Cycles Shop",
+            2
+          ],
+          [
+            29772,
+            "Modular Cycle Systems",
+            2
+          ],
+          [
+            29816,
+            "Progressive Sports",
+            2
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q07",
+      "number": 7,
+      "title": "Gen 4 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng hàm cửa sổ đếm số khách có cùng tên riêng với từng khách hàng, tính cả chính họ. Trả về CustomerID, FirstName, SameName. Sắp xếp theo SameName DESC, CustomerID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng hàm cửa sổ đếm số khách có cùng tên riêng với từng khách hàng, tính cả chính họ. Trả về CustomerID, FirstName, SameName. Sắp xếp theo SameName DESC, CustomerID, lấy 5 dòng đầu.",
+      "promptEn": "Use a window function to count customers sharing each customer’s first name, including themselves. Return CustomerID, FirstName, SameName. Order by SameName DESC, CustomerID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "FirstName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "FirstName",
+            "SameName"
+          ],
+          "rows": [
+            [
+              209,
+              "Robert",
+              22
+            ],
+            [
+              220,
+              "Robert",
+              22
+            ],
+            [
+              254,
+              "Robert",
+              22
+            ],
+            [
+              288,
+              "Robert",
+              22
+            ],
+            [
+              298,
+              "Robert",
+              22
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "FirstName",
+          "SameName"
+        ],
+        "rows": [
+          [
+            209,
+            "Robert",
+            22
+          ],
+          [
+            220,
+            "Robert",
+            22
+          ],
+          [
+            254,
+            "Robert",
+            22
+          ],
+          [
+            288,
+            "Robert",
+            22
+          ],
+          [
+            298,
+            "Robert",
+            22
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q08",
+      "number": 8,
+      "title": "Gen 4 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính số khách hàng khác nhau có văn phòng chính tại mỗi bang hoặc tỉnh, chỉ lấy nơi có ít nhất 5 khách. Trả về StateProvince, Offices. Sắp xếp theo Offices DESC, StateProvince, lấy 5 dòng đầu.",
+      "promptVn": "Tính số khách hàng khác nhau có văn phòng chính tại mỗi bang hoặc tỉnh, chỉ lấy nơi có ít nhất 5 khách. Trả về StateProvince, Offices. Sắp xếp theo Offices DESC, StateProvince, lấy 5 dòng đầu.",
+      "promptEn": "Count distinct customers with a main office per state or province, keeping regions with at least 5 customers. Return StateProvince, Offices. Order by Offices DESC, StateProvince and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "AddressID",
+            "AddressType",
+            "StateProvince"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "StateProvince",
+            "Offices"
+          ],
+          "rows": [
+            [
+              "California",
+              65
+            ],
+            [
+              "Ontario",
+              51
+            ],
+            [
+              "Washington",
+              44
+            ],
+            [
+              "England",
+              38
+            ],
+            [
+              "Texas",
+              35
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "StateProvince",
+          "Offices"
+        ],
+        "rows": [
+          [
+            "California",
+            65
+          ],
+          [
+            "Ontario",
+            51
+          ],
+          [
+            "Washington",
+            44
+          ],
+          [
+            "England",
+            38
+          ],
+          [
+            "Texas",
+            35
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q09",
+      "number": 9,
+      "title": "Gen 4 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE và ROW_NUMBER tìm đơn có thuế cao nhất của mỗi nhân viên bán hàng, ưu tiên mã đơn nhỏ hơn nếu bằng nhau. Trả về SalesPerson, SalesOrderID, TaxAmt. Sắp xếp theo TaxAmt DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE và ROW_NUMBER tìm đơn có thuế cao nhất của mỗi nhân viên bán hàng, ưu tiên mã đơn nhỏ hơn nếu bằng nhau. Trả về SalesPerson, SalesOrderID, TaxAmt. Sắp xếp theo TaxAmt DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE and ROW_NUMBER to find the highest-tax order per salesperson, preferring the smaller order ID on ties. Return SalesPerson, SalesOrderID, TaxAmt. Order by TaxAmt DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "CustomerID",
+            "TaxAmt",
+            "SalesPerson"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesPerson",
+            "SalesOrderID",
+            "TaxAmt"
+          ],
+          "rows": [
+            [
+              "adventure-works\\jae0",
+              71784,
+              8684.9465
+            ],
+            [
+              "adventure-works\\linda3",
+              71783,
+              6708.6741
+            ],
+            [
+              "adventure-works\\shu0",
+              71902,
+              5924.7046
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesPerson",
+          "SalesOrderID",
+          "TaxAmt"
+        ],
+        "rows": [
+          [
+            "adventure-works\\jae0",
+            71784,
+            8684.9465
+          ],
+          [
+            "adventure-works\\linda3",
+            71783,
+            6708.6741
+          ],
+          [
+            "adventure-works\\shu0",
+            71902,
+            5924.7046
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-4-q10",
+      "number": 10,
+      "title": "Gen 4 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tỷ trọng phần trăm TotalDue của từng đơn trong doanh số của nhân viên phụ trách bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesPerson, SalesOrderID, SharePct. Sắp xếp theo SharePct, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Tính tỷ trọng phần trăm TotalDue của từng đơn trong doanh số của nhân viên phụ trách bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesPerson, SalesOrderID, SharePct. Sắp xếp theo SharePct, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Use a window function to compute each order’s percentage of its salesperson’s total TotalDue, rounded to 2 decimals. Return SalesPerson, SalesOrderID, SharePct. Order by SharePct, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "CustomerID",
+            "TotalDue",
+            "SalesPerson"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesPerson",
+            "SalesOrderID",
+            "SharePct"
+          ],
+          "rows": [
+            [
+              "adventure-works\\jae0",
+              71917,
+              0.01
+            ],
+            [
+              "adventure-works\\jae0",
+              71946,
+              0.01
+            ],
+            [
+              "adventure-works\\jae0",
+              71776,
+              0.02
+            ],
+            [
+              "adventure-works\\shu0",
+              71923,
+              0.08
+            ],
+            [
+              "adventure-works\\jae0",
+              71885,
+              0.11
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesPerson",
+          "SalesOrderID",
+          "SharePct"
+        ],
+        "rows": [
+          [
+            "adventure-works\\jae0",
+            71917,
+            0.01
+          ],
+          [
+            "adventure-works\\jae0",
+            71946,
+            0.01
+          ],
+          [
+            "adventure-works\\jae0",
+            71776,
+            0.02
+          ],
+          [
+            "adventure-works\\shu0",
+            71923,
+            0.08
+          ],
+          [
+            "adventure-works\\jae0",
+            71885,
+            0.11
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    }
+  ]
+}
