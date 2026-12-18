@@ -184,7 +184,37 @@
           ]
         }
       ],
-      "examples": [],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              "Road-150 Red, 62",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 44",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 48",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 52",
+              3578.27
+            ],
+            [
+              "Road-150 Red, 56",
+              3578.27
+            ]
+          ]
+        }
+      ],
       "starterCode": "",
       "orderSensitive": true,
       "keyStatus": "verified",
@@ -243,7 +273,37 @@
           ]
         }
       ],
-      "examples": [],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "AddressLine1",
+            "City"
+          ],
+          "rows": [
+            [
+              "93-2501, Blackfriars Road,",
+              "London"
+            ],
+            [
+              "255 Irving Street",
+              "London"
+            ],
+            [
+              "586 Fulham Road,",
+              "London"
+            ],
+            [
+              "Paramount House",
+              "London"
+            ],
+            [
+              "2524 Barlby Road",
+              "London"
+            ]
+          ]
+        }
+      ],
       "starterCode": "",
       "orderSensitive": true,
       "keyStatus": "verified",
@@ -301,7 +361,37 @@
           ]
         }
       ],
-      "examples": [],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "LastName"
+          ],
+          "rows": [
+            [
+              "Catherine",
+              "Abel"
+            ],
+            [
+              "Catherine",
+              "Abel"
+            ],
+            [
+              "Kim",
+              "Abercrombie"
+            ],
+            [
+              "Kim",
+              "Abercrombie"
+            ],
+            [
+              "Frances",
+              "Adams"
+            ]
+          ]
+        }
+      ],
       "starterCode": "",
       "orderSensitive": true,
       "keyStatus": "verified",
@@ -359,7 +449,37 @@
           ]
         }
       ],
-      "examples": [],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "StandardCost"
+          ],
+          "rows": [
+            [
+              "Touring-Panniers, Large",
+              51.5625
+            ],
+            [
+              "HL Mountain Handlebars",
+              53.3999
+            ],
+            [
+              "HL Road Handlebars",
+              53.3999
+            ],
+            [
+              "Rear Derailleur",
+              53.9282
+            ],
+            [
+              "HL Bottom Bracket",
+              53.9416
+            ]
+          ]
+        }
+      ],
       "starterCode": "",
       "orderSensitive": true,
       "keyStatus": "verified",
@@ -416,7 +536,31 @@
           ]
         }
       ],
-      "examples": [],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Color"
+          ],
+          "rows": [
+            [
+              "Black"
+            ],
+            [
+              "Blue"
+            ],
+            [
+              "Grey"
+            ],
+            [
+              "Multi"
+            ],
+            [
+              "Red"
+            ]
+          ]
+        }
+      ],
       "starterCode": "",
       "orderSensitive": true,
       "keyStatus": "verified",
@@ -469,7 +613,37 @@
           ]
         }
       ],
-      "examples": [],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "Color"
+          ],
+          "rows": [
+            [
+              "HL Road Frame - Black, 58",
+              "Black"
+            ],
+            [
+              "Sport-100 Helmet, Black",
+              "Black"
+            ],
+            [
+              "LL Road Frame - Black, 58",
+              "Black"
+            ],
+            [
+              "LL Road Frame - Black, 60",
+              "Black"
+            ],
+            [
+              "LL Road Frame - Black, 62",
+              "Black"
+            ]
+          ]
+        }
+      ],
       "starterCode": "",
       "orderSensitive": true,
       "keyStatus": "verified",
@@ -526,7 +700,127 @@
           ]
         }
       ],
-      "examples": [],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "Name",
+            "ProductNumber",
+            "Color",
+            "StandardCost",
+            "ListPrice",
+            "Size",
+            "Weight",
+            "ProductCategoryID",
+            "ProductModelID",
+            "SellStartDate",
+            "SellEndDate",
+            "DiscontinuedDate",
+            "ThumbNailPhoto",
+            "ThumbnailPhotoFileName",
+            "rowguid",
+            "ModifiedDate"
+          ],
+          "rows": [
+            [
+              680,
+              "HL Road Frame - Black, 58",
+              "FR-R92B-58",
+              "Black",
+              1059.31,
+              1431.5,
+              "58",
+              1016.04,
+              18,
+              6,
+              "2002-06-01 00:00:00",
+              null,
+              null,
+              null,
+              "no_image_available_small.gif",
+              "43dd68d6-14a4-461f-9069-55309d90ea7e",
+              "2008-03-11 10:01:36.827"
+            ],
+            [
+              706,
+              "HL Road Frame - Red, 58",
+              "FR-R92R-58",
+              "Red",
+              1059.31,
+              1431.5,
+              "58",
+              1016.04,
+              18,
+              6,
+              "2002-06-01 00:00:00",
+              null,
+              null,
+              null,
+              "no_image_available_small.gif",
+              "9540ff17-2712-4c90-a3d1-8ce5568b2462",
+              "2008-03-11 10:01:36.827"
+            ],
+            [
+              707,
+              "Sport-100 Helmet, Red",
+              "HL-U509-R",
+              "Red",
+              13.0863,
+              34.99,
+              null,
+              null,
+              35,
+              33,
+              "2005-07-01 00:00:00",
+              null,
+              null,
+              null,
+              "no_image_available_small.gif",
+              "2e1ef41a-c08a-4ff6-8ada-bde58b64a712",
+              "2008-03-11 10:01:36.827"
+            ],
+            [
+              708,
+              "Sport-100 Helmet, Black",
+              "HL-U509",
+              "Black",
+              13.0863,
+              34.99,
+              null,
+              null,
+              35,
+              33,
+              "2005-07-01 00:00:00",
+              null,
+              null,
+              null,
+              "no_image_available_small.gif",
+              "a25a44fb-c2de-4268-958f-110b8d7621e2",
+              "2008-03-11 10:01:36.827"
+            ],
+            [
+              709,
+              "Mountain Bike Socks, M",
+              "SO-B909-M",
+              "White",
+              3.3963,
+              9.5,
+              "M",
+              null,
+              27,
+              18,
+              "2005-07-01 00:00:00",
+              "2006-06-30 00:00:00",
+              null,
+              null,
+              "no_image_available_small.gif",
+              "18f95f47-1540-4e02-8f1f-cc1bcb6828d0",
+              "2008-03-11 10:01:36.827"
+            ]
+          ]
+        }
+      ],
       "starterCode": "",
       "orderSensitive": true,
       "keyStatus": "verified",
