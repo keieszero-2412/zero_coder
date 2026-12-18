@@ -1029,13 +1029,13 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 139, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 15 Quiz 12 + 20 Gen + 49 Exercises = 139 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 149, 'Final Term must render 15 Mock Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 15 Quiz 12 + 30 Gen + 49 Exercises = 149 items');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.deepEqual(
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
-      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Exercise 1', 'Exercise 2', 'Exercise 3']
+      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Exercise 1', 'Exercise 2', 'Exercise 3']
     );
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 812 });
@@ -1046,7 +1046,7 @@ async function main() {
           return { id: section.id, sideBySide: first.left > heading.right, columns: getComputedStyle(section).gridTemplateColumns.split(' ').length };
         })
       );
-      assert.equal(layouts.length, 11);
+      assert.equal(layouts.length, 12);
       for (const layout of layouts) {
         assert.equal(layout.sideBySide, width === 1440, layout.id + ' at ' + width);
         assert.equal(layout.columns, width === 1440 ? 2 : 1);
@@ -1074,7 +1074,7 @@ async function main() {
     }
     const navMatrix = [
       ...themes.map((t) => ({ theme: t, name: 'desktop-1280', width: 1280, height: 800, pillId: 'database-exercise-2' })),
-      ...themes.map((t) => ({ theme: t, name: 'mobile-375', width: 375, height: 812, pillId: 'database-gen-quiz-9-12-2' })),
+      ...themes.map((t) => ({ theme: t, name: 'mobile-375', width: 375, height: 812, pillId: 'database-gen-quiz-9-12-3' })),
     ];
     for (const combo of navMatrix) {
       await page.setViewportSize({ width: combo.width, height: combo.height });
@@ -1139,7 +1139,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 139, 'Clicking All pill must keep all 139 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 149, 'Clicking All pill must keep all 149 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],

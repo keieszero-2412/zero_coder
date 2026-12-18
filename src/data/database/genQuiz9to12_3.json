@@ -1,0 +1,1027 @@
+{
+  "id": "database-gen-quiz-9-12-3",
+  "title": "Gen 3 — Tổng hợp CTE, JOIN, Aggregate, Window",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "generated-quiz-9-12",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-gen912-3-q01",
+      "number": 1,
+      "title": "Gen 3 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Với mỗi đơn có ít nhất 10 dòng, đếm số dòng và tổng số đơn vị hàng. Trả về SalesOrderID, Lines, Units. Sắp xếp theo Units DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Với mỗi đơn có ít nhất 10 dòng, đếm số dòng và tổng số đơn vị hàng. Trả về SalesOrderID, Lines, Units. Sắp xếp theo Units DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Count lines and sum units for orders with at least 10 lines. Return SalesOrderID, Lines, Units. Order by Units DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "OrderQty"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "Lines",
+            "Units"
+          ],
+          "rows": [
+            [
+              71783,
+              43,
+              286
+            ],
+            [
+              71797,
+              46,
+              271
+            ],
+            [
+              71784,
+              43,
+              267
+            ],
+            [
+              71936,
+              46,
+              197
+            ],
+            [
+              71902,
+              50,
+              173
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "Lines",
+          "Units"
+        ],
+        "rows": [
+          [
+            71783,
+            43,
+            286
+          ],
+          [
+            71797,
+            46,
+            271
+          ],
+          [
+            71784,
+            43,
+            267
+          ],
+          [
+            71936,
+            46,
+            197
+          ],
+          [
+            71902,
+            50,
+            173
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q02",
+      "number": 2,
+      "title": "Gen 3 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Nối chi tiết đơn với sản phẩm để lấy các dòng được giảm giá, kèm tên và tỷ lệ giảm. Trả về SalesOrderDetailID, Name, UnitPriceDiscount. Sắp xếp theo UnitPriceDiscount DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
+      "promptVn": "Nối chi tiết đơn với sản phẩm để lấy các dòng được giảm giá, kèm tên và tỷ lệ giảm. Trả về SalesOrderDetailID, Name, UnitPriceDiscount. Sắp xếp theo UnitPriceDiscount DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
+      "promptEn": "Join order details to products for discounted lines with product names and discount rates. Return SalesOrderDetailID, Name, UnitPriceDiscount. Order by UnitPriceDiscount DESC, SalesOrderDetailID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderDetailID",
+            "ProductID",
+            "UnitPriceDiscount",
+            "Name"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderDetailID",
+            "Name",
+            "UnitPriceDiscount"
+          ],
+          "rows": [
+            [
+              110618,
+              "Mountain-500 Silver, 52",
+              0.4
+            ],
+            [
+              110628,
+              "Mountain-500 Silver, 42",
+              0.4
+            ],
+            [
+              110633,
+              "Mountain-500 Silver, 40",
+              0.4
+            ],
+            [
+              110634,
+              "Mountain-500 Silver, 44",
+              0.4
+            ],
+            [
+              110635,
+              "Mountain-500 Silver, 48",
+              0.4
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderDetailID",
+          "Name",
+          "UnitPriceDiscount"
+        ],
+        "rows": [
+          [
+            110618,
+            "Mountain-500 Silver, 52",
+            0.4
+          ],
+          [
+            110628,
+            "Mountain-500 Silver, 42",
+            0.4
+          ],
+          [
+            110633,
+            "Mountain-500 Silver, 40",
+            0.4
+          ],
+          [
+            110634,
+            "Mountain-500 Silver, 44",
+            0.4
+          ],
+          [
+            110635,
+            "Mountain-500 Silver, 48",
+            0.4
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q03",
+      "number": 3,
+      "title": "Gen 3 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE tính tổng số lượng mỗi đơn, nối với thông tin đơn để tính cước vận chuyển trên một đơn vị, làm tròn 2 chữ số. Trả về SalesOrderID, Qty, FreightPerUnit. Sắp xếp theo FreightPerUnit DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE tính tổng số lượng mỗi đơn, nối với thông tin đơn để tính cước vận chuyển trên một đơn vị, làm tròn 2 chữ số. Trả về SalesOrderID, Qty, FreightPerUnit. Sắp xếp theo FreightPerUnit DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE for units per order and join headers to compute freight per unit rounded to 2 decimals. Return SalesOrderID, Qty, FreightPerUnit. Order by FreightPerUnit DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "OrderQty",
+            "Freight"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "Qty",
+            "FreightPerUnit"
+          ],
+          "rows": [
+            [
+              71867,
+              1,
+              26.48
+            ],
+            [
+              71796,
+              60,
+              24.01
+            ],
+            [
+              71898,
+              81,
+              19.75
+            ],
+            [
+              71897,
+              19,
+              16.69
+            ],
+            [
+              71845,
+              77,
+              13.51
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "Qty",
+          "FreightPerUnit"
+        ],
+        "rows": [
+          [
+            71867,
+            1,
+            26.48
+          ],
+          [
+            71796,
+            60,
+            24.01
+          ],
+          [
+            71898,
+            81,
+            19.75
+          ],
+          [
+            71897,
+            19,
+            16.69
+          ],
+          [
+            71845,
+            77,
+            13.51
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q04",
+      "number": 4,
+      "title": "Gen 3 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng RANK xếp hạng số lượng giảm dần trong từng đơn, giữ nguyên đồng hạng. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, QtyRank. Sắp xếp theo QtyRank, OrderQty DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng RANK xếp hạng số lượng giảm dần trong từng đơn, giữ nguyên đồng hạng. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, QtyRank. Sắp xếp theo QtyRank, OrderQty DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
+      "promptEn": "Use RANK by descending quantity within each order, preserving ties. Return SalesOrderID, SalesOrderDetailID, OrderQty, QtyRank. Order by QtyRank, OrderQty DESC, SalesOrderDetailID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "SalesOrderDetailID",
+            "OrderQty"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "SalesOrderDetailID",
+            "OrderQty",
+            "QtyRank"
+          ],
+          "rows": [
+            [
+              71783,
+              110716,
+              25,
+              1
+            ],
+            [
+              71784,
+              110791,
+              23,
+              1
+            ],
+            [
+              71797,
+              111070,
+              23,
+              1
+            ],
+            [
+              71923,
+              113154,
+              14,
+              1
+            ],
+            [
+              71936,
+              113236,
+              14,
+              1
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "SalesOrderDetailID",
+          "OrderQty",
+          "QtyRank"
+        ],
+        "rows": [
+          [
+            71783,
+            110716,
+            25,
+            1
+          ],
+          [
+            71784,
+            110791,
+            23,
+            1
+          ],
+          [
+            71797,
+            111070,
+            23,
+            1
+          ],
+          [
+            71923,
+            113154,
+            14,
+            1
+          ],
+          [
+            71936,
+            113236,
+            14,
+            1
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q05",
+      "number": 5,
+      "title": "Gen 3 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tổng tiền trước giảm giá theo sản phẩm bằng số lượng nhân đơn giá, làm tròn 2 chữ số. Chỉ giữ sản phẩm xuất hiện ở ít nhất 3 đơn. Trả về ProductID, Gross. Sắp xếp theo Gross DESC, ProductID, lấy 5 dòng đầu.",
+      "promptVn": "Tính tổng tiền trước giảm giá theo sản phẩm bằng số lượng nhân đơn giá, làm tròn 2 chữ số. Chỉ giữ sản phẩm xuất hiện ở ít nhất 3 đơn. Trả về ProductID, Gross. Sắp xếp theo Gross DESC, ProductID, lấy 5 dòng đầu.",
+      "promptEn": "Sum quantity times unit price before discounts per product, rounded to 2 decimals. Keep products in at least 3 distinct orders. Return ProductID, Gross. Order by Gross DESC, ProductID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "OrderQty",
+            "ProductID",
+            "UnitPrice"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "Gross"
+          ],
+          "rows": [
+            [
+              976,
+              38612.47
+            ],
+            [
+              969,
+              37191.49
+            ],
+            [
+              783,
+              37178.84
+            ],
+            [
+              782,
+              35801.84
+            ],
+            [
+              957,
+              23745.34
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "Gross"
+        ],
+        "rows": [
+          [
+            976,
+            38612.47
+          ],
+          [
+            969,
+            37191.49
+          ],
+          [
+            783,
+            37178.84
+          ],
+          [
+            782,
+            35801.84
+          ],
+          [
+            957,
+            23745.34
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q06",
+      "number": 6,
+      "title": "Gen 3 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng LAG lấy số lượng của dòng trước trong cùng đơn theo mã chi tiết tăng dần, mặc định 0. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, PreviousQty. Sắp xếp theo SalesOrderDetailID DESC, lấy 5 dòng đầu.",
+      "promptVn": "Dùng LAG lấy số lượng của dòng trước trong cùng đơn theo mã chi tiết tăng dần, mặc định 0. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, PreviousQty. Sắp xếp theo SalesOrderDetailID DESC, lấy 5 dòng đầu.",
+      "promptEn": "Use LAG to show the preceding quantity per order by increasing detail ID, defaulting to 0. Return SalesOrderID, SalesOrderDetailID, OrderQty, PreviousQty. Order by SalesOrderDetailID DESC and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "SalesOrderDetailID",
+            "OrderQty"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "SalesOrderDetailID",
+            "OrderQty",
+            "PreviousQty"
+          ],
+          "rows": [
+            [
+              71946,
+              113406,
+              1,
+              0
+            ],
+            [
+              71938,
+              113315,
+              3,
+              2
+            ],
+            [
+              71938,
+              113314,
+              2,
+              1
+            ],
+            [
+              71938,
+              113313,
+              1,
+              3
+            ],
+            [
+              71938,
+              113312,
+              3,
+              6
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "SalesOrderDetailID",
+          "OrderQty",
+          "PreviousQty"
+        ],
+        "rows": [
+          [
+            71946,
+            113406,
+            1,
+            0
+          ],
+          [
+            71938,
+            113315,
+            3,
+            2
+          ],
+          [
+            71938,
+            113314,
+            2,
+            1
+          ],
+          [
+            71938,
+            113313,
+            1,
+            3
+          ],
+          [
+            71938,
+            113312,
+            3,
+            6
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q07",
+      "number": 7,
+      "title": "Gen 3 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE tìm các đơn có phí vận chuyển cao hơn trung bình toàn bộ đơn và lấy tên công ty. Trả về SalesOrderID, CompanyName, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE tìm các đơn có phí vận chuyển cao hơn trung bình toàn bộ đơn và lấy tên công ty. Trả về SalesOrderID, CompanyName, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE to find orders with above-average freight and include the company name. Return SalesOrderID, CompanyName, Freight. Order by Freight DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "CustomerID",
+            "Freight",
+            "CompanyName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "CompanyName",
+            "Freight"
+          ],
+          "rows": [
+            [
+              71784,
+              "Action Bicycle Specialists",
+              2714.0458
+            ],
+            [
+              71936,
+              "Metropolitan Bicycle Supply",
+              2456.9673
+            ],
+            [
+              71938,
+              "Bulk Discount Store",
+              2220.3216
+            ],
+            [
+              71783,
+              "Eastside Department Store",
+              2096.4607
+            ],
+            [
+              71797,
+              "Riding Cycles",
+              1950.7422
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "CompanyName",
+          "Freight"
+        ],
+        "rows": [
+          [
+            71784,
+            "Action Bicycle Specialists",
+            2714.0458
+          ],
+          [
+            71936,
+            "Metropolitan Bicycle Supply",
+            2456.9673
+          ],
+          [
+            71938,
+            "Bulk Discount Store",
+            2220.3216
+          ],
+          [
+            71783,
+            "Eastside Department Store",
+            2096.4607
+          ],
+          [
+            71797,
+            "Riding Cycles",
+            1950.7422
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q08",
+      "number": 8,
+      "title": "Gen 3 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tỷ trọng phần trăm LineTotal từng dòng trong tổng LineTotal của đơn bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesOrderID, SalesOrderDetailID, LinePct. Sắp xếp theo LinePct DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
+      "promptVn": "Tính tỷ trọng phần trăm LineTotal từng dòng trong tổng LineTotal của đơn bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesOrderID, SalesOrderDetailID, LinePct. Sắp xếp theo LinePct DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
+      "promptEn": "Compute each line’s percentage of its order’s summed LineTotal with a window function, rounded to 2 decimals. Return SalesOrderID, SalesOrderDetailID, LinePct. Order by LinePct DESC, SalesOrderDetailID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "SalesOrderDetailID",
+            "LineTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "SalesOrderDetailID",
+            "LinePct"
+          ],
+          "rows": [
+            [
+              71776,
+              110567,
+              100.0
+            ],
+            [
+              71867,
+              112452,
+              100.0
+            ],
+            [
+              71917,
+              113100,
+              100.0
+            ],
+            [
+              71946,
+              113406,
+              100.0
+            ],
+            [
+              71856,
+              112331,
+              89.03
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "SalesOrderDetailID",
+          "LinePct"
+        ],
+        "rows": [
+          [
+            71776,
+            110567,
+            100.0
+          ],
+          [
+            71867,
+            112452,
+            100.0
+          ],
+          [
+            71917,
+            113100,
+            100.0
+          ],
+          [
+            71946,
+            113406,
+            100.0
+          ],
+          [
+            71856,
+            112331,
+            89.03
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q09",
+      "number": 9,
+      "title": "Gen 3 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Đếm số sản phẩm khác nhau bán được trong mỗi đơn có tổng số lượng vượt 20. Trả về SalesOrderID, Products. Sắp xếp theo Products DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Đếm số sản phẩm khác nhau bán được trong mỗi đơn có tổng số lượng vượt 20. Trả về SalesOrderID, Products. Sắp xếp theo Products DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Count distinct products per order where total quantity exceeds 20. Return SalesOrderID, Products. Order by Products DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "OrderQty",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "Products"
+          ],
+          "rows": [
+            [
+              71902,
+              50
+            ],
+            [
+              71797,
+              46
+            ],
+            [
+              71936,
+              46
+            ],
+            [
+              71782,
+              43
+            ],
+            [
+              71783,
+              43
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "Products"
+        ],
+        "rows": [
+          [
+            71902,
+            50
+          ],
+          [
+            71797,
+            46
+          ],
+          [
+            71936,
+            46
+          ],
+          [
+            71782,
+            43
+          ],
+          [
+            71783,
+            43
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q10",
+      "number": 10,
+      "title": "Gen 3 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE đánh số dòng trong mỗi đơn theo mã chi tiết giảm dần. Lấy sản phẩm và số lượng của dòng cuối mỗi đơn. Trả về SalesOrderID, ProductID, OrderQty. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
+      "promptVn": "Tạo CTE đánh số dòng trong mỗi đơn theo mã chi tiết giảm dần. Lấy sản phẩm và số lượng của dòng cuối mỗi đơn. Trả về SalesOrderID, ProductID, OrderQty. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE numbering lines per order by descending detail ID. Return the product and quantity on each order’s last line. Return SalesOrderID, ProductID, OrderQty. Order by SalesOrderID DESC and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "SalesOrderDetailID",
+            "OrderQty",
+            "ProductID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "ProductID",
+            "OrderQty"
+          ],
+          "rows": [
+            [
+              71946,
+              916,
+              1
+            ],
+            [
+              71938,
+              800,
+              3
+            ],
+            [
+              71936,
+              909,
+              6
+            ],
+            [
+              71935,
+              875,
+              13
+            ],
+            [
+              71923,
+              875,
+              14
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "ProductID",
+          "OrderQty"
+        ],
+        "rows": [
+          [
+            71946,
+            916,
+            1
+          ],
+          [
+            71938,
+            800,
+            3
+          ],
+          [
+            71936,
+            909,
+            6
+          ],
+          [
+            71935,
+            875,
+            13
+          ],
+          [
+            71923,
+            875,
+            14
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    }
+  ]
+}

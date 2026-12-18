@@ -8,6 +8,7 @@ import quiz10Data from '../../data/database/quiz10.json';
 import quiz11Data from '../../data/database/quiz11.json';
 import quiz12Data from '../../data/database/quiz12.json';
 import gen2Data from '../../data/database/genQuiz9to12_2.json';
+import gen3Data from '../../data/database/genQuiz9to12_3.json';
 import genQuiz9to12Data from '../../data/database/genQuiz9to12.json';
 import finalExercisesData from '../../data/database/finalExercises.json';
 import midtermQuizzesData from '../../data/database/midtermQuizzes.json';
@@ -177,7 +178,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         exam: quiz12Data,
         questions: quiz12Data.questions || [],
       },
-      ...[genQuiz9to12Data, gen2Data].map((exam) => ({
+      ...[genQuiz9to12Data, gen2Data, gen3Data].map((exam) => ({
         id: exam.id,
         title: exam.title,
         kind: 'sql',

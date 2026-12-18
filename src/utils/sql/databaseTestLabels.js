@@ -12,6 +12,7 @@ export const DATABASE_SET_SHORT_LABELS = Object.freeze({
   'database-quiz-12': 'Quiz 12',
   'database-gen-quiz-9-12': 'Gen 1',
   'database-gen-quiz-9-12-2': 'Gen 2',
+  'database-gen-quiz-9-12-3': 'Gen 3',
   'database-exercise-1': 'Exercise 1',
   'database-exercise-2': 'Exercise 2',
   'database-exercise-3': 'Exercise 3',
