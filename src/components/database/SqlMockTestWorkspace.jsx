@@ -32,7 +32,7 @@ import { LearningAIChat } from '../LearningAIChat';
 import { AiFixReviewBar } from '../AiFixReviewBar';
 import { TerminalNodeAiIcon } from '../icons/TerminalNodeAiIcon';
 import { buildCodeMirrorSchema, buildSqlAiContext } from '../../utils/sql/sqlUiHelpers';
-import { compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
+import { compareSqlResultSequence, compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
 import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
 import { loadDatabaseTestAnswer } from '../../utils/sql/databaseAnswerLoaders';
 import { computeLineDiff } from '../../utils/aiCodeStaging';
@@ -307,7 +307,9 @@ export function SqlMockTestWorkspace({
   };
 
   const isPractice = question?.mode === 'practice';
-  const canCheck = !isPractice && question.keyStatus !== 'unverified-key' && Boolean(question.expectedResultSet);
+  const expectedSequence = question.expectedResultSets;
+  const canCheck = !isPractice && question.keyStatus !== 'unverified-key'
+    && Boolean(expectedSequence?.length || question.expectedResultSet);
   const helpUnlockState = getSqlMockHelpUnlockState(failedCheckCount, canCheck);
   const showHintBlock = helpUnlockState.showHintBlock;
   // Practice (Phụ lục 5 Phần B mục B.4): the reference-answer button is always available,
@@ -340,10 +342,12 @@ export function SqlMockTestWorkspace({
       }
       return;
     }
-    const lastRs = (result.resultSets || []).at(-1) || null;
-    const cmp = compareSqlResultSets(lastRs, question.expectedResultSet, {
-      orderSensitive: Boolean(question.orderSensitive),
-    });
+    const resultSets = result.resultSets || [];
+    const cmp = expectedSequence?.length
+      ? compareSqlResultSequence(resultSets, expectedSequence)
+      : compareSqlResultSets(resultSets.at(-1), question.expectedResultSet, {
+        orderSensitive: Boolean(question.orderSensitive),
+      });
     setVerdictState({ questionId: question.id, verdict: cmp, sql: draftSql });
     if (cmp.pass) {
       onMarkSolved(question.id);
@@ -468,9 +472,13 @@ export function SqlMockTestWorkspace({
             </span>
           )}
           {isSolved && (
-            <span className="zc-db-test-badge is-pass" data-testid="db-test-solved-badge">
+            <span
+              className="zc-db-test-badge is-pass"
+              data-testid="db-test-solved-badge"
+              aria-describedby={question.hasDiscussion ? 'db-test-discussion-note' : undefined}
+            >
               <CheckCircle size={12} />
-              Solved
+              {question.hasDiscussion ? 'SQL Solved' : 'Solved'}
             </span>
           )}
           {ws.loadingDbId && (
@@ -670,6 +678,13 @@ export function SqlMockTestWorkspace({
               {question.promptEn && (
                 <p className="zc-db-prompt-para" data-testid="db-test-prompt-en" style={{ whiteSpace: 'pre-line' }}>
                   <strong className="zc-db-lang-tag">[EN]</strong> {question.promptEn}
+                </p>
+              )}
+              {question.hasDiscussion && (
+                <p id="db-test-discussion-note" className="zc-db-prompt-para" data-testid="db-test-discussion-note">
+                  <strong>Tự luận / Discussion</strong>{' '}
+                  Solved chỉ xác nhận phần SQL. Phần tự luận không được chấm tự động.
+                  {' '}Solved covers the SQL only. The discussion is ungraded.
                 </p>
               )}
 

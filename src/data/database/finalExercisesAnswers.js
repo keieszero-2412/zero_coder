@@ -1,6 +1,5 @@
-// Dynamically imported ONLY after an explicit click on "Xem đáp án tham khảo" in a Practice exercise.
-// Đáp án tham khảo do Claude soạn (không phải đáp án của giảng viên), chép 1:1 từ Phụ lục 5 — Phụ lục Đ
-// (tests/sql/fixtures/final-exercises-reference-sql.json). Không có Expected output nên không phải đáp án chính thức.
+// Dynamically imported when a learner opens the reference answer.
+// Legacy practice answers mirror the Phụ lục Đ fixture. The Exercise 1 pilot adds its revised Q7 below.
 export const FINAL_EXERCISES_ANSWERS = {
   "db-ex1-q01": "SELECT Title, FirstName, MiddleName, LastName, Suffix\nFROM SalesLT.Customer;",
   "db-ex1-q02": "SELECT SalesPerson, CONCAT(Title, ' ', LastName) AS CustomerName, Phone\nFROM SalesLT.Customer;",
@@ -9,6 +8,7 @@ export const FINAL_EXERCISES_ANSWERS = {
   "db-ex1-q05": "SELECT CONCAT_WS(' ', FirstName, MiddleName, LastName) AS CustomerName\nFROM SalesLT.Customer;",
   "db-ex1-q06": "SELECT CustomerID, COALESCE(EmailAddress, Phone) AS PrimaryContact\nFROM SalesLT.Customer;",
   "db-ex1-q07": "SELECT SalesOrderID, OrderDate,\n       CASE WHEN ShipDate IS NULL THEN 'Awaiting Shipment' ELSE 'Shipped' END AS ShippingStatus\nFROM SalesLT.SalesOrderHeader;",
+  "db-ex1-q07-v2": "SELECT SalesOrderID, OrderDate,\n       CASE WHEN ShipDate IS NULL THEN 'Awaiting Shipment' ELSE 'Shipped' END AS ShippingStatus\nFROM SalesLT.SalesOrderHeader;\n\nSELECT CASE WHEN ShipDate IS NULL THEN 'Awaiting Shipment' ELSE 'Shipped' END AS ShippingStatus,\n       COUNT(*) AS OrderCount\nFROM SalesLT.SalesOrderHeader\nGROUP BY CASE WHEN ShipDate IS NULL THEN 'Awaiting Shipment' ELSE 'Shipped' END;",
   "db-ex2-q01": "SELECT ProductAlternateKey, EnglishProductName, Color, ListPrice, StandardCost,\n       ListPrice - StandardCost AS GrossProfit,\n       ROUND((ListPrice - StandardCost) * 100.0 / ListPrice, 2) AS GrossMarginPct\nFROM dbo.DimProduct\nWHERE FinishedGoodsFlag = 1 AND Status = 'Current' AND ListPrice > 1000\nORDER BY GrossMarginPct DESC, EnglishProductName ASC;",
   "db-ex2-q02": "SELECT FirstName, LastName, EmailAddress, YearlyIncome, NumberCarsOwned, EnglishOccupation\nFROM dbo.DimCustomer\nWHERE YearlyIncome >= 100000 AND HouseOwnerFlag = '1' AND NumberCarsOwned >= 2\nORDER BY YearlyIncome DESC, LastName ASC;\n\n-- Câu hỏi thêm\nSELECT COUNT(*) AS Customers\nFROM dbo.DimCustomer\nWHERE YearlyIncome >= 100000 AND HouseOwnerFlag = '1' AND NumberCarsOwned >= 2;",
   "db-ex2-q03": "SELECT EnglishProductName, Color, Size, ListPrice, DealerPrice\nFROM dbo.DimProduct\nWHERE Status = 'Current'\n  AND EnglishProductName LIKE '%Frame%'\n  AND Color IN ('Black', 'Red')\n  AND ListPrice BETWEEN 300 AND 1500\nORDER BY ListPrice DESC;",

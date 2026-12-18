@@ -121,3 +121,29 @@ export function compareSqlResultSets(
 
   return { pass: true, reason: 'Result set matches expected output.' };
 }
+
+export function compareSqlResultSequence(actual, expected) {
+  if (actual.length !== expected.length) {
+    return {
+      pass: false,
+      reason: `Expected ${expected.length} result sets, but received ${actual.length}.`,
+    };
+  }
+
+  for (const [index, target] of expected.entries()) {
+    const result = actual[index];
+    const verdict = result?.truncated
+      ? { pass: false, reason: 'Query output was truncated. Return only the rows requested.' }
+      : compareSqlResultSets(result, target, { orderSensitive: Boolean(target.orderSensitive) });
+    if (!verdict.pass) {
+      return {
+        pass: false,
+        reason: expected.length > 1 ? `Result ${index + 1}: ${verdict.reason}` : verdict.reason,
+      };
+    }
+  }
+  return {
+    pass: true,
+    reason: expected.length > 1 ? 'All result sets match expected output.' : 'Result set matches expected output.',
+  };
+}

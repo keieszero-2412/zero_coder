@@ -885,51 +885,44 @@
         {
           "id": "db-ex1-q01",
           "title": "Exercise 1.1 — Retrieve customer name data",
-          "summary": "Retrieve customer name data: Create a list of all customer contact names that includes the title, first name, middle name (if any), last name, and suffix (if any) of all customers.",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Từ SalesLT.Customer, liệt kê tất cả khách hàng với các cột Title, FirstName, MiddleName, LastName, Suffix theo thứ tự này. Giữ giá trị NULL ở các cột tùy chọn.",
+          "status": "active"
         },
         {
           "id": "db-ex1-q02",
           "title": "Exercise 1.2 — Retrieve customer names and phone numbers",
-          "summary": "Retrieve customer names and phone numbers: Each customer has an assigned salesperson. You must write a query to create a call sheet that lists: The salesperson A column named Custo",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Từ SalesLT.Customer, lập danh sách gọi điện cho tất cả khách hàng. Trả về SalesPerson, CustomerName và Phone. CustomerName ghép Title với LastName, cách nhau một dấu cách nếu có Ti",
+          "status": "active"
         },
         {
           "id": "db-ex1-q03",
           "title": "Exercise 1.3 — Retrieve a list of customer companies",
-          "summary": "Retrieve a list of customer companies: You have been asked to provide a list of all customer companies in the format Customer ID : Company Name - for example, 78: Preferred Bikes.",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Từ SalesLT.Customer, trả về một cột CustomerCompany cho tất cả khách hàng theo mẫu CustomerID: CompanyName, với một dấu cách sau dấu hai chấm. Ví dụ 78: Preferred Bikes.",
+          "status": "active"
         },
         {
           "id": "db-ex1-q04",
           "title": "Exercise 1.4 — Retrieve a list of sales order revisions",
-          "summary": "Retrieve a list of sales order revisions: The SalesLT.SalesOrderHeader table contains records of sales orders. You have been asked to retrieve data for a report that shows: The sal",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Từ SalesLT.SalesOrderHeader, trả về OrderRevision và OrderDate cho tất cả đơn hàng. OrderRevision có dạng SalesOrderNumber (RevisionNumber), ví dụ SO71774 (2). Định dạng OrderDate ",
+          "status": "active"
         },
         {
           "id": "db-ex1-q05",
           "title": "Exercise 1.5 — Retrieve customer contact names with middle names if known",
-          "summary": "Retrieve customer contact names with middle names if known: You have been asked to write a query that returns a list of customer names. The list must consist of a single column in ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Từ SalesLT.Customer, trả về một cột CustomerName cho tất cả khách hàng. Ghép FirstName, MiddleName nếu khác NULL, và LastName. Dùng một dấu cách giữa các phần có mặt.",
+          "status": "active"
         },
         {
           "id": "db-ex1-q06",
           "title": "Exercise 1.6 — Retrieve primary contact details",
-          "summary": "Retrieve primary contact details: Customers may provide Adventure Works with an email address, a phone number, or both. If an email address is available, then it should be used as ",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Từ SalesLT.Customer, trả về CustomerID và PrimaryContact cho tất cả khách hàng. Lấy EmailAddress nếu khác NULL, nếu không lấy Phone. Nếu cả hai đều NULL, giữ NULL.",
+          "status": "active"
         },
         {
-          "id": "db-ex1-q07",
+          "id": "db-ex1-q07-v2",
           "title": "Exercise 1.7 — Retrieve shipping status",
-          "summary": "Retrieve shipping status: You have been asked to create a query that returns a list of sales order IDs and order dates with a column named ShippingStatus that contains the text Shi",
-          "status": "active",
-          "mode": "practice"
+          "summary": "Nộp hai truy vấn theo thứ tự sau trên SalesLT.SalesOrderHeader.",
+          "status": "active"
         }
       ]
     },

@@ -1,5 +1,26 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — Exercise 1 có Check — `PASS` Local/Emulator (2026-12-19)
+
+- **Phạm vi đã duyệt:** 7 bài Exercise 1 trên AdventureWorks LT, có một bài chấm nhiều bảng kết quả. Exercise 2 và 3 giữ nội dung và chế độ Practice. Final giữ 179 mục trong 15 nhóm, với số mục được chấm tăng từ 130 lên 137.
+- **Thiết kế:** Chuẩn hóa đề Việt–Anh, tên cột và ví dụ. Câu 1–6 giữ ID. Câu 7 thêm báo cáo số đơn theo trạng thái, dùng ID `db-ex1-q07-v2` và giữ khóa đáp án cũ. `Check` kiểm tra đúng số bảng theo thứ tự, từ chối bảng bị cắt và chỉ đánh dấu `SQL Solved` khi hai phần đúng. Phần tự luận có chú thích hiển thị trước và sau khi Check. Quiz/Test dùng dạng một bảng cũ, Hint sau 1 lần sai và Show Answer sau 3 lần sai.
+- **Bằng chứng trước khi sửa:** `SELECT 1 AS FirstResult; SELECT 2 AS SecondResult;` trả hai bảng theo đúng thứ tự qua handler `EXECUTE` của worker và phản hồi của hook giữ đủ `resultSets`, kể cả đường gom batch có `USE`. Test pilot đỏ tại ID câu 7 trước triển khai. Giữ nguyên hook, adapter, worker, transpiler, giới hạn Run, Firestore và storage keys.
+- **Impact:** Dùng GitNexus Impact Analysis, index của đúng checkout ở `bf47a6e`, truy vấn bị lỗi vì thiếu `/opt/homebrew/opt/openssl@3/lib/libssl.3.dylib`. Theo phương án source đã duyệt, truy vết `DatabaseTestsView` → `SqlMockTestWorkspace`, harness editor và các test liên quan, cùng hai caller của `useSqlWorkspace` là workspace chấm và `SqlPlaygroundView`. Comparator có một consumer production là workspace chấm. Không dùng đồ thị cũ để kết luận an toàn.
+- **Thay đổi:** `finalExercises.json` chứa đề và dữ liệu chấm Exercise 1, `finalExercisesAnswers.js` chứa đáp án tải lười, `testsIndex.json` sinh lại bằng `node tools/sql/build-tests-index.mjs`. Nhánh so sánh nhiều bảng ở `sqlResultComparator.js` và `SqlMockTestWorkspace.jsx`. Thêm test worker `tests/sql/final-exercise-1.test.mjs`, cập nhật kiểm kê và thêm kịch bản mobile, Check và reload trong E2E hiện có.
+- **Kiểm chứng local:** SHA-256 của SQLite LT khớp manifest. `VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true node --test tests/sql/*.test.mjs tests/ai/ai-service-rules.test.mjs tests/ai/ai-code-staging.test.mjs` đạt **127/127**, gồm 7/7 đáp án và lời giải tương đương, ít nhất hai lời giải sai mỗi bài, cùng ca thiếu/thừa/đảo bảng và kết quả bị cắt. `npm run lint` có **0 lỗi, 230 cảnh báo**. `VITE_APP_ENV=production npm run build` đạt, có cảnh báo kích thước chunk, SQL đáp án pilot chỉ ở chunk `finalExercisesAnswers-*`. `git diff --check`, `node --check tests/sql/sql-playground-e2e.mjs` và kiểm tra config đạt.
+- **Browser E2E:** Preflight của agent bị `EPERM` khi bind localhost. Owner chạy lệnh dưới đây trên Mac và cung cấp log `SQL_PLAYGROUND_E2E: PASS`, gồm `exercise-1-multipart-mobile-and-reload` và ma trận 6 theme × 3 viewport. Suite dùng 4 đối tượng R2 local, Auth/Firestore demo, Vite và Worker local tại `http://127.0.0.1:18787`. Log ghi 0 lỗi HTTP từ SQL Worker, 0 Firestore 409, 0 lỗi console SQL, 0 lỗi trang và 0 request loại B.
+
+  ```zsh
+  cd /Users/zero/Desktop/PROJECT/zero_coder
+  export JAVA_HOME="$HOME/.local/jdk/jdk-21.0.13.1+2/Contents/Home"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  export FIREBASE_CLI_PATH="$(command -v firebase)"
+  WRANGLER_SEND_METRICS=false VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true node tests/sql/sql-playground-e2e.mjs
+  ```
+
+- **Giai đoạn sau:** Sau khi pilot đạt mới làm Exercise 2, sau đó Exercise 3. Ở Exercise 2, dùng ca Q30 DW2020 thật để đo từ lúc chạm Check tới verdict hiển thị trên mobile với 6.865 dòng, ghi thời gian và độ trễ UI sau khi làm nóng dataset. Kiểm tra cả đáp án đủ dòng và đáp án thừa một dòng. Ghi chú `TOP … WITH TIES` cho Exercise 2 câu 5 và `ROLLUP` cho Exercise 3 câu 6 bên cạnh lời giải chạy được trên Playground.
+- **Git và hoàn tác:** Baseline `main` tại `b342f57`, không có thay đổi tracked/staged trước task, giữ nguyên `.claude/worktrees/` có sẵn. Cuối lượt có 8 file tracked sửa và 1 test mới. Chưa commit, push hay deploy. Hoàn tác theo diff của pilot; giữ các bản ghi tiến độ của người học.
+
 ## GĐ-SQL (`OPS-D14` / `OPS-D15`) — Đồng bộ `DATEADD` và `CONVERT` style `21`/`121`/`102` với SQL Server — **`PASS`** (2026-12-18)
 
 - **3 lỗi đã sửa theo hành vi SQL Server (không làm đổi đáp án Quiz / Mock Test / Cheatsheet đã khoá):**

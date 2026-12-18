@@ -47,7 +47,7 @@ function runSqlOnDb(sqlite3, db, rawSql) {
   return { columns, rows };
 }
 
-test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (49 practice), Midterm Quizzes (47 graded + 2 shown-not-graded) match Step 0', () => {
+test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (7 graded + 42 practice), and Midterm Quizzes (47 graded + 2 shown-not-graded)', () => {
   assert.equal(quiz5Data.questions.length, 10);
   assert.equal(quiz5Raw.includes('"referenceSql"'), false, 'quiz5.json must not expose referenceSql');
   for (const q of quiz5Data.questions) {
@@ -59,11 +59,17 @@ test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (49 practice), Midterm
 
   const exCounts = finalExData.sets.map((s) => s.questions.length);
   assert.deepEqual(exCounts, [7, 30, 12], 'Final exercises must match 7 + 30 + 12 = 49');
-  for (const set of finalExData.sets) {
+  for (const [setIndex, set] of finalExData.sets.entries()) {
     for (const q of set.questions) {
-      assert.equal(q.status, 'active', `${q.id} must be active in Practice mode`);
-      assert.equal(q.mode, 'practice', `${q.id} must have mode === practice`);
-      assert.equal(q.keyStatus, 'unverified-key');
+      assert.equal(q.status, 'active', `${q.id} must stay visible`);
+      if (setIndex === 0) {
+        assert.equal(q.mode, undefined);
+        assert.equal(q.keyStatus, 'verified-key');
+        assert.ok(q.expectedResultSets?.length);
+      } else {
+        assert.equal(q.mode, 'practice');
+        assert.equal(q.keyStatus, 'unverified-key');
+      }
     }
   }
 
@@ -574,14 +580,15 @@ function readFinalExercisesFixture() {
   return { bytes, json: JSON.parse(bytes.toString('utf8')) };
 }
 
-test('Phụ lục 5 Phần B (B.2/B.3): 30 Exercise 2 prompts restored verbatim (Context + Requirements, VI/EN), Bài 26–30 on DW2020, other fields untouched', () => {
+test('Phụ lục 5 Phần B (B.2/B.3): Exercise 2 and 3 preserve the approved practice content', () => {
   const baseRaw = execFileSync('git', ['show', `${PART_B_BASE_COMMIT}:src/data/database/finalExercises.json`], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
   });
   const baseData = JSON.parse(baseRaw);
-  const baseQuestions = allFinalExerciseQuestions(baseData);
-  const curQuestions = allFinalExerciseQuestions(finalExData);
+  const inPracticeSets = (q) => q._setId !== 'database-exercise-1';
+  const baseQuestions = allFinalExerciseQuestions(baseData).filter(inPracticeSets);
+  const curQuestions = allFinalExerciseQuestions(finalExData).filter(inPracticeSets);
   assert.deepEqual(curQuestions.map((q) => q.id), baseQuestions.map((q) => q.id), 'Question ids/order must be unchanged');
   assert.deepEqual(
     finalExData.sets.map(({ questions: _questions, ...rest }) => rest),
@@ -622,7 +629,7 @@ test('Phụ lục 5 Phần B (B.2/B.3): 30 Exercise 2 prompts restored verbatim 
         assert.ok(promptVn.length > base.promptVn.length, `${cur.id} must be longer than the truncated baseline`);
       }
     } else {
-      assert.equal(cur.promptVn, base.promptVn, `${cur.id} (Exercise 1/3) promptVn must be unchanged`);
+      assert.equal(cur.promptVn, base.promptVn, `${cur.id} (Exercise 3) promptVn must be unchanged`);
     }
   }
 
@@ -648,24 +655,24 @@ test('Phụ lục 5 Phần B (B.2/B.3): 30 Exercise 2 prompts restored verbatim 
   assert.ok(/\n'Champions' : /.test(ex2.find((q) => q.number === 30).promptVn), 'Bài 30 segment rules must be on their own lines');
 });
 
-test('Phụ lục 5 Phần B (B.4): lazy finalExercisesAnswers module matches the Phụ lục Đ fixture 1:1 (49/49), and finalExercises.json holds no answer SQL', async () => {
+test('Phụ lục 5 Phần B (B.4): the 49 legacy answers match Phụ lục Đ and Exercise 1 adds only its revised Q7', async () => {
   const { bytes, json: fixture } = readFinalExercisesFixture();
   assert.equal(createHash('sha256').update(bytes).digest('hex'), FINAL_EX_FIXTURE_SHA256, 'Fixture must be the exact Phụ lục Đ JSON block');
   const { FINAL_EXERCISES_ANSWERS } = await import('../../src/data/database/finalExercisesAnswers.js');
   const allIds = allFinalExerciseQuestions(finalExData).map((q) => q.id);
   assert.equal(allIds.length, 49);
-  assert.deepEqual(Object.keys(fixture).sort(), [...allIds].sort(), 'Fixture keys must be exactly the 49 Practice ids');
-  assert.equal(Object.keys(FINAL_EXERCISES_ANSWERS).length, 49);
-  assert.deepEqual(Object.keys(FINAL_EXERCISES_ANSWERS).sort(), [...allIds].sort());
-  for (const id of allIds) {
-    assert.strictEqual(FINAL_EXERCISES_ANSWERS[id], fixture[id], `${id} must match the fixture verbatim`);
+  const legacyIds = allIds.map((id) => id === 'db-ex1-q07-v2' ? 'db-ex1-q07' : id);
+  assert.deepEqual(Object.keys(fixture).sort(), legacyIds.sort());
+  assert.deepEqual(Object.keys(FINAL_EXERCISES_ANSWERS).sort(), [...new Set([...allIds, 'db-ex1-q07'])].sort());
+  for (const [id, sql] of Object.entries(fixture)) {
+    assert.strictEqual(FINAL_EXERCISES_ANSWERS[id], sql, `${id} must match the fixture verbatim`);
   }
 
   for (const key of ['"referenceSql"', '"answerSql"', '"solution"', '"answer"', '"sampleAnswer"']) {
     assert.equal(finalExRaw.includes(key), false, `finalExercises.json must not contain ${key}`);
   }
   const collapsedRaw = collapseWs(finalExRaw);
-  for (const [id, sql] of Object.entries(fixture)) {
+  for (const [id, sql] of Object.entries(FINAL_EXERCISES_ANSWERS)) {
     assert.equal(finalExRaw.includes(JSON.stringify(sql).slice(1, -1)), false, `${id} answer leaked verbatim into finalExercises.json`);
     if (sql.split('\n').length >= 3) {
       assert.equal(collapsedRaw.includes(collapseWs(sql)), false, `${id} answer leaked (whitespace-collapsed) into finalExercises.json`);
@@ -739,7 +746,9 @@ test('Phụ lục 5 Phần B (B.7.3): 49 Practice answers run via transpileTsql 
   const KNOWN_TRANSPILER_BUGS = [];
   const MISSING_DATA = ['db-ex2-q19'];
 
-  const questions = allFinalExerciseQuestions(finalExData);
+  const questions = allFinalExerciseQuestions(finalExData).map((q) =>
+    q.id === 'db-ex1-q07-v2' ? { ...q, id: 'db-ex1-q07' } : q
+  );
   const reasonable = [];
   try {
     for (const q of questions) {

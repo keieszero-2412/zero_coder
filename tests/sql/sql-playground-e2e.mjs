@@ -1519,12 +1519,86 @@ async function main() {
     assert.ok(q15EditorAfterReveal.includes('SELECT 3 AS BadQ15;'), 'H3: Revealing/copying Q15 answer must not overwrite editor');
     assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'H3: Revealing/copying Q15 answer must not mark Solved');
 
-    // Verify Final-term Quiz 5 Q1 H3 lazy unlock/reveal/Copy/Solved preservation & Exercise 1 Practice (Run SQL only) badge + USE <db> GO (zero Hint/Answer)
+    // Exercise 1 pilot: a single Check grades both SQL parts, and Run remains exploratory.
+    await page.click('[data-testid="db-test-back-btn"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
+    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 137 Solved/);
+    const openPilotQuestion = async (id) => {
+      await page.click(`[data-testid="db-test-item-${id}"]`);
+      await page.waitForSelector('[data-testid="db-test-check-btn"]:enabled', { timeout: 45000 });
+    };
+    const setPilotSql = async (sql) => {
+      await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
+      await page.keyboard.press(SELECT_ALL_KEY);
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(sql);
+    };
+    const pilotVerdict = page.getByTestId('db-test-check-verdict');
+    const pilotCheck = page.getByTestId('db-test-check-btn');
+    const pilotSolved = page.getByTestId('db-test-solved-badge');
+    const pilotHint = page.getByTestId('db-test-hint-box');
+    const pilotReveal = page.getByTestId('db-test-reveal-answer-btn');
+    const shippingDetails = finalExercisesRefFixture['db-ex1-q07'];
+    const shippingSummary = "SELECT CASE WHEN ShipDate IS NULL THEN 'Awaiting Shipment' ELSE 'Shipped' END AS ShippingStatus, COUNT(*) AS OrderCount FROM SalesLT.SalesOrderHeader GROUP BY CASE WHEN ShipDate IS NULL THEN 'Awaiting Shipment' ELSE 'Shipped' END;";
+    const completeShipping = `${shippingDetails}\n${shippingSummary}`;
+    const originalPilotViewport = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPilotQuestion('db-ex1-q07-v2');
+    assert.match(await page.getByTestId('db-test-discussion-note').innerText(), /Solved chỉ xác nhận phần SQL/);
+    assert.equal(await pilotHint.count(), 0);
+    assert.equal(await pilotReveal.count(), 0);
+    await setPilotSql(completeShipping);
+    await page.getByTestId('db-test-run-btn').click();
+    await page.getByRole('tab', { name: 'Results (2)' }).waitFor();
+    assert.equal(await pilotVerdict.count(), 0);
+    assert.equal(await pilotSolved.count(), 0);
+
+    await setPilotSql(shippingSummary);
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail');
+    assert.match(await pilotVerdict.innerText(), /Expected 2 result sets, but received 1/);
+    await pilotHint.waitFor();
+    assert.equal(await pilotReveal.count(), 0);
+
+    await setPilotSql(`${shippingDetails}\n${shippingSummary.replace('COUNT(*)', 'COUNT(ShipDate)')}`);
+    await pilotCheck.click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="db-test-check-verdict"]')?.textContent.includes('Result 2:'));
+    assert.equal(await pilotSolved.count(), 0);
+    assert.equal(await pilotReveal.count(), 0);
+
+    await setPilotSql(`${shippingSummary}\n${shippingDetails}`);
+    await pilotCheck.click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="db-test-check-verdict"]')?.textContent.includes('Result 1:'));
+    await pilotReveal.waitFor();
+
+    await setPilotSql(completeShipping);
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass');
+    await pilotSolved.waitFor();
+    assert.match(await pilotSolved.innerText(), /SQL Solved/);
+    assert.match(await page.getByTestId('db-test-discussion-note').innerText(), /discussion is ungraded/);
+    assert.equal(practiceAnswerChunkRequests.length, 0, 'Run and Check must not download reference SQL');
+
+    await page.setViewportSize(originalPilotViewport);
+    await page.getByTestId('db-test-back-btn').click();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByTestId('db-test-item-db-ex1-q07-v2').waitFor();
+    await openPilotQuestion('db-ex1-q07-v2');
+    await pilotSolved.waitFor();
+    await pilotReveal.waitFor();
+    await page.getByTestId('db-test-back-btn').click();
+    await openPilotQuestion('db-ex1-q01');
+    await setPilotSql(finalExercisesRefFixture['db-ex1-q01']);
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass');
+    await pilotSolved.waitFor();
+
+    // Exercise 2 stays in Practice, including lazy reference answers and USE <db> GO.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-quiz5-q01"]', { timeout: 10000 });
-    assert.equal(await page.locator('[data-testid="practice-badge-db-ex1-q01"]').isVisible(), true, 'Exercise 1.1 must show Practice (Run SQL only) badge');
+    assert.equal(await page.locator('[data-testid="practice-badge-db-ex2-q21"]').isVisible(), true, 'Exercise 2.21 must show Practice (Run SQL only) badge');
     const finalSolvedBadgeBeforePractice = (await page.locator('[data-testid="db-tests-solved-badge"]').innerText()).trim();
-    await page.click('[data-testid="db-test-item-db-ex1-q01"]');
+    await page.click('[data-testid="db-test-item-db-ex2-q21"]');
     await page.waitForSelector('[data-testid="db-test-practice-badge"]', { timeout: 10000 });
     assert.equal(await page.locator('[data-testid="db-test-check-btn"]').count(), 0, 'Practice exercise must hide Check button');
     assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: Practice exercise must not render Hint block before Run');
@@ -1547,8 +1621,8 @@ async function main() {
 
     // B.4: button persists across reload; click loads the lazy chunk and shows the exact Phụ lục Đ answer; Copy works; editor/Solved untouched
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="db-test-item-db-ex1-q01"]', { timeout: 15000 });
-    await page.click('[data-testid="db-test-item-db-ex1-q01"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-ex2-q21"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-ex2-q21"]');
     await page.waitForSelector('[data-testid="db-test-practice-badge"]', { timeout: 10000 });
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
     assert.equal(practiceAnswerChunkRequests.length, 0, 'B.4: finalExercisesAnswers must not be requested after reload before the click');
@@ -1569,7 +1643,7 @@ async function main() {
     await page.click('[data-testid="ai-fix-reject"]');
     await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { state: 'detached', timeout: 5000 });
     assert.ok(practiceAnswerChunkRequests.length >= 1, 'B.4: clicking the button must request the lazy finalExercisesAnswers module');
-    const practiceExpected = finalExercisesRefFixture['db-ex1-q01'];
+    const practiceExpected = finalExercisesRefFixture['db-ex2-q21'];
     assert.strictEqual(
       await page.locator('[data-testid="db-test-answer-box"] code').textContent(),
       practiceExpected,
@@ -1682,8 +1756,8 @@ async function main() {
 
     // Phase A: switching questions while answer module is loading must not show old question answer on new question
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="db-test-item-db-ex1-q02"]', { timeout: 15000 });
-    await page.click('[data-testid="db-test-item-db-ex1-q02"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-ex2-q01"]', { timeout: 15000 });
+    await page.click('[data-testid="db-test-item-db-ex2-q01"]');
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 10000 });
     let markAnswerReqSeen;
     const answerReqSeen = new Promise((resolve) => { markAnswerReqSeen = resolve; });
@@ -1698,7 +1772,7 @@ async function main() {
     await answerReqSeen;
     await page.click('[data-testid="db-test-next-btn"]');
     await page.waitForFunction(
-      () => document.body.innerText.includes('Exercise 1.3'),
+      () => document.body.innerText.includes('Bài 2 — Danh sách khách hàng mục tiêu'),
       null,
       { timeout: 5000 }
     );
@@ -2236,7 +2310,7 @@ async function main() {
     console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
       isolatedPorts: { auth: ISO_AUTH_PORT, firestore: ISO_FS_PORT, worker: ISO_WORKER_PORT, vite: ISO_VITE_PORT },
       wranglerLocalR2Seeded: seedInfo.uploaded.length,
-      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix'],
+      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload'],
       idbCheck,
       sqlWorker4xx5xxCount: sqlWorker4xx5xx.length,
       firestoreCommit409Count,
