@@ -12,7 +12,7 @@ test('Phase A: registry loads sample answers for Mock Test 1, Quiz 5, and Exerci
     { examId: 'database-quiz-5', questionId: 'db-quiz5-q01', expectedSnippet: 'ORDER BY Color ASC, ListPrice DESC' },
     { examId: 'database-exercise-1', questionId: 'db-ex1-q01', expectedSnippet: 'FROM SalesLT.Customer' },
     { examId: 'database-exercise-2', questionId: 'db-ex2-q01', expectedSnippet: 'FROM dbo.DimProduct' },
-    { examId: 'database-exercise-3', questionId: 'db-ex3-q01', expectedSnippet: 'FROM dbo.DimEmployee' },
+    { examId: 'database-exercise-3', questionId: 'db-ex3-q01-v2', expectedSnippet: 'FROM dbo.DimEmployee' },
   ];
 
   for (const sample of samples) {

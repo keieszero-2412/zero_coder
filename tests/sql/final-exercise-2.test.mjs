@@ -57,7 +57,8 @@ test('Exercise 2: all 30 answers pass full-dataset worker grading and reject wro
   const execute = async (sql, maxRows) => (await send('EXECUTE', { sql, maxRows })).resultSets;
   const grade = (question, results) => compareSqlResultSequence(results, question.expectedResultSets);
   const index = JSON.parse(read('../../src/data/database/testsIndex.json'));
-  assert.equal(index.final.flatMap(({ questions }) => questions).filter((q) => q.mode !== 'practice').length, 167);
+  const indexedExercise = index.final.find(({ id }) => id === exercise.id);
+  assert.equal(indexedExercise.questions.filter((q) => q.mode !== 'practice').length, 30);
 
   let loaded;
   for (const [index, question] of exercise.questions.entries()) {

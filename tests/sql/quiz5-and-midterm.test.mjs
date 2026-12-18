@@ -47,7 +47,7 @@ function runSqlOnDb(sqlite3, db, rawSql) {
   return { columns, rows };
 }
 
-test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (37 graded + 12 practice), and Midterm Quizzes (47 graded + 2 shown-not-graded)', () => {
+test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (49 graded), and Midterm Quizzes (47 graded + 2 shown-not-graded)', () => {
   assert.equal(quiz5Data.questions.length, 10);
   assert.equal(quiz5Raw.includes('"referenceSql"'), false, 'quiz5.json must not expose referenceSql');
   for (const q of quiz5Data.questions) {
@@ -59,17 +59,12 @@ test('Inventory & anti-leak: Quiz 5 (10), Final Exercises (37 graded + 12 practi
 
   const exCounts = finalExData.sets.map((s) => s.questions.length);
   assert.deepEqual(exCounts, [7, 30, 12], 'Final exercises must match 7 + 30 + 12 = 49');
-  for (const [setIndex, set] of finalExData.sets.entries()) {
+  for (const set of finalExData.sets) {
     for (const q of set.questions) {
       assert.equal(q.status, 'active', `${q.id} must stay visible`);
-      if (setIndex < 2) {
-        assert.equal(q.mode, undefined);
-        assert.equal(q.keyStatus, 'verified-key');
-        assert.ok(q.expectedResultSets?.length);
-      } else {
-        assert.equal(q.mode, 'practice');
-        assert.equal(q.keyStatus, 'unverified-key');
-      }
+      assert.equal(q.mode, undefined);
+      assert.equal(q.keyStatus, 'verified-key');
+      assert.ok(q.expectedResultSets?.length);
     }
   }
 
@@ -580,13 +575,18 @@ function readFinalExercisesFixture() {
   return { bytes, json: JSON.parse(bytes.toString('utf8')) };
 }
 
-test('Exercise 2 keeps course requirements and Exercise 3 preserves the approved practice content', () => {
+test('Exercises 1 and 2 preserve their approved graded content and the Exercise 2 course requirements', () => {
   const pilotBase = JSON.parse(execFileSync('git', ['show', '6cc6b79:src/data/database/finalExercises.json'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
   }));
   assert.deepEqual(finalExData.sets[0], pilotBase.sets[0]);
-  assert.deepEqual(finalExData.sets[2], pilotBase.sets[2]);
+  const exercise2Checkpoint = JSON.parse(execFileSync('git', ['show', 'db91622:src/data/database/finalExercises.json'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 4 * 1024 * 1024,
+  }));
+  assert.deepEqual(finalExData.sets[1], exercise2Checkpoint.sets[1]);
   const legacy = JSON.parse(execFileSync('git', ['show', `${PART_B_BASE_COMMIT}:src/data/database/finalExercises.json`], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
