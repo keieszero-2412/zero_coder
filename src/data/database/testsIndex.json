@@ -679,63 +679,63 @@
       "sourceKey": "genQuiz9to12_4.json",
       "questions": [
         {
-          "id": "db-gen912-4-q01",
+          "id": "db-gen912-4-q01-r2",
           "title": "Gen 4 · Question 1",
-          "summary": "Tìm khách hàng có địa chỉ loại Shipping và hiển thị thành phố, mã bưu chính. Trả về CustomerID, City, PostalCode. Sắp xếp theo City, CustomerID, lấy 5 dòng đầu.",
+          "summary": "Lấy ProductID, ProductNumber, StandardCost từ Product với điều kiện StandardCost BETWEEN 100 AND 300. Sắp xếp theo StandardCost giảm dần, ProductID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q02",
+          "id": "db-gen912-4-q02-r2",
           "title": "Gen 4 · Question 2",
-          "summary": "Dùng CTE đếm số khách hàng theo nhân viên bán hàng rồi chỉ giữ người phụ trách trên 50 khách. Trả về SalesPerson, Clients. Sắp xếp theo Clients DESC, SalesPerson, lấy 5 dòng đầu.",
+          "summary": "Lấy ProductCategoryID, Name từ ProductCategory với điều kiện ParentProductCategoryID IS NOT NULL. Sắp xếp theo ParentProductCategoryID, ProductCategoryID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q03",
+          "id": "db-gen912-4-q03-r2",
           "title": "Gen 4 · Question 3",
-          "summary": "Nối khách hàng và đơn hàng để tính tổng tiền hàng chưa gồm thuế và cước theo nhân viên. Chỉ lấy người có ít nhất 2 đơn. Trả về SalesPerson, OrdersPlaced, Sales. Sắp xếp theo Sales ",
+          "summary": "Nối Product với ProductCategory. Lấy Name của danh mục (CategoryName), ProductNumber, Size với điều kiện Size IS NOT NULL AND ListPrice < 100. Sắp xếp theo CategoryName, ProductID,",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q04",
+          "id": "db-gen912-4-q04-r2",
           "title": "Gen 4 · Question 4",
-          "summary": "Đánh số khách hàng bằng ROW_NUMBER trong từng nhóm cùng họ theo tên rồi mã khách hàng tăng dần. Trả về CustomerID, LastName, FirstName, SequenceNo. Sắp xếp theo SequenceNo DESC, Cu",
+          "summary": "Nối ProductModel với ProductModelProductDescription. Lấy Name của mẫu (ModelName), ProductDescriptionID với điều kiện Culture LIKE 'fr%'. Sắp xếp theo ProductModel.ProductModelID, ",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q05",
+          "id": "db-gen912-4-q05-r2",
           "title": "Gen 4 · Question 5",
-          "summary": "Dùng LEFT JOIN tìm khách hàng chưa có đơn hàng và có tên bắt đầu bằng A. Trả về CustomerID, FirstName, LastName. Sắp xếp theo LastName, CustomerID, lấy 5 dòng đầu.",
+          "summary": "Nhóm Product theo Size sau khi lọc Size IS NOT NULL. Lấy Size, MIN(ListPrice) với tên LowPrice, MAX(ListPrice) với tên HighPrice. Sắp xếp theo HighPrice giảm dần, Size, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q06",
+          "id": "db-gen912-4-q06-r2",
           "title": "Gen 4 · Question 6",
-          "summary": "Dùng CTE tìm khách có từ hai địa chỉ khác nhau rồi nối lấy tên công ty. Trả về CustomerID, CompanyName, Locations. Sắp xếp theo Locations DESC, CustomerID, lấy 5 dòng đầu.",
+          "summary": "Nhóm Product theo ProductModelID sau khi lọc ProductModelID IS NOT NULL. Lấy ProductModelID, COUNT(*) với tên Items, ROUND(AVG(StandardCost), 2) với tên MeanCost. Chỉ giữ nhóm có C",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q07",
+          "id": "db-gen912-4-q07-r2",
           "title": "Gen 4 · Question 7",
-          "summary": "Dùng hàm cửa sổ đếm số khách có cùng tên riêng với từng khách hàng, tính cả chính họ. Trả về CustomerID, FirstName, SameName. Sắp xếp theo SameName DESC, CustomerID, lấy 5 dòng đầu",
+          "summary": "Tạo CTE BlueSizes gồm sản phẩm có Color = 'Blue' và Size khác NULL trong Product. Lấy ProductNumber, Size. Sắp xếp theo Size, ProductID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q08",
+          "id": "db-gen912-4-q08-r2",
           "title": "Gen 4 · Question 8",
-          "summary": "Tính số khách hàng khác nhau có văn phòng chính tại mỗi bang hoặc tỉnh, chỉ lấy nơi có ít nhất 5 khách. Trả về StateProvince, Offices. Sắp xếp theo Offices DESC, StateProvince, lấy",
+          "summary": "Tạo CTE SizesByModel từ Product. Với mỗi ProductModelID, đếm số sản phẩm có Size khác NULL và đặt tên là SizedItems. Giữ mẫu có ít nhất 2 sản phẩm như vậy. Nối với ProductModel. Lấ",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q09",
+          "id": "db-gen912-4-q09-r2",
           "title": "Gen 4 · Question 9",
-          "summary": "Dùng CTE và ROW_NUMBER tìm đơn có thuế cao nhất của mỗi nhân viên bán hàng, ưu tiên mã đơn nhỏ hơn nếu bằng nhau. Trả về SalesPerson, SalesOrderID, TaxAmt. Sắp xếp theo TaxAmt DESC",
+          "summary": "Lấy ProductID, ProductModelID, Weight và MAX(Weight) OVER (PARTITION BY ProductModelID) với tên MaxWeight từ Product với điều kiện Weight IS NOT NULL AND ProductModelID IS NOT NULL",
           "isBonus": false
         },
         {
-          "id": "db-gen912-4-q10",
+          "id": "db-gen912-4-q10-r2",
           "title": "Gen 4 · Question 10",
-          "summary": "Tính tỷ trọng phần trăm TotalDue của từng đơn trong doanh số của nhân viên phụ trách bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesPerson, SalesOrderID, SharePct. Sắp xếp theo Sh",
+          "summary": "Tạo CTE BySize tính MAX(Weight) là PeakWeight theo Size trong Product. Bỏ dòng có Size hoặc Weight NULL. Lấy Size, PeakWeight và hạng DENSE_RANK theo PeakWeight giảm dần là SizeRan",
           "isBonus": false
         }
       ]

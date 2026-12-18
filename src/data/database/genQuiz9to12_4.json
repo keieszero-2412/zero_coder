@@ -8,30 +8,27 @@
   "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
   "questions": [
     {
-      "id": "db-gen912-4-q01",
+      "id": "db-gen912-4-q01-r2",
       "number": 1,
       "title": "Gen 4 · Question 1",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Tìm khách hàng có địa chỉ loại Shipping và hiển thị thành phố, mã bưu chính. Trả về CustomerID, City, PostalCode. Sắp xếp theo City, CustomerID, lấy 5 dòng đầu.",
-      "promptVn": "Tìm khách hàng có địa chỉ loại Shipping và hiển thị thành phố, mã bưu chính. Trả về CustomerID, City, PostalCode. Sắp xếp theo City, CustomerID, lấy 5 dòng đầu.",
-      "promptEn": "Find customers with a Shipping address and show the city and postal code. Return CustomerID, City, PostalCode. Order by City, CustomerID and take the first 5 rows.",
+      "summary": "Lấy ProductID, ProductNumber, StandardCost từ Product với điều kiện StandardCost BETWEEN 100 AND 300. Sắp xếp theo StandardCost giảm dần, ProductID, giới hạn 5.",
+      "promptVn": "Lấy ProductID, ProductNumber, StandardCost từ Product với điều kiện StandardCost BETWEEN 100 AND 300. Sắp xếp theo StandardCost giảm dần, ProductID, giới hạn 5.",
+      "promptEn": "Select ProductID, ProductNumber, StandardCost from Product where StandardCost BETWEEN 100 AND 300. Order by StandardCost DESC, ProductID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.CustomerAddress",
-            "SalesLT.Address"
+            "SalesLT.Product"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "CustomerID",
-            "AddressID",
-            "AddressType",
-            "City",
-            "PostalCode"
+            "ProductID",
+            "ProductNumber",
+            "StandardCost"
           ]
         }
       ],
@@ -39,35 +36,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "CustomerID",
-            "City",
-            "PostalCode"
+            "ProductID",
+            "ProductNumber",
+            "StandardCost"
           ],
           "rows": [
             [
-              29772,
-              "Austin",
-              "78701"
+              989,
+              "BK-M18B-40",
+              294.5797
             ],
             [
-              29559,
-              "Bellevue",
-              "98004"
+              990,
+              "BK-M18B-42",
+              294.5797
             ],
             [
-              29545,
-              "Bothell",
-              "98011"
+              991,
+              "BK-M18B-44",
+              294.5797
             ],
             [
-              30018,
-              "Bothell",
-              "98011"
+              992,
+              "BK-M18B-48",
+              294.5797
             ],
             [
-              29954,
-              "Dallas",
-              "75201"
+              993,
+              "BK-M18B-52",
+              294.5797
             ]
           ]
         }
@@ -77,60 +74,62 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "CustomerID",
-          "City",
-          "PostalCode"
+          "ProductID",
+          "ProductNumber",
+          "StandardCost"
         ],
         "rows": [
           [
-            29772,
-            "Austin",
-            "78701"
+            989,
+            "BK-M18B-40",
+            294.5797
           ],
           [
-            29559,
-            "Bellevue",
-            "98004"
+            990,
+            "BK-M18B-42",
+            294.5797
           ],
           [
-            29545,
-            "Bothell",
-            "98011"
+            991,
+            "BK-M18B-44",
+            294.5797
           ],
           [
-            30018,
-            "Bothell",
-            "98011"
+            992,
+            "BK-M18B-48",
+            294.5797
           ],
           [
-            29954,
-            "Dallas",
-            "75201"
+            993,
+            "BK-M18B-52",
+            294.5797
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q02",
+      "id": "db-gen912-4-q02-r2",
       "number": 2,
       "title": "Gen 4 · Question 2",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng CTE đếm số khách hàng theo nhân viên bán hàng rồi chỉ giữ người phụ trách trên 50 khách. Trả về SalesPerson, Clients. Sắp xếp theo Clients DESC, SalesPerson, lấy 5 dòng đầu.",
-      "promptVn": "Dùng CTE đếm số khách hàng theo nhân viên bán hàng rồi chỉ giữ người phụ trách trên 50 khách. Trả về SalesPerson, Clients. Sắp xếp theo Clients DESC, SalesPerson, lấy 5 dòng đầu.",
-      "promptEn": "Use a CTE to count customers per salesperson and keep those with more than 50 customers. Return SalesPerson, Clients. Order by Clients DESC, SalesPerson and take the first 5 rows.",
+      "summary": "Lấy ProductCategoryID, Name từ ProductCategory với điều kiện ParentProductCategoryID IS NOT NULL. Sắp xếp theo ParentProductCategoryID, ProductCategoryID, giới hạn 5.",
+      "promptVn": "Lấy ProductCategoryID, Name từ ProductCategory với điều kiện ParentProductCategoryID IS NOT NULL. Sắp xếp theo ParentProductCategoryID, ProductCategoryID, giới hạn 5.",
+      "promptEn": "Select ProductCategoryID, Name from ProductCategory where ParentProductCategoryID IS NOT NULL. Order by ParentProductCategoryID, ProductCategoryID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.Customer"
+            "SalesLT.ProductCategory"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesPerson"
+            "ProductCategoryID",
+            "Name",
+            "ParentProductCategoryID"
           ]
         }
       ],
@@ -138,29 +137,29 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesPerson",
-            "Clients"
+            "ProductCategoryID",
+            "Name"
           ],
           "rows": [
             [
-              "adventure-works\\shu0",
-              151
+              5,
+              "Mountain Bikes"
             ],
             [
-              "adventure-works\\jillian0",
-              148
+              6,
+              "Road Bikes"
             ],
             [
-              "adventure-works\\josé1",
-              142
+              7,
+              "Touring Bikes"
             ],
             [
-              "adventure-works\\garrett1",
-              78
+              8,
+              "Handlebars"
             ],
             [
-              "adventure-works\\jae0",
-              78
+              9,
+              "Bottom Brackets"
             ]
           ]
         }
@@ -170,57 +169,60 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesPerson",
-          "Clients"
+          "ProductCategoryID",
+          "Name"
         ],
         "rows": [
           [
-            "adventure-works\\shu0",
-            151
+            5,
+            "Mountain Bikes"
           ],
           [
-            "adventure-works\\jillian0",
-            148
+            6,
+            "Road Bikes"
           ],
           [
-            "adventure-works\\josé1",
-            142
+            7,
+            "Touring Bikes"
           ],
           [
-            "adventure-works\\garrett1",
-            78
+            8,
+            "Handlebars"
           ],
           [
-            "adventure-works\\jae0",
-            78
+            9,
+            "Bottom Brackets"
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q03",
+      "id": "db-gen912-4-q03-r2",
       "number": 3,
       "title": "Gen 4 · Question 3",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Nối khách hàng và đơn hàng để tính tổng tiền hàng chưa gồm thuế và cước theo nhân viên. Chỉ lấy người có ít nhất 2 đơn. Trả về SalesPerson, OrdersPlaced, Sales. Sắp xếp theo Sales DESC, SalesPerson, lấy 5 dòng đầu.",
-      "promptVn": "Nối khách hàng và đơn hàng để tính tổng tiền hàng chưa gồm thuế và cước theo nhân viên. Chỉ lấy người có ít nhất 2 đơn. Trả về SalesPerson, OrdersPlaced, Sales. Sắp xếp theo Sales DESC, SalesPerson, lấy 5 dòng đầu.",
-      "promptEn": "Join customers and orders to sum subtotals by salesperson. Keep salespeople with at least two orders. Return SalesPerson, OrdersPlaced, Sales. Order by Sales DESC, SalesPerson and take the first 5 rows.",
+      "summary": "Nối Product với ProductCategory. Lấy Name của danh mục (CategoryName), ProductNumber, Size với điều kiện Size IS NOT NULL AND ListPrice < 100. Sắp xếp theo CategoryName, ProductID, giới hạn 5.",
+      "promptVn": "Nối Product với ProductCategory. Lấy Name của danh mục (CategoryName), ProductNumber, Size với điều kiện Size IS NOT NULL AND ListPrice < 100. Sắp xếp theo CategoryName, ProductID, giới hạn 5.",
+      "promptEn": "JOIN Product and ProductCategory. Select category Name (as CategoryName), ProductNumber, Size where Size IS NOT NULL AND ListPrice < 100. Order by CategoryName, ProductID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderHeader",
-            "SalesLT.Customer"
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "CustomerID",
-            "SubTotal",
-            "SalesPerson"
+            "Name",
+            "ProductNumber",
+            "Size",
+            "ProductCategoryID",
+            "ListPrice",
+            "ProductID"
           ]
         }
       ],
@@ -228,25 +230,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesPerson",
-            "OrdersPlaced",
-            "Sales"
+            "CategoryName",
+            "ProductNumber",
+            "Size"
           ],
           "rows": [
             [
-              "adventure-works\\jae0",
-              14,
-              518096.43
+              "Bib-Shorts",
+              "SB-M891-S",
+              "S"
             ],
             [
-              "adventure-works\\linda3",
-              9,
-              209219.83
+              "Bib-Shorts",
+              "SB-M891-M",
+              "M"
             ],
             [
-              "adventure-works\\shu0",
-              9,
-              138116.85
+              "Bib-Shorts",
+              "SB-M891-L",
+              "L"
+            ],
+            [
+              "Gloves",
+              "GL-H102-S",
+              "S"
+            ],
+            [
+              "Gloves",
+              "GL-H102-M",
+              "M"
             ]
           ]
         }
@@ -256,52 +268,64 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesPerson",
-          "OrdersPlaced",
-          "Sales"
+          "CategoryName",
+          "ProductNumber",
+          "Size"
         ],
         "rows": [
           [
-            "adventure-works\\jae0",
-            14,
-            518096.43
+            "Bib-Shorts",
+            "SB-M891-S",
+            "S"
           ],
           [
-            "adventure-works\\linda3",
-            9,
-            209219.83
+            "Bib-Shorts",
+            "SB-M891-M",
+            "M"
           ],
           [
-            "adventure-works\\shu0",
-            9,
-            138116.85
+            "Bib-Shorts",
+            "SB-M891-L",
+            "L"
+          ],
+          [
+            "Gloves",
+            "GL-H102-S",
+            "S"
+          ],
+          [
+            "Gloves",
+            "GL-H102-M",
+            "M"
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q04",
+      "id": "db-gen912-4-q04-r2",
       "number": 4,
       "title": "Gen 4 · Question 4",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Đánh số khách hàng bằng ROW_NUMBER trong từng nhóm cùng họ theo tên rồi mã khách hàng tăng dần. Trả về CustomerID, LastName, FirstName, SequenceNo. Sắp xếp theo SequenceNo DESC, CustomerID, lấy 5 dòng đầu.",
-      "promptVn": "Đánh số khách hàng bằng ROW_NUMBER trong từng nhóm cùng họ theo tên rồi mã khách hàng tăng dần. Trả về CustomerID, LastName, FirstName, SequenceNo. Sắp xếp theo SequenceNo DESC, CustomerID, lấy 5 dòng đầu.",
-      "promptEn": "Number customers using ROW_NUMBER within each last name by first name then customer ID. Return CustomerID, LastName, FirstName, SequenceNo. Order by SequenceNo DESC, CustomerID and take the first 5 rows.",
+      "summary": "Nối ProductModel với ProductModelProductDescription. Lấy Name của mẫu (ModelName), ProductDescriptionID với điều kiện Culture LIKE 'fr%'. Sắp xếp theo ProductModel.ProductModelID, ProductDescriptionID, giới hạn 5.",
+      "promptVn": "Nối ProductModel với ProductModelProductDescription. Lấy Name của mẫu (ModelName), ProductDescriptionID với điều kiện Culture LIKE 'fr%'. Sắp xếp theo ProductModel.ProductModelID, ProductDescriptionID, giới hạn 5.",
+      "promptEn": "JOIN ProductModel and ProductModelProductDescription. Select model Name (as ModelName), ProductDescriptionID where Culture LIKE 'fr%'. Order by ProductModel.ProductModelID, ProductDescriptionID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.Customer"
+            "SalesLT.ProductModel",
+            "SalesLT.ProductModelProductDescription"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "CustomerID",
-            "FirstName",
-            "LastName"
+            "Name",
+            "ProductDescriptionID",
+            "ProductModelID",
+            "Culture"
           ]
         }
       ],
@@ -309,41 +333,29 @@
         {
           "caption": "Test 1",
           "columns": [
-            "CustomerID",
-            "LastName",
-            "FirstName",
-            "SequenceNo"
+            "ModelName",
+            "ProductDescriptionID"
           ],
           "rows": [
             [
-              30018,
-              "Miller",
-              "Virginia",
-              10
+              "Classic Vest",
+              1589
             ],
             [
-              325,
-              "Miller",
-              "Virginia",
-              9
+              "Cycling Cap",
+              1598
             ],
             [
-              29885,
-              "Johnson",
-              "David",
-              8
+              "Full-Finger Gloves",
+              1586
             ],
             [
-              30019,
-              "Miller",
-              "Matthew",
-              8
+              "Half-Finger Gloves",
+              1585
             ],
             [
-              218,
-              "Johnson",
-              "David",
-              7
+              "HL Mountain Frame",
+              1605
             ]
           ]
         }
@@ -353,70 +365,55 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "CustomerID",
-          "LastName",
-          "FirstName",
-          "SequenceNo"
+          "ModelName",
+          "ProductDescriptionID"
         ],
         "rows": [
           [
-            30018,
-            "Miller",
-            "Virginia",
-            10
+            "Classic Vest",
+            1589
           ],
           [
-            325,
-            "Miller",
-            "Virginia",
-            9
+            "Cycling Cap",
+            1598
           ],
           [
-            29885,
-            "Johnson",
-            "David",
-            8
+            "Full-Finger Gloves",
+            1586
           ],
           [
-            30019,
-            "Miller",
-            "Matthew",
-            8
+            "Half-Finger Gloves",
+            1585
           ],
           [
-            218,
-            "Johnson",
-            "David",
-            7
+            "HL Mountain Frame",
+            1605
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q05",
+      "id": "db-gen912-4-q05-r2",
       "number": 5,
       "title": "Gen 4 · Question 5",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng LEFT JOIN tìm khách hàng chưa có đơn hàng và có tên bắt đầu bằng A. Trả về CustomerID, FirstName, LastName. Sắp xếp theo LastName, CustomerID, lấy 5 dòng đầu.",
-      "promptVn": "Dùng LEFT JOIN tìm khách hàng chưa có đơn hàng và có tên bắt đầu bằng A. Trả về CustomerID, FirstName, LastName. Sắp xếp theo LastName, CustomerID, lấy 5 dòng đầu.",
-      "promptEn": "Use a LEFT JOIN to find customers without orders whose first name starts with A. Return CustomerID, FirstName, LastName. Order by LastName, CustomerID and take the first 5 rows.",
+      "summary": "Nhóm Product theo Size sau khi lọc Size IS NOT NULL. Lấy Size, MIN(ListPrice) với tên LowPrice, MAX(ListPrice) với tên HighPrice. Sắp xếp theo HighPrice giảm dần, Size, giới hạn 5.",
+      "promptVn": "Nhóm Product theo Size sau khi lọc Size IS NOT NULL. Lấy Size, MIN(ListPrice) với tên LowPrice, MAX(ListPrice) với tên HighPrice. Sắp xếp theo HighPrice giảm dần, Size, giới hạn 5.",
+      "promptEn": "Group Product by Size where Size IS NOT NULL. Show Size, MIN(ListPrice) AS LowPrice, MAX(ListPrice) AS HighPrice. Order by HighPrice DESC, Size. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.Customer",
-            "SalesLT.SalesOrderHeader"
+            "SalesLT.Product"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "CustomerID",
-            "FirstName",
-            "LastName",
-            "SalesOrderID"
+            "Size",
+            "ListPrice"
           ]
         }
       ],
@@ -424,35 +421,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "CustomerID",
-            "FirstName",
-            "LastName"
+            "Size",
+            "LowPrice",
+            "HighPrice"
           ],
           "rows": [
             [
-              497,
-              "Amy",
-              "Alberts"
+              "44",
+              249.79,
+              3578.27
             ],
             [
-              29499,
-              "Amy",
-              "Alberts"
+              "48",
+              249.79,
+              3578.27
             ],
             [
-              294,
-              "Alberto",
-              "Baltazar"
+              "52",
+              249.79,
+              3578.27
             ],
             [
-              416,
-              "Angela",
-              "Barbariol"
+              "56",
+              1431.5,
+              3578.27
             ],
             [
-              318,
-              "Ann",
-              "Beebe"
+              "62",
+              333.42,
+              3578.27
             ]
           ]
         }
@@ -462,63 +459,61 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "CustomerID",
-          "FirstName",
-          "LastName"
+          "Size",
+          "LowPrice",
+          "HighPrice"
         ],
         "rows": [
           [
-            497,
-            "Amy",
-            "Alberts"
+            "44",
+            249.79,
+            3578.27
           ],
           [
-            29499,
-            "Amy",
-            "Alberts"
+            "48",
+            249.79,
+            3578.27
           ],
           [
-            294,
-            "Alberto",
-            "Baltazar"
+            "52",
+            249.79,
+            3578.27
           ],
           [
-            416,
-            "Angela",
-            "Barbariol"
+            "56",
+            1431.5,
+            3578.27
           ],
           [
-            318,
-            "Ann",
-            "Beebe"
+            "62",
+            333.42,
+            3578.27
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q06",
+      "id": "db-gen912-4-q06-r2",
       "number": 6,
       "title": "Gen 4 · Question 6",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng CTE tìm khách có từ hai địa chỉ khác nhau rồi nối lấy tên công ty. Trả về CustomerID, CompanyName, Locations. Sắp xếp theo Locations DESC, CustomerID, lấy 5 dòng đầu.",
-      "promptVn": "Dùng CTE tìm khách có từ hai địa chỉ khác nhau rồi nối lấy tên công ty. Trả về CustomerID, CompanyName, Locations. Sắp xếp theo Locations DESC, CustomerID, lấy 5 dòng đầu.",
-      "promptEn": "Use a CTE to find customers with at least two distinct addresses and join to show company names. Return CustomerID, CompanyName, Locations. Order by Locations DESC, CustomerID and take the first 5 rows.",
+      "summary": "Nhóm Product theo ProductModelID sau khi lọc ProductModelID IS NOT NULL. Lấy ProductModelID, COUNT(*) với tên Items, ROUND(AVG(StandardCost), 2) với tên MeanCost. Chỉ giữ nhóm có COUNT(*) >= 3. Sắp xếp theo MeanCost giảm dần, ProductModelID, giới hạn 5.",
+      "promptVn": "Nhóm Product theo ProductModelID sau khi lọc ProductModelID IS NOT NULL. Lấy ProductModelID, COUNT(*) với tên Items, ROUND(AVG(StandardCost), 2) với tên MeanCost. Chỉ giữ nhóm có COUNT(*) >= 3. Sắp xếp theo MeanCost giảm dần, ProductModelID, giới hạn 5.",
+      "promptEn": "Group Product by ProductModelID where ProductModelID IS NOT NULL. Show ProductModelID, COUNT(*) AS Items, ROUND(AVG(StandardCost), 2) AS MeanCost. Keep groups with COUNT(*) >= 3. Order by MeanCost DESC, ProductModelID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.CustomerAddress",
-            "SalesLT.Customer"
+            "SalesLT.Product"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "CustomerID",
-            "AddressID",
-            "CompanyName"
+            "ProductModelID",
+            "StandardCost"
           ]
         }
       ],
@@ -526,35 +521,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "CustomerID",
-            "CompanyName",
-            "Locations"
+            "ProductModelID",
+            "Items",
+            "MeanCost"
           ],
           "rows": [
             [
-              29503,
-              "Family's Favorite Bike Shop",
-              2
+              25,
+              5,
+              2171.29
             ],
             [
-              29545,
-              "Center Cycle Shop",
-              2
+              19,
+              8,
+              1905.12
             ],
             [
-              29559,
-              "Safe Cycles Shop",
-              2
+              26,
+              8,
+              1541.39
             ],
             [
-              29772,
-              "Modular Cycle Systems",
-              2
+              34,
+              8,
+              1481.94
             ],
             [
-              29816,
-              "Progressive Sports",
-              2
+              20,
+              6,
+              1258.8
             ]
           ]
         }
@@ -564,61 +559,63 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "CustomerID",
-          "CompanyName",
-          "Locations"
+          "ProductModelID",
+          "Items",
+          "MeanCost"
         ],
         "rows": [
           [
-            29503,
-            "Family's Favorite Bike Shop",
-            2
+            25,
+            5,
+            2171.29
           ],
           [
-            29545,
-            "Center Cycle Shop",
-            2
+            19,
+            8,
+            1905.12
           ],
           [
-            29559,
-            "Safe Cycles Shop",
-            2
+            26,
+            8,
+            1541.39
           ],
           [
-            29772,
-            "Modular Cycle Systems",
-            2
+            34,
+            8,
+            1481.94
           ],
           [
-            29816,
-            "Progressive Sports",
-            2
+            20,
+            6,
+            1258.8
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q07",
+      "id": "db-gen912-4-q07-r2",
       "number": 7,
       "title": "Gen 4 · Question 7",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng hàm cửa sổ đếm số khách có cùng tên riêng với từng khách hàng, tính cả chính họ. Trả về CustomerID, FirstName, SameName. Sắp xếp theo SameName DESC, CustomerID, lấy 5 dòng đầu.",
-      "promptVn": "Dùng hàm cửa sổ đếm số khách có cùng tên riêng với từng khách hàng, tính cả chính họ. Trả về CustomerID, FirstName, SameName. Sắp xếp theo SameName DESC, CustomerID, lấy 5 dòng đầu.",
-      "promptEn": "Use a window function to count customers sharing each customer’s first name, including themselves. Return CustomerID, FirstName, SameName. Order by SameName DESC, CustomerID and take the first 5 rows.",
+      "summary": "Tạo CTE BlueSizes gồm sản phẩm có Color = 'Blue' và Size khác NULL trong Product. Lấy ProductNumber, Size. Sắp xếp theo Size, ProductID, giới hạn 5.",
+      "promptVn": "Tạo CTE BlueSizes gồm sản phẩm có Color = 'Blue' và Size khác NULL trong Product. Lấy ProductNumber, Size. Sắp xếp theo Size, ProductID, giới hạn 5.",
+      "promptEn": "Create CTE BlueSizes for blue products with non-NULL Size in Product. Show ProductNumber, Size. Order by Size, ProductID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.Customer"
+            "SalesLT.Product"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "CustomerID",
-            "FirstName"
+            "ProductID",
+            "ProductNumber",
+            "Size",
+            "Color"
           ]
         }
       ],
@@ -626,35 +623,29 @@
         {
           "caption": "Test 1",
           "columns": [
-            "CustomerID",
-            "FirstName",
-            "SameName"
+            "ProductNumber",
+            "Size"
           ],
           "rows": [
             [
-              209,
-              "Robert",
-              22
+              "FR-T67U-44",
+              "44"
             ],
             [
-              220,
-              "Robert",
-              22
+              "BK-T18U-44",
+              "44"
             ],
             [
-              254,
-              "Robert",
-              22
+              "FR-T98U-46",
+              "46"
             ],
             [
-              288,
-              "Robert",
-              22
+              "BK-T79U-46",
+              "46"
             ],
             [
-              298,
-              "Robert",
-              22
+              "BK-T44U-46",
+              "46"
             ]
           ]
         }
@@ -664,64 +655,57 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "CustomerID",
-          "FirstName",
-          "SameName"
+          "ProductNumber",
+          "Size"
         ],
         "rows": [
           [
-            209,
-            "Robert",
-            22
+            "FR-T67U-44",
+            "44"
           ],
           [
-            220,
-            "Robert",
-            22
+            "BK-T18U-44",
+            "44"
           ],
           [
-            254,
-            "Robert",
-            22
+            "FR-T98U-46",
+            "46"
           ],
           [
-            288,
-            "Robert",
-            22
+            "BK-T79U-46",
+            "46"
           ],
           [
-            298,
-            "Robert",
-            22
+            "BK-T44U-46",
+            "46"
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q08",
+      "id": "db-gen912-4-q08-r2",
       "number": 8,
       "title": "Gen 4 · Question 8",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Tính số khách hàng khác nhau có văn phòng chính tại mỗi bang hoặc tỉnh, chỉ lấy nơi có ít nhất 5 khách. Trả về StateProvince, Offices. Sắp xếp theo Offices DESC, StateProvince, lấy 5 dòng đầu.",
-      "promptVn": "Tính số khách hàng khác nhau có văn phòng chính tại mỗi bang hoặc tỉnh, chỉ lấy nơi có ít nhất 5 khách. Trả về StateProvince, Offices. Sắp xếp theo Offices DESC, StateProvince, lấy 5 dòng đầu.",
-      "promptEn": "Count distinct customers with a main office per state or province, keeping regions with at least 5 customers. Return StateProvince, Offices. Order by Offices DESC, StateProvince and take the first 5 rows.",
+      "summary": "Tạo CTE SizesByModel từ Product. Với mỗi ProductModelID, đếm số sản phẩm có Size khác NULL và đặt tên là SizedItems. Giữ mẫu có ít nhất 2 sản phẩm như vậy. Nối với ProductModel. Lấy Name (ModelName), SizedItems. Sắp xếp theo SizedItems giảm dần, ProductModel.ProductModelID, giới hạn 5.",
+      "promptVn": "Tạo CTE SizesByModel từ Product. Với mỗi ProductModelID, đếm số sản phẩm có Size khác NULL và đặt tên là SizedItems. Giữ mẫu có ít nhất 2 sản phẩm như vậy. Nối với ProductModel. Lấy Name (ModelName), SizedItems. Sắp xếp theo SizedItems giảm dần, ProductModel.ProductModelID, giới hạn 5.",
+      "promptEn": "Create CTE SizesByModel. Count products with a non-NULL Size per ProductModelID in Product as SizedItems. Keep models with at least 2 such products. JOIN ProductModel. Show Name (as ModelName), SizedItems. Order by SizedItems DESC, ProductModel.ProductModelID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.CustomerAddress",
-            "SalesLT.Address"
+            "SalesLT.Product",
+            "SalesLT.ProductModel"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "CustomerID",
-            "AddressID",
-            "AddressType",
-            "StateProvince"
+            "ProductModelID",
+            "Size",
+            "Name"
           ]
         }
       ],
@@ -729,29 +713,29 @@
         {
           "caption": "Test 1",
           "columns": [
-            "StateProvince",
-            "Offices"
+            "ModelName",
+            "SizedItems"
           ],
           "rows": [
             [
-              "California",
-              65
+              "LL Road Frame",
+              12
             ],
             [
-              "Ontario",
-              51
+              "Road-650",
+              12
             ],
             [
-              "Washington",
-              44
+              "HL Road Frame",
+              11
             ],
             [
-              "England",
-              38
+              "HL Mountain Frame",
+              10
             ],
             [
-              "Texas",
-              35
+              "LL Mountain Frame",
+              10
             ]
           ]
         }
@@ -761,58 +745,56 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "StateProvince",
-          "Offices"
+          "ModelName",
+          "SizedItems"
         ],
         "rows": [
           [
-            "California",
-            65
+            "LL Road Frame",
+            12
           ],
           [
-            "Ontario",
-            51
+            "Road-650",
+            12
           ],
           [
-            "Washington",
-            44
+            "HL Road Frame",
+            11
           ],
           [
-            "England",
-            38
+            "HL Mountain Frame",
+            10
           ],
           [
-            "Texas",
-            35
+            "LL Mountain Frame",
+            10
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q09",
+      "id": "db-gen912-4-q09-r2",
       "number": 9,
       "title": "Gen 4 · Question 9",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng CTE và ROW_NUMBER tìm đơn có thuế cao nhất của mỗi nhân viên bán hàng, ưu tiên mã đơn nhỏ hơn nếu bằng nhau. Trả về SalesPerson, SalesOrderID, TaxAmt. Sắp xếp theo TaxAmt DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptVn": "Dùng CTE và ROW_NUMBER tìm đơn có thuế cao nhất của mỗi nhân viên bán hàng, ưu tiên mã đơn nhỏ hơn nếu bằng nhau. Trả về SalesPerson, SalesOrderID, TaxAmt. Sắp xếp theo TaxAmt DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptEn": "Use a CTE and ROW_NUMBER to find the highest-tax order per salesperson, preferring the smaller order ID on ties. Return SalesPerson, SalesOrderID, TaxAmt. Order by TaxAmt DESC, SalesOrderID and take the first 5 rows.",
+      "summary": "Lấy ProductID, ProductModelID, Weight và MAX(Weight) OVER (PARTITION BY ProductModelID) với tên MaxWeight từ Product với điều kiện Weight IS NOT NULL AND ProductModelID IS NOT NULL. Sắp xếp theo ProductID giảm dần, giới hạn 5.",
+      "promptVn": "Lấy ProductID, ProductModelID, Weight và MAX(Weight) OVER (PARTITION BY ProductModelID) với tên MaxWeight từ Product với điều kiện Weight IS NOT NULL AND ProductModelID IS NOT NULL. Sắp xếp theo ProductID giảm dần, giới hạn 5.",
+      "promptEn": "Select ProductID, ProductModelID, Weight, and MAX(Weight) OVER (PARTITION BY ProductModelID) as MaxWeight from Product where Weight IS NOT NULL AND ProductModelID IS NOT NULL. Order by ProductID DESC. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderHeader",
-            "SalesLT.Customer"
+            "SalesLT.Product"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "CustomerID",
-            "TaxAmt",
-            "SalesPerson"
+            "ProductID",
+            "ProductModelID",
+            "Weight"
           ]
         }
       ],
@@ -820,25 +802,41 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesPerson",
-            "SalesOrderID",
-            "TaxAmt"
+            "ProductID",
+            "ProductModelID",
+            "Weight",
+            "MaxWeight"
           ],
           "rows": [
             [
-              "adventure-works\\jae0",
-              71784,
-              8684.9465
+              999,
+              31,
+              9262.31,
+              9430.14
             ],
             [
-              "adventure-works\\linda3",
-              71783,
-              6708.6741
+              998,
+              31,
+              9130.77,
+              9430.14
             ],
             [
-              "adventure-works\\shu0",
-              71902,
-              5924.7046
+              997,
+              31,
+              8967.47,
+              9430.14
+            ],
+            [
+              996,
+              97,
+              170,
+              170
+            ],
+            [
+              995,
+              96,
+              168,
+              168
             ]
           ]
         }
@@ -848,54 +846,67 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesPerson",
-          "SalesOrderID",
-          "TaxAmt"
+          "ProductID",
+          "ProductModelID",
+          "Weight",
+          "MaxWeight"
         ],
         "rows": [
           [
-            "adventure-works\\jae0",
-            71784,
-            8684.9465
+            999,
+            31,
+            9262.31,
+            9430.14
           ],
           [
-            "adventure-works\\linda3",
-            71783,
-            6708.6741
+            998,
+            31,
+            9130.77,
+            9430.14
           ],
           [
-            "adventure-works\\shu0",
-            71902,
-            5924.7046
+            997,
+            31,
+            8967.47,
+            9430.14
+          ],
+          [
+            996,
+            97,
+            170,
+            170
+          ],
+          [
+            995,
+            96,
+            168,
+            168
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-4-q10",
+      "id": "db-gen912-4-q10-r2",
       "number": 10,
       "title": "Gen 4 · Question 10",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Tính tỷ trọng phần trăm TotalDue của từng đơn trong doanh số của nhân viên phụ trách bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesPerson, SalesOrderID, SharePct. Sắp xếp theo SharePct, SalesOrderID, lấy 5 dòng đầu.",
-      "promptVn": "Tính tỷ trọng phần trăm TotalDue của từng đơn trong doanh số của nhân viên phụ trách bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesPerson, SalesOrderID, SharePct. Sắp xếp theo SharePct, SalesOrderID, lấy 5 dòng đầu.",
-      "promptEn": "Use a window function to compute each order’s percentage of its salesperson’s total TotalDue, rounded to 2 decimals. Return SalesPerson, SalesOrderID, SharePct. Order by SharePct, SalesOrderID and take the first 5 rows.",
+      "summary": "Tạo CTE BySize tính MAX(Weight) là PeakWeight theo Size trong Product. Bỏ dòng có Size hoặc Weight NULL. Lấy Size, PeakWeight và hạng DENSE_RANK theo PeakWeight giảm dần là SizeRank. Sắp xếp theo SizeRank, Size, giới hạn 5.",
+      "promptVn": "Tạo CTE BySize tính MAX(Weight) là PeakWeight theo Size trong Product. Bỏ dòng có Size hoặc Weight NULL. Lấy Size, PeakWeight và hạng DENSE_RANK theo PeakWeight giảm dần là SizeRank. Sắp xếp theo SizeRank, Size, giới hạn 5.",
+      "promptEn": "Create CTE BySize for MAX(Weight) as PeakWeight per Size in Product. Exclude NULL Size or Weight. Show Size, PeakWeight and DENSE_RANK by PeakWeight descending as SizeRank. Order by SizeRank, Size. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderHeader",
-            "SalesLT.Customer"
+            "SalesLT.Product"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "CustomerID",
-            "TotalDue",
-            "SalesPerson"
+            "Size",
+            "Weight"
           ]
         }
       ],
@@ -903,35 +914,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesPerson",
-            "SalesOrderID",
-            "SharePct"
+            "Size",
+            "PeakWeight",
+            "SizeRank"
           ],
           "rows": [
             [
-              "adventure-works\\jae0",
-              71917,
-              0.01
+              "62",
+              13607.7,
+              1
             ],
             [
-              "adventure-works\\jae0",
-              71946,
-              0.01
+              "58",
+              13562.34,
+              2
             ],
             [
-              "adventure-works\\jae0",
-              71776,
-              0.02
+              "54",
+              13462.55,
+              3
             ],
             [
-              "adventure-works\\shu0",
-              71923,
-              0.08
+              "50",
+              13213.08,
+              4
             ],
             [
-              "adventure-works\\jae0",
-              71885,
-              0.11
+              "44",
+              13049.78,
+              5
             ]
           ]
         }
@@ -941,35 +952,35 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesPerson",
-          "SalesOrderID",
-          "SharePct"
+          "Size",
+          "PeakWeight",
+          "SizeRank"
         ],
         "rows": [
           [
-            "adventure-works\\jae0",
-            71917,
-            0.01
+            "62",
+            13607.7,
+            1
           ],
           [
-            "adventure-works\\jae0",
-            71946,
-            0.01
+            "58",
+            13562.34,
+            2
           ],
           [
-            "adventure-works\\jae0",
-            71776,
-            0.02
+            "54",
+            13462.55,
+            3
           ],
           [
-            "adventure-works\\shu0",
-            71923,
-            0.08
+            "50",
+            13213.08,
+            4
           ],
           [
-            "adventure-works\\jae0",
-            71885,
-            0.11
+            "44",
+            13049.78,
+            5
           ]
         ]
       },
