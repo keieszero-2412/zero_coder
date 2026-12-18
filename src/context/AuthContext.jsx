@@ -58,196 +58,198 @@ const AuthContext = createContext();
 
 export const useAuth = () => useContext(AuthContext);
 
+export async function resolveSyncedUserParallel({
+  user,
+  readDoc,
+  healUserDoc,
+  isStale,
+}) {
+  if (!user) return null;
+
+  const isSoleAdminCandidate = user.uid === SOLE_ADMIN_UID;
+  const emailLower = (user.email || '').trim().toLowerCase();
+  const canCheckEmailGrant = !isSoleAdminCandidate && user.emailVerified === true && Boolean(emailLower);
+
+  const tokenPromise = (async () => {
+    let tokenResult = typeof user.getIdTokenResult === 'function'
+      ? await user.getIdTokenResult().catch(() => ({ claims: {} }))
+      : { claims: {} };
+    if (isSoleAdminCandidate && !tokenResult?.claims?.admin && typeof user.getIdTokenResult === 'function') {
+      tokenResult = await user.getIdTokenResult(true).catch(() => tokenResult);
+    }
+    return tokenResult;
+  })();
+
+  const userDocPromise = readDoc(`users/${user.uid}`);
+  const userAccessPromise = readDoc(`user_access/${user.uid}`);
+  const emailGrantPromise = canCheckEmailGrant
+    ? readDoc(`authorized_emails/${emailLower}`).catch((e) => {
+        if (e?.code !== 'permission-denied') console.error(e);
+        return null;
+      })
+    : Promise.resolve(null);
+  const settingsPromise = !isSoleAdminCandidate
+    ? readDoc('settings/auth').catch(() => null)
+    : Promise.resolve(null);
+  const legacyBypassPromise = !isSoleAdminCandidate
+    ? readDoc('authorized_emails/bypass@zerocoder.admin').catch(() => null)
+    : Promise.resolve(null);
+
+  // Prevent unhandled rejection if one core doc rejects before tokenPromise settles.
+  userDocPromise.catch(() => {});
+  userAccessPromise.catch(() => {});
+
+  const tokenResult = await tokenPromise;
+  if (isStale()) return null;
+  const tokenClaims = tokenResult?.claims || {};
+  const isAdmin = isTrustedSoleAdmin(user, tokenClaims);
+
+  try {
+    const [userDoc, userAccessDoc, emailGrantSnap, settingsSnap, bypassSnap] = await Promise.all([
+      userDocPromise,
+      userAccessPromise,
+      emailGrantPromise,
+      settingsPromise,
+      legacyBypassPromise,
+    ]);
+    if (isStale()) return null;
+
+    const userData = userDoc.exists() ? userDoc.data() : null;
+    const accessData = userAccessDoc?.exists() ? userAccessDoc.data() : null;
+    const emailGrant = !accessData && canCheckEmailGrant && emailGrantSnap?.exists() ? emailGrantSnap.data() : null;
+    let bypass = false;
+    if (!accessData && !(user.emailVerified === true && emailGrant)) {
+      const canonical = settingsSnap?.exists() ? settingsSnap.data() : null;
+      const legacy = bypassSnap?.exists() ? bypassSnap.data() : null;
+      bypass = basicAccessEnabled(canonical, legacy);
+    }
+
+    const determined = resolveAccess(
+      { ...tokenClaims, admin: false, email_verified: Boolean(user.emailVerified) },
+      accessData,
+      emailGrant,
+      bypass
+    );
+
+    if (user.uid === SOLE_ADMIN_UID) {
+      return {
+        uid: user.uid,
+        email: user.email,
+        emailVerified: Boolean(user.emailVerified),
+        username: userData?.username || user.email?.split('@')[0] || 'Zero',
+        role: isAdmin ? 'Admin' : 'User',
+        colorCode: 'Green',
+        adminClaimVerified: isAdmin,
+        authorizationStatus: isAdmin ? 'AUTHORIZED' : 'ADMIN_CLAIM_MISSING',
+      };
+    }
+
+    if (userDoc.exists()) {
+      return {
+        uid: user.uid,
+        email: user.email,
+        emailVerified: Boolean(user.emailVerified),
+        username: userData.username,
+        role: determined.role,
+        colorCode: determined.colorCode,
+        ...(determined.invalidGrant ? { invalidGrant: true, authorizationStatus: 'INVALID_GRANT' } : {}),
+      };
+    }
+
+    const healInfo = await healUserDoc?.(user, determined);
+    if (isStale()) return null;
+    const defaultUsername = healInfo?.defaultUsername || (user.email?.split('@')[0] || 'User').slice(0, 80);
+    return {
+      uid: user.uid,
+      email: user.email,
+      emailVerified: Boolean(user.emailVerified),
+      username: defaultUsername,
+      role: determined.role,
+      colorCode: determined.colorCode,
+    };
+  } catch (error) {
+    console.error('Error fetching user data:', error);
+    if (isStale()) return null;
+    if (user.uid === SOLE_ADMIN_UID) {
+      const isClaimAdmin = tokenClaims?.admin === true;
+      return {
+        uid: user.uid,
+        email: user.email,
+        emailVerified: Boolean(user.emailVerified),
+        username: user.email?.split('@')[0] || 'Zero',
+        role: isClaimAdmin ? 'Admin' : 'User',
+        colorCode: 'Green',
+        adminClaimVerified: isClaimAdmin,
+        authorizationStatus: isClaimAdmin ? 'AUTHORIZED' : 'ADMIN_CLAIM_MISSING',
+      };
+    }
+    return {
+      uid: user.uid,
+      email: user.email,
+      emailVerified: Boolean(user.emailVerified),
+      username: user.email?.split('@')[0] || 'User',
+      role: 'Unavailable',
+      colorCode: null,
+      authorizationStatus: 'AUTHORIZATION_UNAVAILABLE',
+    };
+  }
+}
+
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const pendingRegistrationRef = useRef(null);
   const syncSeqRef = useRef(0);
 
-  // Determine user role and code color from verified access grants (profile fields / username never grant access)
-  const determineRole = async (email, _username = '', accessData = null, emailVerified = false, tokenClaims = {}) => {
-    const emailLower = (email || '').trim().toLowerCase();
-    let emailGrant = null;
-    let bypass = false;
-
-    if (!accessData && emailVerified === true && emailLower) {
-      try {
-        const snap = await getDoc(doc(db, 'authorized_emails', emailLower));
-        if (snap.exists()) {
-          emailGrant = snap.data();
-        }
-      } catch (e) {
-        if (e?.code !== 'permission-denied') {
-          console.error(e);
-        }
-      }
-    }
-
-    if (!accessData && !(emailVerified === true && emailGrant)) {
-      try {
-        const [settingsSnap, bypassSnap] = await Promise.all([
-          getDoc(doc(db, 'settings', 'auth')).catch(() => null),
-          getDoc(doc(db, 'authorized_emails', 'bypass@zerocoder.admin')).catch(() => null)
-        ]);
-        const canonical = settingsSnap?.exists() ? settingsSnap.data() : null;
-        const legacy = bypassSnap?.exists() ? bypassSnap.data() : null;
-        bypass = basicAccessEnabled(canonical, legacy);
-      } catch (e) {
-        console.error('Failed to check bypass setting:', e);
-      }
-    }
-
-    return resolveAccess(
-      { ...tokenClaims, admin: false, email_verified: Boolean(emailVerified) },
-      accessData,
-      emailGrant,
-      bypass
-    );
-  };
-
   const syncUserState = async (user) => {
     const seq = ++syncSeqRef.current;
     if (!user) {
       setCurrentUser(null);
-      return null;
+      return { nextUser: null, seq };
     }
     const isStale = () => (
       seq !== syncSeqRef.current ||
       Boolean(auth.currentUser && auth.currentUser.uid !== user.uid)
     );
 
-    try {
-      let tokenResult = typeof user.getIdTokenResult === 'function'
-        ? await user.getIdTokenResult().catch(() => ({ claims: {} }))
-        : { claims: {} };
-      if (user.uid === SOLE_ADMIN_UID && !tokenResult?.claims?.admin && typeof user.getIdTokenResult === 'function') {
-        tokenResult = await user.getIdTokenResult(true).catch(() => tokenResult);
-      }
-      if (isStale()) return null;
-      const tokenClaims = tokenResult?.claims || {};
-      const isAdmin = isTrustedSoleAdmin(user, tokenClaims);
-
-      const [userDoc, userAccessDoc] = await Promise.all([
-        getDoc(doc(db, 'users', user.uid)),
-        getDoc(doc(db, 'user_access', user.uid))
-      ]);
-      if (isStale()) return null;
-      const userData = userDoc.exists() ? userDoc.data() : null;
-      const accessData = userAccessDoc?.exists() ? userAccessDoc.data() : null;
-      const determined = await determineRole(
-        user.email,
-        userData?.username,
-        accessData,
-        Boolean(user.emailVerified),
-        tokenClaims
-      );
-      if (isStale()) return null;
-
-      if (user.uid === SOLE_ADMIN_UID) {
-        const nextUser = {
-          uid: user.uid,
-          email: user.email,
-          emailVerified: Boolean(user.emailVerified),
-          username: userData?.username || user.email?.split('@')[0] || 'Zero',
-          role: isAdmin ? 'Admin' : 'User',
-          colorCode: 'Green',
-          adminClaimVerified: isAdmin,
-          authorizationStatus: isAdmin ? 'AUTHORIZED' : 'ADMIN_CLAIM_MISSING'
-        };
-        setCurrentUser(nextUser);
-        return nextUser;
-      }
-
-      if (userDoc.exists()) {
-        // Membership colors / profile fields (including userData.role !== 'Admin' or userData.colorCode) never override verified access grants
-        const nextUser = {
-          uid: user.uid,
-          email: user.email,
-          emailVerified: Boolean(user.emailVerified),
-          username: userData.username,
-          role: determined.role,
-          colorCode: determined.colorCode,
-          ...(determined.invalidGrant ? { invalidGrant: true, authorizationStatus: 'INVALID_GRANT' } : {})
-        };
-        setCurrentUser(nextUser);
-        return nextUser;
-      }
-
-      const pendingReg = pendingRegistrationRef.current;
-      const pendingUsername = pendingReg?.email === (user.email || '').toLowerCase()
-        ? pendingReg.username
-        : null;
-      const defaultUsername = (pendingUsername || user.email?.split('@')[0] || 'User').slice(0, 80);
-      if (!pendingUsername) {
-        try {
-          await setDoc(doc(db, 'users', user.uid), {
-            username: defaultUsername,
-            email: user.email,
-            role: 'User',
-            colorCode: 'Red',
-            createdAt: serverTimestamp()
-          });
-        } catch {
-          // Best-effort profile heal; continue with evaluated session role
+    const nextUser = await resolveSyncedUserParallel({
+      user,
+      isStale,
+      readDoc: (pathStr) => getDoc(doc(db, ...pathStr.split('/'))),
+      healUserDoc: async (u) => {
+        const pendingReg = pendingRegistrationRef.current;
+        const pendingUsername = pendingReg?.email === (u.email || '').toLowerCase()
+          ? pendingReg.username
+          : null;
+        const defaultUsername = (pendingUsername || u.email?.split('@')[0] || 'User').slice(0, 80);
+        if (!pendingUsername) {
+          try {
+            await setDoc(doc(db, 'users', u.uid), {
+              username: defaultUsername,
+              email: u.email,
+              role: 'User',
+              colorCode: 'Red',
+              createdAt: serverTimestamp(),
+            });
+          } catch {
+            // Best-effort profile heal; continue with evaluated session role
+          }
         }
-      }
-      if (isStale()) return null;
-      const nextUser = {
-        uid: user.uid,
-        email: user.email,
-        emailVerified: Boolean(user.emailVerified),
-        username: defaultUsername,
-        role: determined.role,
-        colorCode: determined.colorCode
-      };
-      setCurrentUser(nextUser);
-      return nextUser;
-    } catch (error) {
-      console.error("Error fetching user data:", error);
-      let tokenResult = typeof user.getIdTokenResult === 'function'
-        ? await user.getIdTokenResult().catch(() => ({ claims: {} }))
-        : { claims: {} };
-      if (user.uid === SOLE_ADMIN_UID && !tokenResult?.claims?.admin && typeof user.getIdTokenResult === 'function') {
-        tokenResult = await user.getIdTokenResult(true).catch(() => tokenResult);
-      }
-      if (isStale()) return null;
-      const tokenClaims = tokenResult?.claims || {};
-      const isAdmin = isTrustedSoleAdmin(user, tokenClaims);
-      if (user.uid === SOLE_ADMIN_UID) {
-        const isClaimAdmin = tokenClaims?.admin === true;
-        const nextUser = {
-          uid: user.uid,
-          email: user.email,
-          emailVerified: Boolean(user.emailVerified),
-          username: user.email?.split('@')[0] || 'Zero',
-          role: isClaimAdmin ? 'Admin' : 'User',
-          colorCode: 'Green',
-          adminClaimVerified: isClaimAdmin,
-          authorizationStatus: isClaimAdmin ? 'AUTHORIZED' : 'ADMIN_CLAIM_MISSING'
-        };
-        setCurrentUser(nextUser);
-        return nextUser;
-      }
-      // Fail-closed on Firestore access read failure: distinguish Unavailable from confirmed Red
-      const nextUser = {
-        uid: user.uid,
-        email: user.email,
-        emailVerified: Boolean(user.emailVerified),
-        username: user.email?.split('@')[0] || 'User',
-        role: 'Unavailable',
-        colorCode: null,
-        authorizationStatus: 'AUTHORIZATION_UNAVAILABLE'
-      };
-      setCurrentUser(nextUser);
-      return nextUser;
-    }
+        return { defaultUsername };
+      },
+    });
+    if (isStale()) return { nextUser: null, stale: true, seq };
+    setCurrentUser(nextUser);
+    return { nextUser, stale: false, seq };
   };
 
   useEffect(() => {
     const listenAuth = typeof onIdTokenChanged === 'function' ? onIdTokenChanged : onAuthStateChanged;
     const unsubscribe = listenAuth(auth, async (user) => {
-      await syncUserState(user);
-      setLoading(false);
+      const res = await syncUserState(user);
+      if (!res?.stale && res?.seq === syncSeqRef.current) {
+        setLoading(false);
+      }
     });
 
     return unsubscribe;

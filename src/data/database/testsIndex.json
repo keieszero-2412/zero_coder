@@ -1,0 +1,1558 @@
+{
+  "final": [
+    {
+      "id": "database-mock-test-1",
+      "title": "Mock Test 1 — AdventureWorks SQL Coding",
+      "kind": "sql",
+      "sourceKey": "mockTest1.json",
+      "questions": [
+        {
+          "id": "db-mock1-q01",
+          "title": "Question 1",
+          "summary": "Lấy Name, Color, ListPrice của các sản phẩm màu đỏ (Red) có giá niêm yết lớn hơn 1000. Sắp xếp theo ListPrice giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q02",
+          "title": "Question 2",
+          "summary": "Lấy Name, Color, ListPrice của sản phẩm có màu Red hoặc Black, giá từ 500 đến 2000 (BETWEEN). Sắp xếp theo Color rồi ListPrice giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q03",
+          "title": "Question 3",
+          "summary": "Lấy Name, Color, ListPrice, StandardCost, và tính ROUND(ListPrice - StandardCost, 2) làm Markup. Lọc ListPrice > 1000 và Color IS NOT NULL. Sắp xếp theo Markup giảm dần, giới hạn 5",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q04",
+          "title": "Question 4",
+          "summary": "JOIN bảng Product và ProductCategory. Lấy tên sản phẩm và tên danh mục (CategoryName). Sắp xếp theo tên sản phẩm, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q05",
+          "title": "Question 5",
+          "summary": "JOIN 3 bảng Customer, CustomerAddress, Address. Lấy FirstName, LastName, City, CountryRegion. Lọc CountryRegion = 'United Kingdom'. Sắp xếp theo LastName, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q06",
+          "title": "Question 6",
+          "summary": "Dùng LEFT JOIN giữa Customer và SalesOrderHeader. Lấy FirstName, LastName, SalesOrderID, TotalDue. Chỉ lấy khách hàng KHÔNG có đơn hàng (SalesOrderID IS NULL). Sắp xếp theo LastNam",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q07",
+          "title": "Question 7",
+          "summary": "JOIN Product và ProductCategory. Nhóm theo tên danh mục. Hiển thị CategoryName, ProductCount (COUNT), AvgPrice (ROUND AVG ListPrice, 2). Sắp xếp theo ProductCount giảm dần, giới hạ",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q08",
+          "title": "Question 8",
+          "summary": "Giống câu trên, nhưng thêm HAVING AvgPrice > 500. Sắp xếp theo AvgPrice giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q09",
+          "title": "Question 9",
+          "summary": "Nhóm sản phẩm theo Color (loại NULL). Hiển thị Color, ProductCount, TotalValue (SUM ListPrice), AvgPrice (ROUND AVG, 2). HAVING ProductCount >= 10. Sắp xếp theo TotalValue giảm dần",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q10",
+          "title": "Question 10",
+          "summary": "Tạo CTE tên ExpensiveProducts chọn Name, ListPrice từ Product với ListPrice > 2000. Từ CTE lấy 5 dòng, sắp xếp theo ListPrice giảm dần.",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q11",
+          "title": "Question 11",
+          "summary": "Dùng UNION ALL: Lấy 'Expensive' AS Category, Name, ListPrice cho sản phẩm có ListPrice > 3000. UNION ALL với 'Cheap' cho ListPrice < 10. Sắp xếp theo Category, ListPrice giảm dần, ",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q12",
+          "title": "Question 12",
+          "summary": "Tạo CTE TopProducts chọn Name, ListPrice, CategoryName (JOIN Product + ProductCategory) với ListPrice > 2000. Từ CTE, nhóm theo CategoryName, hiển thị ProductCount và AvgPrice (ROU",
+          "isBonus": false
+        },
+        {
+          "id": "db-mock1-q13",
+          "title": "Question 13 (Bonus)",
+          "summary": "Dùng RANK() OVER (PARTITION BY Color ORDER BY ListPrice DESC) làm ColorRank. Lấy Name, Color, ListPrice, ColorRank. Lọc Color IN ('Red', 'Black'). Sắp xếp theo Color, ColorRank, gi",
+          "isBonus": true
+        },
+        {
+          "id": "db-mock1-q14",
+          "title": "Question 14 (Bonus)",
+          "summary": "Lấy Name, ListPrice, ROUND(AVG(ListPrice) OVER (), 2) làm OverallAvg, ROUND(ListPrice - AVG(ListPrice) OVER (), 2) làm DiffFromAvg. Sắp xếp theo ListPrice giảm dần, giới hạn 5.",
+          "isBonus": true
+        },
+        {
+          "id": "db-mock1-q15",
+          "title": "Question 15 (Bonus)",
+          "summary": "Lấy Name, Color, ListPrice, và (ListPrice - LAG(ListPrice) OVER (PARTITION BY Color ORDER BY ListPrice DESC)) làm PriceDrop. Lọc Color IN ('Red', 'Black'). Sắp xếp theo Color, List",
+          "isBonus": true
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-5",
+      "title": "Quiz 5 — AdventureWorks SalesLT SQL Practice",
+      "kind": "sql",
+      "sourceKey": "quiz5.json",
+      "questions": [
+        {
+          "id": "db-quiz5-q01",
+          "title": "Quiz 5 · Question 1",
+          "summary": "Lấy tên, màu sắc và giá niêm yết của sản phẩm. Sắp xếp theo màu sắc tăng dần, sau đó theo giá giảm dần. Giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q02",
+          "title": "Quiz 5 · Question 2",
+          "summary": "Lấy tên các sản phẩm bắt đầu bằng từ 'Bike'. Sắp xếp theo ProductID, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q03",
+          "title": "Quiz 5 · Question 3",
+          "summary": "Lấy tên và giá niêm yết (ListPrice) của các sản phẩm có giá lớn hơn 1000. Sắp xếp theo giá giảm dần, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q04",
+          "title": "Quiz 5 · Question 4",
+          "summary": "Lấy địa chỉ và thành phố từ bảng địa chỉ nơi thành phố là 'London'. Sắp xếp theo AddressID tăng dần, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q05",
+          "title": "Quiz 5 · Question 5",
+          "summary": "Lấy tên và họ của khách hàng. Sắp xếp theo thứ tự bảng chữ cái của họ (LastName) và giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q06",
+          "title": "Quiz 5 · Question 6",
+          "summary": "Lấy tên và chi phí tiêu chuẩn (StandardCost) của các sản phẩm có chi phí nằm trong khoảng từ 50 đến 100. Sắp xếp theo chi phí tăng dần, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q07",
+          "title": "Quiz 5 · Question 7",
+          "summary": "Liệt kê tất cả các màu sắc khác nhau của sản phẩm (loại bỏ giá trị NULL). Sắp xếp theo bảng chữ cái, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q08",
+          "title": "Quiz 5 · Question 8",
+          "summary": "Lấy tên và màu sắc của các sản phẩm có màu đen ('Black'). Sắp xếp theo mã sản phẩm tăng dần, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q09",
+          "title": "Quiz 5 · Question 9",
+          "summary": "Lấy tất cả các cột từ bảng sản phẩm. Sắp xếp kết quả theo ProductID tăng dần và giới hạn ở 5 dòng đầu tiên. (Sử dụng cú pháp LIMIT).",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz5-q10",
+          "title": "Quiz 5 · Question 10",
+          "summary": "Lấy tên và họ của khách hàng không có hậu tố (Suffix là NULL). Sắp xếp theo CustomerID, giới hạn 5 dòng.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-9",
+      "title": "Quiz 9 — AdventureWorks SalesLT CTE",
+      "kind": "sql",
+      "sourceKey": "quiz9.json",
+      "questions": [
+        {
+          "id": "db-quiz9-q01",
+          "title": "Quiz 9 · Question 1",
+          "summary": "Tạo một CTE tên `ExpProds` chứa các sản phẩm có `ListPrice > 1000`. Truy vấn CTE này để lấy tên và giá, sắp xếp theo giá giảm dần (đồng giá thì theo ProductID tăng dần), giới hạn 5",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q02",
+          "title": "Quiz 9 · Question 2",
+          "summary": "Tạo một CTE tên `JCust` chứa khách hàng có tên bắt đầu bằng `'J'`. Truy xuất tên và họ từ CTE này, sắp xếp theo `CustomerID`, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q03",
+          "title": "Quiz 9 · Question 3",
+          "summary": "Tạo CTE tên `UK` chứa mã địa chỉ (`AddressID`) thuộc `'United Kingdom'`. Kết nối nó với bảng `Customer` và `CustomerAddress` để lấy tên khách hàng. Sắp xếp theo `CustomerID`, giới ",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q04",
+          "title": "Quiz 9 · Question 4",
+          "summary": "Tạo CTE tên `RedProds` cho sản phẩm màu đỏ. Kết nối nó với `SalesOrderDetail` để lấy tên sản phẩm và số lượng đặt. Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo SalesOrder",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q05",
+          "title": "Quiz 9 · Question 5",
+          "summary": "Tạo 2 CTEs: `BigOrd` (chứa `SalesOrderID` có `TotalDue > 5000`) và `OrdLine` (chứa chi tiết đơn). Kết nối chúng lấy mã đơn và tổng dòng. Sắp xếp tổng dòng giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q06",
+          "title": "Quiz 9 · Question 6",
+          "summary": "Tạo CTE tên `Cat` chứa `ProductCategoryID` nơi tên danh mục là `'Helmets'`. Kết nối với `Product` lấy tên sản phẩm. Sắp xếp theo `ProductID`, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q07",
+          "title": "Quiz 9 · Question 7",
+          "summary": "Tạo CTE `PriceDiff` tính khoảng chênh lệch bằng `(ListPrice - StandardCost)` đặt tên là `Margin`. Lấy `Name` và `Margin` từ CTE. Sắp xếp `Margin` giảm dần (đồng Margin thì theo Pro",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q08",
+          "title": "Quiz 9 · Question 8",
+          "summary": "Tạo CTE `RecOrd` chứa đơn hàng có `OrderDate >= '2008-01-01'`. Kết nối với `Customer` lấy tên khách hàng và mã đơn. Sắp xếp theo mã đơn, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q09",
+          "title": "Quiz 9 · Question 9",
+          "summary": "Tạo CTE `CityList` chứa các địa chỉ có thành phố bắt đầu bằng `'S'`. Truy xuất cột `City` từ CTE, sắp xếp theo bảng chữ cái, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz9-q10",
+          "title": "Quiz 9 · Question 10",
+          "summary": "Tạo CTE `OrdTots` gom nhóm theo `SalesOrderID` và tính `SUM(LineTotal) AS Tot` trong chi tiết đơn. Lấy mã đơn và `Tot`, sắp xếp `Tot` giảm dần, giới hạn 5.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-10",
+      "title": "Quiz 10 — AdventureWorks SalesLT JOIN & Filter",
+      "kind": "sql",
+      "sourceKey": "quiz10.json",
+      "questions": [
+        {
+          "id": "db-quiz10-q01",
+          "title": "Quiz 10 · Question 1",
+          "summary": "Kết nối SalesOrderHeader, SalesOrderDetail và Product. Hiển thị mã đơn hàng, tên sản phẩm và số lượng đặt (OrderQty). Sắp xếp theo SalesOrderID, rồi OrderQty, tên sản phẩm, SalesOr",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q02",
+          "title": "Quiz 10 · Question 2",
+          "summary": "Kết nối 3 bảng để tìm khách hàng sống tại 'London'. Lấy tên và họ, sắp xếp theo CustomerID, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q03",
+          "title": "Quiz 10 · Question 3",
+          "summary": "Kết nối Product và SalesOrderDetail. Lấy tên sản phẩm và số lượng đặt đối với các sản phẩm màu đỏ ('Red'). Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo SalesOrderDetailID",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q04",
+          "title": "Quiz 10 · Question 4",
+          "summary": "Kết nối SalesOrderHeader và SalesOrderDetail. Lấy mã đơn hàng, mã sản phẩm và tổng dòng (LineTotal) cho các đơn có TotalDue > 5000. Sắp xếp theo LineTotal giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q05",
+          "title": "Quiz 10 · Question 5",
+          "summary": "Kết nối 3 bảng Customer, CustomerAddress và Address. Lấy tên, họ của khách hàng và thành phố họ sống. Sắp xếp theo CustomerID, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q06",
+          "title": "Quiz 10 · Question 6",
+          "summary": "Sử dụng LEFT JOIN để tìm các sản phẩm chưa từng được đặt hàng (SalesOrderID bị NULL). Lấy tên sản phẩm, sắp xếp theo ProductID, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q07",
+          "title": "Quiz 10 · Question 7",
+          "summary": "Kết nối bảng Sản phẩm và Danh mục Sản phẩm. Lấy tên sản phẩm và tên danh mục. Sắp xếp theo ProductID, giới hạn 5 dòng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q08",
+          "title": "Quiz 10 · Question 8",
+          "summary": "Kết nối Customer và SalesOrderHeader. Lấy tên khách hàng và tổng tiền cho các đơn lớn hơn 1000 VÀ tên khách hàng bắt đầu bằng 'J'. Sắp xếp theo tổng tiền giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q09",
+          "title": "Quiz 10 · Question 9",
+          "summary": "Kết nối Customer và SalesOrderHeader. Lấy tên khách hàng, ngày đặt hàng (OrderDate) và tổng tiền (TotalDue). Sắp xếp theo tổng tiền giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz10-q10",
+          "title": "Quiz 10 · Question 10",
+          "summary": "Kết nối Product và ProductCategory. Lấy tên sản phẩm và giá niêm yết thuộc danh mục chứa từ 'Bikes' (sử dụng LIKE). Sắp xếp theo giá giảm dần (đồng giá thì theo tên tăng dần), giới",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-11",
+      "title": "Quiz 11 — AdventureWorks SalesLT Aggregate Functions",
+      "kind": "sql",
+      "sourceKey": "quiz11.json",
+      "questions": [
+        {
+          "id": "db-quiz11-q01",
+          "title": "Quiz 11 · Question 1",
+          "summary": "Đếm tổng số dòng trong bảng Product, đặt tên cột là `TotalProducts`. (Không cần LIMIT cho câu này).",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q02",
+          "title": "Quiz 11 · Question 2",
+          "summary": "Tính giá niêm yết trung bình của tất cả sản phẩm, đặt tên là `AvgPrice`.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q03",
+          "title": "Quiz 11 · Question 3",
+          "summary": "Tìm chi phí tiêu chuẩn cao nhất (đặt là `MaxCost`) và thấp nhất (đặt là `MinCost`) trong bảng sản phẩm.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q04",
+          "title": "Quiz 11 · Question 4",
+          "summary": "Gom nhóm theo màu sắc, đếm số lượng sản phẩm mỗi màu là `ProductCount` (Bỏ qua màu NULL). Sắp xếp theo số lượng giảm dần (đồng số lượng thì theo Color giảm dần), giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q05",
+          "title": "Quiz 11 · Question 5",
+          "summary": "Gom nhóm bảng đơn hàng theo mã khách hàng, tính tổng tiền TotalDue đặt là `GrandTotal`. Sắp xếp GrandTotal giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q06",
+          "title": "Quiz 11 · Question 6",
+          "summary": "Gom nhóm địa chỉ theo thành phố, đếm số dòng là `AddressCount`. Sắp xếp theo đếm giảm dần (đồng số lượng thì theo City giảm dần), giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q07",
+          "title": "Quiz 11 · Question 7",
+          "summary": "Gom nhóm chi tiết đơn theo ProductID, tính trung bình số lượng đặt (OrderQty) gọi là `AvgQty`. Sắp xếp giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q08",
+          "title": "Quiz 11 · Question 8",
+          "summary": "Gom nhóm đơn hàng theo CustomerID. Tính tổng TotalDue (đặt là `Tot`). Dùng HAVING để chỉ lấy khách hàng có tổng > 10000. Sắp xếp Tot giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q09",
+          "title": "Quiz 11 · Question 9",
+          "summary": "Gom nhóm sản phẩm theo danh mục (ProductCategoryID), đếm số lượng là `ProdCount`. Sắp xếp giảm dần, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz11-q10",
+          "title": "Quiz 11 · Question 10",
+          "summary": "Tính tổng tiền (TotalDue) của toàn bộ các đơn hàng và đặt tên là `Revenue`.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-12",
+      "title": "Quiz 12 — Window Functions (soạn lại từ Lecture 12)",
+      "kind": "sql",
+      "sourceKey": "quiz12.json",
+      "questions": [
+        {
+          "id": "db-quiz12-q01",
+          "title": "Quiz 12 · Question 1",
+          "summary": "Lấy tên, giá niêm yết và đánh số dòng ROW_NUMBER() sắp xếp theo giá giảm dần (đồng giá thì theo ProductID tăng dần), đặt tên là RowNum. Sắp xếp theo RowNum, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q02",
+          "title": "Quiz 12 · Question 2",
+          "summary": "Với sản phẩm thuộc ProductCategoryID = 5 (Mountain Bikes), xếp hạng theo StandardCost giảm dần bằng RANK(), đặt tên CostRank. Lấy Name, StandardCost, CostRank; sắp xếp theo CostRan",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q03",
+          "title": "Quiz 12 · Question 3",
+          "summary": "Với cùng nhóm sản phẩm (ProductCategoryID = 5), xếp hạng theo ListPrice giảm dần bằng DENSE_RANK(), đặt tên PriceRank. Lấy Name, ListPrice, PriceRank; sắp xếp theo PriceRank rồi Pr",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q04",
+          "title": "Quiz 12 · Question 4",
+          "summary": "Tạo CTE Ranked đánh số ROW_NUMBER() trong từng ProductCategoryID theo ListPrice giảm dần (đồng giá theo ProductID), đặt tên rn. Lấy sản phẩm đắt nhất mỗi danh mục (rn = 1): Product",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q05",
+          "title": "Quiz 12 · Question 5",
+          "summary": "Lấy Name, ProductCategoryID và số sản phẩm cùng danh mục bằng COUNT(*) OVER (PARTITION BY ProductCategoryID), đặt tên CatCount. Sắp xếp theo ProductID, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q06",
+          "title": "Quiz 12 · Question 6",
+          "summary": "Lấy Name, ListPrice và giá trung bình của danh mục bằng AVG(ListPrice) OVER (PARTITION BY ProductCategoryID), làm tròn 2 chữ số, đặt tên AvgCatPrice. Sắp xếp theo ProductID, giới h",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q07",
+          "title": "Quiz 12 · Question 7",
+          "summary": "Lấy SalesOrderID, TotalDue và tổng lũy kế TotalDue theo SalesOrderID tăng dần, đặt tên RunningTotal. Sắp xếp theo SalesOrderID, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q08",
+          "title": "Quiz 12 · Question 8",
+          "summary": "Lấy SalesOrderID, TotalDue và TotalDue của đơn liền trước (theo SalesOrderID) bằng LAG, đặt tên PrevTotal. Sắp xếp theo SalesOrderID, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q09",
+          "title": "Quiz 12 · Question 9",
+          "summary": "Lấy SalesOrderID, TotalDue, TotalDue của đơn kế tiếp bằng LEAD(TotalDue, 1, 0) theo SalesOrderID (đặt tên NextTotal) và hiệu TotalDue trừ NextTotal (đặt tên Diff). Sắp xếp theo Sal",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q10",
+          "title": "Quiz 12 · Question 10",
+          "summary": "Gom nhóm đơn hàng theo CustomerID, tính SUM(TotalDue) đặt tên Total và xếp hạng bằng RANK() theo Total giảm dần, đặt tên SalesRank. Sắp xếp theo SalesRank, giới hạn 5.",
+          "isBonus": false
+        },
+        {
+          "id": "db-quiz12-q11",
+          "title": "Quiz 12 · Question 11",
+          "summary": "Dùng alias p và pc, nối Product với ProductCategory. Tạo CTE Ranked xếp hạng DENSE_RANK() theo ListPrice giảm dần trong từng danh mục (PriceRank). Lấy CategoryName (pc.Name), Produ",
+          "isBonus": true
+        },
+        {
+          "id": "db-quiz12-q12",
+          "title": "Quiz 12 · Question 12",
+          "summary": "Dùng alias soh và c, nối SalesOrderHeader với Customer. Lấy FirstName, SalesOrderID, TotalDue và tỉ lệ phần trăm của đơn trên tổng doanh thu ROUND(100.0 * TotalDue / SUM(TotalDue) ",
+          "isBonus": true
+        },
+        {
+          "id": "db-quiz12-q13",
+          "title": "Quiz 12 · Question 13",
+          "summary": "Dùng alias sod và p. Tạo CTE Lines đánh số ROW_NUMBER() trong từng SalesOrderID theo LineTotal giảm dần (đồng giá trị theo SalesOrderDetailID), đặt tên LineRank. Lấy dòng lớn nhất ",
+          "isBonus": true
+        },
+        {
+          "id": "db-quiz12-q14",
+          "title": "Quiz 12 · Question 14",
+          "summary": "Dùng alias soh và c. Lấy SalesOrderID, CompanyName, TotalDue và chênh lệch giữa TotalDue của đơn lớn hơn liền trước với đơn hiện tại: LAG(TotalDue) OVER (ORDER BY TotalDue DESC) - ",
+          "isBonus": true
+        },
+        {
+          "id": "db-quiz12-q15",
+          "title": "Quiz 12 · Question 15",
+          "summary": "Dùng alias p và pc. Tạo CTE CatStats gom nhóm theo tên danh mục: CategoryName, ProdCount = COUNT(*), AvgPrice = ROUND(AVG(ListPrice), 2). Xếp hạng RANK() theo AvgPrice giảm dần, đặ",
+          "isBonus": true
+        }
+      ]
+    },
+    {
+      "id": "database-gen-quiz-9-12",
+      "title": "Gen 1 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "kind": "sql",
+      "sourceKey": "genQuiz9to12.json",
+      "questions": [
+        {
+          "id": "db-gen912-q01",
+          "title": "Gen 1 · Question 1",
+          "summary": "Dùng alias p, pc, sod. Nối Product với ProductCategory và LEFT JOIN SalesOrderDetail để đếm số sản phẩm chưa từng được đặt hàng trong mỗi danh mục, đặt tên UnsoldCount, kèm Categor",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-q02",
+          "title": "Gen 1 · Question 2",
+          "summary": "Dùng alias sod, p, pc. Nối 3 bảng, tính tổng OrderQty theo danh mục, đặt tên TotalQty, chỉ giữ danh mục có tổng > 100 (HAVING). Lấy CategoryName, TotalQty; sắp xếp TotalQty giảm dầ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-q03",
+          "title": "Gen 1 · Question 3",
+          "summary": "Tạo CTE BigOrders chứa đơn có TotalDue > 50000. Dùng alias bo, c, ca, a nối với Customer, CustomerAddress, Address (chỉ AddressType = 'Main Office'). Lấy CompanyName, City, TotalDu",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-q04",
+          "title": "Gen 1 · Question 4",
+          "summary": "Dùng alias soh và c, nối SalesOrderHeader với Customer. Lấy FirstName, SalesOrderID, TotalDue và tỉ lệ phần trăm của đơn trên tổng doanh thu ROUND(100.0 * TotalDue / SUM(TotalDue) ",
+          "isBonus": true
+        },
+        {
+          "id": "db-gen912-q05",
+          "title": "Gen 1 · Question 5",
+          "summary": "Dùng alias soh và c. Lấy SalesOrderID, CompanyName, TotalDue và chênh lệch giữa TotalDue của đơn lớn hơn liền trước với đơn hiện tại: LAG(TotalDue) OVER (ORDER BY TotalDue DESC) - ",
+          "isBonus": true
+        },
+        {
+          "id": "db-gen912-q06",
+          "title": "Gen 1 · Question 6",
+          "summary": "Dùng alias sod và p. Với đơn 71784, lấy SalesOrderDetailID, ProductName (p.Name), LineTotal và tổng lũy kế LineTotal theo SalesOrderDetailID trong đơn, đặt tên RunningTotal. Sắp xế",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-q07",
+          "title": "Gen 1 · Question 7",
+          "summary": "Dùng alias a. Tạo CTE CityCounts gom nhóm Address theo CountryRegion và City, đếm AddressCount và xếp hạng RANK() theo AddressCount giảm dần trong từng quốc gia (CityRank). Lấy thà",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-q08",
+          "title": "Gen 1 · Question 8",
+          "summary": "Dùng alias p và pc, nối Product với ProductCategory. Tạo CTE Ranked xếp hạng DENSE_RANK() theo ListPrice giảm dần trong từng danh mục (PriceRank). Lấy CategoryName (pc.Name), Produ",
+          "isBonus": true
+        },
+        {
+          "id": "db-gen912-q09",
+          "title": "Gen 1 · Question 9",
+          "summary": "Dùng alias sod và p. Tạo CTE Lines đánh số ROW_NUMBER() trong từng SalesOrderID theo LineTotal giảm dần (đồng giá trị theo SalesOrderDetailID), đặt tên LineRank. Lấy dòng lớn nhất ",
+          "isBonus": true
+        },
+        {
+          "id": "db-gen912-q10",
+          "title": "Gen 1 · Question 10",
+          "summary": "Dùng alias p và pc. Tạo CTE CatStats gom nhóm theo tên danh mục: CategoryName, ProdCount = COUNT(*), AvgPrice = ROUND(AVG(ListPrice), 2). Xếp hạng RANK() theo AvgPrice giảm dần, đặ",
+          "isBonus": true
+        }
+      ]
+    },
+    {
+      "id": "database-gen-quiz-9-12-2",
+      "title": "Gen 2 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "kind": "sql",
+      "sourceKey": "genQuiz9to12_2.json",
+      "questions": [
+        {
+          "id": "db-gen912-2-q01",
+          "title": "Gen 2 · Question 1",
+          "summary": "Nối sản phẩm với danh mục để tìm sản phẩm màu đen có giá niêm yết trên 500, kèm tên danh mục. Trả về ProductID, Name, CategoryName, ListPrice. Sắp xếp theo ListPrice DESC, ProductI",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q02",
+          "title": "Gen 2 · Question 2",
+          "summary": "Dùng CTE tính giá niêm yết trung bình từng danh mục. Tìm sản phẩm có giá cao hơn mức đó và làm tròn chênh lệch đến 2 chữ số. Trả về ProductID, Name, Excess. Sắp xếp theo Excess DES",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q03",
+          "title": "Gen 2 · Question 3",
+          "summary": "Với mỗi mẫu có ít nhất 3 sản phẩm, tính số sản phẩm và khoảng giá từ giá thấp nhất đến cao nhất. Trả về ProductModelID, Variants, LowPrice, HighPrice. Sắp xếp theo Variants DESC, P",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q04",
+          "title": "Gen 2 · Question 4",
+          "summary": "Tự nối bảng danh mục để liệt kê tên danh mục cha và con theo mã danh mục con. Trả về ProductCategoryID, ParentName, ChildName. Sắp xếp theo ProductCategoryID DESC, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q05",
+          "title": "Gen 2 · Question 5",
+          "summary": "Với sản phẩm có màu, dùng DENSE_RANK xếp hạng theo giá vốn giảm dần trong từng màu. Trả về ProductID, Color, StandardCost, CostRank. Sắp xếp theo CostRank, Color, ProductID, lấy 5 ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q06",
+          "title": "Gen 2 · Question 6",
+          "summary": "Dùng CTE và ROW_NUMBER tìm sản phẩm rẻ thứ hai trong mỗi danh mục, ưu tiên mã nhỏ hơn khi bằng giá. Trả về ProductCategoryID, ProductID, ListPrice. Sắp xếp theo ProductCategoryID, ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q07",
+          "title": "Gen 2 · Question 7",
+          "summary": "Đếm số màu khác nhau theo tên danh mục, chỉ giữ danh mục có ít nhất hai màu. Trả về CategoryName, Colors. Sắp xếp theo Colors DESC, CategoryName, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q08",
+          "title": "Gen 2 · Question 8",
+          "summary": "Nối sản phẩm với mẫu để tìm các sản phẩm chưa có thông tin màu và có giá dưới 100. Trả về ProductID, ModelName, ListPrice. Sắp xếp theo ListPrice DESC, ProductID, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q09",
+          "title": "Gen 2 · Question 9",
+          "summary": "Dùng hàm cửa sổ để tính mức giảm giá cần thiết để mỗi sản phẩm bằng giá thấp nhất cùng mẫu, làm tròn 2 chữ số và bỏ mẫu trống. Trả về ProductID, ProductModelID, PriceGap. Sắp xếp t",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-2-q10",
+          "title": "Gen 2 · Question 10",
+          "summary": "Dùng CTE tính số sản phẩm có trọng lượng trong mỗi danh mục rồi nối để lấy tên danh mục. Trả về CategoryName, WeightCount. Sắp xếp theo WeightCount DESC, CategoryName, lấy 5 dòng đ",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-gen-quiz-9-12-3",
+      "title": "Gen 3 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "kind": "sql",
+      "sourceKey": "genQuiz9to12_3.json",
+      "questions": [
+        {
+          "id": "db-gen912-3-q01",
+          "title": "Gen 3 · Question 1",
+          "summary": "Với mỗi đơn có ít nhất 10 dòng, đếm số dòng và tổng số đơn vị hàng. Trả về SalesOrderID, Lines, Units. Sắp xếp theo Units DESC, SalesOrderID, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q02",
+          "title": "Gen 3 · Question 2",
+          "summary": "Nối chi tiết đơn với sản phẩm để lấy các dòng được giảm giá, kèm tên và tỷ lệ giảm. Trả về SalesOrderDetailID, Name, UnitPriceDiscount. Sắp xếp theo UnitPriceDiscount DESC, SalesOr",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q03",
+          "title": "Gen 3 · Question 3",
+          "summary": "Dùng CTE tính tổng số lượng mỗi đơn, nối với thông tin đơn để tính cước vận chuyển trên một đơn vị, làm tròn 2 chữ số. Trả về SalesOrderID, Qty, FreightPerUnit. Sắp xếp theo Freigh",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q04",
+          "title": "Gen 3 · Question 4",
+          "summary": "Dùng RANK xếp hạng số lượng giảm dần trong từng đơn, giữ nguyên đồng hạng. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, QtyRank. Sắp xếp theo QtyRank, OrderQty DESC, SalesOrd",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q05",
+          "title": "Gen 3 · Question 5",
+          "summary": "Tính tổng tiền trước giảm giá theo sản phẩm bằng số lượng nhân đơn giá, làm tròn 2 chữ số. Chỉ giữ sản phẩm xuất hiện ở ít nhất 3 đơn. Trả về ProductID, Gross. Sắp xếp theo Gross D",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q06",
+          "title": "Gen 3 · Question 6",
+          "summary": "Dùng LAG lấy số lượng của dòng trước trong cùng đơn theo mã chi tiết tăng dần, mặc định 0. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, PreviousQty. Sắp xếp theo SalesOrderDe",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q07",
+          "title": "Gen 3 · Question 7",
+          "summary": "Dùng CTE tìm các đơn có phí vận chuyển cao hơn trung bình toàn bộ đơn và lấy tên công ty. Trả về SalesOrderID, CompanyName, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q08",
+          "title": "Gen 3 · Question 8",
+          "summary": "Tính tỷ trọng phần trăm LineTotal từng dòng trong tổng LineTotal của đơn bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesOrderID, SalesOrderDetailID, LinePct. Sắp xếp theo LinePct ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q09",
+          "title": "Gen 3 · Question 9",
+          "summary": "Đếm số sản phẩm khác nhau bán được trong mỗi đơn có tổng số lượng vượt 20. Trả về SalesOrderID, Products. Sắp xếp theo Products DESC, SalesOrderID, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-3-q10",
+          "title": "Gen 3 · Question 10",
+          "summary": "Tạo CTE đánh số dòng trong mỗi đơn theo mã chi tiết giảm dần. Lấy sản phẩm và số lượng của dòng cuối mỗi đơn. Trả về SalesOrderID, ProductID, OrderQty. Sắp xếp theo SalesOrderID DE",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-gen-quiz-9-12-4",
+      "title": "Gen 4 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "kind": "sql",
+      "sourceKey": "genQuiz9to12_4.json",
+      "questions": [
+        {
+          "id": "db-gen912-4-q01",
+          "title": "Gen 4 · Question 1",
+          "summary": "Tìm khách hàng có địa chỉ loại Shipping và hiển thị thành phố, mã bưu chính. Trả về CustomerID, City, PostalCode. Sắp xếp theo City, CustomerID, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q02",
+          "title": "Gen 4 · Question 2",
+          "summary": "Dùng CTE đếm số khách hàng theo nhân viên bán hàng rồi chỉ giữ người phụ trách trên 50 khách. Trả về SalesPerson, Clients. Sắp xếp theo Clients DESC, SalesPerson, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q03",
+          "title": "Gen 4 · Question 3",
+          "summary": "Nối khách hàng và đơn hàng để tính tổng tiền hàng chưa gồm thuế và cước theo nhân viên. Chỉ lấy người có ít nhất 2 đơn. Trả về SalesPerson, OrdersPlaced, Sales. Sắp xếp theo Sales ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q04",
+          "title": "Gen 4 · Question 4",
+          "summary": "Đánh số khách hàng bằng ROW_NUMBER trong từng nhóm cùng họ theo tên rồi mã khách hàng tăng dần. Trả về CustomerID, LastName, FirstName, SequenceNo. Sắp xếp theo SequenceNo DESC, Cu",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q05",
+          "title": "Gen 4 · Question 5",
+          "summary": "Dùng LEFT JOIN tìm khách hàng chưa có đơn hàng và có tên bắt đầu bằng A. Trả về CustomerID, FirstName, LastName. Sắp xếp theo LastName, CustomerID, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q06",
+          "title": "Gen 4 · Question 6",
+          "summary": "Dùng CTE tìm khách có từ hai địa chỉ khác nhau rồi nối lấy tên công ty. Trả về CustomerID, CompanyName, Locations. Sắp xếp theo Locations DESC, CustomerID, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q07",
+          "title": "Gen 4 · Question 7",
+          "summary": "Dùng hàm cửa sổ đếm số khách có cùng tên riêng với từng khách hàng, tính cả chính họ. Trả về CustomerID, FirstName, SameName. Sắp xếp theo SameName DESC, CustomerID, lấy 5 dòng đầu",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q08",
+          "title": "Gen 4 · Question 8",
+          "summary": "Tính số khách hàng khác nhau có văn phòng chính tại mỗi bang hoặc tỉnh, chỉ lấy nơi có ít nhất 5 khách. Trả về StateProvince, Offices. Sắp xếp theo Offices DESC, StateProvince, lấy",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q09",
+          "title": "Gen 4 · Question 9",
+          "summary": "Dùng CTE và ROW_NUMBER tìm đơn có thuế cao nhất của mỗi nhân viên bán hàng, ưu tiên mã đơn nhỏ hơn nếu bằng nhau. Trả về SalesPerson, SalesOrderID, TaxAmt. Sắp xếp theo TaxAmt DESC",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-4-q10",
+          "title": "Gen 4 · Question 10",
+          "summary": "Tính tỷ trọng phần trăm TotalDue của từng đơn trong doanh số của nhân viên phụ trách bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesPerson, SalesOrderID, SharePct. Sắp xếp theo Sh",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-gen-quiz-9-12-5",
+      "title": "Gen 5 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "kind": "sql",
+      "sourceKey": "genQuiz9to12_5.json",
+      "questions": [
+        {
+          "id": "db-gen912-5-q01",
+          "title": "Gen 5 · Question 1",
+          "summary": "Nối đơn với địa chỉ giao hàng để tìm đơn giao tại Hoa Kỳ có cước trên 50. Trả về SalesOrderID, City, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q02",
+          "title": "Gen 5 · Question 2",
+          "summary": "Theo tỉnh hoặc bang giao hàng, tính tổng thuế làm tròn 2 chữ số và đếm số đơn, chỉ giữ nơi có tổng thuế trên 100. Trả về StateProvince, Shipments, TaxTotal. Sắp xếp theo TaxTotal D",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q03",
+          "title": "Gen 5 · Question 3",
+          "summary": "Dùng CTE tìm cước vận chuyển trung bình từng quốc gia nhận hàng. Lấy các đơn có cước vượt trung bình đó, làm tròn trung bình đến 2 chữ số khi hiển thị. Trả về SalesOrderID, Country",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q04",
+          "title": "Gen 5 · Question 4",
+          "summary": "Xếp hạng đơn theo tiền hàng SubTotal giảm dần trong từng nước nhận hàng bằng DENSE_RANK. Trả về CountryRegion, SalesOrderID, SubTotal, SalesRank. Sắp xếp theo SalesRank, CountryReg",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q05",
+          "title": "Gen 5 · Question 5",
+          "summary": "Nối sản phẩm và chi tiết đơn để cộng số lượng đã bán theo màu khác NULL, chỉ giữ màu bán được ít nhất 10 đơn vị. Trả về Color, UnitsSold. Sắp xếp theo UnitsSold DESC, Color, lấy 5 ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q06",
+          "title": "Gen 5 · Question 6",
+          "summary": "Dùng CTE cộng tiền LineTotal theo sản phẩm rồi nối lấy tên và giá niêm yết. Làm tròn doanh thu đến 2 chữ số. Trả về Name, ListPrice, RevenueTotal. Sắp xếp theo RevenueTotal DESC, N",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q07",
+          "title": "Gen 5 · Question 7",
+          "summary": "Tính cước lũy kế theo mã đơn tăng dần cho từng nước nhận hàng, làm tròn 2 chữ số. Trả về CountryRegion, SalesOrderID, RunningFreight. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q08",
+          "title": "Gen 5 · Question 8",
+          "summary": "Dùng CTE tính tổng số lượng bán của từng sản phẩm và RANK xếp hạng giảm dần theo tổng này trong mỗi danh mục. Trả về ProductCategoryID, ProductID, Units, UnitRank. Sắp xếp theo Uni",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q09",
+          "title": "Gen 5 · Question 9",
+          "summary": "Tìm đơn có ít nhất ba danh mục khác nhau. Nối chi tiết với sản phẩm và đếm số mã danh mục phân biệt. Trả về SalesOrderID, Categories. Sắp xếp theo Categories DESC, SalesOrderID, lấ",
+          "isBonus": false
+        },
+        {
+          "id": "db-gen912-5-q10",
+          "title": "Gen 5 · Question 10",
+          "summary": "Dùng LEAD lấy mã đơn kế tiếp trong cùng nước nhận hàng theo mã đơn tăng dần. Trả về NULL nếu không còn đơn. Trả về SalesOrderID, CountryRegion, NextOrder. Sắp xếp theo SalesOrderID",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-exercise-1",
+      "title": "Exercise 1 — Assignment 01: Basic Select (SalesLT)",
+      "kind": "sql",
+      "sourceKey": "finalExercises.json",
+      "questions": [
+        {
+          "id": "db-ex1-q01",
+          "title": "Exercise 1.1 — Retrieve customer name data",
+          "summary": "Retrieve customer name data: Create a list of all customer contact names that includes the title, first name, middle name (if any), last name, and suffix (if any) of all customers.",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex1-q02",
+          "title": "Exercise 1.2 — Retrieve customer names and phone numbers",
+          "summary": "Retrieve customer names and phone numbers: Each customer has an assigned salesperson. You must write a query to create a call sheet that lists: The salesperson A column named Custo",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex1-q03",
+          "title": "Exercise 1.3 — Retrieve a list of customer companies",
+          "summary": "Retrieve a list of customer companies: You have been asked to provide a list of all customer companies in the format Customer ID : Company Name - for example, 78: Preferred Bikes.",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex1-q04",
+          "title": "Exercise 1.4 — Retrieve a list of sales order revisions",
+          "summary": "Retrieve a list of sales order revisions: The SalesLT.SalesOrderHeader table contains records of sales orders. You have been asked to retrieve data for a report that shows: The sal",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex1-q05",
+          "title": "Exercise 1.5 — Retrieve customer contact names with middle names if known",
+          "summary": "Retrieve customer contact names with middle names if known: You have been asked to write a query that returns a list of customer names. The list must consist of a single column in ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex1-q06",
+          "title": "Exercise 1.6 — Retrieve primary contact details",
+          "summary": "Retrieve primary contact details: Customers may provide Adventure Works with an email address, a phone number, or both. If an email address is available, then it should be used as ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex1-q07",
+          "title": "Exercise 1.7 — Retrieve shipping status",
+          "summary": "Retrieve shipping status: You have been asked to create a query that returns a list of sales order IDs and order dates with a column named ShippingStatus that contains the text Shi",
+          "status": "active",
+          "mode": "practice"
+        }
+      ]
+    },
+    {
+      "id": "database-exercise-2",
+      "title": "Exercise 2 — Lecture 8 SQL Practice (30 Exercises)",
+      "kind": "sql",
+      "sourceKey": "finalExercises.json",
+      "questions": [
+        {
+          "id": "db-ex2-q01",
+          "title": "Bài 1 — Biên lợi nhuận danh mục sản phẩm / Product catalogue margin",
+          "summary": "VI: Liệt kê các sản phẩm thành phẩm (FinishedGoodsFlag = 1), đang kinh doanh (Status = 'Current') và có giá niêm yết (ListPrice) trên 1.000. Hiển thị: mã sản phẩm (ProductAlternate",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q02",
+          "title": "Bài 2 — Danh sách khách hàng mục tiêu cho chiến dịch email",
+          "summary": "VI: Lấy họ tên (FirstName, LastName), email, thu nhập năm (YearlyIncome), số ô tô (NumberCarsOwned) và nghề nghiệp (EnglishOccupation) của khách hàng có YearlyIncome >= 100.000, Ho",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q03",
+          "title": "Bài 3 — Tra cứu khung xe theo màu và tầm giá",
+          "summary": "VI: Liệt kê sản phẩm đang kinh doanh có tên chứa từ 'Frame', màu thuộc ('Black', 'Red'), giá niêm yết trong khoảng 300 đến 1.500. Hiển thị tên, màu, kích cỡ (Size), giá niêm yết, g",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q04",
+          "title": "Bài 4 — Kiểm tra chất lượng dữ liệu sản phẩm / Product data-quality audit",
+          "summary": "VI: Liệt kê các thành phẩm đang kinh doanh có Color = 'NA' HOẶC Weight IS NULL HOẶC Size IS NULL. Hiển thị ProductKey, tên, Color, Size, Weight. Sắp xếp theo ProductSubcategoryKey,",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q05",
+          "title": "Bài 5 — Top đơn hàng lớn nhất và phân trang / Top order lines and paging",
+          "summary": "VI: (a) Lấy 10 dòng đơn hàng có SalesAmount lớn nhất năm 2013: SalesOrderNumber, SalesOrderLineNumber, OrderDate, CustomerKey, ProductKey, OrderQuantity, UnitPrice, SalesAmount. Lọ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q06",
+          "title": "Bài 6 — Nhân viên tồn nhiều ngày phép / Employees with large leave balances",
+          "summary": "VI: Liệt kê nhân viên đang làm việc (Status = 'Current') có tổng VacationHours + SickLeaveHours > 150. Hiển thị họ tên, chức danh (Title), phòng ban (DepartmentName), ngày vào làm ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q07",
+          "title": "Bài 7 — Bảng KPI tổng quan năm 2013 / 2013 headline KPIs",
+          "summary": "VI: Tính cho năm 2013: số dòng đơn hàng, số đơn hàng (COUNT DISTINCT SalesOrderNumber), số khách hàng mua hàng, tổng sản lượng (OrderQuantity), doanh thu (SalesAmount), lợi nhuận g",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q08",
+          "title": "Bài 8 — Doanh thu và biên lợi nhuận theo năm / Revenue and margin by year",
+          "summary": "VI: Theo từng năm đặt hàng: số đơn hàng, số khách hàng, doanh thu, lợi nhuận gộp và biên lợi nhuận gộp (%) làm tròn 2 chữ số. Sắp xếp theo năm tăng dần. Câu hỏi: Năm nào có dữ liệu",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q09",
+          "title": "Bài 9 — Tính mùa vụ theo tháng năm 2013 / Monthly seasonality in 2013",
+          "summary": "VI: Với năm 2013, theo từng tháng: số tháng (1–12), tên tháng, số đơn hàng, sản lượng, doanh thu và AOV. Sắp xếp theo số tháng. Sau đó viết lại truy vấn để sắp xếp theo doanh thu g",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q10",
+          "title": "Bài 10 — Chân dung khách hàng theo học vấn và giới tính",
+          "summary": "VI: Theo trình độ học vấn (EnglishEducation) và giới tính (Gender): số khách hàng, thu nhập trung bình, thu nhập thấp nhất, cao nhất và số con trung bình (TotalChildren, làm tròn 2",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q11",
+          "title": "Bài 11 — Khoảng cách đi làm và cơ hội bán xe đạp",
+          "summary": "VI: Theo CommuteDistance: số khách hàng, số ô tô trung bình, tỷ lệ % khách hàng có nhà riêng (HouseOwnerFlag) và thu nhập trung bình. Sắp xếp theo thứ tự quãng đường TỰ NHIÊN (0-1,",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q12",
+          "title": "Bài 12 — Cấu trúc giá theo dòng sản phẩm và phân khúc",
+          "summary": "VI: Chỉ xét thành phẩm đang kinh doanh, có ProductLine và Class khác NULL. Theo ProductLine và Class: số sản phẩm, giá thấp nhất, cao nhất, trung bình (làm tròn 2 chữ số) và chênh ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q13",
+          "title": "Bài 13 — Hiệu suất nhân viên kinh doanh kênh đại lý",
+          "summary": "VI: Với năm 2013, theo EmployeeKey: số đơn hàng, số đại lý phục vụ (ResellerKey), doanh thu, lợi nhuận gộp, tổng tiền chiết khấu (DiscountAmount) và tỷ lệ chiết khấu bình quân (AVG",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q14",
+          "title": "Bài 14 — Chi phí của các chương trình khuyến mãi / Cost of promotions",
+          "summary": "VI: Loại bỏ PromotionKey = 1. Theo PromotionKey: số dòng đơn hàng, sản lượng, doanh thu, tổng chiết khấu và tỷ lệ chiết khấu trên doanh thu trước chiết khấu (SUM(DiscountAmount) / ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q15",
+          "title": "Bài 15 — Nhận diện khách hàng VIP / Identifying VIP customers",
+          "summary": "VI: Theo CustomerKey: số đơn hàng, tổng chi tiêu, giá trị trung bình mỗi đơn, ngày mua đầu tiên, ngày mua gần nhất và số ngày giữa hai mốc đó. Chỉ giữ khách thỏa điều kiện VIP. Sắp",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q16",
+          "title": "Bài 16 — Sản phẩm doanh thu lớn nhưng biên lợi nhuận mỏng",
+          "summary": "VI: Năm 2013, theo ProductKey: sản lượng, doanh thu, lợi nhuận gộp, biên lợi nhuận (%). Chỉ giữ sản phẩm có doanh thu > 300.000 VÀ biên lợi nhuận < 40%. Sắp xếp theo biên lợi nhuận",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q17",
+          "title": "Bài 17 — Phân khúc đại lý: WHERE hay HAVING?",
+          "summary": "VI: Chỉ xét đại lý có YearOpened <= 2000. Theo loại hình (BusinessType) và dòng sản phẩm chính (ProductLine): số đại lý, doanh số năm trung bình (AnnualSales), số nhân viên trung b",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q18",
+          "title": "Bài 18 — Hiệu quả tổng đài theo ca làm việc / Call-centre efficiency by shift",
+          "summary": "VI: Theo Shift và WageType: số ngày ghi nhận, số tổng đài viên trung bình (TotalOperators), tổng cuộc gọi, tổng đơn hàng, tỷ lệ chuyển đổi = tổng đơn / tổng cuộc gọi (%), số đơn tr",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q19",
+          "title": "Bài 19 — Cảnh báo tồn kho sụt giảm / Inventory drawdown alert",
+          "summary": "VI: Năm 2013 (theo MovementDate), theo ProductKey: tổng nhập (UnitsIn), tổng xuất (UnitsOut), chênh lệch ròng (nhập − xuất), giá vốn đơn vị trung bình (UnitCost) và giá trị hao hụt",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q20",
+          "title": "Bài 20 — (Tổng hợp) Phân tầng giá trị dòng đơn hàng",
+          "summary": "VI: Phân mỗi dòng đơn hàng năm 2013 vào một tầng theo SalesAmount: '1. < 100' : SalesAmount < 100 '2. 100 - 999' : 100 <= SalesAmount < 1.000 '3. 1,000 - 1,999' : 1.000 <= SalesAmo",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q21",
+          "title": "Bài 21 — Danh bạ khách hàng cho nhân viên kinh doanh",
+          "summary": "VI: Lọc khách hàng do 'adventure-works\\jillian0' phụ trách VÀ tên công ty chứa 'Bike' HOẶC 'Cycle'. Hiển thị: tên công ty, tên người liên hệ ghép từ FirstName và LastName (ContactN",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q22",
+          "title": "Bài 22 — Bảng giá xe đạp đang kinh doanh / Price list of bikes still on sale",
+          "summary": "VI: Hiển thị: tên, mã sản phẩm (ProductNumber), màu (thay NULL bằng 'N/A'), kích cỡ, khối lượng quy đổi từ gram sang kg (làm tròn 2 chữ số), giá niêm yết, giá vốn và hệ số markup =",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q23",
+          "title": "Bài 23 — Mức độ đầy đủ dữ liệu theo danh mục sản phẩm",
+          "summary": "VI: (a) Theo ProductCategoryID: tổng số sản phẩm, số sản phẩm có Color, có Size, có Weight, số sản phẩm đã ngừng bán (SellEndDate khác NULL – dùng SUM(CASE …)) và giá niêm yết trun",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q24",
+          "title": "Bài 24 — Kiểm tra cấu trúc giá trị đơn hàng / Auditing order value structure",
+          "summary": "VI: (a) Liệt kê các đơn hàng: SalesOrderNumber, PurchaseOrderNumber, CustomerID, SubTotal, TaxAmt, Freight, TotalDue, tỷ lệ thuế (%) và tỷ lệ phí vận chuyển (%) trên SubTotal (làm ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q25",
+          "title": "Bài 25 — Sản phẩm bán chạy và hiệu quả chiết khấu",
+          "summary": "VI: (a) Theo ProductID: số đơn hàng có sản phẩm đó (COUNT DISTINCT SalesOrderID), tổng số lượng (OrderQty), doanh thu (SUM LineTotal) và mức chiết khấu trung bình (%). Chỉ giữ sản ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q26",
+          "title": "Bài 26 — Cơ cấu nhân sự và quỹ lương theo phòng ban",
+          "summary": "VI: Chỉ xét nhân viên đang làm việc (CurrentFlag = 1). Theo DepartmentName: số nhân viên, số nhân viên hưởng lương cố định (SalariedFlag – cần CAST sang INT trước khi SUM), lương g",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q27",
+          "title": "Bài 27 — So sánh chi phí thực tế với ngân sách năm 2019",
+          "summary": "VI: (a) Theo AccountKey: Actual, Budget (mỗi cột là một SUM(CASE …)), chênh lệch (Actual − Budget) và tỷ lệ chênh lệch (%) = chênh lệch / Budget (dùng NULLIF để tránh chia cho 0). ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q28",
+          "title": "Bài 28 — Biến động tỷ giá năm 2020 / Exchange-rate volatility in 2020",
+          "summary": "VI: (a) Năm 2020, theo CurrencyKey: số ngày có tỷ giá, AverageRate nhỏ nhất, lớn nhất, trung bình (làm tròn 6 chữ số) và biên độ dao động (%) = (max − min) / trung bình. Chỉ giữ đồ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q29",
+          "title": "Bài 29 — Doanh thu kênh đại lý theo năm tài chính",
+          "summary": "VI: (a) Theo năm tài chính và quý tài chính: số đơn hàng, số đại lý mua hàng, sản lượng, doanh thu, lợi nhuận gộp (SalesAmount − TotalProductCost) và biên lợi nhuận (%). Sắp xếp th",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex2-q30",
+          "title": "Bài 30 — (Tổng hợp) Phân khúc khách hàng RFM",
+          "summary": "VI: Xét các đơn hàng đến hết ngày 31/01/2021. Theo CustomerKey: ngày mua đầu tiên, ngày mua gần nhất, Recency, Frequency, Monetary, giá trị trung bình mỗi đơn và phân khúc (CASE tr",
+          "status": "active",
+          "mode": "practice"
+        }
+      ]
+    },
+    {
+      "id": "database-exercise-3",
+      "title": "Exercise 3 — Practical Problems 2 (12 Tasks)",
+      "kind": "sql",
+      "sourceKey": "finalExercises.json",
+      "questions": [
+        {
+          "id": "db-ex3-q01",
+          "title": "Practical Problem 1",
+          "summary": "Get the top 20 rows of the DimEmployee table from  and sort by title ascending",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q02",
+          "title": "Practical Problem 2",
+          "summary": "Write a SQL query to generate a list of unique job titles in the DimEmployee table in the Adventureworks2019 database. Return the title column and sort the result set in ascending ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q03",
+          "title": "Practical Problem 3",
+          "summary": "Write a SQL query to return all rows from the salesorderheader table in the Adventureworks database and calculate the tax percentage on the subtotal that has been decided. Return t",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q04",
+          "title": "Practical Problem 4",
+          "summary": "Write a SQL query to calculate the total shipping cost for each customer from SalesOrderHeader table. Return the customerid and the total shipping cost. Sort the output in ascendin",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q05",
+          "title": "Practical Problem 5",
+          "summary": "From the table SalesOrderHeader write a query in SQL to find the average and the sum of the subtotal for every customer. Return customerid, average and sum of the subtotal. Grouped",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q06",
+          "title": "Practical Problem 6",
+          "summary": "From the table SalesOrderHeader, write a query in SQL to find the sum of subtotal column. Group the sum on distinct salesorderid and customerid. Rolls up the results into subtotal ",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q07",
+          "title": "Practical Problem 7",
+          "summary": "From the table SalesOrderHeader, write a query in SQL to retrieve the total sales for each year. Return the year part of order date and total due amount. Sort the result in ascendi",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q08",
+          "title": "Practical Problem 8",
+          "summary": "From the table FactInternetSales write a query in SQL to retrieve total salesamount of each ProductKey which are in Salesorderlinenumber of 1, 3, 5. Filter the results for sum amou",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q09",
+          "title": "Practical Problem 9",
+          "summary": "From the table FactInternetSales, write a query in SQL to retrieve the total sales for each year. Filter the result set for those orders where order year is on or before 2012. Retu",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q10",
+          "title": "Practical Problem 10",
+          "summary": "From the table SalesOrderDetail, write a query in SQL to retrieve the total cost of each salesorderID that exceeds 10000. Return SalesOrderID, total cost.",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q11",
+          "title": "Practical Problem 11",
+          "summary": "From the table DimCustomer in AdventureWorks2019, write a query in SQL to find the customer whose last name starts with letter 'L'. Return CustomerKey, FirstName, LastName, and Pho",
+          "status": "active",
+          "mode": "practice"
+        },
+        {
+          "id": "db-ex3-q12",
+          "title": "Practical Problem 12",
+          "summary": "From DimEmployee table, get EmployeeKey, then: - Generate a new field named 'Full Name' which combined FirstName, MiddleName, LastName columns (by 2 ways: using '+' and functions) ",
+          "status": "active",
+          "mode": "practice"
+        }
+      ]
+    }
+  ],
+  "mid": [
+    {
+      "id": "database-quiz-1",
+      "title": "Quiz 1 — Review Lecture 01 (DBMS & Relational Concepts)",
+      "kind": "midterm",
+      "sourceKey": "midtermQuizzes.json",
+      "questions": [
+        {
+          "id": "db-quiz1-q01",
+          "title": "Quiz 1 · Câu 1",
+          "summary": "Thuật ngữ nào đề cập đến việc tổ chức dữ liệu để giảm sự trùng lặp và cải thiện tính toàn vẹn của dữ liệu? / *Which term refers to organizing data to reduce redundancy and improve ",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q02",
+          "title": "Quiz 1 · Câu 2",
+          "summary": "Trong cơ sở dữ liệu quan hệ, tên chính thức của một cột là gì? / *In relational databases, what is the formal name for a column? (English answer only)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q03",
+          "title": "Quiz 1 · Câu 3",
+          "summary": "Cái nào sau đây mô tả tốt nhất về Xử lý phân tích trực tuyến (OLAP)? / *Which of the following best describes Online Analytical Processing (OLAP)?*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q04",
+          "title": "Quiz 1 · Câu 4",
+          "summary": "Hệ quản trị cơ sở dữ liệu (DBMS) là gì? / *What is Database management systems (DBMS)?*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q05",
+          "title": "Quiz 1 · Câu 5",
+          "summary": "Mục đích của khóa ngoại là gì? / *What is the purpose of foreign keys?*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q06",
+          "title": "Quiz 1 · Câu 6",
+          "summary": "Cái nào sau đây không phải là một loại DBMS? / *Which of the following is not an example of DBMS?*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q07",
+          "title": "Quiz 1 · Câu 7",
+          "summary": "Vai trò của khóa chính trong cơ sở dữ liệu quan hệ là gì? / *What is the role of a primary key in a relational database?*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q08",
+          "title": "Quiz 1 · Câu 8",
+          "summary": "Dữ liệu được lưu trữ trong hệ quản trị cơ sở dữ liệu theo định dạng nào sau đây? / *In which of the following formats data is stored in the database management system?*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q09",
+          "title": "Quiz 1 · Câu 9",
+          "summary": "Loại dữ liệu nào được lưu trữ theo hàng và cột theo cấu trúc? / *What type of data is stored in rows and columns in a structured way?*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz1-q10",
+          "title": "Quiz 1 · Câu 10",
+          "summary": "Tính năng nào sau đây KHÔNG phải là tính năng chính của hệ thống cơ sở dữ liệu? / *Which of the following is NOT a key feature of a database system?*",
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-2",
+      "title": "Quiz 2 — Lecture 02 (Logical Design & ER Mapping)",
+      "kind": "midterm",
+      "sourceKey": "midtermQuizzes.json",
+      "questions": [
+        {
+          "id": "db-quiz2-q01",
+          "title": "Quiz 2 · Câu 1",
+          "summary": "In a logical design, what is the main focus? / Trong thiết kế logic, trọng tâm chính là gì?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q02",
+          "title": "Quiz 2 · Câu 2",
+          "summary": "What is the first step in mapping an ER model to relations? / Bước đầu tiên trong việc ánh xạ mô hình ER sang các quan hệ là gì?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q03",
+          "title": "Quiz 2 · Câu 3",
+          "summary": "Which of the following is NOT a level of data modeling? / Mức độ nào sau đây KHÔNG phải là một cấp độ của mô hình hóa dữ liệu?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q04",
+          "title": "Quiz 2 · Câu 4",
+          "summary": "What is the main purpose of data modeling? / Mục đích chính của việc mô hình hóa dữ liệu là gì?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q05",
+          "title": "Quiz 2 · Câu 5",
+          "summary": "What is an associative entity used for? / Thực thể liên kết được dùng để làm gì?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q06",
+          "title": "Quiz 2 · Câu 6",
+          "summary": "What does a conceptual data model include? / Mô hình dữ liệu khái niệm bao gồm những gì?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q07",
+          "title": "Quiz 2 · Câu 7",
+          "summary": "What is a primary key? / Khóa chính (primary key) là gì?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q08",
+          "title": "Quiz 2 · Câu 8",
+          "summary": "In a one-to-many relationship, where is the foreign key placed? / Trong mối quan hệ một-nhiều, khóa ngoại được đặt ở đâu?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q09",
+          "title": "Quiz 2 · Câu 9",
+          "summary": "How are many-to-many relationships handled in relational databases? / Mối quan hệ nhiều-nhiều được xử lý như thế nào trong cơ sở dữ liệu quan hệ?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz2-q10",
+          "title": "Quiz 2 · Câu 10",
+          "summary": "In unary relationships, what is used to represent a one-to-many relationship? / Trong mối quan hệ đơn (unary), cái gì được dùng để biểu diễn mối quan hệ một-nhiều?",
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-3",
+      "title": "Quiz 3 — ER Modeling, Relationships & Normalization",
+      "kind": "midterm",
+      "sourceKey": "midtermQuizzes.json",
+      "questions": [
+        {
+          "id": "db-quiz3-q01",
+          "title": "Quiz 3 · Câu 1",
+          "summary": "**Một bảng đạt 2NF nếu...** *(A table is in 2NF if:)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q02",
+          "title": "Quiz 3 · Câu 2",
+          "summary": "**Mục tiêu chính của chuẩn hóa (normalization) là gì?** *(What is the main goal of normalization?)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q03",
+          "title": "Quiz 3 · Câu 3",
+          "summary": "**Ví dụ đúng về associative entity?** *(Which is a correct example of an associative entity?)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q04",
+          "title": "Quiz 3 · Câu 4",
+          "summary": "**Trong sơ đồ ER, associative entity thường được biểu diễn như thế nào?** *(In an ER diagram, how is an associative entity typically represented?)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q05",
+          "title": "Quiz 3 · Câu 5",
+          "summary": "**Khi nào associative entity trở nên cần thiết?** *(When does an associative entity become necessary?)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q06",
+          "title": "Quiz 3 · Câu 6",
+          "summary": "**Để đạt 1NF, bạn phải...** *(To achieve 1NF, you must:)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q07",
+          "title": "Quiz 3 · Câu 7",
+          "summary": "**Dạng chuẩn nào đảm bảo mọi thuộc tính không khóa không phụ thuộc bắc cầu vào khóa chính?** *(Which normal form ensures that every non-prime attribute is non-transitively dependen",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q08",
+          "title": "Quiz 3 · Câu 8",
+          "summary": "**Associative entity được tạo khi nào?** *(An associative entity is created when:)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q09",
+          "title": "Quiz 3 · Câu 9",
+          "summary": "**Để đạt 3NF, một quan hệ phải...** *(To achieve 3NF, a relation must be:)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q10",
+          "title": "Quiz 3 · Câu 10",
+          "summary": "**Associative entity dùng để làm gì?** *(What is an associative entity used for?)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q11",
+          "title": "Quiz 3 · Câu 11",
+          "summary": "**Tại sao chúng ta cần mô hình khái niệm?** *(Why do we need a conceptual model?)* — *(Chọn nhiều đáp án)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q12",
+          "title": "Quiz 3 · Câu 12",
+          "summary": "**Ví dụ nào sau đây là thực thể mạnh? (VD: Trong một lớp học)** *(Which of the following examples are strong entities?)* — *(Chọn nhiều đáp án)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q13",
+          "title": "Quiz 3 · Câu 13",
+          "summary": "Diễn giải các sơ đồ quan hệ dưới đây (Interpret the relationship diagrams) — Ghép mỗi sơ đồ với diễn giải đúng tương ứng.",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q14",
+          "title": "Quiz 3 · Câu 14",
+          "summary": "Thêm ký hiệu thuộc tính tối đa và tối thiểu phù hợp với yêu cầu: \"Một nhân viên được quản lý bởi không/một quản lý\" (An employee is managed by zero/one manager).",
+          "status": "active",
+          "confidence": "low"
+        },
+        {
+          "id": "db-quiz3-q15",
+          "title": "Quiz 3 · Câu 15",
+          "summary": "Ánh xạ thực thể quan hệ nhị phân sau đây sẽ tạo ra mấy bảng? (How many tables will the following binary entity relationship mapping create?)",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q16",
+          "title": "Quiz 3 · Câu 16",
+          "summary": "**Ví dụ nào sau đây là thực thể yếu? (VD: Trong một lớp học)** *(Which of the following examples are Weak entities?)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q17",
+          "title": "Quiz 3 · Câu 17",
+          "summary": "Giải thích ý nghĩa ký hiệu mối quan hệ thuộc tính (Explain the meaning of relationship attribute symbols) — Ghép từng ký hiệu với ý nghĩa đúng.",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q18",
+          "title": "Quiz 3 · Câu 18",
+          "summary": "**Ví dụ nào sau đây là thực thể liên kết? (VD: Trong một lớp học)** *(Which of the following examples are Weak, Strong, or Associative entities?)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q19",
+          "title": "Quiz 3 · Câu 19",
+          "summary": "Diễn tả mối quan hệ (lưu ý chiều của sơ đồ, tối đa, tối thiểu) / Describe the relationship (note the direction of the diagram, maximum, minimum).",
+          "status": "active",
+          "graded": false,
+          "confidence": "low"
+        },
+        {
+          "id": "db-quiz3-q20",
+          "title": "Quiz 3 · Câu 20",
+          "summary": "Diễn tả mối quan hệ (lưu ý chiều của sơ đồ, tối đa, tối thiểu) / Describe the relationship (note the direction of the diagram, maximum, minimum).",
+          "status": "active",
+          "graded": false,
+          "confidence": "low"
+        },
+        {
+          "id": "db-quiz3-q21",
+          "title": "Quiz 3 · Câu 21",
+          "summary": "**Khi thiết kế quy tắc kinh doanh cần lưu ý điều gì sau đây?** *(What should be considered when designing business rules?)* — *(Chọn nhiều đáp án)*",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz3-q22",
+          "title": "Quiz 3 · Câu 22",
+          "summary": "**Ánh xạ thực thể quan hệ (ER) có nhiệm vụ gì?** *(What is the task of Entity-Relationship (ER) mapping?)*",
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    },
+    {
+      "id": "database-quiz-7",
+      "title": "Quiz 7 — SQL Fundamentals & Query Clauses",
+      "kind": "midterm",
+      "sourceKey": "midtermQuizzes.json",
+      "questions": [
+        {
+          "id": "db-quiz7-q01",
+          "title": "Quiz 7 · Câu 1",
+          "summary": "Ngôn ngữ định nghĩa dữ liệu (DDL) có thể gồm những lệnh nào sau đây?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q02",
+          "title": "Quiz 7 · Câu 2",
+          "summary": "Khi chọn dữ liệu và dùng điều kiện, chúng ta có thể dùng",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q03",
+          "title": "Quiz 7 · Câu 3",
+          "summary": "Phát biểu nào sau đây SAI?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q04",
+          "title": "Quiz 7 · Câu 4",
+          "summary": "Phát biểu nào sau đây đúng?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q05",
+          "title": "Quiz 7 · Câu 5",
+          "summary": "Sắp xếp thứ tự các câu lệnh theo một cách hợp lý",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q06",
+          "title": "Quiz 7 · Câu 6",
+          "summary": "Phát biểu nào sau đây đúng?",
+          "status": "active",
+          "confidence": "high"
+        },
+        {
+          "id": "db-quiz7-q07",
+          "title": "Quiz 7 · Câu 7",
+          "summary": "Ngôn ngữ thao tác dữ liệu (DML) có thể gồm những lệnh nào sau đây?",
+          "status": "active",
+          "confidence": "high"
+        }
+      ]
+    }
+  ]
+}

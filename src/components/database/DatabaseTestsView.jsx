@@ -1,19 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle, ChevronRight, Circle, Flag, Lock, Search, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import examData from '../../data/database/mockTest1.json';
-import quiz5Data from '../../data/database/quiz5.json';
-import quiz9Data from '../../data/database/quiz9.json';
-import quiz10Data from '../../data/database/quiz10.json';
-import quiz11Data from '../../data/database/quiz11.json';
-import quiz12Data from '../../data/database/quiz12.json';
-import gen2Data from '../../data/database/genQuiz9to12_2.json';
-import gen3Data from '../../data/database/genQuiz9to12_3.json';
-import gen4Data from '../../data/database/genQuiz9to12_4.json';
-import gen5Data from '../../data/database/genQuiz9to12_5.json';
-import genQuiz9to12Data from '../../data/database/genQuiz9to12.json';
-import finalExercisesData from '../../data/database/finalExercises.json';
-import midtermQuizzesData from '../../data/database/midtermQuizzes.json';
+import testsIndex from '../../data/database/testsIndex.json';
 import {
   createEmptyMockTestPersistedState,
   createSqlMockTestStateManager,
@@ -22,12 +10,40 @@ import {
 } from '../../utils/sql/sqlMockTestStore';
 import { getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels';
 import { isGradedMidtermQuestion } from '../../utils/sql/midtermQuizGrader';
-import { SqlMockTestWorkspace } from './SqlMockTestWorkspace';
-import { MidtermQuizWorkspace } from './MidtermQuizWorkspace';
+import { DatabaseChunkErrorBoundary } from './DatabaseChunkErrorBoundary';
 import '../../styles/sql-playground.css';
 import '../../styles/database-tests.css';
 
+const SqlMockTestWorkspaceLazy = lazy(() =>
+  import('./SqlMockTestWorkspace').then((m) => ({ default: m.SqlMockTestWorkspace }))
+);
+const MidtermQuizWorkspaceLazy = lazy(() =>
+  import('./MidtermQuizWorkspace').then((m) => ({ default: m.MidtermQuizWorkspace }))
+);
+
+const DATABASE_SET_LOADERS = {
+  'mockTest1.json': () => import('../../data/database/mockTest1.json').then((m) => m.default || m),
+  'quiz5.json': () => import('../../data/database/quiz5.json').then((m) => m.default || m),
+  'quiz9.json': () => import('../../data/database/quiz9.json').then((m) => m.default || m),
+  'quiz10.json': () => import('../../data/database/quiz10.json').then((m) => m.default || m),
+  'quiz11.json': () => import('../../data/database/quiz11.json').then((m) => m.default || m),
+  'quiz12.json': () => import('../../data/database/quiz12.json').then((m) => m.default || m),
+  'genQuiz9to12.json': () => import('../../data/database/genQuiz9to12.json').then((m) => m.default || m),
+  'genQuiz9to12_2.json': () => import('../../data/database/genQuiz9to12_2.json').then((m) => m.default || m),
+  'genQuiz9to12_3.json': () => import('../../data/database/genQuiz9to12_3.json').then((m) => m.default || m),
+  'genQuiz9to12_4.json': () => import('../../data/database/genQuiz9to12_4.json').then((m) => m.default || m),
+  'genQuiz9to12_5.json': () => import('../../data/database/genQuiz9to12_5.json').then((m) => m.default || m),
+  'finalExercises.json': () => import('../../data/database/finalExercises.json').then((m) => m.default || m),
+  'midtermQuizzes.json': () => import('../../data/database/midtermQuizzes.json').then((m) => m.default || m),
+};
+
 const EMPTY_PERSISTED = createEmptyMockTestPersistedState();
+
+const WORKSPACE_FALLBACK = (
+  <div className="zc-empty-state glass-panel" role="status" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+    Loading workspace...
+  </div>
+);
 
 export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   const { currentUser } = useAuth();
@@ -39,6 +55,8 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
   const [activeQuestionId, setActiveQuestionId] = useState(null);
+  const [loadedSetsByKey, setLoadedSetsByKey] = useState({});
+  const [setLoadError, setSetLoadError] = useState('');
   const listRootRef = useRef(null);
   const catNavRef = useRef(null);
   const isProgrammaticScrollRef = useRef(false);
@@ -129,76 +147,31 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   };
 
   const categories = useMemo(() => {
-    if (term === 'mid') {
-      return (midtermQuizzesData.quizzes || []).map((qz) => ({
-        id: qz.id,
-        title: qz.title,
-        kind: 'midterm',
-        questions: qz.questions || [],
-      }));
-    }
-    return [
-      {
-        id: examData.id,
-        title: examData.title,
-        kind: 'sql',
-        exam: examData,
-        questions: examData.questions || [],
-      },
-      {
-        id: quiz5Data.id,
-        title: quiz5Data.title,
-        kind: 'sql',
-        exam: quiz5Data,
-        questions: quiz5Data.questions || [],
-      },
-      {
-        id: quiz9Data.id,
-        title: quiz9Data.title,
-        kind: 'sql',
-        exam: quiz9Data,
-        questions: quiz9Data.questions || [],
-      },
-      {
-        id: quiz10Data.id,
-        title: quiz10Data.title,
-        kind: 'sql',
-        exam: quiz10Data,
-        questions: quiz10Data.questions || [],
-      },
-      {
-        id: quiz11Data.id,
-        title: quiz11Data.title,
-        kind: 'sql',
-        exam: quiz11Data,
-        questions: quiz11Data.questions || [],
-      },
-      {
-        id: quiz12Data.id,
-        title: quiz12Data.title,
-        kind: 'sql',
-        exam: quiz12Data,
-        questions: quiz12Data.questions || [],
-      },
-      ...[genQuiz9to12Data, gen2Data, gen3Data, gen4Data, gen5Data].map((exam) => ({
-        id: exam.id,
-        title: exam.title,
-        kind: 'sql',
-        exam,
-        questions: exam.questions,
-      })),
-      ...(finalExercisesData.sets || []).map((exSet) => ({
-        id: exSet.id,
-        title: exSet.title,
-        kind: 'sql',
-        exam: exSet,
-        questions: exSet.questions || [],
-      })),
-    ];
-  }, [term]);
+    const rawCats = term === 'mid' ? (testsIndex.mid || []) : (testsIndex.final || []);
+    return rawCats.map((cat) => {
+      const fullModule = loadedSetsByKey[cat.sourceKey];
+      if (!fullModule) return cat;
+      if (cat.sourceKey === 'midtermQuizzes.json') {
+        const fullQz = (fullModule.quizzes || []).find((q) => q.id === cat.id);
+        return fullQz ? { ...cat, exam: fullQz, questions: fullQz.questions || [] } : cat;
+      }
+      if (cat.sourceKey === 'finalExercises.json') {
+        const fullSet = (fullModule.sets || []).find((s) => s.id === cat.id);
+        return fullSet ? { ...cat, exam: fullSet, questions: fullSet.questions || [] } : cat;
+      }
+      return { ...cat, exam: fullModule, questions: fullModule.questions || [] };
+    });
+  }, [term, loadedSetsByKey]);
 
   const allQuestions = categories.flatMap((cat) =>
-    cat.questions.map((q) => ({ ...q, _categoryId: cat.id, _categoryTitle: cat.title, _categoryKind: cat.kind, _exam: cat.exam }))
+    cat.questions.map((q) => ({
+      ...q,
+      _categoryId: cat.id,
+      _categoryTitle: cat.title,
+      _categoryKind: cat.kind,
+      _sourceKey: cat.sourceKey,
+      _exam: cat.exam || { id: cat.id, title: cat.title },
+    }))
   );
 
   const activeQuestionsOnly = allQuestions.filter(
@@ -474,8 +447,47 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
     [allQuestions, effectiveActiveQuestionId]
   );
   const activeQuestion = activeIndex >= 0 ? allQuestions[activeIndex] : null;
+  const activeSourceKey = activeQuestion?._sourceKey || null;
+  const isActiveSetLoaded = Boolean(!activeSourceKey || loadedSetsByKey[activeSourceKey]);
+
+  useEffect(() => {
+    if (!activeSourceKey || loadedSetsByKey[activeSourceKey]) return undefined;
+    const loader = DATABASE_SET_LOADERS[activeSourceKey];
+    if (!loader) return undefined;
+    let cancelled = false;
+    setSetLoadError('');
+    loader()
+      .then((mod) => {
+        if (!cancelled) {
+          setLoadedSetsByKey((prev) => (prev[activeSourceKey] ? prev : { ...prev, [activeSourceKey]: mod }));
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setSetLoadError(err?.message || 'Unable to load test dataset.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSourceKey, loadedSetsByKey]);
 
   if (activeQuestion) {
+    if (!isActiveSetLoaded) {
+      return (
+        <div
+          className="zc-ws-section zc-tests-ws-section zc-db-tests-view zc-db-tests-view--active"
+          data-testid="database-tests-view"
+        >
+          {setLoadError ? (
+            <div className="zc-empty-state glass-panel" role="alert" style={{ padding: '2rem', textAlign: 'center', color: 'var(--error)' }}>
+              {setLoadError}
+            </div>
+          ) : WORKSPACE_FALLBACK}
+        </div>
+      );
+    }
+
     if (term === 'mid') {
       const catIndex = categories.findIndex((c) => c.id === activeQuestion._categoryId);
       const activeCategory = catIndex >= 0 ? categories[catIndex] : null;
@@ -494,33 +506,37 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
           className="zc-ws-section zc-tests-ws-section zc-db-tests-view zc-db-tests-view--active"
           data-testid="database-tests-view"
         >
-          <MidtermQuizWorkspace
-            key={activeQuestion._categoryId}
-            quizId={activeQuestion._categoryId}
-            quizTitle={shortQuizTitle}
-            quizQuestions={quizSiblingQuestions}
-            initialQuestionId={activeQuestion.id}
-            savedSubmissionsByQuestion={persisted.draftsByQuestion}
-            solvedByQuestion={persisted.solvedByQuestion}
-            flaggedByQuestion={persisted.flaggedByQuestion}
-            hasPrevQuiz={Boolean(prevCategory)}
-            hasNextQuiz={Boolean(nextCategory)}
-            onPrevQuiz={() => {
-              if (prevCategory?.questions?.[0]?.id) {
-                setActiveQuestionId(prevCategory.questions[0].id);
-              }
-            }}
-            onNextQuiz={() => {
-              if (nextCategory?.questions?.[0]?.id) {
-                setActiveQuestionId(nextCategory.questions[0].id);
-              }
-            }}
-            onSaveSubmission={handleChangeDraft}
-            onApplySolvedBatch={handleApplySolvedBatch}
-            onResetQuizSubmissions={handleResetQuizSubmissions}
-            onToggleFlag={handleToggleFlag}
-            onBack={() => setActiveQuestionId(null)}
-          />
+          <DatabaseChunkErrorBoundary title="Unable to load quiz workspace">
+            <Suspense fallback={WORKSPACE_FALLBACK}>
+              <MidtermQuizWorkspaceLazy
+                key={activeQuestion._categoryId}
+                quizId={activeQuestion._categoryId}
+                quizTitle={shortQuizTitle}
+                quizQuestions={quizSiblingQuestions}
+                initialQuestionId={activeQuestion.id}
+                savedSubmissionsByQuestion={persisted.draftsByQuestion}
+                solvedByQuestion={persisted.solvedByQuestion}
+                flaggedByQuestion={persisted.flaggedByQuestion}
+                hasPrevQuiz={Boolean(prevCategory)}
+                hasNextQuiz={Boolean(nextCategory)}
+                onPrevQuiz={() => {
+                  if (prevCategory?.questions?.[0]?.id) {
+                    setActiveQuestionId(prevCategory.questions[0].id);
+                  }
+                }}
+                onNextQuiz={() => {
+                  if (nextCategory?.questions?.[0]?.id) {
+                    setActiveQuestionId(nextCategory.questions[0].id);
+                  }
+                }}
+                onSaveSubmission={handleChangeDraft}
+                onApplySolvedBatch={handleApplySolvedBatch}
+                onResetQuizSubmissions={handleResetQuizSubmissions}
+                onToggleFlag={handleToggleFlag}
+                onBack={() => setActiveQuestionId(null)}
+              />
+            </Suspense>
+          </DatabaseChunkErrorBoundary>
         </div>
       );
     }
@@ -535,26 +551,30 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         className="zc-ws-section zc-tests-ws-section zc-db-tests-view zc-db-tests-view--active"
         data-testid="database-tests-view"
       >
-        <SqlMockTestWorkspace
-          exam={activeQuestion._exam || examData}
-          question={activeQuestion}
-          questionIndex={localIdx >= 0 ? localIdx : 0}
-          totalQuestions={sqlSiblingQuestions.length || 1}
-          draftSql={persisted.draftsByQuestion[activeQuestion.id] || ''}
-          isSolved={Boolean(persisted.solvedByQuestion[activeQuestion.id])}
-          isFlagged={Boolean(persisted.flaggedByQuestion[activeQuestion.id])}
-          failedCheckCount={persisted.failedChecksByQuestion?.[activeQuestion.id] || 0}
-          onChangeDraft={handleChangeDraft}
-          onMarkSolved={handleMarkSolved}
-          onIncrementFailedCheck={handleIncrementFailedCheck}
-          onToggleFlag={handleToggleFlag}
-          onBack={() => setActiveQuestionId(null)}
-          onNavigateQuestion={(nextIdx) => {
-            if (nextIdx >= 0 && nextIdx < sqlSiblingQuestions.length) {
-              setActiveQuestionId(sqlSiblingQuestions[nextIdx].id);
-            }
-          }}
-        />
+        <DatabaseChunkErrorBoundary title="Unable to load SQL test workspace">
+          <Suspense fallback={WORKSPACE_FALLBACK}>
+            <SqlMockTestWorkspaceLazy
+              exam={activeQuestion._exam}
+              question={activeQuestion}
+              questionIndex={localIdx >= 0 ? localIdx : 0}
+              totalQuestions={sqlSiblingQuestions.length || 1}
+              draftSql={persisted.draftsByQuestion[activeQuestion.id] || ''}
+              isSolved={Boolean(persisted.solvedByQuestion[activeQuestion.id])}
+              isFlagged={Boolean(persisted.flaggedByQuestion[activeQuestion.id])}
+              failedCheckCount={persisted.failedChecksByQuestion?.[activeQuestion.id] || 0}
+              onChangeDraft={handleChangeDraft}
+              onMarkSolved={handleMarkSolved}
+              onIncrementFailedCheck={handleIncrementFailedCheck}
+              onToggleFlag={handleToggleFlag}
+              onBack={() => setActiveQuestionId(null)}
+              onNavigateQuestion={(nextIdx) => {
+                if (nextIdx >= 0 && nextIdx < sqlSiblingQuestions.length) {
+                  setActiveQuestionId(sqlSiblingQuestions[nextIdx].id);
+                }
+              }}
+            />
+          </Suspense>
+        </DatabaseChunkErrorBoundary>
       </div>
     );
   }
