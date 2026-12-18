@@ -85,9 +85,10 @@ test('BL-08: src/main.jsx handles vite:preloadError by reloading at most once pe
   };
   const fakeDocument = { getElementById: () => ({ id: 'root' }) };
   const fakeCreateRoot = () => ({ render() {} });
+  const fakeInitPdfCacheLifecycle = () => {};
 
-  const fn = new Function('window', 'sessionStorage', 'document', 'createRoot', 'Date', bodyWithoutImports);
-  fn(fakeWindow, fakeSessionStorage, fakeDocument, fakeCreateRoot, FakeDate);
+  const fn = new Function('window', 'sessionStorage', 'document', 'createRoot', 'Date', 'initPdfCacheLifecycle', bodyWithoutImports);
+  fn(fakeWindow, fakeSessionStorage, fakeDocument, fakeCreateRoot, FakeDate, fakeInitPdfCacheLifecycle);
 
   const handler = listeners.get('vite:preloadError');
   assert.equal(typeof handler, 'function', 'src/main.jsx must register vite:preloadError listener');
