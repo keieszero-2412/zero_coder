@@ -69,8 +69,10 @@ test('Phase D: Gen Quiz 9-12 JSON, 5 original Bonus questions distinct from Quiz
   const bonusSet = new Set([4, 5, 8, 9, 10]);
   for (let i = 0; i < 10; i++) {
     const q = json.questions[i];
-    const expectedId = `db-gen912-q${String(i + 1).padStart(2, '0')}`;
+    const expectedId = `db-gen912-q${String(i + 1).padStart(2, '0')}-r2`;
     assert.equal(q.id, expectedId);
+    assert.equal(q.summary, q.promptVn);
+    assert.deepEqual(q.examples[0].rows, q.expectedResultSet.rows.slice(0, 5));
     assert.equal(q.number, i + 1);
     assert.equal(q.isBonus, bonusSet.has(i + 1), `${expectedId} isBonus mismatch`);
     assert.equal(q.orderSensitive, true);
@@ -82,7 +84,7 @@ test('Phase D: Gen Quiz 9-12 JSON, 5 original Bonus questions distinct from Quiz
     const loaded = await loadDatabaseTestAnswer({ examId: 'database-gen-quiz-9-12', questionId: q.id });
     assert.equal(loaded.missing, false);
     assert.equal(loaded.sql, refFixture.referenceSqlByQuestionId[q.id]);
-    assert.equal(rawText.includes(loaded.sql), false, `Answer leaked for ${q.id}`);
+    assert.equal(rawText.includes(JSON.stringify(loaded.sql)), false, `Answer leaked for ${q.id}`);
   }
 
   for (const genQ of json.questions.filter(q => q.isBonus)) {
@@ -119,45 +121,45 @@ test('Phase D: Gen Quiz 9-12 all 10 SQLs pass, meaning assertions hold, 24x rand
   const gen = JSON.parse(readFileSync(new URL('../../src/data/database/genQuiz9to12.json', import.meta.url), 'utf8'));
   const db = await openAdventureWorks();
   const wrongQueriesById = {
-    'db-gen912-q01': [
-      'SELECT pc.Name AS CategoryName, COUNT(p.ProductID) AS UnsoldCount FROM SalesLT.Product AS p JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID LEFT JOIN SalesLT.SalesOrderDetail AS sod ON p.ProductID = sod.ProductID WHERE sod.SalesOrderID IS NULL GROUP BY pc.Name ORDER BY UnsoldCount ASC, CategoryName LIMIT 5;',
-      'SELECT pc.Name AS CategoryName, COUNT(p.ProductID) AS UnsoldCount FROM SalesLT.Product AS p JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID LEFT JOIN SalesLT.SalesOrderDetail AS sod ON p.ProductID = sod.ProductID GROUP BY pc.Name ORDER BY UnsoldCount DESC, CategoryName LIMIT 5;',
+    'db-gen912-q01-r2': [
+      "SELECT ProductNumber, Size, ListPrice FROM Product\nWHERE Color = 'Black' AND Size IS NOT NULL\nORDER BY ListPrice DESC, ProductID\nLIMIT 5;",
+      "SELECT ProductNumber, Size, ListPrice FROM Product\nWHERE Color = 'Red' AND Size IS NOT NULL\nORDER BY ListPrice, ProductID\nLIMIT 5;",
     ],
-    'db-gen912-q02': [
-      'SELECT pc.Name AS CategoryName, SUM(sod.OrderQty) AS TotalQty FROM SalesLT.SalesOrderDetail AS sod JOIN SalesLT.Product AS p ON sod.ProductID = p.ProductID JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.Name HAVING SUM(sod.OrderQty) > 100 ORDER BY TotalQty ASC, CategoryName LIMIT 5;',
-      'SELECT pc.Name AS CategoryName, COUNT(sod.OrderQty) AS TotalQty FROM SalesLT.SalesOrderDetail AS sod JOIN SalesLT.Product AS p ON sod.ProductID = p.ProductID JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.Name HAVING COUNT(sod.OrderQty) > 100 ORDER BY TotalQty DESC, CategoryName LIMIT 5;',
+    'db-gen912-q02-r2': [
+      "SELECT p.ProductNumber, m.Name AS ModelName, p.Weight\nFROM Product p JOIN ProductModel m ON m.ProductModelID = p.ProductModelID\nWHERE p.Weight < 1000\nORDER BY Weight DESC, ProductID\nLIMIT 5;",
+      "SELECT p.ProductNumber, m.Name AS ModelName, p.Weight\nFROM Product p JOIN ProductModel m ON m.ProductModelID = p.ProductModelID\nWHERE p.Weight > 1000\nORDER BY Weight, ProductID\nLIMIT 5;",
     ],
-    'db-gen912-q03': [
-      "WITH BigOrders AS (SELECT soh.SalesOrderID, soh.CustomerID, soh.TotalDue FROM SalesLT.SalesOrderHeader AS soh WHERE soh.TotalDue > 50000) SELECT c.CompanyName, a.City, bo.TotalDue FROM BigOrders AS bo JOIN SalesLT.Customer AS c ON bo.CustomerID = c.CustomerID JOIN SalesLT.CustomerAddress AS ca ON c.CustomerID = ca.CustomerID JOIN SalesLT.Address AS a ON ca.AddressID = a.AddressID WHERE ca.AddressType = 'Main Office' ORDER BY bo.TotalDue ASC LIMIT 5;",
-      "WITH BigOrders AS (SELECT soh.SalesOrderID, soh.CustomerID, soh.TotalDue FROM SalesLT.SalesOrderHeader AS soh WHERE soh.TotalDue > 5000) SELECT c.CompanyName, a.City, bo.TotalDue FROM BigOrders AS bo JOIN SalesLT.Customer AS c ON bo.CustomerID = c.CustomerID JOIN SalesLT.CustomerAddress AS ca ON c.CustomerID = ca.CustomerID JOIN SalesLT.Address AS a ON ca.AddressID = a.AddressID WHERE ca.AddressType = 'Shipping' ORDER BY bo.TotalDue DESC LIMIT 5;",
+    'db-gen912-q03-r2': [
+      "SELECT m.ProductModelID, m.Name\nFROM ProductModel m LEFT JOIN Product p ON p.ProductModelID = m.ProductModelID\nWHERE p.ProductID IS NOT NULL\nORDER BY m.ProductModelID\nLIMIT 5;",
+      "SELECT m.ProductModelID, m.Name\nFROM ProductModel m LEFT JOIN Product p ON p.ProductModelID = m.ProductModelID\nWHERE p.ProductID IS NULL\nORDER BY m.ProductModelID DESC\nLIMIT 5;",
     ],
-    'db-gen912-q04': [
-      'SELECT c.FirstName, soh.SalesOrderID, soh.TotalDue, ROUND(100.0 * soh.TotalDue / SUM(soh.TotalDue) OVER (), 2) AS PctOfRevenue FROM SalesLT.SalesOrderHeader AS soh JOIN SalesLT.Customer AS c ON soh.CustomerID = c.CustomerID ORDER BY PctOfRevenue ASC LIMIT 5;',
-      'SELECT c.FirstName, soh.SalesOrderID, soh.TotalDue, ROUND(soh.TotalDue / SUM(soh.TotalDue) OVER (), 2) AS PctOfRevenue FROM SalesLT.SalesOrderHeader AS soh JOIN SalesLT.Customer AS c ON soh.CustomerID = c.CustomerID ORDER BY PctOfRevenue DESC LIMIT 5;',
+    'db-gen912-q04-r2': [
+      "SELECT c.Name AS CategoryName, AVG(p.StandardCost) AS MinCost, MAX(p.StandardCost) AS MaxCost\nFROM Product p JOIN ProductCategory c ON c.ProductCategoryID = p.ProductCategoryID\nGROUP BY c.Name\nHAVING COUNT(*) >= 5\nORDER BY MaxCost DESC, CategoryName\nLIMIT 5;",
+      "SELECT c.Name AS CategoryName, MIN(p.StandardCost) AS MinCost, MAX(p.StandardCost) AS MaxCost\nFROM Product p JOIN ProductCategory c ON c.ProductCategoryID = p.ProductCategoryID\nGROUP BY c.Name\nHAVING COUNT(*) >= 5\nORDER BY MaxCost, CategoryName\nLIMIT 5;",
     ],
-    'db-gen912-q05': [
-      'SELECT soh.SalesOrderID, c.CompanyName, soh.TotalDue, LEAD(soh.TotalDue) OVER (ORDER BY soh.TotalDue DESC) - soh.TotalDue AS GapToPrev FROM SalesLT.SalesOrderHeader AS soh JOIN SalesLT.Customer AS c ON soh.CustomerID = c.CustomerID ORDER BY soh.TotalDue DESC LIMIT 5;',
-      'SELECT soh.SalesOrderID, c.CompanyName, soh.TotalDue, LAG(soh.TotalDue, 1, 0) OVER (ORDER BY soh.TotalDue DESC) - soh.TotalDue AS GapToPrev FROM SalesLT.SalesOrderHeader AS soh JOIN SalesLT.Customer AS c ON soh.CustomerID = c.CustomerID ORDER BY soh.TotalDue DESC LIMIT 5;',
+    'db-gen912-q05-r2': [
+      "SELECT p.Color, d.SalesOrderID, MAX(d.OrderQty) AS Units\nFROM SalesOrderDetail d JOIN Product p ON p.ProductID = d.ProductID\nWHERE p.Color IS NOT NULL\nGROUP BY p.Color, d.SalesOrderID\nHAVING SUM(d.OrderQty) >= 5\nORDER BY Units DESC, Color, SalesOrderID\nLIMIT 5;",
+      "SELECT p.Color, d.SalesOrderID, SUM(d.OrderQty) AS Units\nFROM SalesOrderDetail d JOIN Product p ON p.ProductID = d.ProductID\nWHERE p.Color IS NOT NULL\nGROUP BY p.Color, d.SalesOrderID\nHAVING SUM(d.OrderQty) >= 5\nORDER BY Units, Color, SalesOrderID\nLIMIT 5;",
     ],
-    'db-gen912-q06': [
-      'SELECT sod.SalesOrderDetailID, p.Name AS ProductName, sod.LineTotal, SUM(sod.LineTotal) OVER () AS RunningTotal FROM SalesLT.SalesOrderDetail AS sod JOIN SalesLT.Product AS p ON sod.ProductID = p.ProductID WHERE sod.SalesOrderID = 71784 ORDER BY sod.SalesOrderDetailID LIMIT 5;',
-      'SELECT sod.SalesOrderDetailID, p.Name AS ProductName, sod.LineTotal, SUM(sod.LineTotal) OVER (PARTITION BY sod.SalesOrderID ORDER BY sod.SalesOrderDetailID) AS RunningTotal FROM SalesLT.SalesOrderDetail AS sod JOIN SalesLT.Product AS p ON sod.ProductID = p.ProductID WHERE sod.SalesOrderID = 71784 ORDER BY sod.SalesOrderDetailID DESC LIMIT 5;',
+    'db-gen912-q06-r2': [
+      "WITH LightProducts AS (\n SELECT ProductNumber, Weight, ProductID FROM Product WHERE Weight > 500\n)\nSELECT ProductNumber, Weight FROM LightProducts\nORDER BY Weight, ProductID\nLIMIT 5;",
+      "WITH LightProducts AS (\n SELECT ProductNumber, Weight, ProductID FROM Product WHERE Weight < 500\n)\nSELECT ProductNumber, Weight FROM LightProducts\nORDER BY Weight DESC, ProductID\nLIMIT 5;",
     ],
-    'db-gen912-q07': [
-      'WITH CityCounts AS (SELECT a.CountryRegion, a.City, COUNT(*) AS AddressCount, RANK() OVER (PARTITION BY a.CountryRegion ORDER BY COUNT(*) ASC) AS CityRank FROM SalesLT.Address AS a GROUP BY a.CountryRegion, a.City) SELECT CountryRegion, City, AddressCount FROM CityCounts WHERE CityRank = 1 ORDER BY CountryRegion, City LIMIT 5;',
-      'WITH CityCounts AS (SELECT a.CountryRegion, a.City, COUNT(*) AS AddressCount, ROW_NUMBER() OVER (PARTITION BY a.CountryRegion ORDER BY COUNT(*) DESC, a.City ASC) AS CityRank FROM SalesLT.Address AS a GROUP BY a.CountryRegion, a.City) SELECT CountryRegion, City, AddressCount FROM CityCounts WHERE CityRank = 1 ORDER BY CountryRegion, City LIMIT 5;',
+    'db-gen912-q07-r2': [
+      "WITH Sizes AS (\n SELECT Size, COUNT(*) AS Items FROM Product WHERE Size IS NOT NULL GROUP BY Size\n)\nSELECT Size, Items FROM Sizes WHERE Items <= 3\nORDER BY Items DESC, Size\nLIMIT 5;",
+      "WITH Sizes AS (\n SELECT Size, COUNT(*) AS Items FROM Product WHERE Size IS NOT NULL GROUP BY Size\n)\nSELECT Size, Items FROM Sizes WHERE Items > 3\nORDER BY Items, Size\nLIMIT 5;",
     ],
-    'db-gen912-q08': [
-      'WITH Ranked AS (SELECT pc.Name AS CategoryName, p.Name AS ProductName, p.ListPrice, p.ProductID, ROW_NUMBER() OVER (PARTITION BY pc.ProductCategoryID ORDER BY p.ListPrice DESC, p.ProductID) AS PriceRank FROM SalesLT.Product AS p JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID) SELECT CategoryName, ProductName, ListPrice, PriceRank FROM Ranked WHERE PriceRank <= 2 ORDER BY CategoryName, PriceRank, ProductID LIMIT 5;',
-      'WITH Ranked AS (SELECT pc.Name AS CategoryName, p.Name AS ProductName, p.ListPrice, p.ProductID, DENSE_RANK() OVER (PARTITION BY pc.ProductCategoryID ORDER BY p.ListPrice DESC) AS PriceRank FROM SalesLT.Product AS p JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID) SELECT CategoryName, ProductName, ListPrice, PriceRank FROM Ranked WHERE PriceRank <= 2 ORDER BY CategoryName DESC, PriceRank, ProductID LIMIT 5;',
+    'db-gen912-q08-r2': [
+      "SELECT ProductID, Size, Weight, RANK() OVER (ORDER BY Weight) AS LightRank\nFROM Product\nWHERE Size IS NOT NULL AND Weight IS NOT NULL\nORDER BY Size, LightRank, ProductID\nLIMIT 10;",
+      "SELECT ProductID, Size, Weight, RANK() OVER (PARTITION BY Size ORDER BY Weight) AS LightRank\nFROM Product\nWHERE Size IS NOT NULL AND Weight IS NOT NULL\nORDER BY Size DESC, LightRank, ProductID\nLIMIT 10;",
     ],
-    'db-gen912-q09': [
-      'WITH Lines AS (SELECT sod.SalesOrderID, p.Name AS ProductName, sod.LineTotal, ROW_NUMBER() OVER (PARTITION BY sod.SalesOrderID ORDER BY sod.LineTotal ASC, sod.SalesOrderDetailID) AS LineRank FROM SalesLT.SalesOrderDetail AS sod JOIN SalesLT.Product AS p ON sod.ProductID = p.ProductID) SELECT SalesOrderID, ProductName, LineTotal FROM Lines WHERE LineRank = 1 ORDER BY LineTotal DESC LIMIT 5;',
-      'WITH Lines AS (SELECT sod.SalesOrderID, p.Name AS ProductName, sod.LineTotal, ROW_NUMBER() OVER (PARTITION BY sod.SalesOrderID ORDER BY sod.LineTotal DESC, sod.SalesOrderDetailID) AS LineRank FROM SalesLT.SalesOrderDetail AS sod JOIN SalesLT.Product AS p ON sod.ProductID = p.ProductID) SELECT SalesOrderID, ProductName, LineTotal FROM Lines WHERE LineRank = 1 ORDER BY LineTotal ASC LIMIT 5;',
+    'db-gen912-q09-r2': [
+      "SELECT p.ProductID, m.Name AS ModelName, COUNT(*) OVER () AS Variants\nFROM Product p JOIN ProductModel m ON m.ProductModelID = p.ProductModelID\nORDER BY ProductID DESC\nLIMIT 5;",
+      "SELECT p.ProductID, m.Name AS ModelName, COUNT(*) OVER (PARTITION BY m.ProductModelID) AS Variants\nFROM Product p JOIN ProductModel m ON m.ProductModelID = p.ProductModelID\nORDER BY ProductID\nLIMIT 5;",
     ],
-    'db-gen912-q10': [
-      'WITH CatStats AS (SELECT pc.Name AS CategoryName, COUNT(*) AS ProdCount, ROUND(AVG(p.ListPrice), 2) AS AvgPrice FROM SalesLT.Product AS p JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.Name) SELECT CategoryName, ProdCount, AvgPrice, RANK() OVER (ORDER BY AvgPrice ASC) AS AvgPriceRank FROM CatStats ORDER BY AvgPriceRank LIMIT 5;',
-      'WITH CatStats AS (SELECT pc.Name AS CategoryName, COUNT(*) AS ProdCount, ROUND(AVG(p.ListPrice), 2) AS AvgPrice FROM SalesLT.Product AS p JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID GROUP BY pc.Name) SELECT CategoryName, ProdCount, AvgPrice, DENSE_RANK() OVER (ORDER BY AvgPrice DESC) AS AvgPriceRank FROM CatStats ORDER BY AvgPriceRank DESC LIMIT 5;',
+    'db-gen912-q10-r2': [
+      "WITH Costs AS (\n SELECT ProductCategoryID, MAX(StandardCost) AS LowCost FROM Product GROUP BY ProductCategoryID\n)\nSELECT ProductCategoryID, LowCost, RANK() OVER (ORDER BY LowCost) AS CostRank FROM Costs\nORDER BY CostRank, ProductCategoryID\nLIMIT 5;",
+      "WITH Costs AS (\n SELECT ProductCategoryID, MIN(StandardCost) AS LowCost FROM Product GROUP BY ProductCategoryID\n)\nSELECT ProductCategoryID, LowCost, RANK() OVER (ORDER BY LowCost) AS CostRank FROM Costs\nORDER BY CostRank DESC, ProductCategoryID\nLIMIT 5;",
     ],
   };
 
@@ -184,36 +186,51 @@ test('Phase D: Gen Quiz 9-12 all 10 SQLs pass, meaning assertions hold, 24x rand
       }
     }
 
-    // Meaning assertions for Gen regular questions
-    assert.ok(resultsById['db-gen912-q01'].rows.every((r) => r[1] > 0), 'Q1: every UnsoldCount > 0');
-    const q6Rows = resultsById['db-gen912-q06'].rows;
-    const sum5 = q6Rows.reduce((acc, r) => acc + Number(r[2]), 0);
-    assert.ok(Math.abs(Number(q6Rows[q6Rows.length - 1][3]) - sum5) < 1e-6, 'Q6: last RunningTotal equals sum of 5 LineTotals');
-    const q7Rows = resultsById['db-gen912-q07'].rows;
-    assert.equal(q7Rows.length, 4, 'Q7 must return 4 rows');
-    const usRows = q7Rows.filter((r) => r[0] === 'United States');
-    assert.equal(usRows.length, 2, 'Q7 must have 2 tied United States cities');
-    assert.equal(usRows[0][2], usRows[1][2]);
+    const rows = number => resultsById[`db-gen912-q${String(number).padStart(2, '0')}-r2`].rows;
+    assert.ok(rows(1).every(r => r[1] !== null));
+    assert.ok(rows(2).every(r => r[2] > 1000));
+    assert.ok(rows(3).every(r => r[0] && r[1]));
+    assert.ok(rows(4).every(r => typeof r[0] === 'string' && r[1] <= r[2]));
+    assert.ok(rows(5).every(r => r[0] !== null && r[2] >= 5));
+    assert.ok(rows(6).every(r => r[1] < 500));
+    assert.ok(rows(7).every(r => r[1] > 3));
+    assert.equal(rows(8)[0][3], 1);
+    assert.ok(rows(9).every(r => r[2] >= 1));
+    assert.equal(rows(10)[0][2], 1);
   } finally {
     db.close();
   }
 
-  // Independent solved / flagged / failed-check state between Quiz 12 Bonus & Gen Bonus copies
+  // Independent solved / flagged / failed-check state between Quiz 12 Bonus & Gen Bonus questions
   const store = createSqlMockTestStorage({ indexedDb: null });
   const mgr = createSqlMockTestStateManager(store);
   mgr.hydrate('uid-bonus-test', await store.load('uid-bonus-test'));
-  mgr.update('uid-bonus-test', { type: 'mark_solved', questionId: 'db-quiz12-q12' });
-  mgr.update('uid-bonus-test', { type: 'toggle_flag', questionId: 'db-quiz12-q12' });
+  for (const questionId of ['db-quiz12-q01', 'db-quiz12-q12', 'db-gen912-q04']) {
+    mgr.update('uid-bonus-test', { type: 'mark_solved', questionId });
+    mgr.update('uid-bonus-test', { type: 'toggle_flag', questionId });
+    mgr.update('uid-bonus-test', { type: 'increment_failed_check', questionId });
+    const { next } = mgr.update('uid-bonus-test', { type: 'set_draft', questionId, value: 'SELECT 1' });
+    assert.equal(next.draftsByQuestion[questionId], 'SELECT 1');
+    assert.equal(next.draftsByQuestion[questionId + '-r2'], undefined);
+    assert.equal(next.solvedByQuestion[questionId], true);
+    assert.equal(next.flaggedByQuestion[questionId], true);
+    assert.equal(next.failedChecksByQuestion[questionId], 1);
+    assert.equal(next.solvedByQuestion[questionId + '-r2'], undefined);
+    assert.equal(next.flaggedByQuestion[questionId + '-r2'], undefined);
+    assert.equal(next.failedChecksByQuestion[questionId + '-r2'], undefined);
+  }
+  mgr.update('uid-bonus-test', { type: 'mark_solved', questionId: 'db-quiz12-q12-r2' });
+  mgr.update('uid-bonus-test', { type: 'toggle_flag', questionId: 'db-quiz12-q12-r2' });
   const { next: stateAfter } = mgr.update('uid-bonus-test', {
     type: 'increment_failed_check',
-    questionId: 'db-quiz12-q12',
+    questionId: 'db-quiz12-q12-r2',
   });
-  assert.equal(Boolean(stateAfter.solvedByQuestion['db-quiz12-q12']), true);
-  assert.equal(Boolean(stateAfter.flaggedByQuestion['db-quiz12-q12']), true);
-  assert.equal(stateAfter.failedChecksByQuestion['db-quiz12-q12'], 1);
-  assert.equal(Boolean(stateAfter.solvedByQuestion['db-gen912-q04']), false);
-  assert.equal(Boolean(stateAfter.flaggedByQuestion['db-gen912-q04']), false);
-  assert.equal(stateAfter.failedChecksByQuestion['db-gen912-q04'] || 0, 0);
+  assert.equal(Boolean(stateAfter.solvedByQuestion['db-quiz12-q12-r2']), true);
+  assert.equal(Boolean(stateAfter.flaggedByQuestion['db-quiz12-q12-r2']), true);
+  assert.equal(stateAfter.failedChecksByQuestion['db-quiz12-q12-r2'], 1);
+  assert.equal(Boolean(stateAfter.solvedByQuestion['db-gen912-q04-r2']), false);
+  assert.equal(Boolean(stateAfter.flaggedByQuestion['db-gen912-q04-r2']), false);
+  assert.equal(stateAfter.failedChecksByQuestion['db-gen912-q04-r2'] || 0, 0);
 });
 
 test('Gen 2–5: distinct bilingual questions, lazy keys, stable grading and independent progress', async () => {

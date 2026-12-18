@@ -1054,7 +1054,7 @@ async function main() {
     }
     for (const genNum of ['04', '05', '08', '09', '10']) {
       assert.ok(
-        (await page.locator(`[data-testid="db-test-item-db-gen912-q${genNum}"]`).innerText()).includes('Bonus'),
+        (await page.locator(`[data-testid="db-test-item-db-gen912-q${genNum}-r2"]`).innerText()).includes('Bonus'),
         `D9: Gen q${genNum} must display Bonus badge`
       );
     }
@@ -1763,15 +1763,15 @@ async function main() {
     );
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
 
-    // Phase D: Solving/flagging Quiz 12 Bonus q11 must not affect its Gen Bonus copy (db-gen912-q08)
+    // Phase D: Solving/flagging Quiz 12 Bonus q11 must not affect the Gen Bonus question (db-gen912-q08-r2)
     await page.click('[data-testid="db-test-flag-btn"]');
     await page.click('[data-testid="db-test-back-btn"]');
-    await page.waitForSelector('[data-testid="db-test-item-db-gen912-q08"]', { timeout: 10000 });
-    await page.click('[data-testid="db-test-item-db-gen912-q08"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-gen912-q08-r2"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-gen912-q08-r2"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
-    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'D9: Gen copy must remain unsolved');
-    assert.equal(await page.locator('[data-testid="db-test-flag-btn"].is-flagged').count(), 0, 'D9: Gen copy must remain unflagged');
-    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'D9: Gen copy failed-check count must start at 0');
+    assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 0, 'D9: Gen question must remain unsolved');
+    assert.equal(await page.locator('[data-testid="db-test-flag-btn"].is-flagged').count(), 0, 'D9: Gen question must remain unflagged');
+    assert.equal(await page.locator('[data-testid="db-test-reveal-answer-btn"]').count(), 0, 'D9: Gen question failed-check count must start at 0');
 
     // Phase E: verify Run + Check PASS and 3x wrong -> Show answer across Quiz 9, 10, 11, 12, and Gen
     const phaseESamples = [
@@ -1779,7 +1779,7 @@ async function main() {
       { qid: 'db-quiz10-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz10-q01'], alreadyFailed3: true },
       { qid: 'db-quiz11-q01', sql: quiz9to11RefFixture.referenceSqlByQuestionId['db-quiz11-q01'], alreadyFailed3: false },
       { qid: 'db-quiz12-q01', sql: quiz12RefFixture.referenceSqlByQuestionId['db-quiz12-q01'], alreadyFailed3: false },
-      { qid: 'db-gen912-q01', sql: gen9to12RefFixture.referenceSqlByQuestionId['db-gen912-q01'], alreadyFailed3: false },
+      { qid: 'db-gen912-q01-r2', sql: gen9to12RefFixture.referenceSqlByQuestionId['db-gen912-q01-r2'], alreadyFailed3: false },
       { qid: 'db-gen912-2-q02', sql: gen2RefFixture.referenceSqlByQuestionId['db-gen912-2-q02'], alreadyFailed3: false },
     ];
     for (const sample of phaseESamples) {

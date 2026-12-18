@@ -475,63 +475,63 @@
       "sourceKey": "genQuiz9to12.json",
       "questions": [
         {
-          "id": "db-gen912-q01",
+          "id": "db-gen912-q01-r2",
           "title": "Gen 1 · Question 1",
-          "summary": "Dùng alias p, pc, sod. Nối Product với ProductCategory và LEFT JOIN SalesOrderDetail để đếm số sản phẩm chưa từng được đặt hàng trong mỗi danh mục, đặt tên UnsoldCount, kèm Categor",
+          "summary": "Lấy ProductNumber, Size, ListPrice từ Product với điều kiện Color = 'Red' AND Size IS NOT NULL. Sắp xếp theo ListPrice giảm dần, ProductID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-q02",
+          "id": "db-gen912-q02-r2",
           "title": "Gen 1 · Question 2",
-          "summary": "Dùng alias sod, p, pc. Nối 3 bảng, tính tổng OrderQty theo danh mục, đặt tên TotalQty, chỉ giữ danh mục có tổng > 100 (HAVING). Lấy CategoryName, TotalQty; sắp xếp TotalQty giảm dầ",
+          "summary": "Nối Product với ProductModel. Lấy ProductNumber, Name của mẫu (ModelName), Weight với điều kiện Weight > 1000. Sắp xếp theo Weight giảm dần, ProductID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-q03",
+          "id": "db-gen912-q03-r2",
           "title": "Gen 1 · Question 3",
-          "summary": "Tạo CTE BigOrders chứa đơn có TotalDue > 50000. Dùng alias bo, c, ca, a nối với Customer, CustomerAddress, Address (chỉ AddressType = 'Main Office'). Lấy CompanyName, City, TotalDu",
+          "summary": "Nối trái (LEFT JOIN) ProductModel với Product. Lấy ProductModel.ProductModelID, ProductModel.Name với điều kiện ProductID IS NULL. Sắp xếp theo ProductModel.ProductModelID, giới hạ",
           "isBonus": false
         },
         {
-          "id": "db-gen912-q04",
+          "id": "db-gen912-q04-r2",
           "title": "Gen 1 · Question 4",
-          "summary": "Dùng alias soh và c, nối SalesOrderHeader với Customer. Lấy FirstName, SalesOrderID, TotalDue và tỉ lệ phần trăm của đơn trên tổng doanh thu ROUND(100.0 * TotalDue / SUM(TotalDue) ",
+          "summary": "Nối Product với ProductCategory. Nhóm theo Name của danh mục. Lấy tên danh mục (CategoryName), MIN(StandardCost) là MinCost và MAX(StandardCost) là MaxCost. Chỉ giữ danh mục có ít ",
           "isBonus": true
         },
         {
-          "id": "db-gen912-q05",
+          "id": "db-gen912-q05-r2",
           "title": "Gen 1 · Question 5",
-          "summary": "Dùng alias soh và c. Lấy SalesOrderID, CompanyName, TotalDue và chênh lệch giữa TotalDue của đơn lớn hơn liền trước với đơn hiện tại: LAG(TotalDue) OVER (ORDER BY TotalDue DESC) - ",
+          "summary": "Nhóm SalesOrderDetail JOIN Product theo Color, SalesOrderID sau khi lọc Color IS NOT NULL. Lấy Color, SalesOrderID, SUM(OrderQty) với tên Units. Chỉ giữ nhóm có SUM(OrderQty) >= 5.",
           "isBonus": true
         },
         {
-          "id": "db-gen912-q06",
+          "id": "db-gen912-q06-r2",
           "title": "Gen 1 · Question 6",
-          "summary": "Dùng alias sod và p. Với đơn 71784, lấy SalesOrderDetailID, ProductName (p.Name), LineTotal và tổng lũy kế LineTotal theo SalesOrderDetailID trong đơn, đặt tên RunningTotal. Sắp xế",
+          "summary": "Tạo CTE LightProducts gồm sản phẩm có Weight dưới 500 trong Product. Lấy ProductNumber, Weight. Sắp xếp theo Weight, ProductID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-q07",
+          "id": "db-gen912-q07-r2",
           "title": "Gen 1 · Question 7",
-          "summary": "Dùng alias a. Tạo CTE CityCounts gom nhóm Address theo CountryRegion và City, đếm AddressCount và xếp hạng RANK() theo AddressCount giảm dần trong từng quốc gia (CityRank). Lấy thà",
+          "summary": "Tạo CTE Sizes đếm sản phẩm là Items theo từng Size khác NULL trong Product. Lấy Size, Items khi Items > 3. Sắp xếp theo Items giảm dần, Size, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-q08",
+          "id": "db-gen912-q08-r2",
           "title": "Gen 1 · Question 8",
-          "summary": "Dùng alias p và pc, nối Product với ProductCategory. Tạo CTE Ranked xếp hạng DENSE_RANK() theo ListPrice giảm dần trong từng danh mục (PriceRank). Lấy CategoryName (pc.Name), Produ",
+          "summary": "Lấy ProductID, Size, Weight và RANK() OVER (PARTITION BY Size ORDER BY Weight) với tên LightRank từ Product với điều kiện Size IS NOT NULL AND Weight IS NOT NULL. Sắp xếp theo Size",
           "isBonus": true
         },
         {
-          "id": "db-gen912-q09",
+          "id": "db-gen912-q09-r2",
           "title": "Gen 1 · Question 9",
-          "summary": "Dùng alias sod và p. Tạo CTE Lines đánh số ROW_NUMBER() trong từng SalesOrderID theo LineTotal giảm dần (đồng giá trị theo SalesOrderDetailID), đặt tên LineRank. Lấy dòng lớn nhất ",
+          "summary": "Nối Product với ProductModel. Lấy ProductID, Name của mẫu là ModelName và COUNT(*) OVER (PARTITION BY ProductModel.ProductModelID) là Variants. Sắp xếp theo ProductID giảm dần, giớ",
           "isBonus": true
         },
         {
-          "id": "db-gen912-q10",
+          "id": "db-gen912-q10-r2",
           "title": "Gen 1 · Question 10",
-          "summary": "Dùng alias p và pc. Tạo CTE CatStats gom nhóm theo tên danh mục: CategoryName, ProdCount = COUNT(*), AvgPrice = ROUND(AVG(ListPrice), 2). Xếp hạng RANK() theo AvgPrice giảm dần, đặ",
+          "summary": "Tạo CTE Costs tính MIN(StandardCost) là LowCost theo ProductCategoryID trong Product. Lấy ProductCategoryID, LowCost và hạng RANK theo LowCost tăng dần là CostRank. Sắp xếp theo Co",
           "isBonus": true
         }
       ]
