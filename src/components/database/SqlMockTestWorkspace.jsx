@@ -59,7 +59,7 @@ export function SqlMockTestWorkspace({
   onBack,
   onNavigateQuestion,
 }) {
-  const { theme } = useSettings();
+  const { settings } = useSettings();
   const ws = useSqlWorkspace();
   const { activeDbId, loadedDbId, loadingDbId, selectDatabase, resetDatabase, activeDbEntry, executionResult, dbError } = ws;
   const [verdictState, setVerdictState] = useState(null);
@@ -239,7 +239,7 @@ export function SqlMockTestWorkspace({
     }
   }, [question?.id, question?.databaseId, ws.catalog, activeDbId, loadedDbId, loadingDbId, selectDatabase, resetDatabase]);
 
-  const cmTheme = useMemo(() => getCodeTheme(theme), [theme]);
+  const cmTheme = useMemo(() => getCodeTheme(settings?.theme || 'midnight'), [settings?.theme]);
   const cmSchema = useMemo(() => buildCodeMirrorSchema(activeDbEntry), [activeDbEntry]);
   const extensions = useMemo(
     () => [sql({ dialect: MSSQL, schema: cmSchema, upperCaseKeywords: true })],
@@ -833,6 +833,7 @@ export function SqlMockTestWorkspace({
             style={{ flex: `0 0 ${Math.round(editorHeightResize.size)}px`, minHeight: '130px' }}
           >
             <CodeMirror
+              style={{ fontSize: settings?.editorFontSize || '14px' }}
               value={stagedFix && stagedFix.source !== 'answer' ? stagedFix.stagedCode : draftSql}
               height="100%"
               placeholder="-- Write your T-SQL query here"

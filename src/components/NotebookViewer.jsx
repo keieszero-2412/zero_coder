@@ -668,6 +668,7 @@ export const NotebookViewer = React.forwardRef(function NotebookViewer(
 
                   {/* Code Editor */}
                   <CodeMirror
+                    style={{ fontSize: settings?.editorFontSize || '14px' }}
                     value={cellCodes[index] || ''}
                     height="auto"
                     theme={getCodeTheme(settings?.theme)}

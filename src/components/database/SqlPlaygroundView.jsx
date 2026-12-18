@@ -614,6 +614,7 @@ export function SqlPlaygroundView() {
 
             <div className="zc-sql-codemirror-wrap">
               <CodeMirror
+                style={{ fontSize: settings?.editorFontSize || '14px' }}
                 value={stagedFix ? stagedFix.stagedCode : ws.activeSql}
                 height="100%"
                 theme={cmTheme}
