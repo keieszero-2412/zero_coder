@@ -8,26 +8,28 @@
   "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
   "questions": [
     {
-      "id": "db-gen912-3-q01",
+      "id": "db-gen912-3-q01-r2",
       "number": 1,
       "title": "Gen 3 · Question 1",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Với mỗi đơn có ít nhất 10 dòng, đếm số dòng và tổng số đơn vị hàng. Trả về SalesOrderID, Lines, Units. Sắp xếp theo Units DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptVn": "Với mỗi đơn có ít nhất 10 dòng, đếm số dòng và tổng số đơn vị hàng. Trả về SalesOrderID, Lines, Units. Sắp xếp theo Units DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptEn": "Count lines and sum units for orders with at least 10 lines. Return SalesOrderID, Lines, Units. Order by Units DESC, SalesOrderID and take the first 5 rows.",
+      "summary": "Lấy AddressID, City, PostalCode từ Address với điều kiện CountryRegion = 'Canada' AND City LIKE 'B%'. Sắp xếp theo City, AddressID, giới hạn 5.",
+      "promptVn": "Lấy AddressID, City, PostalCode từ Address với điều kiện CountryRegion = 'Canada' AND City LIKE 'B%'. Sắp xếp theo City, AddressID, giới hạn 5.",
+      "promptEn": "Select AddressID, City, PostalCode from Address where CountryRegion = 'Canada' AND City LIKE 'B%'. Order by City, AddressID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderDetail"
+            "SalesLT.Address"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "OrderQty"
+            "AddressID",
+            "City",
+            "PostalCode",
+            "CountryRegion"
           ]
         }
       ],
@@ -35,35 +37,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderID",
-            "Lines",
-            "Units"
+            "AddressID",
+            "City",
+            "PostalCode"
           ],
           "rows": [
             [
-              71783,
-              43,
-              286
+              490,
+              "Barrie",
+              "L4N"
             ],
             [
-              71797,
-              46,
-              271
+              516,
+              "Brampton",
+              "L6W 2T7"
             ],
             [
-              71784,
-              43,
-              267
+              485,
+              "Brossard",
+              "J4Z 1R4"
             ],
             [
-              71936,
-              46,
-              197
+              520,
+              "Brossard",
+              "J4Z 1C5"
             ],
             [
-              71902,
-              50,
-              173
+              445,
+              "Burnaby",
+              "V5A 3A6"
             ]
           ]
         }
@@ -73,64 +75,63 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderID",
-          "Lines",
-          "Units"
+          "AddressID",
+          "City",
+          "PostalCode"
         ],
         "rows": [
           [
-            71783,
-            43,
-            286
+            490,
+            "Barrie",
+            "L4N"
           ],
           [
-            71797,
-            46,
-            271
+            516,
+            "Brampton",
+            "L6W 2T7"
           ],
           [
-            71784,
-            43,
-            267
+            485,
+            "Brossard",
+            "J4Z 1R4"
           ],
           [
-            71936,
-            46,
-            197
+            520,
+            "Brossard",
+            "J4Z 1C5"
           ],
           [
-            71902,
-            50,
-            173
+            445,
+            "Burnaby",
+            "V5A 3A6"
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-3-q02",
+      "id": "db-gen912-3-q02-r2",
       "number": 2,
       "title": "Gen 3 · Question 2",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Nối chi tiết đơn với sản phẩm để lấy các dòng được giảm giá, kèm tên và tỷ lệ giảm. Trả về SalesOrderDetailID, Name, UnitPriceDiscount. Sắp xếp theo UnitPriceDiscount DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
-      "promptVn": "Nối chi tiết đơn với sản phẩm để lấy các dòng được giảm giá, kèm tên và tỷ lệ giảm. Trả về SalesOrderDetailID, Name, UnitPriceDiscount. Sắp xếp theo UnitPriceDiscount DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
-      "promptEn": "Join order details to products for discounted lines with product names and discount rates. Return SalesOrderDetailID, Name, UnitPriceDiscount. Order by UnitPriceDiscount DESC, SalesOrderDetailID and take the first 5 rows.",
+      "summary": "Lấy CustomerID, CompanyName, LastName từ Customer với điều kiện LastName LIKE 'S%' AND MiddleName IS NULL. Sắp xếp theo LastName, CustomerID, giới hạn 5.",
+      "promptVn": "Lấy CustomerID, CompanyName, LastName từ Customer với điều kiện LastName LIKE 'S%' AND MiddleName IS NULL. Sắp xếp theo LastName, CustomerID, giới hạn 5.",
+      "promptEn": "Select CustomerID, CompanyName, LastName from Customer where LastName LIKE 'S%' AND MiddleName IS NULL. Order by LastName, CustomerID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderDetail",
-            "SalesLT.Product"
+            "SalesLT.Customer"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderDetailID",
-            "ProductID",
-            "UnitPriceDiscount",
-            "Name"
+            "CustomerID",
+            "CompanyName",
+            "LastName",
+            "MiddleName"
           ]
         }
       ],
@@ -138,35 +139,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderDetailID",
-            "Name",
-            "UnitPriceDiscount"
+            "CustomerID",
+            "CompanyName",
+            "LastName"
           ],
           "rows": [
             [
-              110618,
-              "Mountain-500 Silver, 52",
-              0.4
+              592,
+              "Cycling Goods",
+              "Stefani"
             ],
             [
-              110628,
-              "Mountain-500 Silver, 42",
-              0.4
+              30030,
+              "Cycling Goods",
+              "Stefani"
             ],
             [
-              110633,
-              "Mountain-500 Silver, 40",
-              0.4
+              595,
+              "Cycle Clearance",
+              "Steiner"
             ],
             [
-              110634,
-              "Mountain-500 Silver, 44",
-              0.4
+              30031,
+              "Cycle Clearance",
+              "Steiner"
             ],
             [
-              110635,
-              "Mountain-500 Silver, 48",
-              0.4
+              598,
+              "Black Bicycle Company",
+              "Stenerson"
             ]
           ]
         }
@@ -176,63 +177,65 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderDetailID",
-          "Name",
-          "UnitPriceDiscount"
+          "CustomerID",
+          "CompanyName",
+          "LastName"
         ],
         "rows": [
           [
-            110618,
-            "Mountain-500 Silver, 52",
-            0.4
+            592,
+            "Cycling Goods",
+            "Stefani"
           ],
           [
-            110628,
-            "Mountain-500 Silver, 42",
-            0.4
+            30030,
+            "Cycling Goods",
+            "Stefani"
           ],
           [
-            110633,
-            "Mountain-500 Silver, 40",
-            0.4
+            595,
+            "Cycle Clearance",
+            "Steiner"
           ],
           [
-            110634,
-            "Mountain-500 Silver, 44",
-            0.4
+            30031,
+            "Cycle Clearance",
+            "Steiner"
           ],
           [
-            110635,
-            "Mountain-500 Silver, 48",
-            0.4
+            598,
+            "Black Bicycle Company",
+            "Stenerson"
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-3-q03",
+      "id": "db-gen912-3-q03-r2",
       "number": 3,
       "title": "Gen 3 · Question 3",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng CTE tính tổng số lượng mỗi đơn, nối với thông tin đơn để tính cước vận chuyển trên một đơn vị, làm tròn 2 chữ số. Trả về SalesOrderID, Qty, FreightPerUnit. Sắp xếp theo FreightPerUnit DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptVn": "Dùng CTE tính tổng số lượng mỗi đơn, nối với thông tin đơn để tính cước vận chuyển trên một đơn vị, làm tròn 2 chữ số. Trả về SalesOrderID, Qty, FreightPerUnit. Sắp xếp theo FreightPerUnit DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptEn": "Use a CTE for units per order and join headers to compute freight per unit rounded to 2 decimals. Return SalesOrderID, Qty, FreightPerUnit. Order by FreightPerUnit DESC, SalesOrderID and take the first 5 rows.",
+      "summary": "Nối CustomerAddress với Address. Lấy CustomerID, StateProvince, AddressType với điều kiện CountryRegion = 'United Kingdom'. Sắp xếp theo CustomerID, Address.AddressID, giới hạn 5.",
+      "promptVn": "Nối CustomerAddress với Address. Lấy CustomerID, StateProvince, AddressType với điều kiện CountryRegion = 'United Kingdom'. Sắp xếp theo CustomerID, Address.AddressID, giới hạn 5.",
+      "promptEn": "JOIN CustomerAddress and Address. Select CustomerID, StateProvince, AddressType where CountryRegion = 'United Kingdom'. Order by CustomerID, Address.AddressID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderDetail",
-            "SalesLT.SalesOrderHeader"
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "OrderQty",
-            "Freight"
+            "CustomerID",
+            "StateProvince",
+            "AddressType",
+            "AddressID",
+            "CountryRegion"
           ]
         }
       ],
@@ -240,35 +243,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderID",
-            "Qty",
-            "FreightPerUnit"
+            "CustomerID",
+            "StateProvince",
+            "AddressType"
           ],
           "rows": [
             [
-              71867,
-              1,
-              26.48
+              29546,
+              "England",
+              "Main Office"
             ],
             [
-              71796,
-              60,
-              24.01
+              29587,
+              "England",
+              "Main Office"
             ],
             [
-              71898,
-              81,
-              19.75
+              29612,
+              "England",
+              "Main Office"
             ],
             [
-              71897,
-              19,
-              16.69
+              29615,
+              "England",
+              "Main Office"
             ],
             [
-              71845,
-              77,
-              13.51
+              29618,
+              "England",
+              "Main Office"
             ]
           ]
         }
@@ -278,62 +281,63 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderID",
-          "Qty",
-          "FreightPerUnit"
+          "CustomerID",
+          "StateProvince",
+          "AddressType"
         ],
         "rows": [
           [
-            71867,
-            1,
-            26.48
+            29546,
+            "England",
+            "Main Office"
           ],
           [
-            71796,
-            60,
-            24.01
+            29587,
+            "England",
+            "Main Office"
           ],
           [
-            71898,
-            81,
-            19.75
+            29612,
+            "England",
+            "Main Office"
           ],
           [
-            71897,
-            19,
-            16.69
+            29615,
+            "England",
+            "Main Office"
           ],
           [
-            71845,
-            77,
-            13.51
+            29618,
+            "England",
+            "Main Office"
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-3-q04",
+      "id": "db-gen912-3-q04-r2",
       "number": 4,
       "title": "Gen 3 · Question 4",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng RANK xếp hạng số lượng giảm dần trong từng đơn, giữ nguyên đồng hạng. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, QtyRank. Sắp xếp theo QtyRank, OrderQty DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
-      "promptVn": "Dùng RANK xếp hạng số lượng giảm dần trong từng đơn, giữ nguyên đồng hạng. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, QtyRank. Sắp xếp theo QtyRank, OrderQty DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
-      "promptEn": "Use RANK by descending quantity within each order, preserving ties. Return SalesOrderID, SalesOrderDetailID, OrderQty, QtyRank. Order by QtyRank, OrderQty DESC, SalesOrderDetailID and take the first 5 rows.",
+      "summary": "Nối trái (LEFT JOIN) Customer với CustomerAddress. Lấy Customer.CustomerID, CompanyName với điều kiện AddressID IS NULL. Sắp xếp theo Customer.CustomerID, giới hạn 5.",
+      "promptVn": "Nối trái (LEFT JOIN) Customer với CustomerAddress. Lấy Customer.CustomerID, CompanyName với điều kiện AddressID IS NULL. Sắp xếp theo Customer.CustomerID, giới hạn 5.",
+      "promptEn": "LEFT JOIN Customer and CustomerAddress. Select Customer.CustomerID, CompanyName where AddressID IS NULL. Order by Customer.CustomerID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderDetail"
+            "SalesLT.Customer",
+            "SalesLT.CustomerAddress"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "SalesOrderDetailID",
-            "OrderQty"
+            "CustomerID",
+            "CompanyName",
+            "AddressID"
           ]
         }
       ],
@@ -341,41 +345,29 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderID",
-            "SalesOrderDetailID",
-            "OrderQty",
-            "QtyRank"
+            "CustomerID",
+            "CompanyName"
           ],
           "rows": [
             [
-              71783,
-              110716,
-              25,
-              1
+              1,
+              "A Bike Store"
             ],
             [
-              71784,
-              110791,
-              23,
-              1
+              2,
+              "Progressive Sports"
             ],
             [
-              71797,
-              111070,
-              23,
-              1
+              3,
+              "Advanced Bike Components"
             ],
             [
-              71923,
-              113154,
-              14,
-              1
+              4,
+              "Modular Cycle Systems"
             ],
             [
-              71936,
-              113236,
-              14,
-              1
+              5,
+              "Metropolitan Sports Supply"
             ]
           ]
         }
@@ -385,69 +377,55 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderID",
-          "SalesOrderDetailID",
-          "OrderQty",
-          "QtyRank"
+          "CustomerID",
+          "CompanyName"
         ],
         "rows": [
           [
-            71783,
-            110716,
-            25,
-            1
+            1,
+            "A Bike Store"
           ],
           [
-            71784,
-            110791,
-            23,
-            1
+            2,
+            "Progressive Sports"
           ],
           [
-            71797,
-            111070,
-            23,
-            1
+            3,
+            "Advanced Bike Components"
           ],
           [
-            71923,
-            113154,
-            14,
-            1
+            4,
+            "Modular Cycle Systems"
           ],
           [
-            71936,
-            113236,
-            14,
-            1
+            5,
+            "Metropolitan Sports Supply"
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-3-q05",
+      "id": "db-gen912-3-q05-r2",
       "number": 5,
       "title": "Gen 3 · Question 5",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Tính tổng tiền trước giảm giá theo sản phẩm bằng số lượng nhân đơn giá, làm tròn 2 chữ số. Chỉ giữ sản phẩm xuất hiện ở ít nhất 3 đơn. Trả về ProductID, Gross. Sắp xếp theo Gross DESC, ProductID, lấy 5 dòng đầu.",
-      "promptVn": "Tính tổng tiền trước giảm giá theo sản phẩm bằng số lượng nhân đơn giá, làm tròn 2 chữ số. Chỉ giữ sản phẩm xuất hiện ở ít nhất 3 đơn. Trả về ProductID, Gross. Sắp xếp theo Gross DESC, ProductID, lấy 5 dòng đầu.",
-      "promptEn": "Sum quantity times unit price before discounts per product, rounded to 2 decimals. Keep products in at least 3 distinct orders. Return ProductID, Gross. Order by Gross DESC, ProductID and take the first 5 rows.",
+      "summary": "Nhóm Address theo CountryRegion, StateProvince. Lấy CountryRegion, StateProvince, COUNT(*) với tên AddressCount. Sắp xếp theo AddressCount giảm dần, CountryRegion, StateProvince, giới hạn 5.",
+      "promptVn": "Nhóm Address theo CountryRegion, StateProvince. Lấy CountryRegion, StateProvince, COUNT(*) với tên AddressCount. Sắp xếp theo AddressCount giảm dần, CountryRegion, StateProvince, giới hạn 5.",
+      "promptEn": "Group Address by CountryRegion, StateProvince. Show CountryRegion, StateProvince, COUNT(*) AS AddressCount. Order by AddressCount DESC, CountryRegion, StateProvince. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderDetail"
+            "SalesLT.Address"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "OrderQty",
-            "ProductID",
-            "UnitPrice"
+            "CountryRegion",
+            "StateProvince"
           ]
         }
       ],
@@ -455,29 +433,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "ProductID",
-            "Gross"
+            "CountryRegion",
+            "StateProvince",
+            "AddressCount"
           ],
           "rows": [
             [
-              976,
-              38612.47
+              "United States",
+              "California",
+              78
             ],
             [
-              969,
-              37191.49
+              "Canada",
+              "Ontario",
+              55
             ],
             [
-              783,
-              37178.84
+              "United States",
+              "Washington",
+              51
             ],
             [
-              782,
-              35801.84
+              "United Kingdom",
+              "England",
+              40
             ],
             [
-              957,
-              23745.34
+              "United States",
+              "Texas",
+              40
             ]
           ]
         }
@@ -487,56 +471,60 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "ProductID",
-          "Gross"
+          "CountryRegion",
+          "StateProvince",
+          "AddressCount"
         ],
         "rows": [
           [
-            976,
-            38612.47
+            "United States",
+            "California",
+            78
           ],
           [
-            969,
-            37191.49
+            "Canada",
+            "Ontario",
+            55
           ],
           [
-            783,
-            37178.84
+            "United States",
+            "Washington",
+            51
           ],
           [
-            782,
-            35801.84
+            "United Kingdom",
+            "England",
+            40
           ],
           [
-            957,
-            23745.34
+            "United States",
+            "Texas",
+            40
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-3-q06",
+      "id": "db-gen912-3-q06-r2",
       "number": 6,
       "title": "Gen 3 · Question 6",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng LAG lấy số lượng của dòng trước trong cùng đơn theo mã chi tiết tăng dần, mặc định 0. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, PreviousQty. Sắp xếp theo SalesOrderDetailID DESC, lấy 5 dòng đầu.",
-      "promptVn": "Dùng LAG lấy số lượng của dòng trước trong cùng đơn theo mã chi tiết tăng dần, mặc định 0. Trả về SalesOrderID, SalesOrderDetailID, OrderQty, PreviousQty. Sắp xếp theo SalesOrderDetailID DESC, lấy 5 dòng đầu.",
-      "promptEn": "Use LAG to show the preceding quantity per order by increasing detail ID, defaulting to 0. Return SalesOrderID, SalesOrderDetailID, OrderQty, PreviousQty. Order by SalesOrderDetailID DESC and take the first 5 rows.",
+      "summary": "Nhóm Customer theo LastName. Lấy LastName, COUNT(*) với tên People. Chỉ giữ nhóm có COUNT(*) >= 3. Sắp xếp theo People giảm dần, LastName, giới hạn 5.",
+      "promptVn": "Nhóm Customer theo LastName. Lấy LastName, COUNT(*) với tên People. Chỉ giữ nhóm có COUNT(*) >= 3. Sắp xếp theo People giảm dần, LastName, giới hạn 5.",
+      "promptEn": "Group Customer by LastName. Show LastName, COUNT(*) AS People. Keep groups with COUNT(*) >= 3. Order by People DESC, LastName. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderDetail"
+            "SalesLT.Customer"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "SalesOrderDetailID",
-            "OrderQty"
+            "LastName"
           ]
         }
       ],
@@ -544,40 +532,28 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderID",
-            "SalesOrderDetailID",
-            "OrderQty",
-            "PreviousQty"
+            "LastName",
+            "People"
           ],
           "rows": [
             [
-              71946,
-              113406,
-              1,
-              0
+              "Miller",
+              10
             ],
             [
-              71938,
-              113315,
-              3,
-              2
+              "Johnson",
+              8
             ],
             [
-              71938,
-              113314,
-              2,
-              1
+              "Brown",
+              6
             ],
             [
-              71938,
-              113313,
-              1,
-              3
+              "Evans",
+              6
             ],
             [
-              71938,
-              113312,
-              3,
+              "Kim",
               6
             ]
           ]
@@ -588,40 +564,28 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderID",
-          "SalesOrderDetailID",
-          "OrderQty",
-          "PreviousQty"
+          "LastName",
+          "People"
         ],
         "rows": [
           [
-            71946,
-            113406,
-            1,
-            0
+            "Miller",
+            10
           ],
           [
-            71938,
-            113315,
-            3,
-            2
+            "Johnson",
+            8
           ],
           [
-            71938,
-            113314,
-            2,
-            1
+            "Brown",
+            6
           ],
           [
-            71938,
-            113313,
-            1,
-            3
+            "Evans",
+            6
           ],
           [
-            71938,
-            113312,
-            3,
+            "Kim",
             6
           ]
         ]
@@ -629,28 +593,217 @@
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-3-q07",
+      "id": "db-gen912-3-q07-r2",
       "number": 7,
       "title": "Gen 3 · Question 7",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng CTE tìm các đơn có phí vận chuyển cao hơn trung bình toàn bộ đơn và lấy tên công ty. Trả về SalesOrderID, CompanyName, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptVn": "Dùng CTE tìm các đơn có phí vận chuyển cao hơn trung bình toàn bộ đơn và lấy tên công ty. Trả về SalesOrderID, CompanyName, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptEn": "Use a CTE to find orders with above-average freight and include the company name. Return SalesOrderID, CompanyName, Freight. Order by Freight DESC, SalesOrderID and take the first 5 rows.",
+      "summary": "Tạo CTE Offices gồm các dòng CustomerAddress có AddressType = 'Main Office'. Nối Address. Lấy CustomerID, City, AddressLine1. Sắp xếp theo CustomerID, Address.AddressID, giới hạn 5.",
+      "promptVn": "Tạo CTE Offices gồm các dòng CustomerAddress có AddressType = 'Main Office'. Nối Address. Lấy CustomerID, City, AddressLine1. Sắp xếp theo CustomerID, Address.AddressID, giới hạn 5.",
+      "promptEn": "Create CTE Offices for Main Office addresses in CustomerAddress. JOIN Address. Show CustomerID, City, AddressLine1. Order by CustomerID, Address.AddressID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderHeader",
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "AddressID",
+            "AddressType",
+            "City",
+            "AddressLine1"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CustomerID",
+            "City",
+            "AddressLine1"
+          ],
+          "rows": [
+            [
+              29485,
+              "Van Nuys",
+              "57251 Serene Blvd"
+            ],
+            [
+              29486,
+              "Branch",
+              "Tanger Factory"
+            ],
+            [
+              29489,
+              "Modesto",
+              "6900 Sisk Road"
+            ],
+            [
+              29490,
+              "Lewiston",
+              "Lewiston Mall"
+            ],
+            [
+              29492,
+              "Kansas City",
+              "Blue Ridge Mall"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "City",
+          "AddressLine1"
+        ],
+        "rows": [
+          [
+            29485,
+            "Van Nuys",
+            "57251 Serene Blvd"
+          ],
+          [
+            29486,
+            "Branch",
+            "Tanger Factory"
+          ],
+          [
+            29489,
+            "Modesto",
+            "6900 Sisk Road"
+          ],
+          [
+            29490,
+            "Lewiston",
+            "Lewiston Mall"
+          ],
+          [
+            29492,
+            "Kansas City",
+            "Blue Ridge Mall"
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q08-r2",
+      "number": 8,
+      "title": "Gen 3 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE Names đếm khách hàng là People theo FirstName trong Customer. Lấy FirstName, People với tên có ít nhất 4 khách hàng. Sắp xếp theo People giảm dần, FirstName, giới hạn 5.",
+      "promptVn": "Tạo CTE Names đếm khách hàng là People theo FirstName trong Customer. Lấy FirstName, People với tên có ít nhất 4 khách hàng. Sắp xếp theo People giảm dần, FirstName, giới hạn 5.",
+      "promptEn": "Create CTE Names to count customers as People per FirstName in Customer. Show FirstName, People for names shared by at least 4 customers. Order by People DESC, FirstName. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
             "SalesLT.Customer"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
+            "FirstName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "FirstName",
+            "People"
+          ],
+          "rows": [
+            [
+              "Robert",
+              22
+            ],
+            [
+              "John",
+              20
+            ],
+            [
+              "Michael",
+              15
+            ],
+            [
+              "Scott",
+              12
+            ],
+            [
+              "David",
+              11
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstName",
+          "People"
+        ],
+        "rows": [
+          [
+            "Robert",
+            22
+          ],
+          [
+            "John",
+            20
+          ],
+          [
+            "Michael",
+            15
+          ],
+          [
+            "Scott",
+            12
+          ],
+          [
+            "David",
+            11
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-3-q09-r2",
+      "number": 9,
+      "title": "Gen 3 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy CustomerID, SalesPerson, CompanyName và ROW_NUMBER() OVER (PARTITION BY SalesPerson ORDER BY CompanyName, CustomerID) với tên CompanyRow từ Customer. Sắp xếp theo SalesPerson, CompanyRow, giới hạn 5.",
+      "promptVn": "Lấy CustomerID, SalesPerson, CompanyName và ROW_NUMBER() OVER (PARTITION BY SalesPerson ORDER BY CompanyName, CustomerID) với tên CompanyRow từ Customer. Sắp xếp theo SalesPerson, CompanyRow, giới hạn 5.",
+      "promptEn": "Select CustomerID, SalesPerson, CompanyName, and ROW_NUMBER() OVER (PARTITION BY SalesPerson ORDER BY CompanyName, CustomerID) as CompanyRow from Customer. Order by SalesPerson, CompanyRow. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
             "CustomerID",
-            "Freight",
+            "SalesPerson",
             "CompanyName"
           ]
         }
@@ -659,35 +812,41 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderID",
+            "CustomerID",
+            "SalesPerson",
             "CompanyName",
-            "Freight"
+            "CompanyRow"
           ],
           "rows": [
             [
-              71784,
-              "Action Bicycle Specialists",
-              2714.0458
+              452,
+              "adventure-works\\david8",
+              "A Cycle Shop",
+              1
             ],
             [
-              71936,
-              "Metropolitan Bicycle Supply",
-              2456.9673
+              182,
+              "adventure-works\\david8",
+              "Another Bicycle Company",
+              2
             ],
             [
-              71938,
-              "Bulk Discount Store",
-              2220.3216
+              29550,
+              "adventure-works\\david8",
+              "Another Bicycle Company",
+              3
             ],
             [
-              71783,
-              "Eastside Department Store",
-              2096.4607
+              200,
+              "adventure-works\\david8",
+              "Basic Bike Company",
+              4
             ],
             [
-              71797,
-              "Riding Cycles",
-              1950.7422
+              29890,
+              "adventure-works\\david8",
+              "Basic Bike Company",
+              5
             ]
           ]
         }
@@ -697,253 +856,67 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderID",
+          "CustomerID",
+          "SalesPerson",
           "CompanyName",
-          "Freight"
+          "CompanyRow"
         ],
         "rows": [
           [
-            71784,
-            "Action Bicycle Specialists",
-            2714.0458
+            452,
+            "adventure-works\\david8",
+            "A Cycle Shop",
+            1
           ],
           [
-            71936,
-            "Metropolitan Bicycle Supply",
-            2456.9673
+            182,
+            "adventure-works\\david8",
+            "Another Bicycle Company",
+            2
           ],
           [
-            71938,
-            "Bulk Discount Store",
-            2220.3216
+            29550,
+            "adventure-works\\david8",
+            "Another Bicycle Company",
+            3
           ],
           [
-            71783,
-            "Eastside Department Store",
-            2096.4607
+            200,
+            "adventure-works\\david8",
+            "Basic Bike Company",
+            4
           ],
           [
-            71797,
-            "Riding Cycles",
-            1950.7422
+            29890,
+            "adventure-works\\david8",
+            "Basic Bike Company",
+            5
           ]
         ]
       },
       "source": "generated-quiz-9-12"
     },
     {
-      "id": "db-gen912-3-q08",
-      "number": 8,
-      "title": "Gen 3 · Question 8",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Tính tỷ trọng phần trăm LineTotal từng dòng trong tổng LineTotal của đơn bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesOrderID, SalesOrderDetailID, LinePct. Sắp xếp theo LinePct DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
-      "promptVn": "Tính tỷ trọng phần trăm LineTotal từng dòng trong tổng LineTotal của đơn bằng hàm cửa sổ, làm tròn 2 chữ số. Trả về SalesOrderID, SalesOrderDetailID, LinePct. Sắp xếp theo LinePct DESC, SalesOrderDetailID, lấy 5 dòng đầu.",
-      "promptEn": "Compute each line’s percentage of its order’s summed LineTotal with a window function, rounded to 2 decimals. Return SalesOrderID, SalesOrderDetailID, LinePct. Order by LinePct DESC, SalesOrderDetailID and take the first 5 rows.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderDetail"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "SalesOrderID",
-            "SalesOrderDetailID",
-            "LineTotal"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "SalesOrderID",
-            "SalesOrderDetailID",
-            "LinePct"
-          ],
-          "rows": [
-            [
-              71776,
-              110567,
-              100.0
-            ],
-            [
-              71867,
-              112452,
-              100.0
-            ],
-            [
-              71917,
-              113100,
-              100.0
-            ],
-            [
-              71946,
-              113406,
-              100.0
-            ],
-            [
-              71856,
-              112331,
-              89.03
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "SalesOrderID",
-          "SalesOrderDetailID",
-          "LinePct"
-        ],
-        "rows": [
-          [
-            71776,
-            110567,
-            100.0
-          ],
-          [
-            71867,
-            112452,
-            100.0
-          ],
-          [
-            71917,
-            113100,
-            100.0
-          ],
-          [
-            71946,
-            113406,
-            100.0
-          ],
-          [
-            71856,
-            112331,
-            89.03
-          ]
-        ]
-      },
-      "source": "generated-quiz-9-12"
-    },
-    {
-      "id": "db-gen912-3-q09",
-      "number": 9,
-      "title": "Gen 3 · Question 9",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Đếm số sản phẩm khác nhau bán được trong mỗi đơn có tổng số lượng vượt 20. Trả về SalesOrderID, Products. Sắp xếp theo Products DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptVn": "Đếm số sản phẩm khác nhau bán được trong mỗi đơn có tổng số lượng vượt 20. Trả về SalesOrderID, Products. Sắp xếp theo Products DESC, SalesOrderID, lấy 5 dòng đầu.",
-      "promptEn": "Count distinct products per order where total quantity exceeds 20. Return SalesOrderID, Products. Order by Products DESC, SalesOrderID and take the first 5 rows.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderDetail"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "SalesOrderID",
-            "OrderQty",
-            "ProductID"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "SalesOrderID",
-            "Products"
-          ],
-          "rows": [
-            [
-              71902,
-              50
-            ],
-            [
-              71797,
-              46
-            ],
-            [
-              71936,
-              46
-            ],
-            [
-              71782,
-              43
-            ],
-            [
-              71783,
-              43
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "SalesOrderID",
-          "Products"
-        ],
-        "rows": [
-          [
-            71902,
-            50
-          ],
-          [
-            71797,
-            46
-          ],
-          [
-            71936,
-            46
-          ],
-          [
-            71782,
-            43
-          ],
-          [
-            71783,
-            43
-          ]
-        ]
-      },
-      "source": "generated-quiz-9-12"
-    },
-    {
-      "id": "db-gen912-3-q10",
+      "id": "db-gen912-3-q10-r2",
       "number": 10,
       "title": "Gen 3 · Question 10",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Tạo CTE đánh số dòng trong mỗi đơn theo mã chi tiết giảm dần. Lấy sản phẩm và số lượng của dòng cuối mỗi đơn. Trả về SalesOrderID, ProductID, OrderQty. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
-      "promptVn": "Tạo CTE đánh số dòng trong mỗi đơn theo mã chi tiết giảm dần. Lấy sản phẩm và số lượng của dòng cuối mỗi đơn. Trả về SalesOrderID, ProductID, OrderQty. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
-      "promptEn": "Use a CTE numbering lines per order by descending detail ID. Return the product and quantity on each order’s last line. Return SalesOrderID, ProductID, OrderQty. Order by SalesOrderID DESC and take the first 5 rows.",
+      "summary": "Tạo CTE Cities đếm địa chỉ là Addresses theo StateProvince và City trong Address. Lấy StateProvince, City, Addresses và hạng RANK theo Addresses giảm dần trong từng bang hoặc tỉnh là CityRank. Sắp xếp theo StateProvince, CityRank, City, giới hạn 5.",
+      "promptVn": "Tạo CTE Cities đếm địa chỉ là Addresses theo StateProvince và City trong Address. Lấy StateProvince, City, Addresses và hạng RANK theo Addresses giảm dần trong từng bang hoặc tỉnh là CityRank. Sắp xếp theo StateProvince, CityRank, City, giới hạn 5.",
+      "promptEn": "Create CTE Cities to count addresses as Addresses per StateProvince and City in Address. Show StateProvince, City, Addresses and RANK by Addresses descending within each state or province as CityRank. Order by StateProvince, CityRank, City. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderDetail"
+            "SalesLT.Address"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "SalesOrderDetailID",
-            "OrderQty",
-            "ProductID"
+            "StateProvince",
+            "City"
           ]
         }
       ],
@@ -951,35 +924,41 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderID",
-            "ProductID",
-            "OrderQty"
+            "StateProvince",
+            "City",
+            "Addresses",
+            "CityRank"
           ],
           "rows": [
             [
-              71946,
-              916,
+              "Alberta",
+              "Calgary",
+              11,
               1
             ],
             [
-              71938,
-              800,
-              3
+              "Alberta",
+              "Edmonton",
+              2,
+              2
             ],
             [
-              71936,
-              909,
-              6
+              "Arizona",
+              "Phoenix",
+              4,
+              1
             ],
             [
-              71935,
-              875,
-              13
+              "Arizona",
+              "Chandler",
+              2,
+              2
             ],
             [
-              71923,
-              875,
-              14
+              "Arizona",
+              "Scottsdale",
+              2,
+              2
             ]
           ]
         }
@@ -989,35 +968,41 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderID",
-          "ProductID",
-          "OrderQty"
+          "StateProvince",
+          "City",
+          "Addresses",
+          "CityRank"
         ],
         "rows": [
           [
-            71946,
-            916,
+            "Alberta",
+            "Calgary",
+            11,
             1
           ],
           [
-            71938,
-            800,
-            3
+            "Alberta",
+            "Edmonton",
+            2,
+            2
           ],
           [
-            71936,
-            909,
-            6
+            "Arizona",
+            "Phoenix",
+            4,
+            1
           ],
           [
-            71935,
-            875,
-            13
+            "Arizona",
+            "Chandler",
+            2,
+            2
           ],
           [
-            71923,
-            875,
-            14
+            "Arizona",
+            "Scottsdale",
+            2,
+            2
           ]
         ]
       },

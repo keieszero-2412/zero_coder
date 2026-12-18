@@ -259,7 +259,7 @@ test('Gen 2–5: distinct bilingual questions, lazy keys, stable grading and ind
       assert.equal(DATABASE_SET_SHORT_LABELS[set.id], `Gen ${n}`);
       assert.equal(set.questions.length, 10);
       for (const [i, q] of set.questions.entries()) {
-        assert.equal(q.id, `db-gen912-${n}-q${String(i + 1).padStart(2, '0')}${n <= 2 ? '-r2' : ''}`);
+        assert.equal(q.id, `db-gen912-${n}-q${String(i + 1).padStart(2, '0')}${n <= 3 ? '-r2' : ''}`);
         const { sql } = await loadDatabaseTestAnswer({ examId: set.id, questionId: q.id });
         assert.equal(sql, keys[q.id]);
         assert.ok(!raw.includes(JSON.stringify(sql)) && !q.isBonus && q.orderSensitive);

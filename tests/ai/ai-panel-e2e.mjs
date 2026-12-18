@@ -777,8 +777,8 @@ async function main() {
     await sendAiChatAndWait('BL06_GEN2_Q1_MARKER');
 
     await page.click('[data-testid="db-test-back-btn"]');
-    await page.waitForSelector('[data-testid="db-test-item-db-gen912-3-q01"]', { timeout: 10000 });
-    await page.click('[data-testid="db-test-item-db-gen912-3-q01"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-gen912-3-q01-r2"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-gen912-3-q01-r2"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
     await page.click('[data-testid="db-test-ai-btn"]');
     await page.waitForSelector('[data-testid="db-test-ai-panel"]', { timeout: 10000 });
@@ -807,7 +807,7 @@ async function main() {
     await page.reload({ waitUntil: 'domcontentloaded' });
     for (const checkItem of [
       { item: 'db-gen912-4-q01', label: 'Gen 4 · Q1', mustHave: 'BL06_GEN4_Q1_MARKER', mustNotHave: 'BL06_GEN2_Q1_MARKER' },
-      { item: 'db-gen912-3-q01', label: 'Gen 3 · Q1', mustHave: 'BL06_GEN3_Q1_MARKER', mustNotHave: 'BL06_GEN4_Q1_MARKER' },
+      { item: 'db-gen912-3-q01-r2', label: 'Gen 3 · Q1', mustHave: 'BL06_GEN3_Q1_MARKER', mustNotHave: 'BL06_GEN4_Q1_MARKER' },
       { item: 'db-gen912-2-q01-r2', label: 'Gen 2 · Q1', mustHave: 'BL06_GEN2_Q1_MARKER', mustNotHave: 'BL06_GEN3_Q1_MARKER' },
       { item: 'db-mock1-q01', label: 'Mock test 1 · Q1', mustHave: 'Localized fix', mustNotHave: 'BL06_GEN4_Q1_MARKER' },
     ]) {
@@ -828,7 +828,7 @@ async function main() {
     assert.ok(bl06KeysAfter.some((k) => k.endsWith('_MockTest1 · Q1')), 'BL-06: MockTest1 legacy key preserved');
     assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-4 · db-gen912-4-q01')), 'BL-06: Gen 4 Q1 key scoped to set+qid');
     assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-2 · db-gen912-2-q01-r2')), 'BL-06: Gen 2 Q1 key scoped to set+qid');
-    assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-3 · db-gen912-3-q01')), 'BL-06: Gen 3 Q1 key scoped to set+qid');
+    assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-3 · db-gen912-3-q01-r2')), 'BL-06: Gen 3 Q1 key scoped to set+qid');
     await page.unroute('**/v1/ai/chat');
 
     // BL-07 E2E: Debug SQL skips AI when query already passes Check, and never sends PASS reason in lastError
