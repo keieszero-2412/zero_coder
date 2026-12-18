@@ -240,6 +240,7 @@ export function LearningAIChat({
   onProposeFix = null,
   getLiveRawCode = null,
   liveRawCode = undefined,
+  getDebugGuardMessage = null,
 }) {
   const { currentUser } = useAuth();
   const { showConfirm, showToast } = useNotification();
@@ -430,11 +431,14 @@ export function LearningAIChat({
     const { code, output } = resolveLivePayload();
     const liveRaw = typeof getLiveRawCode === 'function' ? getLiveRawCode() : '';
 
-    if (isDebug && reqCourse === 'database' && !hasExecutableSql(liveRaw)) {
+    const passedGuardText = isDebug && reqCourse === 'database' && typeof getDebugGuardMessage === 'function'
+      ? getDebugGuardMessage()
+      : null;
+    if (isDebug && reqCourse === 'database' && (!hasExecutableSql(liveRaw) || passedGuardText)) {
       const guardMsg = {
         id: nextLearningMsgId(),
         role: 'assistant',
-        content: 'Enter your SQL query before using Debug.',
+        content: hasExecutableSql(liveRaw) ? passedGuardText : 'Enter your SQL query before using Debug.',
         isNew: true,
       };
       appendAndPersistLearningMessage(reqPrefix, reqUid, reqTitle, guardMsg);

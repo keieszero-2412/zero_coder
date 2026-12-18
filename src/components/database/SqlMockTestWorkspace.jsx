@@ -276,10 +276,20 @@ export function SqlMockTestWorkspace({
         activeDbId: targetDbId,
         activeDbEntry,
         activeSql: draftSql,
-        lastError: executionResult?.error || checkVerdict?.reason || dbError || '',
+        lastError: executionResult?.error || (checkVerdict && !checkVerdict.pass ? checkVerdict.reason : '') || dbError || '',
       }),
     [targetDbId, activeDbEntry, draftSql, executionResult, checkVerdict, dbError]
   );
+
+  // Debug is pointless when the editor still holds the exact SQL that just passed Check.
+  const getDebugGuardMessage = () => {
+    if (!checkVerdict?.pass) return null;
+    const liveSql = editorViewRef.current?.state?.doc?.toString() ?? draftSql;
+    const checkedSql = verdictState?.sql ?? '';
+    return normalizeSqlNewlines(liveSql).trim() === normalizeSqlNewlines(checkedSql).trim()
+      ? 'Your query already passes Check. No debugging needed.'
+      : null;
+  };
 
   const getLiveSqlAiContext = () => {
     const liveSql = editorViewRef.current?.state?.doc?.toString() ?? draftSql;
@@ -287,7 +297,7 @@ export function SqlMockTestWorkspace({
       activeDbId: targetDbId,
       activeDbEntry,
       activeSql: liveSql,
-      lastError: executionResult?.error || checkVerdict?.reason || dbError || '',
+      lastError: executionResult?.error || (checkVerdict && !checkVerdict.pass ? checkVerdict.reason : '') || dbError || '',
     });
     return {
       activeCellCode: liveCtx.contextText,
@@ -333,7 +343,7 @@ export function SqlMockTestWorkspace({
     const cmp = compareSqlResultSets(lastRs, question.expectedResultSet, {
       orderSensitive: Boolean(question.orderSensitive),
     });
-    setVerdictState({ questionId: question.id, verdict: cmp });
+    setVerdictState({ questionId: question.id, verdict: cmp, sql: draftSql });
     if (cmp.pass) {
       onMarkSolved(question.id);
     } else if (canCheck && shouldCountFailedSqlCheck({ draftSql, result, cmp, dbError: ws.dbError })) {
@@ -931,6 +941,7 @@ export function SqlMockTestWorkspace({
                     : (editorViewRef.current?.state?.doc?.toString() ?? draftSql)
                 }
                 getLiveContext={getLiveSqlAiContext}
+                getDebugGuardMessage={getDebugGuardMessage}
               />
             </aside>
           </>

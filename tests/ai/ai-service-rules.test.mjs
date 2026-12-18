@@ -517,3 +517,52 @@ test('BL-06: SqlMockTestWorkspace scopes AI chat history key and context label b
   assert.equal(gen2Q1.aiContextLabel, 'Gen 2 · Q1');
   assert.equal(gen3Q1.aiContextLabel, 'Gen 3 · Q1');
 });
+
+test('BL-07: lastError excludes PASS verdict reason and Debug SQL guard blocks re-debugging unchanged passing SQL', () => {
+  const passContext = buildSqlAiContext({
+    activeDbId: 'adventureworks',
+    activeDbEntry: null,
+    activeSql: 'SELECT 1;',
+    lastError: '',
+  });
+  assert.equal(passContext.errorText.includes('Result set matches expected output'), false);
+
+  const failReason = 'Row count mismatch: expected 5 rows, got 1 row.';
+  const failContext = buildSqlAiContext({
+    activeDbId: 'adventureworks',
+    activeDbEntry: null,
+    activeSql: 'SELECT 1;',
+    lastError: failReason,
+  });
+  assert.ok(failContext.errorText.includes(failReason), 'Check FAIL must preserve failure reason in lastError/errorText');
+
+  const wsSrc = readFileSync(
+    join(process.cwd(), 'src', 'components', 'database', 'SqlMockTestWorkspace.jsx'),
+    'utf8'
+  );
+  const chatSrc = readFileSync(
+    join(process.cwd(), 'src', 'components', 'LearningAIChat.jsx'),
+    'utf8'
+  );
+
+  assert.ok(
+    wsSrc.includes('(checkVerdict && !checkVerdict.pass ? checkVerdict.reason : \'\')'),
+    'BL-07: SqlMockTestWorkspace must only forward checkVerdict.reason to lastError when checkVerdict failed'
+  );
+  assert.ok(
+    wsSrc.includes('const getDebugGuardMessage = () =>'),
+    'BL-07: SqlMockTestWorkspace must define getDebugGuardMessage'
+  );
+  assert.ok(
+    wsSrc.includes('Your query already passes Check. No debugging needed.'),
+    'BL-07: getDebugGuardMessage must return exact skip message for already-passing SQL'
+  );
+  assert.ok(
+    wsSrc.includes('getDebugGuardMessage={getDebugGuardMessage}'),
+    'BL-07: SqlMockTestWorkspace must pass getDebugGuardMessage prop to LearningAIChat'
+  );
+  assert.ok(
+    chatSrc.includes('getDebugGuardMessage = null') && chatSrc.includes('passedGuardText'),
+    'BL-07: LearningAIChat must support getDebugGuardMessage guard before sending AI debug request'
+  );
+});

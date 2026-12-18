@@ -831,6 +831,111 @@ async function main() {
     assert.ok(bl06KeysAfter.some((k) => k.endsWith('_database-gen-quiz-9-12-3 · db-gen912-3-q01')), 'BL-06: Gen 3 Q1 key scoped to set+qid');
     await page.unroute('**/v1/ai/chat');
 
+    // BL-07 E2E: Debug SQL skips AI when query already passes Check, and never sends PASS reason in lastError
+    console.log('[AI-E2E] 2c. BL-07 Debug SQL guard on already-passing query & lastError fail-only gating...');
+    const bl07MockReqs = [];
+    await page.route('**/v1/ai/chat', async (route) => {
+      const reqBody = route.request().postDataJSON();
+      const sys = (reqBody?.messages || []).find((m) => m.role === 'system')?.content || '';
+      bl07MockReqs.push({ systemPrompt: sys, body: reqBody });
+      const replyText = `Mock BL-07 diagnosis #${bl07MockReqs.length}: check filter/projection logic.`;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ content: replyText, provider: 'groq', model: 'qwen/qwen3.8-27b' }),
+      });
+    });
+
+    const clickDebugAndWaitAi = async (expectedCount) => {
+      const prevCount = await page.locator('[data-testid="db-test-ai-panel"] .ai-chat-bubble.assistant').count();
+      await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+      await page.waitForFunction(
+        ({ count }) => {
+          const panel = document.querySelector('[data-testid="db-test-ai-panel"]');
+          return panel && panel.querySelectorAll('.ai-chat-bubble.assistant').length >= count;
+        },
+        { count: prevCount + 1 },
+        { timeout: 10000 }
+      );
+      await page.waitForTimeout(150);
+      assert.equal(bl07MockReqs.length, expectedCount, `BL-07: expected ${expectedCount} AI requests, got ${bl07MockReqs.length}`);
+    };
+
+    const q1PassSql = refFixture['db-mock1-q01'];
+    const q2PassSql = refFixture['db-mock1-q02'];
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+
+    // 1) Check PASS -> Debug: exact guard message + 0 AI requests
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', q1PassSql);
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').includes('Your query already passes Check. No debugging needed.'),
+      null,
+      { timeout: 5000 }
+    );
+    assert.equal(bl07MockReqs.length, 0, 'BL-07 (1): Debug after Check PASS must send 0 AI requests');
+
+    // 2) Edit SQL after PASS -> Debug: calls AI, and lastError does NOT include PASS reason
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', `${q1PassSql}\n-- BL07_EDITED_AFTER_PASS`);
+    await clickDebugAndWaitAi(1);
+    assert.equal(
+      (bl07MockReqs[0].systemPrompt || '').includes('Result set matches expected output'),
+      false,
+      'BL-07 (2): Check PASS must never put "Result set matches expected output" into lastError/systemPrompt'
+    );
+
+    // 3) Revert back to exact passing SQL -> Debug: 0 AI requests
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', q1PassSql);
+    const guardCountBeforeRevert = await page.evaluate(() => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').split('Your query already passes Check. No debugging needed.').length - 1);
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForFunction(
+      ({ expected }) => ((document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').split('Your query already passes Check. No debugging needed.').length - 1) >= expected,
+      { expected: guardCountBeforeRevert + 1 },
+      { timeout: 5000 }
+    );
+    assert.equal(bl07MockReqs.length, 1, 'BL-07 (3): Reverting to passing SQL and pressing Debug must send 0 AI requests');
+
+    // 4) Empty editor -> Debug: empty prompt + 0 AI requests
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', '');
+    const emptyGuardBefore = await page.evaluate(() => (document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').split('Enter your SQL query before using Debug.').length - 1);
+    await page.locator('[data-testid="db-test-ai-panel"] button:has-text("Debug SQL")').click();
+    await page.waitForFunction(
+      ({ expected }) => ((document.querySelector('[data-testid="db-test-ai-panel"]')?.innerText || '').split('Enter your SQL query before using Debug.').length - 1) >= expected,
+      { expected: emptyGuardBefore + 1 },
+      { timeout: 5000 }
+    );
+    assert.equal(bl07MockReqs.length, 1, 'BL-07 (4): Empty editor Debug must still send 0 AI requests');
+
+    // 5) PASS on Q1 -> switch to Q2 -> Debug calls AI; Check PASS on Q2 -> switch back to Q1 -> Debug calls AI (no cross-question PASS leak)
+    await page.click('[data-testid="db-test-next-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 15000 });
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT Name FROM SalesLT.Product -- BL07_Q2_UNCHECKED;');
+    await clickDebugAndWaitAi(2);
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', q2PassSql);
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+    await page.click('[data-testid="db-test-prev-btn"]');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 15000 });
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT 1 AS Q1BackFromQ2; -- BL07_Q1_AFTER_SWITCH');
+    await clickDebugAndWaitAi(3);
+
+    // 6) PASS -> edit to wrong SQL -> Check FAIL -> Debug: calls AI with FAIL reason in lastError (and no PASS text)
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', q1PassSql);
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass', { timeout: 15000 });
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT 999 AS BadBl07Col;');
+    await page.click('[data-testid="db-test-check-btn"]');
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 15000 });
+    await clickDebugAndWaitAi(4);
+    const failSysPrompt = bl07MockReqs[3].systemPrompt || '';
+    assert.equal(failSysPrompt.includes('Result set matches expected output'), false, 'BL-07 (6): FAIL Debug must not include PASS reason');
+    assert.match(failSysPrompt, /Column|Row|Output differs|mismatch/i, 'BL-07 (6): FAIL Debug systemPrompt must include Check FAIL reason in lastError');
+
+    await page.unroute('**/v1/ai/chat');
+    await setCodeMirrorText(page, '.zc-sql-codemirror-wrap .cm-content', 'SELECT TOP 5 ProductID, Name FROM SalesLT.Product;');
+
     // === 3. D2 + Fix 3 on Database Mock Test 1: Resizable Split Panes (1280x800 & 1160x800) + 6-Theme Contrast ===
     console.log('[AI-E2E] 3. Resizable panes & 6x3 viewport-fit / handle contrast on Database Mock Test...');
     const dbPromptBeforeDrag = await page.locator('.zc-db-test-prompt-pane').first().evaluate((el) => el.getBoundingClientRect().width);
