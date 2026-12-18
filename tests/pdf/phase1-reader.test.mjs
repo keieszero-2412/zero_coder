@@ -49,3 +49,13 @@ test('Vietnamese Unicode search: maps NFC, NFD, and mixed text offsets back to o
   assert.deepEqual(mapInfo.spans, []);
 });
 
+
+test('page search maps Vietnamese matches across item boundaries, newlines and empty items', async () => {
+  const { searchPageItems } = await import('../../src/utils/pdf/pdfUnicodeSearch.js');
+  const items = [{ str: 'x Dư' }, { str: '\u0303', hasEOL: true }, { str: '' }, { str: 'liệu y' }];
+  assert.deepEqual(searchPageItems(items, 'DỮ liệu'), [
+    [{ item: 0, start: 2, end: 4 }, { item: 1, start: 0, end: 1 }, { item: 3, start: 0, end: 4 }]
+  ]);
+  assert.equal(searchPageItems([{str:'data'}, {str:'base database'}], 'database').length, 2);
+  assert.deepEqual(searchPageItems([], 'scan'), []);
+});

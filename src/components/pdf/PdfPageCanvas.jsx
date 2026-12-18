@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { computeSafeOutputScale, PDF_LIMITS } from '../../utils/pdf/pdfConfig';
-import { searchWithOffsetMapping } from '../../utils/pdf/pdfUnicodeSearch';
+import { getPageText } from '../../utils/pdf/pdfUnicodeSearch';
 
 export function PdfPageCanvas({
   pdfDoc,
@@ -12,12 +12,12 @@ export function PdfPageCanvas({
   defaultPageSize = { pdfWidth: 595, pdfHeight: 842 },
   scale,
   rotation,
-  searchQuery,
+  matches,
   activeMatchIndex,
   onPageDimensions,
-  onSearchMatchesCount,
   children
 }) {
+  const [textDivs, setTextDivs] = useState(null);
   const canvasRef = useRef(null);
   const textLayerRef = useRef(null);
   const [renderError, setRenderError] = useState(null);
@@ -146,7 +146,7 @@ export function PdfPageCanvas({
           textContainer.style.width = '';
           textContainer.style.height = '';
           textContainer.removeAttribute('data-main-rotation');
-          const textContent = await page.getTextContent();
+          const textContent = await getPageText(pdfDoc, pageNumber);
           if (cancelled) return;
 
           textLayerInstance = new pdfjsLib.TextLayer({
@@ -156,11 +156,7 @@ export function PdfPageCanvas({
           });
           await textLayerInstance.render();
 
-          if (!cancelled && searchQuery) {
-            applySearchHighlights(textContainer, searchQuery, activeMatchIndex, onSearchMatchesCount);
-          } else if (!cancelled && onSearchMatchesCount) {
-            onSearchMatchesCount(0);
-          }
+          if (!cancelled) setTextDivs(textLayerInstance.textDivs);
         }
         if (!cancelled) {
           setRenderState('rendered');
@@ -206,11 +202,41 @@ export function PdfPageCanvas({
     defaultPageSize.pdfHeight,
     scale,
     rotation,
-    searchQuery,
-    activeMatchIndex,
-    onPageDimensions,
-    onSearchMatchesCount
+    onPageDimensions
   ]);
+
+  useEffect(() => {
+    if (!textDivs || !matches) return;
+    const originals = new Map();
+    const cursors = new Map();
+    let active;
+    matches.forEach((pieces, index) => {
+      for (const { item, start, end } of pieces) {
+        const span = textDivs[item];
+        if (!span) continue;
+        if (!originals.has(span)) {
+          originals.set(span, span.textContent);
+          span.replaceChildren();
+        }
+        const raw = originals.get(span);
+        const mark = document.createElement('mark');
+        mark.className = 'zc-pdf-search-mark';
+        if (index === activeMatchIndex) {
+          mark.classList.add('active');
+          active ??= mark;
+        }
+        mark.textContent = raw.slice(start, end);
+        span.append(raw.slice(cursors.get(span) || 0, start), mark);
+        cursors.set(span, end);
+      }
+    });
+    originals.forEach((raw, span) => span.append(raw.slice(cursors.get(span))));
+    const frame = requestAnimationFrame(() => active?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    return () => {
+      cancelAnimationFrame(frame);
+      originals.forEach((raw, span) => { span.textContent = raw; });
+    };
+  }, [textDivs, matches, activeMatchIndex]);
 
   const scaleVars = {
     '--scale-factor': scale,
@@ -247,42 +273,4 @@ export function PdfPageCanvas({
       )}
     </div>
   );
-}
-
-function applySearchHighlights(container, query, activeMatchIndex, onSearchMatchesCount) {
-  const spans = Array.from(container.querySelectorAll('span'));
-  let totalMatches = 0;
-
-  for (const span of spans) {
-    const raw = span.textContent || '';
-    if (!raw) continue;
-    const matches = searchWithOffsetMapping(raw, query);
-    if (!matches.length) continue;
-
-    const fragment = document.createDocumentFragment();
-    let cursor = 0;
-
-    for (const match of matches) {
-      if (match.origStart > cursor) {
-        fragment.appendChild(document.createTextNode(raw.slice(cursor, match.origStart)));
-      }
-      const mark = document.createElement('mark');
-      mark.className = totalMatches === activeMatchIndex ? 'zc-pdf-search-mark active' : 'zc-pdf-search-mark';
-      mark.textContent = raw.slice(match.origStart, match.origEnd);
-      fragment.appendChild(mark);
-      cursor = match.origEnd;
-      totalMatches += 1;
-    }
-
-    if (cursor < raw.length) {
-      fragment.appendChild(document.createTextNode(raw.slice(cursor)));
-    }
-
-    span.textContent = '';
-    span.appendChild(fragment);
-  }
-
-  if (onSearchMatchesCount) {
-    onSearchMatchesCount(totalMatches);
-  }
 }

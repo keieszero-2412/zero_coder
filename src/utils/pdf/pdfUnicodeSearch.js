@@ -103,3 +103,51 @@ export function searchWithOffsetMapping(rawText, query, options = {}) {
   return matches;
 }
 
+
+// PDF.js textDivs include empty strings but not marked-content operators.
+export function searchPageItems(items, query) {
+  let text = '';
+  const runs = [];
+  let lineBreak = false;
+  let item = 0;
+  for (const part of items) {
+    if (typeof part.str !== 'string') continue;
+    if (part.str) {
+      if (lineBreak && text && !/\s$/.test(text) && !/^\s/.test(part.str)) text += ' ';
+      const start = text.length;
+      text += part.str;
+      runs.push({ item, start, end: text.length });
+      lineBreak = false;
+    }
+    lineBreak ||= part.hasEOL;
+    item++;
+  }
+  let first = 0;
+  return searchWithOffsetMapping(text, query.trim()).map(({ origStart, origEnd }) => {
+    while (first < runs.length && runs[first].end <= origStart) first++;
+    const pieces = [];
+    for (let i = first; i < runs.length && runs[i].start < origEnd; i++) {
+      const run = runs[i];
+      pieces.push({
+        item: run.item,
+        start: Math.max(0, origStart - run.start),
+        end: Math.min(run.end, origEnd) - run.start
+      });
+    }
+    return pieces;
+  });
+}
+
+const documents = new WeakMap();
+
+export function getPageText(doc, number) {
+  if (!documents.has(doc)) documents.set(doc, new Map());
+  const pages = documents.get(doc);
+  if (!pages.has(number)) {
+    pages.set(number, doc.getPage(number).then(page => page.getTextContent()).catch(error => {
+      pages.delete(number);
+      throw error;
+    }));
+  }
+  return pages.get(number);
+}

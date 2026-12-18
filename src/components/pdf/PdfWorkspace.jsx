@@ -1,3 +1,4 @@
+import { getPageText, searchPageItems } from '../../utils/pdf/pdfUnicodeSearch';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import vnFontUrl from '@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff?url';
 import latinFontUrl from '@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff?url';
@@ -100,7 +101,7 @@ export function PdfWorkspace({
   const [fullscreenMode, setFullscreenMode] = useState('none');
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [matchCount, setMatchCount] = useState(0);
+  const [searchResults, setSearchResults] = useState(null);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [pageBaseSize, setPageBaseSize] = useState(null);
   const [pageDimsMap, setPageDimsMap] = useState({});
@@ -342,7 +343,7 @@ export function PdfWorkspace({
       setIoError(null);
       setSaveStatus({ state: 'idle', revision: 0, message: 'No changes' });
       setSearchQuery('');
-      setMatchCount(0);
+      setSearchResults(null);
       setActiveMatchIndex(0);
     }
   }, [userId]);
@@ -678,6 +679,45 @@ export function PdfWorkspace({
       }, 150);
     }
   }, [visiblePages.length]);
+
+  const doc = pdfState.pdfDoc;
+  const results = searchResults?.doc === doc && searchResults.pages === visiblePages &&
+    searchResults.query === searchQuery ? searchResults : null;
+  const matchCount = results?.hits.length ?? 0;
+  const selectedHit = results?.hits[activeMatchIndex];
+
+  useEffect(() => {
+    if (!doc || !searchQuery.trim()) return;
+    let stopped = false;
+    const timer = setTimeout(async () => {
+      const byPage = new Map();
+      const hits = [];
+      for (const [index, entry] of visiblePages.entries()) {
+        if (stopped) return;
+        if (entry.kind === 'blank') continue;
+        try {
+          const content = await getPageText(doc, entry.sourcePageIndex);
+          if (stopped) return;
+          const matches = searchPageItems(content.items, searchQuery);
+          if (matches.length) {
+            byPage.set(entry.pageId, matches);
+            matches.forEach((_, local) => hits.push({ page: index + 1, local }));
+          }
+        } catch {
+          // A page without readable text must not prevent searching later pages.
+        }
+      }
+      if (!stopped) {
+        setActiveMatchIndex(0);
+        setSearchResults({ doc, pages: visiblePages, query: searchQuery, hits, byPage });
+      }
+    }, 160);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [doc, visiblePages, searchQuery]);
+
+  useEffect(() => {
+    if (selectedHit) scrollToPage(selectedHit.page);
+  }, [selectedHit, scrollToPage]);
 
   const handleSearchQueryChange = useCallback((q) => {
     setSearchQuery(q);
@@ -1236,10 +1276,9 @@ export function PdfWorkspace({
                         defaultPageSize={fallbackSize}
                         scale={scale}
                         rotation={rotation}
-                        searchQuery={displayNumber === currentPage ? searchQuery : ''}
-                        activeMatchIndex={activeMatchIndex}
+                        matches={results?.byPage.get(entry.pageId)}
+                        activeMatchIndex={selectedHit?.page === displayNumber ? selectedHit.local : -1}
                         onPageDimensions={handlePageDimensions}
-                        onSearchMatchesCount={displayNumber === currentPage ? setMatchCount : undefined}
                       >
                         <PdfAnnotationLayer
                           pageId={entry.pageId}
