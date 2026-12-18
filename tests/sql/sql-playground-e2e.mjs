@@ -1034,16 +1034,28 @@ async function main() {
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
       ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 9–12', 'Exercise 1', 'Exercise 2', 'Exercise 3']
     );
+    for (const width of [1440, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      const layouts = await page.locator('[id^="db-cat-section-"]').evaluateAll(sections =>
+        sections.map(section => {
+          const heading = section.querySelector('.category-header-sticky').getBoundingClientRect();
+          const first = section.querySelector('[data-testid^="db-test-item-"]').getBoundingClientRect();
+          return { id: section.id, sideBySide: first.left > heading.right, columns: getComputedStyle(section).gridTemplateColumns.split(' ').length };
+        })
+      );
+      assert.equal(layouts.length, 10);
+      for (const layout of layouts) {
+        assert.equal(layout.sideBySide, width === 1440, layout.id + ' at ' + width);
+        assert.equal(layout.columns, width === 1440 ? 2 : 1);
+      }
+    }
     for (const genNum of ['04', '05', '08', '09', '10']) {
       assert.ok(
         (await page.locator(`[data-testid="db-test-item-db-gen912-q${genNum}"]`).innerText()).includes('Bonus'),
         `D9: Gen q${genNum} must display Bonus badge`
       );
     }
-    assert.ok(
-      (await page.locator('[data-testid="db-cat-reconstructed-note-database-quiz-12"]').innerText()).includes('Đề soạn lại từ Lecture 12, chỉ Câu 1 là câu gốc'),
-      'D7: Quiz 12 reconstructed note must be visible on list'
-    );
+    assert.equal(await page.locator('.zc-db-reconstructed-note').count(), 0);
     for (let qn = 11; qn <= 15; qn += 1) {
       assert.ok(
         (await page.locator(`[data-testid="db-test-item-db-quiz12-q${qn}"]`).innerText()).includes('Bonus'),
@@ -1719,16 +1731,13 @@ async function main() {
     assert.ok(q10RevealedSql.includes('ORDER BY soh.SalesOrderID, sod.OrderQty, p.Name, sod.SalesOrderDetailID'), 'Phase B: Quiz 10 Q1 answer must show tie-safe SQL');
     await page.click('[data-testid="db-test-reveal-answer-btn"]');
 
-    // Phase C: Quiz 12 D7 reconstructed note + Bonus badge inside workspace + PL6 K1 3x wrong Show answer + diff on Bonus question
+    // Phase C: Quiz 12 no warning + Bonus badge inside workspace + PL6 K1 3x wrong Show answer + diff on Bonus question
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-quiz12-q11"]', { timeout: 10000 });
     await page.click('[data-testid="db-test-item-db-quiz12-q11"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
-    assert.ok(
-      (await page.locator('[data-testid="db-test-reconstructed-note"]').innerText()).includes('Đề soạn lại từ Lecture 12, chỉ Câu 1 là câu gốc'),
-      'D7: Quiz 12 workspace must display reconstructed note'
-    );
+    assert.equal(await page.locator('.zc-db-reconstructed-note').count(), 0);
     assert.ok(
       (await page.locator('[data-testid="db-test-problem-description"] .zc-db-test-badge.is-bonus').innerText()).includes('Bonus'),
       'D8: Quiz 12 q11 workspace must display Bonus badge'

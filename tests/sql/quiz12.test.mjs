@@ -44,7 +44,7 @@ function addRandomTiePerturbation(sql) {
   return out;
 }
 
-test('Phase C: Quiz 12 JSON, D7 reconstructedNote, 5 Bonus flags, lazy answers, labels, and anti-leak', async () => {
+test('Phase C: Quiz 12 JSON, no reconstruction notice, 5 Bonus flags, lazy answers, labels, and anti-leak', async () => {
   const rawText = readFileSync(new URL('../../src/data/database/quiz12.json', import.meta.url), 'utf8');
   assert.equal(rawText.includes('"referenceSql"'), false, 'quiz12.json must not expose referenceSql');
   assert.equal(/SalesLT_[A-Za-z]+/.test(rawText), false, 'quiz12.json must use SalesLT.X, never SalesLT_X');
@@ -56,7 +56,7 @@ test('Phase C: Quiz 12 JSON, D7 reconstructedNote, 5 Bonus flags, lazy answers, 
   assert.equal(json.databaseId, 'adventureworks');
   assert.equal(json.sourceFile, 'reconstructed-lecture-12');
   assert.equal(json.sourceQuestionCount, 15);
-  assert.equal(json.reconstructedNote, 'Đề soạn lại từ Lecture 12, chỉ Câu 1 là câu gốc');
+  assert.equal('reconstructedNote' in json, false);
   assert.equal(json.questions.length, 15);
   assert.equal(DATABASE_SET_SHORT_LABELS['database-quiz-12'], 'Quiz 12');
   assert.equal(getShortDatabaseSetLabel('database-quiz-12', json.title), 'Quiz 12');

@@ -756,14 +756,6 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                 <div className="category-header-sticky">
                   <h2 className="category-sticky-heading">{shortLabel}</h2>
                 </div>
-                {cat.exam?.reconstructedNote && (
-                  <p
-                    className="zc-db-reconstructed-note"
-                    data-testid={`db-cat-reconstructed-note-${cat.id}`}
-                  >
-                    {cat.exam.reconstructedNote}
-                  </p>
-                )}
 
                 <div className="category-problems-list">
                   {cat.items.map((item) => {

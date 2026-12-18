@@ -5,7 +5,6 @@
   "databaseId": "adventureworks",
   "sourceFile": "reconstructed-lecture-12",
   "sourceQuestionCount": 15,
-  "reconstructedNote": "Đề soạn lại từ Lecture 12, chỉ Câu 1 là câu gốc",
   "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
   "questions": [
     {
