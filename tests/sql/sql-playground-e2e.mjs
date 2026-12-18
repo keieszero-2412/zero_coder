@@ -1032,7 +1032,7 @@ async function main() {
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.deepEqual(
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
-      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 9–12', 'Exercise 1', 'Exercise 2', 'Exercise 3']
+      ['All', 'Mock test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Exercise 1', 'Exercise 2', 'Exercise 3']
     );
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 812 });

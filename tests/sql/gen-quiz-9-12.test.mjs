@@ -65,14 +65,14 @@ test('Phase D: Gen Quiz 9-12 JSON, 5 Bonus copies matching Quiz 12 with distinct
   const quiz12 = JSON.parse(readFileSync(new URL('../../src/data/database/quiz12.json', import.meta.url), 'utf8'));
 
   assert.equal(json.id, 'database-gen-quiz-9-12');
-  assert.equal(json.title, 'Gen Quiz 9–12 — Tổng hợp CTE, JOIN, Aggregate, Window');
+  assert.equal(json.title, 'Gen 1 — Tổng hợp CTE, JOIN, Aggregate, Window');
   assert.equal(json.term, 'final');
   assert.equal(json.databaseId, 'adventureworks');
   assert.equal(json.sourceFile, 'generated-quiz-9-12');
   assert.equal(json.sourceQuestionCount, 10);
   assert.equal(json.questions.length, 10);
-  assert.equal(DATABASE_SET_SHORT_LABELS['database-gen-quiz-9-12'], 'Gen 9–12');
-  assert.equal(getShortDatabaseSetLabel('database-gen-quiz-9-12', json.title), 'Gen 9–12');
+  assert.equal(DATABASE_SET_SHORT_LABELS['database-gen-quiz-9-12'], 'Gen 1');
+  assert.equal(getShortDatabaseSetLabel('database-gen-quiz-9-12', json.title), 'Gen 1');
 
   const bonusSet = new Set([4, 5, 8, 9, 10]);
   for (let i = 0; i < 10; i++) {

@@ -1,6 +1,6 @@
 {
   "id": "database-gen-quiz-9-12",
-  "title": "Gen Quiz 9–12 — Tổng hợp CTE, JOIN, Aggregate, Window",
+  "title": "Gen 1 — Tổng hợp CTE, JOIN, Aggregate, Window",
   "term": "final",
   "databaseId": "adventureworks",
   "sourceFile": "generated-quiz-9-12",
@@ -10,7 +10,7 @@
     {
       "id": "db-gen912-q01",
       "number": 1,
-      "title": "Gen 9–12 · Question 1",
+      "title": "Gen 1 · Question 1",
       "isBonus": false,
       "databaseId": "adventureworks",
       "summary": "Dùng alias p, pc, sod. Nối Product với ProductCategory và LEFT JOIN SalesOrderDetail để đếm số sản phẩm chưa từng được đặt hàng trong mỗi danh mục, đặt tên UnsoldCount, kèm CategoryName (pc.Name). Sắp xếp UnsoldCount giảm dần rồi CategoryName, giới hạn 5.",
@@ -102,7 +102,7 @@
     {
       "id": "db-gen912-q02",
       "number": 2,
-      "title": "Gen 9–12 · Question 2",
+      "title": "Gen 1 · Question 2",
       "isBonus": false,
       "databaseId": "adventureworks",
       "summary": "Dùng alias sod, p, pc. Nối 3 bảng, tính tổng OrderQty theo danh mục, đặt tên TotalQty, chỉ giữ danh mục có tổng > 100 (HAVING). Lấy CategoryName, TotalQty; sắp xếp TotalQty giảm dần rồi CategoryName, giới hạn 5.",
@@ -194,7 +194,7 @@
     {
       "id": "db-gen912-q03",
       "number": 3,
-      "title": "Gen 9–12 · Question 3",
+      "title": "Gen 1 · Question 3",
       "isBonus": false,
       "databaseId": "adventureworks",
       "summary": "Tạo CTE BigOrders chứa đơn có TotalDue > 50000. Dùng alias bo, c, ca, a nối với Customer, CustomerAddress, Address (chỉ AddressType = 'Main Office'). Lấy CompanyName, City, TotalDue; sắp xếp TotalDue giảm dần, giới hạn 5.",
@@ -302,7 +302,7 @@
     {
       "id": "db-gen912-q04",
       "number": 4,
-      "title": "Gen 9–12 · Question 4",
+      "title": "Gen 1 · Question 4",
       "isBonus": true,
       "databaseId": "adventureworks",
       "summary": "Dùng alias soh và c, nối SalesOrderHeader với Customer. Lấy FirstName, SalesOrderID, TotalDue và tỉ lệ phần trăm của đơn trên tổng doanh thu ROUND(100.0 * TotalDue / SUM(TotalDue) OVER (), 2), đặt tên PctOfRevenue. Sắp xếp PctOfRevenue giảm dần, giới hạn 5.",
@@ -418,7 +418,7 @@
     {
       "id": "db-gen912-q05",
       "number": 5,
-      "title": "Gen 9–12 · Question 5",
+      "title": "Gen 1 · Question 5",
       "isBonus": true,
       "databaseId": "adventureworks",
       "summary": "Dùng alias soh và c. Lấy SalesOrderID, CompanyName, TotalDue và chênh lệch giữa TotalDue của đơn lớn hơn liền trước với đơn hiện tại: LAG(TotalDue) OVER (ORDER BY TotalDue DESC) - TotalDue, đặt tên GapToPrev. Sắp xếp TotalDue giảm dần, giới hạn 5.",
@@ -534,7 +534,7 @@
     {
       "id": "db-gen912-q06",
       "number": 6,
-      "title": "Gen 9–12 · Question 6",
+      "title": "Gen 1 · Question 6",
       "isBonus": false,
       "databaseId": "adventureworks",
       "summary": "Dùng alias sod và p. Với đơn 71784, lấy SalesOrderDetailID, ProductName (p.Name), LineTotal và tổng lũy kế LineTotal theo SalesOrderDetailID trong đơn, đặt tên RunningTotal. Sắp xếp theo SalesOrderDetailID, giới hạn 5.",
@@ -650,7 +650,7 @@
     {
       "id": "db-gen912-q07",
       "number": 7,
-      "title": "Gen 9–12 · Question 7",
+      "title": "Gen 1 · Question 7",
       "isBonus": false,
       "databaseId": "adventureworks",
       "summary": "Dùng alias a. Tạo CTE CityCounts gom nhóm Address theo CountryRegion và City, đếm AddressCount và xếp hạng RANK() theo AddressCount giảm dần trong từng quốc gia (CityRank). Lấy thành phố hạng 1 mỗi quốc gia: CountryRegion, City, AddressCount; sắp xếp theo CountryRegion rồi City, giới hạn 5.",
@@ -740,7 +740,7 @@
     {
       "id": "db-gen912-q08",
       "number": 8,
-      "title": "Gen 9–12 · Question 8",
+      "title": "Gen 1 · Question 8",
       "isBonus": true,
       "databaseId": "adventureworks",
       "summary": "Dùng alias p và pc, nối Product với ProductCategory. Tạo CTE Ranked xếp hạng DENSE_RANK() theo ListPrice giảm dần trong từng danh mục (PriceRank). Lấy CategoryName (pc.Name), ProductName (p.Name), ListPrice, PriceRank với PriceRank <= 2; sắp xếp theo CategoryName, PriceRank, ProductID, giới hạn 5.",
@@ -856,7 +856,7 @@
     {
       "id": "db-gen912-q09",
       "number": 9,
-      "title": "Gen 9–12 · Question 9",
+      "title": "Gen 1 · Question 9",
       "isBonus": true,
       "databaseId": "adventureworks",
       "summary": "Dùng alias sod và p. Tạo CTE Lines đánh số ROW_NUMBER() trong từng SalesOrderID theo LineTotal giảm dần (đồng giá trị theo SalesOrderDetailID), đặt tên LineRank. Lấy dòng lớn nhất mỗi đơn: SalesOrderID, ProductName (p.Name), LineTotal; sắp xếp LineTotal giảm dần, giới hạn 5.",
@@ -961,7 +961,7 @@
     {
       "id": "db-gen912-q10",
       "number": 10,
-      "title": "Gen 9–12 · Question 10",
+      "title": "Gen 1 · Question 10",
       "isBonus": true,
       "databaseId": "adventureworks",
       "summary": "Dùng alias p và pc. Tạo CTE CatStats gom nhóm theo tên danh mục: CategoryName, ProdCount = COUNT(*), AvgPrice = ROUND(AVG(ListPrice), 2). Xếp hạng RANK() theo AvgPrice giảm dần, đặt tên AvgPriceRank. Sắp xếp theo AvgPriceRank, giới hạn 5.",

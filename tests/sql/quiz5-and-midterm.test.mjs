@@ -338,7 +338,7 @@ test('P0b: short display labels, unchanged IDs/storage compatibility, and Progra
     'database-quiz-10': 'Quiz 10',
     'database-quiz-11': 'Quiz 11',
     'database-quiz-12': 'Quiz 12',
-    'database-gen-quiz-9-12': 'Gen 9–12',
+    'database-gen-quiz-9-12': 'Gen 1',
     'database-exercise-1': 'Exercise 1',
     'database-exercise-2': 'Exercise 2',
     'database-exercise-3': 'Exercise 3',
