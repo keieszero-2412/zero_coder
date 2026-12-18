@@ -1,0 +1,1055 @@
+{
+  "id": "database-gen-quiz-9-12-5",
+  "title": "Gen 5 — Tổng hợp CTE, JOIN, Aggregate, Window",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "generated-quiz-9-12",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-gen912-5-q01",
+      "number": 1,
+      "title": "Gen 5 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Nối đơn với địa chỉ giao hàng để tìm đơn giao tại Hoa Kỳ có cước trên 50. Trả về SalesOrderID, City, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Nối đơn với địa chỉ giao hàng để tìm đơn giao tại Hoa Kỳ có cước trên 50. Trả về SalesOrderID, City, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Join orders to shipping addresses for US deliveries with freight above 50. Return SalesOrderID, City, Freight. Order by Freight DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "ShipToAddressID",
+            "Freight",
+            "AddressID",
+            "City",
+            "CountryRegion"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "City",
+            "Freight"
+          ],
+          "rows": [
+            [
+              71783,
+              "Union City",
+              2096.4607
+            ],
+            [
+              71902,
+              "Fullerton",
+              1851.4702
+            ],
+            [
+              71796,
+              "Sherman Oaks",
+              1440.8659
+            ],
+            [
+              71845,
+              "Cerritos",
+              1040.5513
+            ],
+            [
+              71782,
+              "Van Nuys",
+              994.6333
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "City",
+          "Freight"
+        ],
+        "rows": [
+          [
+            71783,
+            "Union City",
+            2096.4607
+          ],
+          [
+            71902,
+            "Fullerton",
+            1851.4702
+          ],
+          [
+            71796,
+            "Sherman Oaks",
+            1440.8659
+          ],
+          [
+            71845,
+            "Cerritos",
+            1040.5513
+          ],
+          [
+            71782,
+            "Van Nuys",
+            994.6333
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q02",
+      "number": 2,
+      "title": "Gen 5 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Theo tỉnh hoặc bang giao hàng, tính tổng thuế làm tròn 2 chữ số và đếm số đơn, chỉ giữ nơi có tổng thuế trên 100. Trả về StateProvince, Shipments, TaxTotal. Sắp xếp theo TaxTotal DESC, StateProvince, lấy 5 dòng đầu.",
+      "promptVn": "Theo tỉnh hoặc bang giao hàng, tính tổng thuế làm tròn 2 chữ số và đếm số đơn, chỉ giữ nơi có tổng thuế trên 100. Trả về StateProvince, Shipments, TaxTotal. Sắp xếp theo TaxTotal DESC, StateProvince, lấy 5 dòng đầu.",
+      "promptEn": "Group by shipping state or province, sum tax rounded to 2 decimals and count orders. Keep regions with total tax above 100. Return StateProvince, Shipments, TaxTotal. Order by TaxTotal DESC, StateProvince and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ShipToAddressID",
+            "TaxAmt",
+            "AddressID",
+            "StateProvince"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "StateProvince",
+            "Shipments",
+            "TaxTotal"
+          ],
+          "rows": [
+            [
+              "England",
+              14,
+              41447.71
+            ],
+            [
+              "California",
+              14,
+              25087.25
+            ],
+            [
+              "New Mexico",
+              1,
+              1105.9
+            ],
+            [
+              "Colorado",
+              1,
+              1014.87
+            ],
+            [
+              "Nevada",
+              1,
+              530.74
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "StateProvince",
+          "Shipments",
+          "TaxTotal"
+        ],
+        "rows": [
+          [
+            "England",
+            14,
+            41447.71
+          ],
+          [
+            "California",
+            14,
+            25087.25
+          ],
+          [
+            "New Mexico",
+            1,
+            1105.9
+          ],
+          [
+            "Colorado",
+            1,
+            1014.87
+          ],
+          [
+            "Nevada",
+            1,
+            530.74
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q03",
+      "number": 3,
+      "title": "Gen 5 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE tìm cước vận chuyển trung bình từng quốc gia nhận hàng. Lấy các đơn có cước vượt trung bình đó, làm tròn trung bình đến 2 chữ số khi hiển thị. Trả về SalesOrderID, CountryRegion, Freight, MeanFreight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE tìm cước vận chuyển trung bình từng quốc gia nhận hàng. Lấy các đơn có cước vượt trung bình đó, làm tròn trung bình đến 2 chữ số khi hiển thị. Trả về SalesOrderID, CountryRegion, Freight, MeanFreight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE for mean freight per destination country. Show orders above that mean, rounding only the displayed mean to 2 decimals. Return SalesOrderID, CountryRegion, Freight, MeanFreight. Order by Freight DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "ShipToAddressID",
+            "Freight",
+            "AddressID",
+            "CountryRegion"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "CountryRegion",
+            "Freight",
+            "MeanFreight"
+          ],
+          "rows": [
+            [
+              71784,
+              "United Kingdom",
+              2714.0458,
+              925.17
+            ],
+            [
+              71936,
+              "United Kingdom",
+              2456.9673,
+              925.17
+            ],
+            [
+              71938,
+              "United Kingdom",
+              2220.3216,
+              925.17
+            ],
+            [
+              71783,
+              "United States",
+              2096.4607,
+              482.41
+            ],
+            [
+              71797,
+              "United Kingdom",
+              1950.7422,
+              925.17
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "CountryRegion",
+          "Freight",
+          "MeanFreight"
+        ],
+        "rows": [
+          [
+            71784,
+            "United Kingdom",
+            2714.0458,
+            925.17
+          ],
+          [
+            71936,
+            "United Kingdom",
+            2456.9673,
+            925.17
+          ],
+          [
+            71938,
+            "United Kingdom",
+            2220.3216,
+            925.17
+          ],
+          [
+            71783,
+            "United States",
+            2096.4607,
+            482.41
+          ],
+          [
+            71797,
+            "United Kingdom",
+            1950.7422,
+            925.17
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q04",
+      "number": 4,
+      "title": "Gen 5 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Xếp hạng đơn theo tiền hàng SubTotal giảm dần trong từng nước nhận hàng bằng DENSE_RANK. Trả về CountryRegion, SalesOrderID, SubTotal, SalesRank. Sắp xếp theo SalesRank, CountryRegion, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Xếp hạng đơn theo tiền hàng SubTotal giảm dần trong từng nước nhận hàng bằng DENSE_RANK. Trả về CountryRegion, SalesOrderID, SubTotal, SalesRank. Sắp xếp theo SalesRank, CountryRegion, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Use DENSE_RANK to rank orders by descending subtotal within each destination country. Return CountryRegion, SalesOrderID, SubTotal, SalesRank. Order by SalesRank, CountryRegion, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "ShipToAddressID",
+            "SubTotal",
+            "AddressID",
+            "CountryRegion"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CountryRegion",
+            "SalesOrderID",
+            "SubTotal",
+            "SalesRank"
+          ],
+          "rows": [
+            [
+              "United Kingdom",
+              71784,
+              108561.8317,
+              1
+            ],
+            [
+              "United States",
+              71783,
+              83858.4261,
+              1
+            ],
+            [
+              "United Kingdom",
+              71936,
+              98278.691,
+              2
+            ],
+            [
+              "United States",
+              71902,
+              74058.8078,
+              2
+            ],
+            [
+              "United Kingdom",
+              71938,
+              88812.8625,
+              3
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CountryRegion",
+          "SalesOrderID",
+          "SubTotal",
+          "SalesRank"
+        ],
+        "rows": [
+          [
+            "United Kingdom",
+            71784,
+            108561.8317,
+            1
+          ],
+          [
+            "United States",
+            71783,
+            83858.4261,
+            1
+          ],
+          [
+            "United Kingdom",
+            71936,
+            98278.691,
+            2
+          ],
+          [
+            "United States",
+            71902,
+            74058.8078,
+            2
+          ],
+          [
+            "United Kingdom",
+            71938,
+            88812.8625,
+            3
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q05",
+      "number": 5,
+      "title": "Gen 5 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Nối sản phẩm và chi tiết đơn để cộng số lượng đã bán theo màu khác NULL, chỉ giữ màu bán được ít nhất 10 đơn vị. Trả về Color, UnitsSold. Sắp xếp theo UnitsSold DESC, Color, lấy 5 dòng đầu.",
+      "promptVn": "Nối sản phẩm và chi tiết đơn để cộng số lượng đã bán theo màu khác NULL, chỉ giữ màu bán được ít nhất 10 đơn vị. Trả về Color, UnitsSold. Sắp xếp theo UnitsSold DESC, Color, lấy 5 dòng đầu.",
+      "promptEn": "Join products and order lines to sum units sold per non-null color. Keep colors with at least 10 units. Return Color, UnitsSold. Order by UnitsSold DESC, Color and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "OrderQty",
+            "ProductID",
+            "Color"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Color",
+            "UnitsSold"
+          ],
+          "rows": [
+            [
+              "Black",
+              463
+            ],
+            [
+              "Yellow",
+              413
+            ],
+            [
+              "Blue",
+              333
+            ],
+            [
+              "Silver",
+              292
+            ],
+            [
+              "Multi",
+              143
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Color",
+          "UnitsSold"
+        ],
+        "rows": [
+          [
+            "Black",
+            463
+          ],
+          [
+            "Yellow",
+            413
+          ],
+          [
+            "Blue",
+            333
+          ],
+          [
+            "Silver",
+            292
+          ],
+          [
+            "Multi",
+            143
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q06",
+      "number": 6,
+      "title": "Gen 5 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE cộng tiền LineTotal theo sản phẩm rồi nối lấy tên và giá niêm yết. Làm tròn doanh thu đến 2 chữ số. Trả về Name, ListPrice, RevenueTotal. Sắp xếp theo RevenueTotal DESC, Name, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE cộng tiền LineTotal theo sản phẩm rồi nối lấy tên và giá niêm yết. Làm tròn doanh thu đến 2 chữ số. Trả về Name, ListPrice, RevenueTotal. Sắp xếp theo RevenueTotal DESC, Name, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE to sum LineTotal by product, then join to get name and list price. Round revenue to 2 decimals. Return Name, ListPrice, RevenueTotal. Order by RevenueTotal DESC, Name and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "LineTotal",
+            "Name",
+            "ListPrice"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "Name",
+            "ListPrice",
+            "RevenueTotal"
+          ],
+          "rows": [
+            [
+              "Touring-1000 Blue, 60",
+              2384.07,
+              37191.49
+            ],
+            [
+              "Mountain-200 Black, 42",
+              2294.99,
+              37178.84
+            ],
+            [
+              "Road-350-W Yellow, 48",
+              1700.99,
+              36486.24
+            ],
+            [
+              "Mountain-200 Black, 38",
+              2294.99,
+              35801.84
+            ],
+            [
+              "Touring-1000 Yellow, 60",
+              2384.07,
+              23413.47
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "ListPrice",
+          "RevenueTotal"
+        ],
+        "rows": [
+          [
+            "Touring-1000 Blue, 60",
+            2384.07,
+            37191.49
+          ],
+          [
+            "Mountain-200 Black, 42",
+            2294.99,
+            37178.84
+          ],
+          [
+            "Road-350-W Yellow, 48",
+            1700.99,
+            36486.24
+          ],
+          [
+            "Mountain-200 Black, 38",
+            2294.99,
+            35801.84
+          ],
+          [
+            "Touring-1000 Yellow, 60",
+            2384.07,
+            23413.47
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q07",
+      "number": 7,
+      "title": "Gen 5 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính cước lũy kế theo mã đơn tăng dần cho từng nước nhận hàng, làm tròn 2 chữ số. Trả về CountryRegion, SalesOrderID, RunningFreight. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
+      "promptVn": "Tính cước lũy kế theo mã đơn tăng dần cho từng nước nhận hàng, làm tròn 2 chữ số. Trả về CountryRegion, SalesOrderID, RunningFreight. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
+      "promptEn": "Calculate cumulative freight by increasing order ID per destination country, rounded to 2 decimals. Return CountryRegion, SalesOrderID, RunningFreight. Order by SalesOrderID DESC and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "ShipToAddressID",
+            "Freight",
+            "AddressID",
+            "CountryRegion"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CountryRegion",
+            "SalesOrderID",
+            "RunningFreight"
+          ],
+          "rows": [
+            [
+              "United Kingdom",
+              71946,
+              12952.41
+            ],
+            [
+              "United Kingdom",
+              71938,
+              12951.44
+            ],
+            [
+              "United Kingdom",
+              71936,
+              10731.12
+            ],
+            [
+              "United States",
+              71935,
+              8683.42
+            ],
+            [
+              "United States",
+              71923,
+              8517.56
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CountryRegion",
+          "SalesOrderID",
+          "RunningFreight"
+        ],
+        "rows": [
+          [
+            "United Kingdom",
+            71946,
+            12952.41
+          ],
+          [
+            "United Kingdom",
+            71938,
+            12951.44
+          ],
+          [
+            "United Kingdom",
+            71936,
+            10731.12
+          ],
+          [
+            "United States",
+            71935,
+            8683.42
+          ],
+          [
+            "United States",
+            71923,
+            8517.56
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q08",
+      "number": 8,
+      "title": "Gen 5 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE tính tổng số lượng bán của từng sản phẩm và RANK xếp hạng giảm dần theo tổng này trong mỗi danh mục. Trả về ProductCategoryID, ProductID, Units, UnitRank. Sắp xếp theo UnitRank, Units DESC, ProductID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE tính tổng số lượng bán của từng sản phẩm và RANK xếp hạng giảm dần theo tổng này trong mỗi danh mục. Trả về ProductCategoryID, ProductID, Units, UnitRank. Sắp xếp theo UnitRank, Units DESC, ProductID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE for total units sold by product and RANK by descending units within each category. Return ProductCategoryID, ProductID, Units, UnitRank. Order by UnitRank, Units DESC, ProductID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "OrderQty",
+            "ProductID",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductCategoryID",
+            "ProductID",
+            "Units",
+            "UnitRank"
+          ],
+          "rows": [
+            [
+              29,
+              864,
+              87,
+              1
+            ],
+            [
+              25,
+              884,
+              57,
+              1
+            ],
+            [
+              33,
+              877,
+              55,
+              1
+            ],
+            [
+              32,
+              870,
+              54,
+              1
+            ],
+            [
+              23,
+              712,
+              52,
+              1
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductCategoryID",
+          "ProductID",
+          "Units",
+          "UnitRank"
+        ],
+        "rows": [
+          [
+            29,
+            864,
+            87,
+            1
+          ],
+          [
+            25,
+            884,
+            57,
+            1
+          ],
+          [
+            33,
+            877,
+            55,
+            1
+          ],
+          [
+            32,
+            870,
+            54,
+            1
+          ],
+          [
+            23,
+            712,
+            52,
+            1
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q09",
+      "number": 9,
+      "title": "Gen 5 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tìm đơn có ít nhất ba danh mục khác nhau. Nối chi tiết với sản phẩm và đếm số mã danh mục phân biệt. Trả về SalesOrderID, Categories. Sắp xếp theo Categories DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptVn": "Tìm đơn có ít nhất ba danh mục khác nhau. Nối chi tiết với sản phẩm và đếm số mã danh mục phân biệt. Trả về SalesOrderID, Categories. Sắp xếp theo Categories DESC, SalesOrderID, lấy 5 dòng đầu.",
+      "promptEn": "Find orders covering at least three categories. Join lines to products and count distinct category IDs. Return SalesOrderID, Categories. Order by Categories DESC, SalesOrderID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "ProductID",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "Categories"
+          ],
+          "rows": [
+            [
+              71782,
+              16
+            ],
+            [
+              71797,
+              16
+            ],
+            [
+              71783,
+              15
+            ],
+            [
+              71902,
+              15
+            ],
+            [
+              71938,
+              14
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "Categories"
+        ],
+        "rows": [
+          [
+            71782,
+            16
+          ],
+          [
+            71797,
+            16
+          ],
+          [
+            71783,
+            15
+          ],
+          [
+            71902,
+            15
+          ],
+          [
+            71938,
+            14
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-5-q10",
+      "number": 10,
+      "title": "Gen 5 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng LEAD lấy mã đơn kế tiếp trong cùng nước nhận hàng theo mã đơn tăng dần. Trả về NULL nếu không còn đơn. Trả về SalesOrderID, CountryRegion, NextOrder. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
+      "promptVn": "Dùng LEAD lấy mã đơn kế tiếp trong cùng nước nhận hàng theo mã đơn tăng dần. Trả về NULL nếu không còn đơn. Trả về SalesOrderID, CountryRegion, NextOrder. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu.",
+      "promptEn": "Use LEAD to get the next order ID within each destination country by ascending order ID. Return NULL for the last order. Return SalesOrderID, CountryRegion, NextOrder. Order by SalesOrderID DESC and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "ShipToAddressID",
+            "AddressID",
+            "CountryRegion"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "CountryRegion",
+            "NextOrder"
+          ],
+          "rows": [
+            [
+              71946,
+              "United Kingdom",
+              null
+            ],
+            [
+              71938,
+              "United Kingdom",
+              71946
+            ],
+            [
+              71936,
+              "United Kingdom",
+              71938
+            ],
+            [
+              71935,
+              "United States",
+              null
+            ],
+            [
+              71923,
+              "United States",
+              71935
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "CountryRegion",
+          "NextOrder"
+        ],
+        "rows": [
+          [
+            71946,
+            "United Kingdom",
+            null
+          ],
+          [
+            71938,
+            "United Kingdom",
+            71946
+          ],
+          [
+            71936,
+            "United Kingdom",
+            71938
+          ],
+          [
+            71935,
+            "United States",
+            null
+          ],
+          [
+            71923,
+            "United States",
+            71935
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    }
+  ]
+}

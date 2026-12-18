@@ -50,6 +50,10 @@ export const DATABASE_ANSWER_LOADERS = Object.freeze({
     const { GEN_QUIZ_9_12_4_ANSWERS } = await import('../../data/database/genQuiz9to12_4Answers.js');
     return GEN_QUIZ_9_12_4_ANSWERS;
   },
+  'database-gen-quiz-9-12-5': async () => {
+    const { GEN_QUIZ_9_12_5_ANSWERS } = await import('../../data/database/genQuiz9to12_5Answers.js');
+    return GEN_QUIZ_9_12_5_ANSWERS;
+  },
   'database-exercise-1': loadFinalExercisesAnswers,
   'database-exercise-2': loadFinalExercisesAnswers,
   'database-exercise-3': loadFinalExercisesAnswers,
