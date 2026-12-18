@@ -48,15 +48,7 @@ function addRandomTiePerturbation(sql) {
   return out;
 }
 
-const BONUS_PAIR_MAP = [
-  { genId: 'db-gen912-q04', quiz12Id: 'db-quiz12-q12' },
-  { genId: 'db-gen912-q05', quiz12Id: 'db-quiz12-q14' },
-  { genId: 'db-gen912-q08', quiz12Id: 'db-quiz12-q11' },
-  { genId: 'db-gen912-q09', quiz12Id: 'db-quiz12-q13' },
-  { genId: 'db-gen912-q10', quiz12Id: 'db-quiz12-q15' },
-];
-
-test('Phase D: Gen Quiz 9-12 JSON, 5 Bonus copies matching Quiz 12 with distinct IDs, labels, and anti-leak', async () => {
+test('Phase D: Gen Quiz 9-12 JSON, 5 original Bonus questions distinct from Quiz 12 with distinct IDs, labels, and anti-leak', async () => {
   const rawText = readFileSync(new URL('../../src/data/database/genQuiz9to12.json', import.meta.url), 'utf8');
   assert.equal(rawText.includes('"referenceSql"'), false, 'genQuiz9to12.json must not expose referenceSql');
   assert.equal(/SalesLT_[A-Za-z]+/.test(rawText), false, 'genQuiz9to12.json must use SalesLT.X');
@@ -93,19 +85,15 @@ test('Phase D: Gen Quiz 9-12 JSON, 5 Bonus copies matching Quiz 12 with distinct
     assert.equal(rawText.includes(loaded.sql), false, `Answer leaked for ${q.id}`);
   }
 
-  for (const pair of BONUS_PAIR_MAP) {
-    const genQ = json.questions.find((q) => q.id === pair.genId);
-    const q12Q = quiz12.questions.find((q) => q.id === pair.quiz12Id);
-    assert.ok(genQ && q12Q);
-    assert.notEqual(genQ.id, q12Q.id);
-    assert.equal(genQ.isBonus, true);
-    assert.equal(q12Q.isBonus, true);
-    assert.equal(genQ.promptVn, q12Q.promptVn);
-    assert.equal(genQ.promptEn, q12Q.promptEn);
-    assert.deepEqual(genQ.metadataBullets, q12Q.metadataBullets);
-    assert.deepEqual(genQ.examples, q12Q.examples);
-    assert.deepEqual(genQ.expectedResultSet, q12Q.expectedResultSet);
-    assert.equal(refFixture.referenceSqlByQuestionId[pair.genId], quiz12RefFixture.referenceSqlByQuestionId[pair.quiz12Id]);
+  for (const genQ of json.questions.filter(q => q.isBonus)) {
+    for (const q12Q of quiz12.questions) {
+      assert.notEqual(genQ.id, q12Q.id);
+      assert.notEqual(genQ.promptVn, q12Q.promptVn);
+      assert.notEqual(genQ.promptEn, q12Q.promptEn);
+      assert.notDeepEqual(genQ.examples, q12Q.examples);
+      assert.notDeepEqual(genQ.expectedResultSet, q12Q.expectedResultSet);
+      assert.notEqual(refFixture.referenceSqlByQuestionId[genQ.id], quiz12RefFixture.referenceSqlByQuestionId[q12Q.id]);
+    }
   }
 });
 

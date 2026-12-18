@@ -1061,7 +1061,7 @@ async function main() {
     assert.equal(await page.locator('.zc-db-reconstructed-note').count(), 0);
     for (let qn = 11; qn <= 15; qn += 1) {
       assert.ok(
-        (await page.locator(`[data-testid="db-test-item-db-quiz12-q${qn}"]`).innerText()).includes('Bonus'),
+        (await page.locator(`[data-testid="db-test-item-db-quiz12-q${qn}-r2"]`).innerText()).includes('Bonus'),
         `D8: Quiz 12 q${qn} must display Bonus badge`
       );
     }
@@ -1736,8 +1736,8 @@ async function main() {
 
     // Phase C: Quiz 12 no warning + Bonus badge inside workspace + PL6 K1 3x wrong Show answer + diff on Bonus question
     await page.click('[data-testid="db-test-back-btn"]');
-    await page.waitForSelector('[data-testid="db-test-item-db-quiz12-q11"]', { timeout: 10000 });
-    await page.click('[data-testid="db-test-item-db-quiz12-q11"]');
+    await page.waitForSelector('[data-testid="db-test-item-db-quiz12-q11-r2"]', { timeout: 10000 });
+    await page.click('[data-testid="db-test-item-db-quiz12-q11-r2"]');
     await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
     await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
     assert.equal(await page.locator('.zc-db-reconstructed-note').count(), 0);
@@ -1758,7 +1758,7 @@ async function main() {
     await page.waitForSelector('[data-testid="ai-fix-review-bar"]', { timeout: 5000 });
     assert.strictEqual(
       await page.locator('[data-testid="db-test-answer-box"] code').textContent(),
-      quiz12RefFixture.referenceSqlByQuestionId['db-quiz12-q11'],
+      quiz12RefFixture.referenceSqlByQuestionId['db-quiz12-q11-r2'],
       'PL6 K1 regression: Quiz 12 Bonus q11 Show answer + diff must match fixture SQL'
     );
     await page.click('[data-testid="db-test-reveal-answer-btn"]');

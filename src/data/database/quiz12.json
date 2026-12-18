@@ -110,28 +110,26 @@
       "sourceNote": "Original Quiz 12 Q1 with ProductID ascending tie-break (D2)."
     },
     {
-      "id": "db-quiz12-q02",
+      "id": "db-quiz12-q02-r2",
       "number": 2,
       "title": "Quiz 12 · Question 2",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Với sản phẩm thuộc ProductCategoryID = 5 (Mountain Bikes), xếp hạng theo StandardCost giảm dần bằng RANK(), đặt tên CostRank. Lấy Name, StandardCost, CostRank; sắp xếp theo CostRank rồi ProductID, giới hạn 5.",
-      "promptVn": "Với sản phẩm thuộc ProductCategoryID = 5 (Mountain Bikes), xếp hạng theo StandardCost giảm dần bằng RANK(), đặt tên CostRank. Lấy Name, StandardCost, CostRank; sắp xếp theo CostRank rồi ProductID, giới hạn 5.",
-      "promptEn": "For products with ProductCategoryID = 5 (Mountain Bikes), rank by StandardCost descending using RANK() as CostRank. Select Name, StandardCost, CostRank. Order by CostRank, then ProductID, limit 5.",
+      "summary": "Lấy SalesOrderID, Freight và RANK() OVER (ORDER BY Freight DESC) với tên FreightRank từ SalesOrderHeader. Sắp xếp theo FreightRank, SalesOrderID, giới hạn 5.",
+      "promptVn": "Lấy SalesOrderID, Freight và RANK() OVER (ORDER BY Freight DESC) với tên FreightRank từ SalesOrderHeader. Sắp xếp theo FreightRank, SalesOrderID, giới hạn 5.",
+      "promptEn": "Select SalesOrderID, Freight, and RANK() OVER (ORDER BY Freight DESC) as FreightRank from SalesOrderHeader. Order by FreightRank, SalesOrderID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.Product"
+            "SalesLT.SalesOrderHeader"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "Name",
-            "StandardCost",
-            "ProductCategoryID",
-            "ProductID"
+            "SalesOrderID",
+            "Freight"
           ]
         }
       ],
@@ -139,34 +137,34 @@
         {
           "caption": "Test 1",
           "columns": [
-            "Name",
-            "StandardCost",
-            "CostRank"
+            "SalesOrderID",
+            "Freight",
+            "FreightRank"
           ],
           "rows": [
             [
-              "Mountain-100 Silver, 38",
-              1912.1544,
+              71784,
+              2714.0458,
               1
             ],
             [
-              "Mountain-100 Silver, 42",
-              1912.1544,
-              1
+              71936,
+              2456.9673,
+              2
             ],
             [
-              "Mountain-100 Silver, 44",
-              1912.1544,
-              1
+              71938,
+              2220.3216,
+              3
             ],
             [
-              "Mountain-100 Silver, 48",
-              1912.1544,
-              1
+              71783,
+              2096.4607,
+              4
             ],
             [
-              "Mountain-100 Black, 38",
-              1898.0944,
+              71797,
+              1950.7422,
               5
             ]
           ]
@@ -177,34 +175,34 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "Name",
-          "StandardCost",
-          "CostRank"
+          "SalesOrderID",
+          "Freight",
+          "FreightRank"
         ],
         "rows": [
           [
-            "Mountain-100 Silver, 38",
-            1912.1544,
+            71784,
+            2714.0458,
             1
           ],
           [
-            "Mountain-100 Silver, 42",
-            1912.1544,
-            1
+            71936,
+            2456.9673,
+            2
           ],
           [
-            "Mountain-100 Silver, 44",
-            1912.1544,
-            1
+            71938,
+            2220.3216,
+            3
           ],
           [
-            "Mountain-100 Silver, 48",
-            1912.1544,
-            1
+            71783,
+            2096.4607,
+            4
           ],
           [
-            "Mountain-100 Black, 38",
-            1898.0944,
+            71797,
+            1950.7422,
             5
           ]
         ]
@@ -212,14 +210,14 @@
       "source": "reconstructed-lecture-12"
     },
     {
-      "id": "db-quiz12-q03",
+      "id": "db-quiz12-q03-r2",
       "number": 3,
       "title": "Quiz 12 · Question 3",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Với cùng nhóm sản phẩm (ProductCategoryID = 5), xếp hạng theo ListPrice giảm dần bằng DENSE_RANK(), đặt tên PriceRank. Lấy Name, ListPrice, PriceRank; sắp xếp theo PriceRank rồi ProductID, giới hạn 5.",
-      "promptVn": "Với cùng nhóm sản phẩm (ProductCategoryID = 5), xếp hạng theo ListPrice giảm dần bằng DENSE_RANK(), đặt tên PriceRank. Lấy Name, ListPrice, PriceRank; sắp xếp theo PriceRank rồi ProductID, giới hạn 5.",
-      "promptEn": "For products with ProductCategoryID = 5, rank by ListPrice descending using DENSE_RANK() as PriceRank. Select Name, ListPrice, PriceRank. Order by PriceRank, then ProductID, limit 5.",
+      "summary": "Lấy ProductID, Weight và DENSE_RANK() OVER (ORDER BY Weight DESC) với tên WeightRank từ Product với điều kiện Weight IS NOT NULL. Sắp xếp theo WeightRank, ProductID, giới hạn 10.",
+      "promptVn": "Lấy ProductID, Weight và DENSE_RANK() OVER (ORDER BY Weight DESC) với tên WeightRank từ Product với điều kiện Weight IS NOT NULL. Sắp xếp theo WeightRank, ProductID, giới hạn 10.",
+      "promptEn": "Select ProductID, Weight, and DENSE_RANK() OVER (ORDER BY Weight DESC) as WeightRank from Product where Weight IS NOT NULL. Order by WeightRank, ProductID. Limit 10.",
       "metadataBullets": [
         {
           "label": "Tables",
@@ -230,10 +228,8 @@
         {
           "label": "Attributes",
           "codes": [
-            "Name",
-            "ListPrice",
-            "ProductCategoryID",
-            "ProductID"
+            "ProductID",
+            "Weight"
           ]
         }
       ],
@@ -241,35 +237,35 @@
         {
           "caption": "Test 1",
           "columns": [
-            "Name",
-            "ListPrice",
-            "PriceRank"
+            "ProductID",
+            "Weight",
+            "WeightRank"
           ],
           "rows": [
             [
-              "Mountain-100 Silver, 38",
-              3399.99,
+              960,
+              13607.7,
               1
             ],
             [
-              "Mountain-100 Silver, 42",
-              3399.99,
+              965,
+              13607.7,
               1
             ],
             [
-              "Mountain-100 Silver, 44",
-              3399.99,
-              1
-            ],
-            [
-              "Mountain-100 Silver, 48",
-              3399.99,
-              1
-            ],
-            [
-              "Mountain-100 Black, 38",
-              3374.99,
+              959,
+              13562.34,
               2
+            ],
+            [
+              964,
+              13512.45,
+              3
+            ],
+            [
+              958,
+              13462.55,
+              4
             ]
           ]
         }
@@ -279,63 +275,87 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "Name",
-          "ListPrice",
-          "PriceRank"
+          "ProductID",
+          "Weight",
+          "WeightRank"
         ],
         "rows": [
           [
-            "Mountain-100 Silver, 38",
-            3399.99,
+            960,
+            13607.7,
             1
           ],
           [
-            "Mountain-100 Silver, 42",
-            3399.99,
+            965,
+            13607.7,
             1
           ],
           [
-            "Mountain-100 Silver, 44",
-            3399.99,
-            1
-          ],
-          [
-            "Mountain-100 Silver, 48",
-            3399.99,
-            1
-          ],
-          [
-            "Mountain-100 Black, 38",
-            3374.99,
+            959,
+            13562.34,
             2
+          ],
+          [
+            964,
+            13512.45,
+            3
+          ],
+          [
+            958,
+            13462.55,
+            4
+          ],
+          [
+            963,
+            13344.62,
+            5
+          ],
+          [
+            962,
+            13213.08,
+            6
+          ],
+          [
+            979,
+            13213.08,
+            6
+          ],
+          [
+            961,
+            13049.78,
+            7
+          ],
+          [
+            978,
+            13049.78,
+            7
           ]
         ]
       },
       "source": "reconstructed-lecture-12"
     },
     {
-      "id": "db-quiz12-q04",
+      "id": "db-quiz12-q04-r2",
       "number": 4,
       "title": "Quiz 12 · Question 4",
       "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Tạo CTE Ranked đánh số ROW_NUMBER() trong từng ProductCategoryID theo ListPrice giảm dần (đồng giá theo ProductID), đặt tên rn. Lấy sản phẩm đắt nhất mỗi danh mục (rn = 1): ProductCategoryID, Name, ListPrice; sắp xếp theo ProductCategoryID, giới hạn 5.",
-      "promptVn": "Tạo CTE Ranked đánh số ROW_NUMBER() trong từng ProductCategoryID theo ListPrice giảm dần (đồng giá theo ProductID), đặt tên rn. Lấy sản phẩm đắt nhất mỗi danh mục (rn = 1): ProductCategoryID, Name, ListPrice; sắp xếp theo ProductCategoryID, giới hạn 5.",
-      "promptEn": "Create a CTE Ranked with ROW_NUMBER() partitioned by ProductCategoryID ordered by ListPrice descending, then ProductID, as rn. Select ProductCategoryID, Name, ListPrice where rn = 1. Order by ProductCategoryID, limit 5.",
+      "summary": "Lấy AddressID, City, CountryRegion và ROW_NUMBER() OVER (PARTITION BY CountryRegion ORDER BY City, AddressID) với tên CityRow từ Address. Sắp xếp theo CountryRegion, CityRow, giới hạn 5.",
+      "promptVn": "Lấy AddressID, City, CountryRegion và ROW_NUMBER() OVER (PARTITION BY CountryRegion ORDER BY City, AddressID) với tên CityRow từ Address. Sắp xếp theo CountryRegion, CityRow, giới hạn 5.",
+      "promptEn": "Select AddressID, City, CountryRegion, and ROW_NUMBER() OVER (PARTITION BY CountryRegion ORDER BY City, AddressID) as CityRow from Address. Order by CountryRegion, CityRow. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.Product"
+            "SalesLT.Address"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "ProductCategoryID",
-            "Name",
-            "ListPrice",
-            "ProductID"
+            "AddressID",
+            "City",
+            "CountryRegion"
           ]
         }
       ],
@@ -343,649 +363,40 @@
         {
           "caption": "Test 1",
           "columns": [
-            "ProductCategoryID",
-            "Name",
-            "ListPrice"
+            "AddressID",
+            "City",
+            "CountryRegion",
+            "CityRow"
           ],
           "rows": [
             [
-              5,
-              "Mountain-100 Silver, 38",
-              3399.99
-            ],
-            [
-              6,
-              "Road-150 Red, 62",
-              3578.27
-            ],
-            [
-              7,
-              "Touring-1000 Yellow, 46",
-              2384.07
-            ],
-            [
-              8,
-              "HL Mountain Handlebars",
-              120.27
-            ],
-            [
-              9,
-              "HL Bottom Bracket",
-              121.49
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "ProductCategoryID",
-          "Name",
-          "ListPrice"
-        ],
-        "rows": [
-          [
-            5,
-            "Mountain-100 Silver, 38",
-            3399.99
-          ],
-          [
-            6,
-            "Road-150 Red, 62",
-            3578.27
-          ],
-          [
-            7,
-            "Touring-1000 Yellow, 46",
-            2384.07
-          ],
-          [
-            8,
-            "HL Mountain Handlebars",
-            120.27
-          ],
-          [
-            9,
-            "HL Bottom Bracket",
-            121.49
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q05",
-      "number": 5,
-      "title": "Quiz 12 · Question 5",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Lấy Name, ProductCategoryID và số sản phẩm cùng danh mục bằng COUNT(*) OVER (PARTITION BY ProductCategoryID), đặt tên CatCount. Sắp xếp theo ProductID, giới hạn 5.",
-      "promptVn": "Lấy Name, ProductCategoryID và số sản phẩm cùng danh mục bằng COUNT(*) OVER (PARTITION BY ProductCategoryID), đặt tên CatCount. Sắp xếp theo ProductID, giới hạn 5.",
-      "promptEn": "Select Name, ProductCategoryID, and COUNT(*) OVER (PARTITION BY ProductCategoryID) as CatCount. Order by ProductID, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.Product"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "Name",
-            "ProductCategoryID",
-            "ProductID"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "Name",
-            "ProductCategoryID",
-            "CatCount"
-          ],
-          "rows": [
-            [
-              "HL Road Frame - Black, 58",
-              18,
-              33
-            ],
-            [
-              "HL Road Frame - Red, 58",
-              18,
-              33
-            ],
-            [
-              "Sport-100 Helmet, Red",
-              35,
-              3
-            ],
-            [
-              "Sport-100 Helmet, Black",
-              35,
-              3
-            ],
-            [
-              "Mountain Bike Socks, M",
-              27,
-              4
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "Name",
-          "ProductCategoryID",
-          "CatCount"
-        ],
-        "rows": [
-          [
-            "HL Road Frame - Black, 58",
-            18,
-            33
-          ],
-          [
-            "HL Road Frame - Red, 58",
-            18,
-            33
-          ],
-          [
-            "Sport-100 Helmet, Red",
-            35,
-            3
-          ],
-          [
-            "Sport-100 Helmet, Black",
-            35,
-            3
-          ],
-          [
-            "Mountain Bike Socks, M",
-            27,
-            4
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q06",
-      "number": 6,
-      "title": "Quiz 12 · Question 6",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Lấy Name, ListPrice và giá trung bình của danh mục bằng AVG(ListPrice) OVER (PARTITION BY ProductCategoryID), làm tròn 2 chữ số, đặt tên AvgCatPrice. Sắp xếp theo ProductID, giới hạn 5.",
-      "promptVn": "Lấy Name, ListPrice và giá trung bình của danh mục bằng AVG(ListPrice) OVER (PARTITION BY ProductCategoryID), làm tròn 2 chữ số, đặt tên AvgCatPrice. Sắp xếp theo ProductID, giới hạn 5.",
-      "promptEn": "Select Name, ListPrice, and ROUND(AVG(ListPrice) OVER (PARTITION BY ProductCategoryID), 2) as AvgCatPrice. Order by ProductID, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.Product"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "Name",
-            "ListPrice",
-            "ProductCategoryID",
-            "ProductID"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "Name",
-            "ListPrice",
-            "AvgCatPrice"
-          ],
-          "rows": [
-            [
-              "HL Road Frame - Black, 58",
-              1431.5,
-              780.04
-            ],
-            [
-              "HL Road Frame - Red, 58",
-              1431.5,
-              780.04
-            ],
-            [
-              "Sport-100 Helmet, Red",
-              34.99,
-              34.99
-            ],
-            [
-              "Sport-100 Helmet, Black",
-              34.99,
-              34.99
-            ],
-            [
-              "Mountain Bike Socks, M",
-              9.5,
-              9.25
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "Name",
-          "ListPrice",
-          "AvgCatPrice"
-        ],
-        "rows": [
-          [
-            "HL Road Frame - Black, 58",
-            1431.5,
-            780.04
-          ],
-          [
-            "HL Road Frame - Red, 58",
-            1431.5,
-            780.04
-          ],
-          [
-            "Sport-100 Helmet, Red",
-            34.99,
-            34.99
-          ],
-          [
-            "Sport-100 Helmet, Black",
-            34.99,
-            34.99
-          ],
-          [
-            "Mountain Bike Socks, M",
-            9.5,
-            9.25
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q07",
-      "number": 7,
-      "title": "Quiz 12 · Question 7",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Lấy SalesOrderID, TotalDue và tổng lũy kế TotalDue theo SalesOrderID tăng dần, đặt tên RunningTotal. Sắp xếp theo SalesOrderID, giới hạn 5.",
-      "promptVn": "Lấy SalesOrderID, TotalDue và tổng lũy kế TotalDue theo SalesOrderID tăng dần, đặt tên RunningTotal. Sắp xếp theo SalesOrderID, giới hạn 5.",
-      "promptEn": "Select SalesOrderID, TotalDue, and SUM(TotalDue) OVER (ORDER BY SalesOrderID) as RunningTotal. Order by SalesOrderID, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderHeader"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "SalesOrderID",
-            "TotalDue"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "SalesOrderID",
-            "TotalDue",
-            "RunningTotal"
-          ],
-          "rows": [
-            [
-              71774,
-              972.785,
-              972.785
-            ],
-            [
-              71776,
-              87.0851,
-              1059.8700999999999
-            ],
-            [
-              71780,
-              42452.6519,
-              43512.522
-            ],
-            [
-              71782,
-              43962.7901,
-              87475.3121
-            ],
-            [
-              71783,
-              92663.5609,
-              180138.873
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "SalesOrderID",
-          "TotalDue",
-          "RunningTotal"
-        ],
-        "rows": [
-          [
-            71774,
-            972.785,
-            972.785
-          ],
-          [
-            71776,
-            87.0851,
-            1059.8700999999999
-          ],
-          [
-            71780,
-            42452.6519,
-            43512.522
-          ],
-          [
-            71782,
-            43962.7901,
-            87475.3121
-          ],
-          [
-            71783,
-            92663.5609,
-            180138.873
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q08",
-      "number": 8,
-      "title": "Quiz 12 · Question 8",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Lấy SalesOrderID, TotalDue và TotalDue của đơn liền trước (theo SalesOrderID) bằng LAG, đặt tên PrevTotal. Sắp xếp theo SalesOrderID, giới hạn 5.",
-      "promptVn": "Lấy SalesOrderID, TotalDue và TotalDue của đơn liền trước (theo SalesOrderID) bằng LAG, đặt tên PrevTotal. Sắp xếp theo SalesOrderID, giới hạn 5.",
-      "promptEn": "Select SalesOrderID, TotalDue, and LAG(TotalDue) OVER (ORDER BY SalesOrderID) as PrevTotal. Order by SalesOrderID, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderHeader"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "SalesOrderID",
-            "TotalDue"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "SalesOrderID",
-            "TotalDue",
-            "PrevTotal"
-          ],
-          "rows": [
-            [
-              71774,
-              972.785,
-              null
-            ],
-            [
-              71776,
-              87.0851,
-              972.785
-            ],
-            [
-              71780,
-              42452.6519,
-              87.0851
-            ],
-            [
-              71782,
-              43962.7901,
-              42452.6519
-            ],
-            [
-              71783,
-              92663.5609,
-              43962.7901
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "SalesOrderID",
-          "TotalDue",
-          "PrevTotal"
-        ],
-        "rows": [
-          [
-            71774,
-            972.785,
-            null
-          ],
-          [
-            71776,
-            87.0851,
-            972.785
-          ],
-          [
-            71780,
-            42452.6519,
-            87.0851
-          ],
-          [
-            71782,
-            43962.7901,
-            42452.6519
-          ],
-          [
-            71783,
-            92663.5609,
-            43962.7901
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q09",
-      "number": 9,
-      "title": "Quiz 12 · Question 9",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Lấy SalesOrderID, TotalDue, TotalDue của đơn kế tiếp bằng LEAD(TotalDue, 1, 0) theo SalesOrderID (đặt tên NextTotal) và hiệu TotalDue trừ NextTotal (đặt tên Diff). Sắp xếp theo SalesOrderID giảm dần, giới hạn 5.",
-      "promptVn": "Lấy SalesOrderID, TotalDue, TotalDue của đơn kế tiếp bằng LEAD(TotalDue, 1, 0) theo SalesOrderID (đặt tên NextTotal) và hiệu TotalDue trừ NextTotal (đặt tên Diff). Sắp xếp theo SalesOrderID giảm dần, giới hạn 5.",
-      "promptEn": "Select SalesOrderID, TotalDue, LEAD(TotalDue, 1, 0) OVER (ORDER BY SalesOrderID) as NextTotal, and TotalDue minus that value as Diff. Order by SalesOrderID descending, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderHeader"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "SalesOrderID",
-            "TotalDue"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "SalesOrderID",
-            "TotalDue",
-            "NextTotal",
-            "Diff"
-          ],
-          "rows": [
-            [
-              71946,
-              43.0437,
-              0,
-              43.0437
-            ],
-            [
-              71938,
-              98138.2131,
-              43.0437,
-              98095.1694
-            ],
-            [
-              71936,
-              108597.9536,
-              98138.2131,
-              10459.7405
-            ],
-            [
-              71935,
-              7330.8972,
-              108597.9536,
-              -101267.05639999999
-            ],
-            [
-              71923,
-              117.7276,
-              7330.8972,
-              -7213.1696
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "SalesOrderID",
-          "TotalDue",
-          "NextTotal",
-          "Diff"
-        ],
-        "rows": [
-          [
-            71946,
-            43.0437,
-            0,
-            43.0437
-          ],
-          [
-            71938,
-            98138.2131,
-            43.0437,
-            98095.1694
-          ],
-          [
-            71936,
-            108597.9536,
-            98138.2131,
-            10459.7405
-          ],
-          [
-            71935,
-            7330.8972,
-            108597.9536,
-            -101267.05639999999
-          ],
-          [
-            71923,
-            117.7276,
-            7330.8972,
-            -7213.1696
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q10",
-      "number": 10,
-      "title": "Quiz 12 · Question 10",
-      "isBonus": false,
-      "databaseId": "adventureworks",
-      "summary": "Gom nhóm đơn hàng theo CustomerID, tính SUM(TotalDue) đặt tên Total và xếp hạng bằng RANK() theo Total giảm dần, đặt tên SalesRank. Sắp xếp theo SalesRank, giới hạn 5.",
-      "promptVn": "Gom nhóm đơn hàng theo CustomerID, tính SUM(TotalDue) đặt tên Total và xếp hạng bằng RANK() theo Total giảm dần, đặt tên SalesRank. Sắp xếp theo SalesRank, giới hạn 5.",
-      "promptEn": "Group SalesOrderHeader by CustomerID, select SUM(TotalDue) as Total and RANK() OVER (ORDER BY SUM(TotalDue) DESC) as SalesRank. Order by SalesRank, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderHeader"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "CustomerID",
-            "TotalDue"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "CustomerID",
-            "Total",
-            "SalesRank"
-          ],
-          "rows": [
-            [
-              29736,
-              119960.824,
+              551,
+              "Aurora",
+              "Canada",
               1
             ],
             [
-              30050,
-              108597.9536,
+              490,
+              "Barrie",
+              "Canada",
               2
             ],
             [
-              29546,
-              98138.2131,
+              516,
+              "Brampton",
+              "Canada",
               3
             ],
             [
-              29957,
-              92663.5609,
+              485,
+              "Brossard",
+              "Canada",
               4
             ],
             [
-              29796,
-              86222.8072,
+              520,
+              "Brossard",
+              "Canada",
               5
             ]
           ]
@@ -996,34 +407,40 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "CustomerID",
-          "Total",
-          "SalesRank"
+          "AddressID",
+          "City",
+          "CountryRegion",
+          "CityRow"
         ],
         "rows": [
           [
-            29736,
-            119960.824,
+            551,
+            "Aurora",
+            "Canada",
             1
           ],
           [
-            30050,
-            108597.9536,
+            490,
+            "Barrie",
+            "Canada",
             2
           ],
           [
-            29546,
-            98138.2131,
+            516,
+            "Brampton",
+            "Canada",
             3
           ],
           [
-            29957,
-            92663.5609,
+            485,
+            "Brossard",
+            "Canada",
             4
           ],
           [
-            29796,
-            86222.8072,
+            520,
+            "Brossard",
+            "Canada",
             5
           ]
         ]
@@ -1031,250 +448,119 @@
       "source": "reconstructed-lecture-12"
     },
     {
-      "id": "db-quiz12-q11",
-      "number": 11,
-      "title": "Quiz 12 · Question 11",
-      "isBonus": true,
+      "id": "db-quiz12-q05-r2",
+      "number": 5,
+      "title": "Quiz 12 · Question 5",
+      "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng alias p và pc, nối Product với ProductCategory. Tạo CTE Ranked xếp hạng DENSE_RANK() theo ListPrice giảm dần trong từng danh mục (PriceRank). Lấy CategoryName (pc.Name), ProductName (p.Name), ListPrice, PriceRank với PriceRank <= 2; sắp xếp theo CategoryName, PriceRank, ProductID, giới hạn 5.",
-      "promptVn": "Dùng alias p và pc, nối Product với ProductCategory. Tạo CTE Ranked xếp hạng DENSE_RANK() theo ListPrice giảm dần trong từng danh mục (PriceRank). Lấy CategoryName (pc.Name), ProductName (p.Name), ListPrice, PriceRank với PriceRank <= 2; sắp xếp theo CategoryName, PriceRank, ProductID, giới hạn 5.",
-      "promptEn": "Using aliases p and pc, join Product and ProductCategory. In a CTE Ranked, compute DENSE_RANK() partitioned by category ordered by ListPrice descending as PriceRank. Select CategoryName, ProductName, ListPrice, PriceRank where PriceRank <= 2. Order by CategoryName, PriceRank, ProductID, limit 5.",
+      "summary": "Lấy ProductID, Size và COUNT(*) OVER (PARTITION BY Size) với tên SizeCount từ Product với điều kiện Size IS NOT NULL. Sắp xếp theo ProductID giảm dần, giới hạn 5.",
+      "promptVn": "Lấy ProductID, Size và COUNT(*) OVER (PARTITION BY Size) với tên SizeCount từ Product với điều kiện Size IS NOT NULL. Sắp xếp theo ProductID giảm dần, giới hạn 5.",
+      "promptEn": "Select ProductID, Size, and COUNT(*) OVER (PARTITION BY Size) as SizeCount from Product where Size IS NOT NULL. Order by ProductID DESC. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.Product",
-            "SalesLT.ProductCategory"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "Name",
-            "ListPrice",
-            "ProductCategoryID",
-            "ProductID"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "CategoryName",
-            "ProductName",
-            "ListPrice",
-            "PriceRank"
-          ],
-          "rows": [
-            [
-              "Bib-Shorts",
-              "Men's Bib-Shorts, S",
-              89.99,
-              1
-            ],
-            [
-              "Bib-Shorts",
-              "Men's Bib-Shorts, M",
-              89.99,
-              1
-            ],
-            [
-              "Bib-Shorts",
-              "Men's Bib-Shorts, L",
-              89.99,
-              1
-            ],
-            [
-              "Bike Racks",
-              "Hitch Rack - 4-Bike",
-              120,
-              1
-            ],
-            [
-              "Bike Stands",
-              "All-Purpose Bike Stand",
-              159,
-              1
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "CategoryName",
-          "ProductName",
-          "ListPrice",
-          "PriceRank"
-        ],
-        "rows": [
-          [
-            "Bib-Shorts",
-            "Men's Bib-Shorts, S",
-            89.99,
-            1
-          ],
-          [
-            "Bib-Shorts",
-            "Men's Bib-Shorts, M",
-            89.99,
-            1
-          ],
-          [
-            "Bib-Shorts",
-            "Men's Bib-Shorts, L",
-            89.99,
-            1
-          ],
-          [
-            "Bike Racks",
-            "Hitch Rack - 4-Bike",
-            120,
-            1
-          ],
-          [
-            "Bike Stands",
-            "All-Purpose Bike Stand",
-            159,
-            1
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q12",
-      "number": 12,
-      "title": "Quiz 12 · Question 12",
-      "isBonus": true,
-      "databaseId": "adventureworks",
-      "summary": "Dùng alias soh và c, nối SalesOrderHeader với Customer. Lấy FirstName, SalesOrderID, TotalDue và tỉ lệ phần trăm của đơn trên tổng doanh thu ROUND(100.0 * TotalDue / SUM(TotalDue) OVER (), 2), đặt tên PctOfRevenue. Sắp xếp PctOfRevenue giảm dần, giới hạn 5.",
-      "promptVn": "Dùng alias soh và c, nối SalesOrderHeader với Customer. Lấy FirstName, SalesOrderID, TotalDue và tỉ lệ phần trăm của đơn trên tổng doanh thu ROUND(100.0 * TotalDue / SUM(TotalDue) OVER (), 2), đặt tên PctOfRevenue. Sắp xếp PctOfRevenue giảm dần, giới hạn 5.",
-      "promptEn": "Using aliases soh and c, join SalesOrderHeader and Customer. Select FirstName, SalesOrderID, TotalDue, and ROUND(100.0 * TotalDue / SUM(TotalDue) OVER (), 2) as PctOfRevenue. Order by PctOfRevenue descending, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderHeader",
-            "SalesLT.Customer"
-          ]
-        },
-        {
-          "label": "Attributes",
-          "codes": [
-            "FirstName",
-            "SalesOrderID",
-            "TotalDue",
-            "CustomerID"
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "caption": "Test 1",
-          "columns": [
-            "FirstName",
-            "SalesOrderID",
-            "TotalDue",
-            "PctOfRevenue"
-          ],
-          "rows": [
-            [
-              "Terry",
-              71784,
-              119960.824,
-              12.54
-            ],
-            [
-              "Krishna",
-              71936,
-              108597.9536,
-              11.36
-            ],
-            [
-              "Christopher",
-              71938,
-              98138.2131,
-              10.26
-            ],
-            [
-              "Kevin",
-              71783,
-              92663.5609,
-              9.69
-            ],
-            [
-              "Jon",
-              71797,
-              86222.8072,
-              9.02
-            ]
-          ]
-        }
-      ],
-      "starterCode": "",
-      "orderSensitive": true,
-      "keyStatus": "verified",
-      "expectedResultSet": {
-        "columns": [
-          "FirstName",
-          "SalesOrderID",
-          "TotalDue",
-          "PctOfRevenue"
-        ],
-        "rows": [
-          [
-            "Terry",
-            71784,
-            119960.824,
-            12.54
-          ],
-          [
-            "Krishna",
-            71936,
-            108597.9536,
-            11.36
-          ],
-          [
-            "Christopher",
-            71938,
-            98138.2131,
-            10.26
-          ],
-          [
-            "Kevin",
-            71783,
-            92663.5609,
-            9.69
-          ],
-          [
-            "Jon",
-            71797,
-            86222.8072,
-            9.02
-          ]
-        ]
-      },
-      "source": "reconstructed-lecture-12"
-    },
-    {
-      "id": "db-quiz12-q13",
-      "number": 13,
-      "title": "Quiz 12 · Question 13",
-      "isBonus": true,
-      "databaseId": "adventureworks",
-      "summary": "Dùng alias sod và p. Tạo CTE Lines đánh số ROW_NUMBER() trong từng SalesOrderID theo LineTotal giảm dần (đồng giá trị theo SalesOrderDetailID), đặt tên LineRank. Lấy dòng lớn nhất mỗi đơn: SalesOrderID, ProductName (p.Name), LineTotal; sắp xếp LineTotal giảm dần, giới hạn 5.",
-      "promptVn": "Dùng alias sod và p. Tạo CTE Lines đánh số ROW_NUMBER() trong từng SalesOrderID theo LineTotal giảm dần (đồng giá trị theo SalesOrderDetailID), đặt tên LineRank. Lấy dòng lớn nhất mỗi đơn: SalesOrderID, ProductName (p.Name), LineTotal; sắp xếp LineTotal giảm dần, giới hạn 5.",
-      "promptEn": "Using aliases sod and p, create a CTE Lines with ROW_NUMBER() partitioned by SalesOrderID ordered by LineTotal descending, then SalesOrderDetailID, as LineRank. Select SalesOrderID, ProductName, LineTotal where LineRank = 1. Order by LineTotal descending, limit 5.",
-      "metadataBullets": [
-        {
-          "label": "Tables",
-          "codes": [
-            "SalesLT.SalesOrderDetail",
             "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "Size"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "Size",
+            "SizeCount"
+          ],
+          "rows": [
+            [
+              999,
+              "52",
+              16
+            ],
+            [
+              998,
+              "48",
+              25
+            ],
+            [
+              997,
+              "44",
+              29
+            ],
+            [
+              993,
+              "52",
+              16
+            ],
+            [
+              992,
+              "48",
+              25
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "Size",
+          "SizeCount"
+        ],
+        "rows": [
+          [
+            999,
+            "52",
+            16
+          ],
+          [
+            998,
+            "48",
+            25
+          ],
+          [
+            997,
+            "44",
+            29
+          ],
+          [
+            993,
+            "52",
+            16
+          ],
+          [
+            992,
+            "48",
+            25
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q06-r2",
+      "number": 6,
+      "title": "Quiz 12 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy SalesOrderID, SalesOrderDetailID, OrderQty và SUM(OrderQty) OVER (PARTITION BY SalesOrderID) với tên OrderUnits từ SalesOrderDetail. Sắp xếp theo SalesOrderID, SalesOrderDetailID, giới hạn 5.",
+      "promptVn": "Lấy SalesOrderID, SalesOrderDetailID, OrderQty và SUM(OrderQty) OVER (PARTITION BY SalesOrderID) với tên OrderUnits từ SalesOrderDetail. Sắp xếp theo SalesOrderID, SalesOrderDetailID, giới hạn 5.",
+      "promptEn": "Select SalesOrderID, SalesOrderDetailID, OrderQty, and SUM(OrderQty) OVER (PARTITION BY SalesOrderID) as OrderUnits from SalesOrderDetail. Order by SalesOrderID, SalesOrderDetailID. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
           ]
         },
         {
@@ -1282,9 +568,7 @@
           "codes": [
             "SalesOrderID",
             "SalesOrderDetailID",
-            "LineTotal",
-            "ProductID",
-            "Name"
+            "OrderQty"
           ]
         }
       ],
@@ -1293,34 +577,40 @@
           "caption": "Test 1",
           "columns": [
             "SalesOrderID",
-            "ProductName",
-            "LineTotal"
+            "SalesOrderDetailID",
+            "OrderQty",
+            "OrderUnits"
           ],
           "rows": [
             [
-              71783,
-              "Road-350-W Yellow, 48",
-              19136.1375
+              71774,
+              110562,
+              1,
+              2
             ],
             [
-              71784,
-              "Touring-1000 Yellow, 60",
-              16261.264656
+              71774,
+              110563,
+              1,
+              2
             ],
             [
-              71936,
-              "Mountain-200 Black, 42",
-              13769.94
+              71776,
+              110567,
+              1,
+              1
             ],
             [
-              71796,
-              "Touring-1000 Blue, 60",
-              12873.978
+              71780,
+              110616,
+              4,
+              76
             ],
             [
-              71902,
-              "Mountain-200 Black, 38",
-              11015.952
+              71780,
+              110617,
+              2,
+              76
             ]
           ]
         }
@@ -1331,63 +621,67 @@
       "expectedResultSet": {
         "columns": [
           "SalesOrderID",
-          "ProductName",
-          "LineTotal"
+          "SalesOrderDetailID",
+          "OrderQty",
+          "OrderUnits"
         ],
         "rows": [
           [
-            71783,
-            "Road-350-W Yellow, 48",
-            19136.1375
+            71774,
+            110562,
+            1,
+            2
           ],
           [
-            71784,
-            "Touring-1000 Yellow, 60",
-            16261.264656
+            71774,
+            110563,
+            1,
+            2
           ],
           [
-            71936,
-            "Mountain-200 Black, 42",
-            13769.94
+            71776,
+            110567,
+            1,
+            1
           ],
           [
-            71796,
-            "Touring-1000 Blue, 60",
-            12873.978
+            71780,
+            110616,
+            4,
+            76
           ],
           [
-            71902,
-            "Mountain-200 Black, 38",
-            11015.952
+            71780,
+            110617,
+            2,
+            76
           ]
         ]
       },
       "source": "reconstructed-lecture-12"
     },
     {
-      "id": "db-quiz12-q14",
-      "number": 14,
-      "title": "Quiz 12 · Question 14",
-      "isBonus": true,
+      "id": "db-quiz12-q07-r2",
+      "number": 7,
+      "title": "Quiz 12 · Question 7",
+      "isBonus": false,
       "databaseId": "adventureworks",
-      "summary": "Dùng alias soh và c. Lấy SalesOrderID, CompanyName, TotalDue và chênh lệch giữa TotalDue của đơn lớn hơn liền trước với đơn hiện tại: LAG(TotalDue) OVER (ORDER BY TotalDue DESC) - TotalDue, đặt tên GapToPrev. Sắp xếp TotalDue giảm dần, giới hạn 5.",
-      "promptVn": "Dùng alias soh và c. Lấy SalesOrderID, CompanyName, TotalDue và chênh lệch giữa TotalDue của đơn lớn hơn liền trước với đơn hiện tại: LAG(TotalDue) OVER (ORDER BY TotalDue DESC) - TotalDue, đặt tên GapToPrev. Sắp xếp TotalDue giảm dần, giới hạn 5.",
-      "promptEn": "Using aliases soh and c, select SalesOrderID, CompanyName, TotalDue, and LAG(TotalDue) OVER (ORDER BY TotalDue DESC) - TotalDue as GapToPrev. Order by TotalDue descending, limit 5.",
+      "summary": "Lấy ProductID, Color, StandardCost và ROUND(AVG(StandardCost) OVER (PARTITION BY Color), 2) với tên MeanCost từ Product với điều kiện Color IS NOT NULL. Sắp xếp theo StandardCost, ProductID, giới hạn 5.",
+      "promptVn": "Lấy ProductID, Color, StandardCost và ROUND(AVG(StandardCost) OVER (PARTITION BY Color), 2) với tên MeanCost từ Product với điều kiện Color IS NOT NULL. Sắp xếp theo StandardCost, ProductID, giới hạn 5.",
+      "promptEn": "Select ProductID, Color, StandardCost, and ROUND(AVG(StandardCost) OVER (PARTITION BY Color), 2) as MeanCost from Product where Color IS NOT NULL. Order by StandardCost, ProductID. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
           "codes": [
-            "SalesLT.SalesOrderHeader",
-            "SalesLT.Customer"
+            "SalesLT.Product"
           ]
         },
         {
           "label": "Attributes",
           "codes": [
-            "SalesOrderID",
-            "CompanyName",
-            "TotalDue",
-            "CustomerID"
+            "ProductID",
+            "Color",
+            "StandardCost"
           ]
         }
       ],
@@ -1395,41 +689,41 @@
         {
           "caption": "Test 1",
           "columns": [
-            "SalesOrderID",
-            "CompanyName",
-            "TotalDue",
-            "GapToPrev"
+            "ProductID",
+            "Color",
+            "StandardCost",
+            "MeanCost"
           ],
           "rows": [
             [
-              71784,
-              "Action Bicycle Specialists",
-              119960.824,
-              null
+              874,
+              "White",
+              3.3623,
+              3.38
             ],
             [
-              71936,
-              "Metropolitan Bicycle Supply",
-              108597.9536,
-              11362.8704
+              875,
+              "White",
+              3.3623,
+              3.38
             ],
             [
-              71938,
-              "Bulk Discount Store",
-              98138.2131,
-              10459.7405
+              709,
+              "White",
+              3.3963,
+              3.38
             ],
             [
-              71783,
-              "Eastside Department Store",
-              92663.5609,
-              5474.652199999997
+              710,
+              "White",
+              3.3963,
+              3.38
             ],
             [
-              71797,
-              "Riding Cycles",
-              86222.8072,
-              6440.753700000001
+              712,
+              "Multi",
+              6.9223,
+              34.03
             ]
           ]
         }
@@ -1439,55 +733,773 @@
       "keyStatus": "verified",
       "expectedResultSet": {
         "columns": [
-          "SalesOrderID",
-          "CompanyName",
-          "TotalDue",
-          "GapToPrev"
+          "ProductID",
+          "Color",
+          "StandardCost",
+          "MeanCost"
         ],
         "rows": [
           [
-            71784,
-            "Action Bicycle Specialists",
-            119960.824,
-            null
+            874,
+            "White",
+            3.3623,
+            3.38
           ],
           [
-            71936,
-            "Metropolitan Bicycle Supply",
-            108597.9536,
-            11362.8704
+            875,
+            "White",
+            3.3623,
+            3.38
           ],
           [
-            71938,
-            "Bulk Discount Store",
-            98138.2131,
-            10459.7405
+            709,
+            "White",
+            3.3963,
+            3.38
           ],
           [
-            71783,
-            "Eastside Department Store",
-            92663.5609,
-            5474.652199999997
+            710,
+            "White",
+            3.3963,
+            3.38
           ],
           [
-            71797,
-            "Riding Cycles",
-            86222.8072,
-            6440.753700000001
+            712,
+            "Multi",
+            6.9223,
+            34.03
           ]
         ]
       },
       "source": "reconstructed-lecture-12"
     },
     {
-      "id": "db-quiz12-q15",
-      "number": 15,
-      "title": "Quiz 12 · Question 15",
+      "id": "db-quiz12-q08-r2",
+      "number": 8,
+      "title": "Quiz 12 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy ProductID, ProductCategoryID, Weight và MIN(Weight) OVER (PARTITION BY ProductCategoryID) với tên Lightest từ Product với điều kiện Weight IS NOT NULL. Sắp xếp theo Weight, ProductID, giới hạn 5.",
+      "promptVn": "Lấy ProductID, ProductCategoryID, Weight và MIN(Weight) OVER (PARTITION BY ProductCategoryID) với tên Lightest từ Product với điều kiện Weight IS NOT NULL. Sắp xếp theo Weight, ProductID, giới hạn 5.",
+      "promptEn": "Select ProductID, ProductCategoryID, Weight, and MIN(Weight) OVER (PARTITION BY ProductCategoryID) as Lightest from Product where Weight IS NOT NULL. Order by Weight, ProductID. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "ProductCategoryID",
+            "Weight"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "ProductCategoryID",
+            "Weight",
+            "Lightest"
+          ],
+          "rows": [
+            [
+              945,
+              13,
+              88,
+              88
+            ],
+            [
+              940,
+              17,
+              149,
+              149
+            ],
+            [
+              939,
+              17,
+              168,
+              149
+            ],
+            [
+              995,
+              9,
+              168,
+              168
+            ],
+            [
+              996,
+              9,
+              170,
+              168
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "ProductCategoryID",
+          "Weight",
+          "Lightest"
+        ],
+        "rows": [
+          [
+            945,
+            13,
+            88,
+            88
+          ],
+          [
+            940,
+            17,
+            149,
+            149
+          ],
+          [
+            939,
+            17,
+            168,
+            149
+          ],
+          [
+            995,
+            9,
+            168,
+            168
+          ],
+          [
+            996,
+            9,
+            170,
+            168
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q09-r2",
+      "number": 9,
+      "title": "Quiz 12 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy SalesOrderDetailID, ProductID, OrderQty và MAX(OrderQty) OVER (PARTITION BY ProductID) với tên LargestQty từ SalesOrderDetail. Sắp xếp theo SalesOrderDetailID, giới hạn 5.",
+      "promptVn": "Lấy SalesOrderDetailID, ProductID, OrderQty và MAX(OrderQty) OVER (PARTITION BY ProductID) với tên LargestQty từ SalesOrderDetail. Sắp xếp theo SalesOrderDetailID, giới hạn 5.",
+      "promptEn": "Select SalesOrderDetailID, ProductID, OrderQty, and MAX(OrderQty) OVER (PARTITION BY ProductID) as LargestQty from SalesOrderDetail. Order by SalesOrderDetailID. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderDetailID",
+            "ProductID",
+            "OrderQty"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderDetailID",
+            "ProductID",
+            "OrderQty",
+            "LargestQty"
+          ],
+          "rows": [
+            [
+              110562,
+              836,
+              1,
+              4
+            ],
+            [
+              110563,
+              822,
+              1,
+              2
+            ],
+            [
+              110567,
+              907,
+              1,
+              1
+            ],
+            [
+              110616,
+              905,
+              4,
+              4
+            ],
+            [
+              110617,
+              983,
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderDetailID",
+          "ProductID",
+          "OrderQty",
+          "LargestQty"
+        ],
+        "rows": [
+          [
+            110562,
+            836,
+            1,
+            4
+          ],
+          [
+            110563,
+            822,
+            1,
+            2
+          ],
+          [
+            110567,
+            907,
+            1,
+            1
+          ],
+          [
+            110616,
+            905,
+            4,
+            4
+          ],
+          [
+            110617,
+            983,
+            2,
+            4
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q10-r2",
+      "number": 10,
+      "title": "Quiz 12 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy ProductID, ProductModelID, ListPrice và LAG(ListPrice) OVER (PARTITION BY ProductModelID ORDER BY ProductID) với tên PrevPrice từ Product với điều kiện ProductModelID IS NOT NULL. Sắp xếp theo ProductModelID, ProductID, giới hạn 10.",
+      "promptVn": "Lấy ProductID, ProductModelID, ListPrice và LAG(ListPrice) OVER (PARTITION BY ProductModelID ORDER BY ProductID) với tên PrevPrice từ Product với điều kiện ProductModelID IS NOT NULL. Sắp xếp theo ProductModelID, ProductID, giới hạn 10.",
+      "promptEn": "Select ProductID, ProductModelID, ListPrice, and LAG(ListPrice) OVER (PARTITION BY ProductModelID ORDER BY ProductID) as PrevPrice from Product where ProductModelID IS NOT NULL. Order by ProductModelID, ProductID. Limit 10.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "ProductModelID",
+            "ListPrice"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "ProductModelID",
+            "ListPrice",
+            "PrevPrice"
+          ],
+          "rows": [
+            [
+              864,
+              1,
+              63.5,
+              null
+            ],
+            [
+              865,
+              1,
+              63.5,
+              63.5
+            ],
+            [
+              866,
+              1,
+              63.5,
+              63.5
+            ],
+            [
+              712,
+              2,
+              8.99,
+              null
+            ],
+            [
+              861,
+              3,
+              37.99,
+              null
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "ProductModelID",
+          "ListPrice",
+          "PrevPrice"
+        ],
+        "rows": [
+          [
+            864,
+            1,
+            63.5,
+            null
+          ],
+          [
+            865,
+            1,
+            63.5,
+            63.5
+          ],
+          [
+            866,
+            1,
+            63.5,
+            63.5
+          ],
+          [
+            712,
+            2,
+            8.99,
+            null
+          ],
+          [
+            861,
+            3,
+            37.99,
+            null
+          ],
+          [
+            862,
+            3,
+            37.99,
+            37.99
+          ],
+          [
+            863,
+            3,
+            37.99,
+            37.99
+          ],
+          [
+            858,
+            4,
+            24.49,
+            null
+          ],
+          [
+            859,
+            4,
+            24.49,
+            24.49
+          ],
+          [
+            860,
+            4,
+            24.49,
+            24.49
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q11-r2",
+      "number": 11,
+      "title": "Quiz 12 · Question 11",
       "isBonus": true,
       "databaseId": "adventureworks",
-      "summary": "Dùng alias p và pc. Tạo CTE CatStats gom nhóm theo tên danh mục: CategoryName, ProdCount = COUNT(*), AvgPrice = ROUND(AVG(ListPrice), 2). Xếp hạng RANK() theo AvgPrice giảm dần, đặt tên AvgPriceRank. Sắp xếp theo AvgPriceRank, giới hạn 5.",
-      "promptVn": "Dùng alias p và pc. Tạo CTE CatStats gom nhóm theo tên danh mục: CategoryName, ProdCount = COUNT(*), AvgPrice = ROUND(AVG(ListPrice), 2). Xếp hạng RANK() theo AvgPrice giảm dần, đặt tên AvgPriceRank. Sắp xếp theo AvgPriceRank, giới hạn 5.",
-      "promptEn": "Using aliases p and pc, create a CTE CatStats grouped by category name with CategoryName, COUNT(*) as ProdCount, ROUND(AVG(ListPrice), 2) as AvgPrice. Select those columns and RANK() OVER (ORDER BY AvgPrice DESC) as AvgPriceRank. Order by AvgPriceRank, limit 5.",
+      "summary": "Nối Product với ProductModel. Lấy Name của mẫu với tên ModelName, ProductID, StandardCost và chi phí kế tiếp NextCost. Dùng LEAD theo ProductID trong từng nhóm ProductModel.ProductModelID, mặc định 0. Sắp xếp theo ProductModel.ProductModelID, ProductID, giới hạn 10.",
+      "promptVn": "Nối Product với ProductModel. Lấy Name của mẫu với tên ModelName, ProductID, StandardCost và chi phí kế tiếp NextCost. Dùng LEAD theo ProductID trong từng nhóm ProductModel.ProductModelID, mặc định 0. Sắp xếp theo ProductModel.ProductModelID, ProductID, giới hạn 10.",
+      "promptEn": "JOIN Product and ProductModel. Select model Name as ModelName, ProductID, StandardCost and the next StandardCost as NextCost. Use LEAD with PARTITION BY ProductModel.ProductModelID ORDER BY ProductID, default 0. Order by ProductModel.ProductModelID, ProductID. Limit 10.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductModel"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ProductID",
+            "StandardCost",
+            "ProductModelID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ModelName",
+            "ProductID",
+            "StandardCost",
+            "NextCost"
+          ],
+          "rows": [
+            [
+              "Classic Vest",
+              864,
+              23.749,
+              23.749
+            ],
+            [
+              "Classic Vest",
+              865,
+              23.749,
+              23.749
+            ],
+            [
+              "Classic Vest",
+              866,
+              23.749,
+              0
+            ],
+            [
+              "Cycling Cap",
+              712,
+              6.9223,
+              0
+            ],
+            [
+              "Full-Finger Gloves",
+              861,
+              15.6709,
+              15.6709
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ModelName",
+          "ProductID",
+          "StandardCost",
+          "NextCost"
+        ],
+        "rows": [
+          [
+            "Classic Vest",
+            864,
+            23.749,
+            23.749
+          ],
+          [
+            "Classic Vest",
+            865,
+            23.749,
+            23.749
+          ],
+          [
+            "Classic Vest",
+            866,
+            23.749,
+            0
+          ],
+          [
+            "Cycling Cap",
+            712,
+            6.9223,
+            0
+          ],
+          [
+            "Full-Finger Gloves",
+            861,
+            15.6709,
+            15.6709
+          ],
+          [
+            "Full-Finger Gloves",
+            862,
+            15.6709,
+            15.6709
+          ],
+          [
+            "Full-Finger Gloves",
+            863,
+            15.6709,
+            0
+          ],
+          [
+            "Half-Finger Gloves",
+            858,
+            9.1593,
+            9.1593
+          ],
+          [
+            "Half-Finger Gloves",
+            859,
+            9.1593,
+            9.1593
+          ],
+          [
+            "Half-Finger Gloves",
+            860,
+            9.1593,
+            0
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q12-r2",
+      "number": 12,
+      "title": "Quiz 12 · Question 12",
+      "isBonus": true,
+      "databaseId": "adventureworks",
+      "summary": "Nhóm SalesOrderDetail theo ProductID. Lấy ProductID, tổng OrderQty là Units và thứ hạng RANK theo Units giảm dần là UnitRank. Sắp xếp theo UnitRank, ProductID, giới hạn 5.",
+      "promptVn": "Nhóm SalesOrderDetail theo ProductID. Lấy ProductID, tổng OrderQty là Units và thứ hạng RANK theo Units giảm dần là UnitRank. Sắp xếp theo UnitRank, ProductID, giới hạn 5.",
+      "promptEn": "Group SalesOrderDetail by ProductID. Show ProductID, SUM(OrderQty) as Units and RANK by Units descending as UnitRank. Order by UnitRank, ProductID. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "OrderQty"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "Units",
+            "UnitRank"
+          ],
+          "rows": [
+            [
+              864,
+              87,
+              1
+            ],
+            [
+              884,
+              57,
+              2
+            ],
+            [
+              877,
+              55,
+              3
+            ],
+            [
+              870,
+              54,
+              4
+            ],
+            [
+              712,
+              52,
+              5
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "Units",
+          "UnitRank"
+        ],
+        "rows": [
+          [
+            864,
+            87,
+            1
+          ],
+          [
+            884,
+            57,
+            2
+          ],
+          [
+            877,
+            55,
+            3
+          ],
+          [
+            870,
+            54,
+            4
+          ],
+          [
+            712,
+            52,
+            5
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q13-r2",
+      "number": 13,
+      "title": "Quiz 12 · Question 13",
+      "isBonus": true,
+      "databaseId": "adventureworks",
+      "summary": "Nối SalesOrderHeader với Address qua ShipToAddressID. Dùng CTE và ROW_NUMBER để chọn đơn có Freight thấp nhất mỗi StateProvince. Nếu bằng nhau, lấy SalesOrderID nhỏ nhất. Hiển thị StateProvince, SalesOrderID, Freight. Sắp xếp theo StateProvince, giới hạn 5.",
+      "promptVn": "Nối SalesOrderHeader với Address qua ShipToAddressID. Dùng CTE và ROW_NUMBER để chọn đơn có Freight thấp nhất mỗi StateProvince. Nếu bằng nhau, lấy SalesOrderID nhỏ nhất. Hiển thị StateProvince, SalesOrderID, Freight. Sắp xếp theo StateProvince, giới hạn 5.",
+      "promptEn": "JOIN SalesOrderHeader to its shipping Address. Use a CTE and ROW_NUMBER to find the lowest Freight per StateProvince, breaking ties by the lowest SalesOrderID. Show StateProvince, SalesOrderID, Freight. Order by StateProvince. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "StateProvince",
+            "SalesOrderID",
+            "Freight",
+            "AddressID",
+            "ShipToAddressID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "StateProvince",
+            "SalesOrderID",
+            "Freight"
+          ],
+          "rows": [
+            [
+              "California",
+              71923,
+              2.6635
+            ],
+            [
+              "Colorado",
+              71897,
+              317.1472
+            ],
+            [
+              "England",
+              71946,
+              0.9738
+            ],
+            [
+              "Nevada",
+              71935,
+              165.8574
+            ],
+            [
+              "New Mexico",
+              71858,
+              345.5927
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "StateProvince",
+          "SalesOrderID",
+          "Freight"
+        ],
+        "rows": [
+          [
+            "California",
+            71923,
+            2.6635
+          ],
+          [
+            "Colorado",
+            71897,
+            317.1472
+          ],
+          [
+            "England",
+            71946,
+            0.9738
+          ],
+          [
+            "Nevada",
+            71935,
+            165.8574
+          ],
+          [
+            "New Mexico",
+            71858,
+            345.5927
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q14-r2",
+      "number": 14,
+      "title": "Quiz 12 · Question 14",
+      "isBonus": true,
+      "databaseId": "adventureworks",
+      "summary": "Nối Product với ProductCategory, bỏ Weight NULL và nhóm theo Name của danh mục. Lấy Name là CategoryName, Weight lớn nhất là MaxWeight và hạng DENSE_RANK theo MaxWeight giảm dần là WeightRank. Sắp xếp theo WeightRank, CategoryName, giới hạn 5.",
+      "promptVn": "Nối Product với ProductCategory, bỏ Weight NULL và nhóm theo Name của danh mục. Lấy Name là CategoryName, Weight lớn nhất là MaxWeight và hạng DENSE_RANK theo MaxWeight giảm dần là WeightRank. Sắp xếp theo WeightRank, CategoryName, giới hạn 5.",
+      "promptEn": "JOIN Product and ProductCategory. Group by category Name. Show Name as CategoryName, MAX(Weight) as MaxWeight and DENSE_RANK by MaxWeight descending as WeightRank. Exclude NULL weights. Order by WeightRank, CategoryName. Limit 5.",
       "metadataBullets": [
         {
           "label": "Tables",
@@ -1500,7 +1512,7 @@
           "label": "Attributes",
           "codes": [
             "Name",
-            "ListPrice",
+            "Weight",
             "ProductCategoryID"
           ]
         }
@@ -1510,39 +1522,33 @@
           "caption": "Test 1",
           "columns": [
             "CategoryName",
-            "ProdCount",
-            "AvgPrice",
-            "AvgPriceRank"
+            "MaxWeight",
+            "WeightRank"
           ],
           "rows": [
             [
-              "Mountain Bikes",
-              32,
-              1683.37,
+              "Touring Bikes",
+              13607.7,
               1
             ],
             [
-              "Road Bikes",
-              43,
-              1597.45,
+              "Mountain Bikes",
+              13008.96,
               2
             ],
             [
-              "Touring Bikes",
-              22,
-              1425.25,
+              "Road Bikes",
+              9430.14,
               3
             ],
             [
-              "Road Frames",
-              33,
-              780.04,
+              "Touring Frames",
+              1451.49,
               4
             ],
             [
               "Mountain Frames",
-              28,
-              678.25,
+              1378.91,
               5
             ]
           ]
@@ -1554,40 +1560,134 @@
       "expectedResultSet": {
         "columns": [
           "CategoryName",
-          "ProdCount",
-          "AvgPrice",
-          "AvgPriceRank"
+          "MaxWeight",
+          "WeightRank"
         ],
         "rows": [
           [
-            "Mountain Bikes",
-            32,
-            1683.37,
+            "Touring Bikes",
+            13607.7,
             1
           ],
           [
-            "Road Bikes",
-            43,
-            1597.45,
+            "Mountain Bikes",
+            13008.96,
             2
           ],
           [
-            "Touring Bikes",
-            22,
-            1425.25,
+            "Road Bikes",
+            9430.14,
             3
           ],
           [
-            "Road Frames",
-            33,
-            780.04,
+            "Touring Frames",
+            1451.49,
             4
           ],
           [
             "Mountain Frames",
-            28,
-            678.25,
+            1378.91,
             5
+          ]
+        ]
+      },
+      "source": "reconstructed-lecture-12"
+    },
+    {
+      "id": "db-quiz12-q15-r2",
+      "number": 15,
+      "title": "Quiz 12 · Question 15",
+      "isBonus": true,
+      "databaseId": "adventureworks",
+      "summary": "Tạo CTE tính tổng OrderQty là Units theo SalesOrderID trong SalesOrderDetail. Lấy SalesOrderID, Units và chênh lệch Units hiện tại trừ Units trước đó là UnitChange. Dùng LAG theo SalesOrderID, mặc định 0. Sắp xếp theo SalesOrderID, giới hạn 5.",
+      "promptVn": "Tạo CTE tính tổng OrderQty là Units theo SalesOrderID trong SalesOrderDetail. Lấy SalesOrderID, Units và chênh lệch Units hiện tại trừ Units trước đó là UnitChange. Dùng LAG theo SalesOrderID, mặc định 0. Sắp xếp theo SalesOrderID, giới hạn 5.",
+      "promptEn": "Create a CTE for total OrderQty as Units per SalesOrderID in SalesOrderDetail. Show SalesOrderID, Units and Units minus the previous Units as UnitChange. Use LAG by SalesOrderID, default 0. Order by SalesOrderID. Limit 5.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesOrderID",
+            "OrderQty"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "SalesOrderID",
+            "Units",
+            "UnitChange"
+          ],
+          "rows": [
+            [
+              71774,
+              2,
+              2
+            ],
+            [
+              71776,
+              1,
+              -1
+            ],
+            [
+              71780,
+              76,
+              75
+            ],
+            [
+              71782,
+              140,
+              64
+            ],
+            [
+              71783,
+              286,
+              146
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderID",
+          "Units",
+          "UnitChange"
+        ],
+        "rows": [
+          [
+            71774,
+            2,
+            2
+          ],
+          [
+            71776,
+            1,
+            -1
+          ],
+          [
+            71780,
+            76,
+            75
+          ],
+          [
+            71782,
+            140,
+            64
+          ],
+          [
+            71783,
+            286,
+            146
           ]
         ]
       },
