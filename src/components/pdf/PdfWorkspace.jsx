@@ -227,6 +227,18 @@ export function PdfWorkspace({
     updateAnnotations((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
   }, [updateAnnotations]);
 
+  // Picking a swatch also recolors the selected annotation, not only future ones.
+  const handlePickColor = useCallback((value) => {
+    setActiveColor(value);
+    if (!selectedId) return;
+    updateAnnotations((prev) => prev.map((a) => {
+      if (a.id !== selectedId) return a;
+      if (a.type === 'text') return { ...a, color: value === '#facc15' ? '#111827' : value };
+      if (a.type === 'highlight' || a.type === 'note') return { ...a, color: value };
+      return a;
+    }));
+  }, [selectedId, updateAnnotations]);
+
   const handleDeleteAnnotation = useCallback((id) => {
     updateAnnotations((prev) => prev.filter((a) => a.id !== id));
     setSelectedId((prev) => (prev === id ? null : prev));
@@ -979,7 +991,7 @@ export function PdfWorkspace({
                 aria-pressed={activeColor === swatch.value}
                 title={swatch.label}
                 style={{ '--swatch-color': swatch.value }}
-                onClick={() => setActiveColor(swatch.value)}
+                onClick={() => handlePickColor(swatch.value)}
               />
             ))}
           </span>

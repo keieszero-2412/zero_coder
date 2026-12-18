@@ -615,7 +615,7 @@
   border: 1px solid var(--border-color);
   border-radius: 4px;
   background: #ffffff;
-  color: #111827;
+  color: inherit;
   font-family: var(--font-sans);
   font-size: 0.82rem;
   resize: both;
@@ -624,7 +624,7 @@
 .zc-pdf-free-text-display {
   white-space: pre-wrap;
   word-break: break-word;
-  color: #111827;
+  color: inherit;
 }
 
 .zc-pdf-deleted-menu {
