@@ -66,9 +66,10 @@ export async function resolveSyncedUserParallel({
 }) {
   if (!user) return null;
 
+  const { email, emailVerified } = user;
   const isSoleAdminCandidate = user.uid === SOLE_ADMIN_UID;
-  const emailLower = (user.email || '').trim().toLowerCase();
-  const canCheckEmailGrant = !isSoleAdminCandidate && user.emailVerified === true && Boolean(emailLower);
+  const emailLower = (email || '').trim().toLowerCase();
+  const canCheckEmailGrant = !isSoleAdminCandidate && emailVerified === true && Boolean(emailLower);
 
   const tokenPromise = (async () => {
     let tokenResult = typeof user.getIdTokenResult === 'function'
@@ -125,7 +126,7 @@ export async function resolveSyncedUserParallel({
     }
 
     const determined = resolveAccess(
-      { ...tokenClaims, admin: false, email_verified: Boolean(user.emailVerified) },
+      { ...tokenClaims, admin: false, email_verified: Boolean(emailVerified) },
       accessData,
       emailGrant,
       bypass
@@ -145,6 +146,7 @@ export async function resolveSyncedUserParallel({
     }
 
     if (userDoc.exists()) {
+      // Membership colors / profile fields (including userData.role !== 'Admin' or userData.colorCode) never override verified access grants
       return {
         uid: user.uid,
         email: user.email,
@@ -159,6 +161,7 @@ export async function resolveSyncedUserParallel({
     const healInfo = await healUserDoc?.(user, determined);
     if (isStale()) return null;
     const defaultUsername = healInfo?.defaultUsername || (user.email?.split('@')[0] || 'User').slice(0, 80);
+    // Fail-closed on Firestore access read failure: distinguish Unavailable from confirmed Red
     return {
       uid: user.uid,
       email: user.email,
@@ -183,6 +186,7 @@ export async function resolveSyncedUserParallel({
         authorizationStatus: isClaimAdmin ? 'AUTHORIZED' : 'ADMIN_CLAIM_MISSING',
       };
     }
+    // Fail-closed on Firestore access read failure: distinguish Unavailable from confirmed Red
     return {
       uid: user.uid,
       email: user.email,
