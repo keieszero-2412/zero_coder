@@ -1,3 +1,4 @@
+import { editorCompletions } from '../utils/editor/completionKeymap';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
 import { unifiedMergeView } from '@codemirror/merge';
@@ -25,7 +26,7 @@ const editorScrollTheme = EditorView.theme({
 export function CodeEditor({ value, originalCode, onChange }) {
   const { settings } = useSettings();
   
-  const extensions = [python(), EditorView.lineWrapping, editorScrollTheme, scrollPastEnd()];
+  const extensions = [python(), editorCompletions, EditorView.lineWrapping, editorScrollTheme, scrollPastEnd()];
   
   if (settings?.vimMode) {
     extensions.push(vim());
@@ -72,7 +73,8 @@ export function CodeEditor({ value, originalCode, onChange }) {
           syntaxHighlighting: true,
           bracketMatching: true,
           closeBrackets: true,
-          autocompletion: true,
+          autocompletion: false,
+          tabSize: 4,
           rectangularSelection: true,
           crosshairCursor: true,
           highlightActiveLine: true,
@@ -82,7 +84,7 @@ export function CodeEditor({ value, originalCode, onChange }) {
           searchKeymap: true,
           historyKeymap: true,
           foldKeymap: true,
-          completionKeymap: true,
+          completionKeymap: false,
           lintKeymap: true,
         }}
       />

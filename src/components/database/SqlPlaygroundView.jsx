@@ -1,6 +1,7 @@
+import { editorCompletions } from '../../utils/editor/completionKeymap';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
-import { MSSQL, sql } from '@codemirror/lang-sql';
+import { sqlEditorLanguage } from '../../utils/sql/sqlEditorLanguage';
 import { keymap } from '@codemirror/view';
 import {
   Bookmark,
@@ -193,11 +194,8 @@ export function SqlPlaygroundView() {
       },
     ]);
     return [
-      sql({
-        dialect: MSSQL,
-        schema: schemaMap,
-        upperCaseKeywords: true,
-      }),
+      sqlEditorLanguage(schemaMap),
+      editorCompletions,
       runKeymap,
     ];
   }, [schemaMap, runCurrentSql]);
@@ -633,7 +631,8 @@ export function SqlPlaygroundView() {
                   lineNumbers: true,
                   highlightActiveLineGutter: true,
                   foldGutter: true,
-                  autocompletion: true,
+                  autocompletion: false,
+                  completionKeymap: false,
                 }}
               />
             </div>

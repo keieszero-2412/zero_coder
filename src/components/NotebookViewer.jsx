@@ -1,3 +1,4 @@
+import { editorCompletions } from '../utils/editor/completionKeymap';
 import React, { useState, useEffect, useMemo, useRef, useCallback, useImperativeHandle } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -672,9 +673,12 @@ export const NotebookViewer = React.forwardRef(function NotebookViewer(
                     value={cellCodes[index] || ''}
                     height="auto"
                     theme={getCodeTheme(settings?.theme)}
-                    extensions={[python()]}
+                    extensions={[python(), editorCompletions]}
                     onChange={(val) => handleCodeChange(index, val)}
-                    basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false }}
+                    basicSetup={{
+                      lineNumbers: true, foldGutter: false, highlightActiveLine: false,
+                      autocompletion: false, completionKeymap: false, tabSize: 4
+                    }}
                   />
                   
                   {/* Output */}

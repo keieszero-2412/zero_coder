@@ -1,7 +1,8 @@
+import { editorCompletions } from '../../utils/editor/completionKeymap';
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import CodeMirror from '@uiw/react-codemirror';
-import { MSSQL, sql } from '@codemirror/lang-sql';
+import { sqlEditorLanguage } from '../../utils/sql/sqlEditorLanguage';
 import {
   ArrowLeft,
   BookOpen,
@@ -242,7 +243,7 @@ export function SqlMockTestWorkspace({
   const cmTheme = useMemo(() => getCodeTheme(settings?.theme || 'midnight'), [settings?.theme]);
   const cmSchema = useMemo(() => buildCodeMirrorSchema(activeDbEntry), [activeDbEntry]);
   const extensions = useMemo(
-    () => [sql({ dialect: MSSQL, schema: cmSchema, upperCaseKeywords: true })],
+    () => [sqlEditorLanguage(cmSchema), editorCompletions],
     [cmSchema]
   );
 
@@ -876,7 +877,8 @@ export function SqlMockTestWorkspace({
               basicSetup={{
                 lineNumbers: true,
                 highlightActiveLineGutter: true,
-                autocompletion: true,
+                autocompletion: false,
+                completionKeymap: false,
               }}
             />
           </div>
