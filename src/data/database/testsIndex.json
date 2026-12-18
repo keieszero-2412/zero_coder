@@ -543,63 +543,63 @@
       "sourceKey": "genQuiz9to12_2.json",
       "questions": [
         {
-          "id": "db-gen912-2-q01",
+          "id": "db-gen912-2-q01-r2",
           "title": "Gen 2 · Question 1",
-          "summary": "Nối sản phẩm với danh mục để tìm sản phẩm màu đen có giá niêm yết trên 500, kèm tên danh mục. Trả về ProductID, Name, CategoryName, ListPrice. Sắp xếp theo ListPrice DESC, ProductI",
+          "summary": "Lấy SalesOrderNumber, TaxAmt, Freight từ SalesOrderHeader với điều kiện TaxAmt > 100 AND Freight < 1000. Sắp xếp theo TaxAmt giảm dần, SalesOrderID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q02",
+          "id": "db-gen912-2-q02-r2",
           "title": "Gen 2 · Question 2",
-          "summary": "Dùng CTE tính giá niêm yết trung bình từng danh mục. Tìm sản phẩm có giá cao hơn mức đó và làm tròn chênh lệch đến 2 chữ số. Trả về ProductID, Name, Excess. Sắp xếp theo Excess DES",
+          "summary": "Lấy SalesOrderDetailID, UnitPrice, OrderQty từ SalesOrderDetail với điều kiện OrderQty BETWEEN 3 AND 6. Sắp xếp theo UnitPrice, SalesOrderDetailID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q03",
+          "id": "db-gen912-2-q03-r2",
           "title": "Gen 2 · Question 3",
-          "summary": "Với mỗi mẫu có ít nhất 3 sản phẩm, tính số sản phẩm và khoảng giá từ giá thấp nhất đến cao nhất. Trả về ProductModelID, Variants, LowPrice, HighPrice. Sắp xếp theo Variants DESC, P",
+          "summary": "Nối SalesOrderHeader với Customer. Lấy SalesOrderNumber, CompanyName, Freight với điều kiện Freight > 100. Sắp xếp theo Freight giảm dần, SalesOrderID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q04",
+          "id": "db-gen912-2-q04-r2",
           "title": "Gen 2 · Question 4",
-          "summary": "Tự nối bảng danh mục để liệt kê tên danh mục cha và con theo mã danh mục con. Trả về ProductCategoryID, ParentName, ChildName. Sắp xếp theo ProductCategoryID DESC, lấy 5 dòng đầu.",
+          "summary": "Nối SalesOrderHeader với SalesOrderDetail. Lấy SalesOrderNumber, SalesOrderDetailID, UnitPrice với điều kiện OrderQty >= 5. Sắp xếp theo UnitPrice giảm dần, SalesOrderDetailID, giớ",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q05",
+          "id": "db-gen912-2-q05-r2",
           "title": "Gen 2 · Question 5",
-          "summary": "Với sản phẩm có màu, dùng DENSE_RANK xếp hạng theo giá vốn giảm dần trong từng màu. Trả về ProductID, Color, StandardCost, CostRank. Sắp xếp theo CostRank, Color, ProductID, lấy 5 ",
+          "summary": "Nhóm SalesOrderDetail theo SalesOrderID. Lấy SalesOrderID, COUNT(*) với tên LineCount, MAX(UnitPrice) với tên PeakPrice. Sắp xếp theo LineCount giảm dần, SalesOrderID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q06",
+          "id": "db-gen912-2-q06-r2",
           "title": "Gen 2 · Question 6",
-          "summary": "Dùng CTE và ROW_NUMBER tìm sản phẩm rẻ thứ hai trong mỗi danh mục, ưu tiên mã nhỏ hơn khi bằng giá. Trả về ProductCategoryID, ProductID, ListPrice. Sắp xếp theo ProductCategoryID, ",
+          "summary": "Nhóm SalesOrderDetail theo SalesOrderID. Lấy SalesOrderID, MIN(UnitPrice) với tên LowPrice, MAX(UnitPrice) với tên HighPrice. Chỉ giữ nhóm có MIN(UnitPrice) < 50. Sắp xếp theo High",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q07",
+          "id": "db-gen912-2-q07-r2",
           "title": "Gen 2 · Question 7",
-          "summary": "Đếm số màu khác nhau theo tên danh mục, chỉ giữ danh mục có ít nhất hai màu. Trả về CategoryName, Colors. Sắp xếp theo Colors DESC, CategoryName, lấy 5 dòng đầu.",
+          "summary": "Tạo CTE Discounts gồm các dòng SalesOrderDetail có UnitPriceDiscount > 0. Lấy SalesOrderID, SalesOrderDetailID, UnitPriceDiscount. Sắp xếp theo UnitPriceDiscount giảm dần, SalesOrd",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q08",
+          "id": "db-gen912-2-q08-r2",
           "title": "Gen 2 · Question 8",
-          "summary": "Nối sản phẩm với mẫu để tìm các sản phẩm chưa có thông tin màu và có giá dưới 100. Trả về ProductID, ModelName, ListPrice. Sắp xếp theo ListPrice DESC, ProductID, lấy 5 dòng đầu.",
+          "summary": "Tạo CTE LargeLines tính MAX(OrderQty) là PeakQty theo SalesOrderID trong SalesOrderDetail. Nối SalesOrderHeader. Lấy SalesOrderNumber, PeakQty khi PeakQty >= 5. Sắp xếp theo PeakQt",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q09",
+          "id": "db-gen912-2-q09-r2",
           "title": "Gen 2 · Question 9",
-          "summary": "Dùng hàm cửa sổ để tính mức giảm giá cần thiết để mỗi sản phẩm bằng giá thấp nhất cùng mẫu, làm tròn 2 chữ số và bỏ mẫu trống. Trả về ProductID, ProductModelID, PriceGap. Sắp xếp t",
+          "summary": "Lấy SalesOrderID, SalesOrderDetailID, UnitPrice và DENSE_RANK() OVER (PARTITION BY SalesOrderID ORDER BY UnitPrice DESC) với tên PriceRank từ SalesOrderDetail. Sắp xếp theo SalesOr",
           "isBonus": false
         },
         {
-          "id": "db-gen912-2-q10",
+          "id": "db-gen912-2-q10-r2",
           "title": "Gen 2 · Question 10",
-          "summary": "Dùng CTE tính số sản phẩm có trọng lượng trong mỗi danh mục rồi nối để lấy tên danh mục. Trả về CategoryName, WeightCount. Sắp xếp theo WeightCount DESC, CategoryName, lấy 5 dòng đ",
+          "summary": "Tạo CTE OrderPrices tính MAX(UnitPrice) là PeakPrice theo SalesOrderID trong SalesOrderDetail. Lấy SalesOrderID, PeakPrice và PeakPrice kế tiếp là NextPeak bằng LEAD theo SalesOrde",
           "isBonus": false
         }
       ]

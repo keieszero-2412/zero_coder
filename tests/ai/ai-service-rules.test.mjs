@@ -506,7 +506,7 @@ test('BL-06: SqlMockTestWorkspace scopes AI chat history key and context label b
 
   const mock1Q1 = computeKeyAndLabel('database-mock-test-1', 'Mock Test 1', 'db-mock1-q01', 1);
   const gen4Q1 = computeKeyAndLabel('database-gen-quiz-9-12-4', 'Gen 4', 'db-gen912-4-q01', 1);
-  const gen2Q1 = computeKeyAndLabel('database-gen-quiz-9-12-2', 'Gen 2', 'db-gen912-2-q01', 1);
+  const gen2Q1 = computeKeyAndLabel('database-gen-quiz-9-12-2', 'Gen 2', 'db-gen912-2-q01-r2', 1);
   const gen3Q1 = computeKeyAndLabel('database-gen-quiz-9-12-3', 'Gen 3', 'db-gen912-3-q01', 1);
 
   assert.equal(mock1Q1.aiNotebookTitle, 'MockTest1 · Q1', 'Mock Test 1 Q1 keeps legacy storage key');
