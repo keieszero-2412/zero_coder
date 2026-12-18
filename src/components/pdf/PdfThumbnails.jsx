@@ -1,104 +1,96 @@
 import { useEffect, useRef } from 'react';
 
-function ThumbnailItem({ pdfDoc, pageEntry, displayNumber, isActive, shouldRenderCanvas, onSelect }) {
-  const canvasRef = useRef(null);
-
+export function PdfThumbnails({ pdfDoc, pages = [], numPages = 0, currentPage, onSelectPage, rotation = 0 }) {
+  const rootRef = useRef(null);
+  // The mounted canvas is the cache. Keys survive inserting/deleting other pages.
+  const cache = useRef(new WeakMap());
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!shouldRenderCanvas || !pdfDoc || !canvas || pageEntry.kind === 'blank') return undefined;
+    const root = rootRef.current;
+    if (!pdfDoc || !root) return;
+    const waiting = new Set();
+    const active = new Map();
+    let stopped = false;
 
-    let cancelled = false;
-    let renderTask = null;
+    async function paint(canvas) {
+      const index = Number(canvas.dataset.source);
+      const page = await pdfDoc.getPage(index);
+      if (stopped) return;
+      const base = page.getViewport({ scale: 1, rotation });
+      canvas.parentElement.style.aspectRatio = base.width + ' / ' + base.height;
+      const viewport = page.getViewport({ scale: 128 / base.width, rotation });
+      canvas.width = 128;
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      const task = page.render({ canvasContext: canvas.getContext('2d'), viewport });
+      active.set(canvas, task);
+      await task.promise;
+      if (stopped) return;
+      cache.current.set(canvas, { pdfDoc, index, rotation });
+      canvas.dataset.state = 'ready';
+      observer.unobserve(canvas);
+    }
 
-    (async () => {
-      try {
-        const page = await pdfDoc.getPage(pageEntry.sourcePageIndex);
-        if (cancelled) return;
-        const baseViewport = page.getViewport({ scale: 1 });
-        const targetWidth = 128;
-        const scale = targetWidth / Math.max(1, baseViewport.width);
-        const viewport = page.getViewport({ scale });
-
-        if (cancelled) return;
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        renderTask = page.render({ canvasContext: ctx, viewport });
-        await renderTask.promise;
-      } catch (err) {
-        if (err?.name !== 'RenderingCancelledException') {
-          // Thumbnail failure should not crash the workspace
-        }
+    function drain() {
+      while (!stopped && active.size < 3 && waiting.size) {
+        const canvas = waiting.values().next().value;
+        waiting.delete(canvas);
+        active.set(canvas, null);
+        canvas.dataset.state = 'rendering';
+        paint(canvas).catch(() => {
+          if (!stopped) canvas.dataset.state = 'error';
+        }).finally(() => {
+          active.delete(canvas);
+          drain();
+        });
       }
-    })();
+    }
 
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting && !active.has(target) && target.dataset.state !== 'ready') waiting.add(target);
+        else waiting.delete(target);
+      }
+      drain();
+    }, { root, rootMargin: root.clientHeight + 'px ' + root.clientWidth + 'px' });
+
+    for (const canvas of root.querySelectorAll('canvas')) {
+      const previous = cache.current.get(canvas);
+      if (previous?.pdfDoc === pdfDoc && previous.rotation === rotation &&
+          previous.index === Number(canvas.dataset.source)) continue;
+      cache.current.delete(canvas);
+      canvas.dataset.state = 'pending';
+      canvas.parentElement.style.removeProperty('aspect-ratio');
+      canvas.width = canvas.height = 1;
+      observer.observe(canvas);
+    }
     return () => {
-      cancelled = true;
-      if (renderTask) {
-        try {
-          renderTask.cancel();
-        } catch {
-          // ignore
-        }
-      }
-      canvas.width = 0;
-      canvas.height = 0;
+      stopped = true;
+      observer.disconnect();
+      for (const task of active.values()) task?.cancel();
     };
-  }, [shouldRenderCanvas, pdfDoc, pageEntry.kind, pageEntry.sourcePageIndex]);
+  }, [pdfDoc, rotation, pages, numPages]);
 
+  const entries = pages.length ? pages : Array.from({ length: numPages }, (_, i) => ({
+    pageId: 'orig-' + (i + 1), sourcePageIndex: i + 1
+  }));
   return (
-    <button
-      type="button"
-      className={`zc-pdf-thumb-item ${isActive ? 'active' : ''}`}
-      onClick={() => onSelect(displayNumber)}
-      aria-current={isActive ? 'page' : undefined}
-      aria-label={`Page ${displayNumber}${pageEntry.kind === 'blank' ? ' (Blank)' : ''}`}
-    >
-      <div className="zc-pdf-thumb-frame">
-        {pageEntry.kind === 'blank' ? (
-          <div className="zc-pdf-thumb-placeholder zc-pdf-thumb-blank">Blank</div>
-        ) : shouldRenderCanvas ? (
-          <canvas ref={canvasRef} className="zc-pdf-thumb-canvas" />
-        ) : (
-          <div className="zc-pdf-thumb-placeholder">{displayNumber}</div>
-        )}
-      </div>
-      <span className="zc-pdf-thumb-label">{displayNumber}</span>
-    </button>
-  );
-}
-
-export function PdfThumbnails({ pdfDoc, pages = [], numPages = 0, currentPage, onSelectPage }) {
-  const entries = pages.length > 0
-    ? pages
-    : Array.from({ length: numPages }, (_, idx) => ({
-        pageId: `orig-${idx + 1}`,
-        kind: 'source',
-        sourcePageIndex: idx + 1
-      }));
-
-  return (
-    <aside className="zc-pdf-thumbnails" aria-label="PDF pages list">
-      {entries.map((entry, idx) => {
-        const displayNumber = idx + 1;
-        const shouldRenderCanvas = displayNumber === currentPage;
-        return (
-          <ThumbnailItem
-            key={entry.pageId}
-            pdfDoc={pdfDoc}
-            pageEntry={entry}
-            displayNumber={displayNumber}
-            isActive={displayNumber === currentPage}
-            shouldRenderCanvas={shouldRenderCanvas}
-            onSelect={onSelectPage}
-          />
-        );
-      })}
+    <aside ref={rootRef} className="zc-pdf-thumbnails" aria-label="PDF pages list">
+      {entries.map((entry, i) => (
+        <button
+          type="button"
+          key={entry.pageId}
+          className={`zc-pdf-thumb-item ${currentPage === i + 1 ? 'active' : ''}`}
+          onClick={() => onSelectPage(i + 1)}
+          aria-current={currentPage === i + 1 ? 'page' : undefined}
+          aria-label={`Page ${i + 1}${entry.kind === 'blank' ? ' (Blank)' : ''}`}
+        >
+          <div className="zc-pdf-thumb-frame">
+            {entry.kind === 'blank'
+              ? <div className="zc-pdf-thumb-placeholder zc-pdf-thumb-blank">Blank</div>
+              : <canvas className="zc-pdf-thumb-canvas" data-source={entry.sourcePageIndex} />}
+          </div>
+          <span className="zc-pdf-thumb-label">{i + 1}</span>
+        </button>
+      ))}
     </aside>
   );
 }

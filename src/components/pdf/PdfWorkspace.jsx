@@ -1229,6 +1229,7 @@ export function PdfWorkspace({
       <div className="zc-pdf-body">
         {showThumbnails && pdfState.pdfDoc && (
           <PdfThumbnails
+            rotation={rotation}
             pdfDoc={pdfState.pdfDoc}
             pages={visiblePages}
             numPages={visiblePages.length}

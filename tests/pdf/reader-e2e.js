@@ -53,10 +53,43 @@ async function search() {
   query('');
 }
 
+async function thumbnails(ratio) {
+  const list = find('.zc-pdf-thumbnails');
+  const painted = n => {
+    const canvas = list.children[n - 1]?.querySelector('canvas');
+    if (!canvas || !canvas.width) return false;
+    const { width, height } = canvas.parentElement.getBoundingClientRect();
+    if (Math.abs(width / height / ratio - 1) > 0.02) return false;
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    return pixels.some((v, i) => i % 4 === 0 && v < 100 && pixels[i + 3] === 255);
+  };
+  await check('unselected 2-3 and aspect ratio ' + ratio, () => painted(2) && painted(3));
+  list.scrollTop = list.scrollHeight;
+  await check('last thumbnail', () => painted(20));
+  list.scrollTop = 0;
+  await check('return to top', () => painted(2));
+}
+
 async function run() {
   await check('ready', () => find('[data-testid="dev-pdf-input"]'));
+  let peak = 0;
+  const observer = new MutationObserver(() => {
+    peak = Math.max(peak, frame.contentDocument.querySelectorAll('.zc-pdf-thumb-canvas[data-state="rendering"]').length);
+  });
+  observer.observe(frame.contentDocument.body, { subtree: true, attributes: true, attributeFilter: ['data-state'] });
   await load([800, 500], 'landscape.pdf');
+  if (!location.search.includes('search-only')) await thumbnails(1.6);
   await search();
+  if (location.search.includes('search-only')) return;
+  await load([500, 800], 'portrait.pdf');
+  await thumbnails(0.625);
+  find('[aria-label="Rotate page 90 degrees"]').click();
+  await thumbnails(1.6);
+  frame.width = '390';
+  await check('mobile', () => find('.zc-pdf-thumb-frame')?.getBoundingClientRect().width === 72);
+  observer.disconnect();
+  if (peak < 1 || peak > 3) throw new Error('peak renders ' + peak);
+  status.textContent += '\nPeak ' + peak;
   status.textContent += '\nPASS';
 }
 run().catch(error => { status.textContent += '\nFAIL ' + error; });
