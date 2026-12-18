@@ -259,7 +259,7 @@ test('Gen 2–5: distinct bilingual questions, lazy keys, stable grading and ind
       assert.equal(DATABASE_SET_SHORT_LABELS[set.id], `Gen ${n}`);
       assert.equal(set.questions.length, 10);
       for (const [i, q] of set.questions.entries()) {
-        assert.equal(q.id, `db-gen912-${n}-q${String(i + 1).padStart(2, '0')}${n <= 4 ? '-r2' : ''}`);
+        assert.equal(q.id, `db-gen912-${n}-q${String(i + 1).padStart(2, '0')}-r2`);
         const { sql } = await loadDatabaseTestAnswer({ examId: set.id, questionId: q.id });
         assert.equal(sql, keys[q.id]);
         assert.ok(!raw.includes(JSON.stringify(sql)) && !q.isBonus && q.orderSensitive);
@@ -270,8 +270,7 @@ test('Gen 2–5: distinct bilingual questions, lazy keys, stable grading and ind
         const expected = q.expectedResultSet;
         assert.equal(q.summary, q.promptVn);
         assert.deepEqual(q.examples[0].rows, expected.rows.slice(0, 5));
-        if (!q.id.endsWith('-r2')) assert.ok(expected.rows.length > 1 && expected.rows.length <= 5);
-        else assert.equal(expected.rows.length, Number(sql.match(/LIMIT (5|10);$/i)[1]));
+        assert.equal(expected.rows.length, Number(sql.match(/LIMIT (5|10);$/i)[1]));
         assert.deepEqual(runSqlOnDb(db, sql), expected, q.id);
         const perturbed = addRandomTiePerturbation(sql);
         for (let j = 0; j < 24; j++) assert.deepEqual(runSqlOnDb(db, perturbed), expected, q.id);
@@ -282,7 +281,7 @@ test('Gen 2–5: distinct bilingual questions, lazy keys, stable grading and ind
         for (const wrong of [
           sql.replace(/LIMIT \d+;$/, 'LIMIT 1;'),
           sql.replace(/LIMIT (\d+);$/, 'LIMIT $1 OFFSET 1;'),
-          ...(q.id.endsWith('-r2') ? [reversed] : []), wrongLogic,
+          reversed, wrongLogic,
         ]) {
           assert.equal(compareSqlResultSets(runSqlOnDb(db, wrong), expected, { orderSensitive: true }).pass, false, q.id);
         }

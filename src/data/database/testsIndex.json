@@ -747,63 +747,63 @@
       "sourceKey": "genQuiz9to12_5.json",
       "questions": [
         {
-          "id": "db-gen912-5-q01",
+          "id": "db-gen912-5-q01-r2",
           "title": "Gen 5 · Question 1",
-          "summary": "Nối đơn với địa chỉ giao hàng để tìm đơn giao tại Hoa Kỳ có cước trên 50. Trả về SalesOrderID, City, Freight. Sắp xếp theo Freight DESC, SalesOrderID, lấy 5 dòng đầu.",
+          "summary": "Lấy SalesOrderID, SubTotal, Freight từ SalesOrderHeader với điều kiện SubTotal > 10000. Sắp xếp theo Freight, SalesOrderID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q02",
+          "id": "db-gen912-5-q02-r2",
           "title": "Gen 5 · Question 2",
-          "summary": "Theo tỉnh hoặc bang giao hàng, tính tổng thuế làm tròn 2 chữ số và đếm số đơn, chỉ giữ nơi có tổng thuế trên 100. Trả về StateProvince, Shipments, TaxTotal. Sắp xếp theo TaxTotal D",
+          "summary": "Lấy SalesOrderDetailID, ProductID, OrderQty từ SalesOrderDetail với điều kiện UnitPrice > 500 AND OrderQty > 1. Sắp xếp theo OrderQty giảm dần, SalesOrderDetailID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q03",
+          "id": "db-gen912-5-q03-r2",
           "title": "Gen 5 · Question 3",
-          "summary": "Dùng CTE tìm cước vận chuyển trung bình từng quốc gia nhận hàng. Lấy các đơn có cước vượt trung bình đó, làm tròn trung bình đến 2 chữ số khi hiển thị. Trả về SalesOrderID, Country",
+          "summary": "Nối SalesOrderHeader với Address qua ShipToAddressID. Lấy SalesOrderNumber, StateProvince, PostalCode với điều kiện TaxAmt > 100. Sắp xếp theo StateProvince, SalesOrderID, giới hạn",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q04",
+          "id": "db-gen912-5-q04-r2",
           "title": "Gen 5 · Question 4",
-          "summary": "Xếp hạng đơn theo tiền hàng SubTotal giảm dần trong từng nước nhận hàng bằng DENSE_RANK. Trả về CountryRegion, SalesOrderID, SubTotal, SalesRank. Sắp xếp theo SalesRank, CountryReg",
+          "summary": "Nối SalesOrderDetail với Product. Lấy SalesOrderDetailID, ProductNumber, UnitPrice, ListPrice với điều kiện UnitPrice < ListPrice. Sắp xếp theo UnitPrice giảm dần, SalesOrderDetail",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q05",
+          "id": "db-gen912-5-q05-r2",
           "title": "Gen 5 · Question 5",
-          "summary": "Nối sản phẩm và chi tiết đơn để cộng số lượng đã bán theo màu khác NULL, chỉ giữ màu bán được ít nhất 10 đơn vị. Trả về Color, UnitsSold. Sắp xếp theo UnitsSold DESC, Color, lấy 5 ",
+          "summary": "Nhóm SalesOrderDetail theo ProductID. Lấy ProductID, MIN(UnitPrice) với tên MinPrice, SUM(OrderQty) với tên Units. Sắp xếp theo Units giảm dần, ProductID, giới hạn 5.",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q06",
+          "id": "db-gen912-5-q06-r2",
           "title": "Gen 5 · Question 6",
-          "summary": "Dùng CTE cộng tiền LineTotal theo sản phẩm rồi nối lấy tên và giá niêm yết. Làm tròn doanh thu đến 2 chữ số. Trả về Name, ListPrice, RevenueTotal. Sắp xếp theo RevenueTotal DESC, N",
+          "summary": "Nhóm SalesOrderHeader JOIN Address ON ShipToAddressID = AddressID theo StateProvince. Lấy StateProvince, COUNT(*) với tên Orders, MAX(Freight) với tên MaxFreight. Chỉ giữ nhóm có M",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q07",
+          "id": "db-gen912-5-q07-r2",
           "title": "Gen 5 · Question 7",
-          "summary": "Tính cước lũy kế theo mã đơn tăng dần cho từng nước nhận hàng, làm tròn 2 chữ số. Trả về CountryRegion, SalesOrderID, RunningFreight. Sắp xếp theo SalesOrderID DESC, lấy 5 dòng đầu",
+          "summary": "Tạo CTE Heavy gồm sản phẩm có Weight > 1000 trong Product. Nối SalesOrderDetail. Lấy SalesOrderDetailID, ProductNumber, OrderQty. Sắp xếp theo OrderQty giảm dần, SalesOrderDetailID",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q08",
+          "id": "db-gen912-5-q08-r2",
           "title": "Gen 5 · Question 8",
-          "summary": "Dùng CTE tính tổng số lượng bán của từng sản phẩm và RANK xếp hạng giảm dần theo tổng này trong mỗi danh mục. Trả về ProductCategoryID, ProductID, Units, UnitRank. Sắp xếp theo Uni",
+          "summary": "Tạo CTE Popular gồm các ProductID xuất hiện ít nhất 3 dòng trong SalesOrderDetail. Đếm số dòng mỗi ProductID là LineCount. Nối Product để lấy Name, LineCount. Sắp xếp theo LineCoun",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q09",
+          "id": "db-gen912-5-q09-r2",
           "title": "Gen 5 · Question 9",
-          "summary": "Tìm đơn có ít nhất ba danh mục khác nhau. Nối chi tiết với sản phẩm và đếm số mã danh mục phân biệt. Trả về SalesOrderID, Categories. Sắp xếp theo Categories DESC, SalesOrderID, lấ",
+          "summary": "Lấy SalesOrderDetailID, ProductID, UnitPrice và LEAD(UnitPrice) OVER (PARTITION BY ProductID ORDER BY SalesOrderDetailID) với tên NextPrice từ SalesOrderDetail. Sắp xếp theo Produc",
           "isBonus": false
         },
         {
-          "id": "db-gen912-5-q10",
+          "id": "db-gen912-5-q10-r2",
           "title": "Gen 5 · Question 10",
-          "summary": "Dùng LEAD lấy mã đơn kế tiếp trong cùng nước nhận hàng theo mã đơn tăng dần. Trả về NULL nếu không còn đơn. Trả về SalesOrderID, CountryRegion, NextOrder. Sắp xếp theo SalesOrderID",
+          "summary": "Tạo CTE ByRegion bằng cách nối SalesOrderHeader với Address qua ShipToAddressID. Tính tổng Freight theo StateProvince là TotalFreight. Lấy StateProvince, TotalFreight và hạng RANK ",
           "isBonus": false
         }
       ]
