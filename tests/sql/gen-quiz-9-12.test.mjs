@@ -109,8 +109,7 @@ test('Phase D: Gen Quiz 9-12 JSON, 5 Bonus copies matching Quiz 12 with distinct
   }
 });
 
-test('Phase D: Gen Quiz 9-12 all 10 SQLs pass, meaning assertions hold, 24x random() tie-check passes, >=2 wrong queries fail, and Bonus state is independent', async () => {
-  const gen = JSON.parse(readFileSync(new URL('../../src/data/database/genQuiz9to12.json', import.meta.url), 'utf8'));
+async function openAdventureWorks() {
   const sqlite3 = await sqlite3InitModule();
   const dbBytes = new Uint8Array(readFileSync(new URL('../../.local/sql-dbs/adventureworks.sqlite', import.meta.url)));
   const p = sqlite3.wasm.allocFromTypedArray(dbBytes);
@@ -125,6 +124,12 @@ test('Phase D: Gen Quiz 9-12 all 10 SQLs pass, meaning assertions hold, 24x rand
   );
   registerSqliteFunctions(db);
 
+  return db;
+}
+
+test('Phase D: Gen Quiz 9-12 all 10 SQLs pass, meaning assertions hold, 24x random() tie-check passes, >=2 wrong queries fail, and Bonus state is independent', async () => {
+  const gen = JSON.parse(readFileSync(new URL('../../src/data/database/genQuiz9to12.json', import.meta.url), 'utf8'));
+  const db = await openAdventureWorks();
   const wrongQueriesById = {
     'db-gen912-q01': [
       'SELECT pc.Name AS CategoryName, COUNT(p.ProductID) AS UnsoldCount FROM SalesLT.Product AS p JOIN SalesLT.ProductCategory AS pc ON p.ProductCategoryID = pc.ProductCategoryID LEFT JOIN SalesLT.SalesOrderDetail AS sod ON p.ProductID = sod.ProductID WHERE sod.SalesOrderID IS NULL GROUP BY pc.Name ORDER BY UnsoldCount ASC, CategoryName LIMIT 5;',
@@ -221,4 +226,60 @@ test('Phase D: Gen Quiz 9-12 all 10 SQLs pass, meaning assertions hold, 24x rand
   assert.equal(Boolean(stateAfter.solvedByQuestion['db-gen912-q04']), false);
   assert.equal(Boolean(stateAfter.flaggedByQuestion['db-gen912-q04']), false);
   assert.equal(stateAfter.failedChecksByQuestion['db-gen912-q04'] || 0, 0);
+});
+
+test('Gen 2–5: distinct bilingual questions, lazy keys, stable grading and independent progress', async () => {
+  const seen = new Set();
+  const normalize = text => text.toLowerCase().replace(/\s+/g, ' ').trim();
+  for (const file of ['quiz9', 'quiz10', 'quiz11', 'quiz12', 'genQuiz9to12']) {
+    const set = JSON.parse(readFileSync(new URL(`../../src/data/database/${file}.json`, import.meta.url)));
+    for (const q of set.questions) {
+      const { sql } = await loadDatabaseTestAnswer({ examId: set.id, questionId: q.id });
+      for (const text of [q.id, q.promptVn, q.promptEn, sql]) seen.add(normalize(text));
+    }
+  }
+  const db = await openAdventureWorks();
+  const store = createSqlMockTestStorage({ indexedDb: null });
+  const mgr = createSqlMockTestStateManager(store);
+  mgr.hydrate('gen', await store.load('gen'));
+  try {
+    for (const n of [2]) {
+      const raw = readFileSync(new URL(`../../src/data/database/genQuiz9to12_${n}.json`, import.meta.url), 'utf8');
+      const set = JSON.parse(raw);
+      const {
+        referenceSqlByQuestionId: keys,
+        wrongBusinessLogicSqlByQuestionId: wrongLogicKeys,
+      } = JSON.parse(readFileSync(new URL(`./fixtures/gen-quiz-9-12-${n}-reference-sql.json`, import.meta.url)));
+      assert.equal(set.id, `database-gen-quiz-9-12-${n}`);
+      assert.equal(DATABASE_SET_SHORT_LABELS[set.id], `Gen ${n}`);
+      assert.equal(set.questions.length, 10);
+      for (const [i, q] of set.questions.entries()) {
+        assert.equal(q.id, `db-gen912-${n}-q${String(i + 1).padStart(2, '0')}`);
+        const { sql } = await loadDatabaseTestAnswer({ examId: set.id, questionId: q.id });
+        assert.equal(sql, keys[q.id]);
+        assert.ok(!raw.includes(JSON.stringify(sql)) && !q.isBonus && q.orderSensitive);
+        for (const text of [q.id, q.promptVn, q.promptEn, sql]) {
+          assert.ok(text && !seen.has(normalize(text)), q.id);
+          seen.add(normalize(text));
+        }
+        const expected = q.expectedResultSet;
+        assert.ok(expected.rows.length > 1 && expected.rows.length <= 5);
+        assert.deepEqual(runSqlOnDb(db, sql), expected, q.id);
+        const perturbed = addRandomTiePerturbation(sql);
+        for (let j = 0; j < 24; j++) assert.deepEqual(runSqlOnDb(db, perturbed), expected, q.id);
+        const wrongLogic = wrongLogicKeys?.[q.id];
+        assert.ok(wrongLogic && wrongLogic !== sql, `${q.id} missing wrongBusinessLogicSqlByQuestionId`);
+        for (const wrong of [sql.replace(/LIMIT 5;$/, 'LIMIT 1;'), sql.replace(/LIMIT 5;$/, 'LIMIT 5 OFFSET 1;'), wrongLogic]) {
+          assert.equal(compareSqlResultSets(runSqlOnDb(db, wrong), expected, { orderSensitive: true }).pass, false, q.id);
+        }
+      }
+      const questionId = set.questions[0].id;
+      mgr.update('gen', { type: 'mark_solved', questionId });
+      const { next } = mgr.update('gen', { type: 'toggle_flag', questionId });
+      assert.equal(Object.keys(next.solvedByQuestion).length, n - 1);
+      assert.equal(Object.keys(next.flaggedByQuestion).length, n - 1);
+    }
+  } finally {
+    db.close();
+  }
 });

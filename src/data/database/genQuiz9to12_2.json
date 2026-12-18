@@ -1,0 +1,1041 @@
+{
+  "id": "database-gen-quiz-9-12-2",
+  "title": "Gen 2 — Tổng hợp CTE, JOIN, Aggregate, Window",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "generated-quiz-9-12",
+  "sourceQuestionCount": 10,
+  "engineDisclaimer": "Queries and Check run against the in-browser SQLite WASM engine + T-SQL transpiler. Use SalesLT.<Table> or <Table>.",
+  "questions": [
+    {
+      "id": "db-gen912-2-q01",
+      "number": 1,
+      "title": "Gen 2 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Nối sản phẩm với danh mục để tìm sản phẩm màu đen có giá niêm yết trên 500, kèm tên danh mục. Trả về ProductID, Name, CategoryName, ListPrice. Sắp xếp theo ListPrice DESC, ProductID, lấy 5 dòng đầu.",
+      "promptVn": "Nối sản phẩm với danh mục để tìm sản phẩm màu đen có giá niêm yết trên 500, kèm tên danh mục. Trả về ProductID, Name, CategoryName, ListPrice. Sắp xếp theo ListPrice DESC, ProductID, lấy 5 dòng đầu.",
+      "promptEn": "Join products to categories for black products priced above 500 and show their category. Return ProductID, Name, CategoryName, ListPrice. Order by ListPrice DESC, ProductID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "Name",
+            "Color",
+            "ListPrice",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "Name",
+            "CategoryName",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              775,
+              "Mountain-100 Black, 38",
+              "Mountain Bikes",
+              3374.99
+            ],
+            [
+              776,
+              "Mountain-100 Black, 42",
+              "Mountain Bikes",
+              3374.99
+            ],
+            [
+              777,
+              "Mountain-100 Black, 44",
+              "Mountain Bikes",
+              3374.99
+            ],
+            [
+              778,
+              "Mountain-100 Black, 48",
+              "Mountain Bikes",
+              3374.99
+            ],
+            [
+              793,
+              "Road-250 Black, 44",
+              "Road Bikes",
+              2443.35
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "Name",
+          "CategoryName",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            775,
+            "Mountain-100 Black, 38",
+            "Mountain Bikes",
+            3374.99
+          ],
+          [
+            776,
+            "Mountain-100 Black, 42",
+            "Mountain Bikes",
+            3374.99
+          ],
+          [
+            777,
+            "Mountain-100 Black, 44",
+            "Mountain Bikes",
+            3374.99
+          ],
+          [
+            778,
+            "Mountain-100 Black, 48",
+            "Mountain Bikes",
+            3374.99
+          ],
+          [
+            793,
+            "Road-250 Black, 44",
+            "Road Bikes",
+            2443.35
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q02",
+      "number": 2,
+      "title": "Gen 2 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE tính giá niêm yết trung bình từng danh mục. Tìm sản phẩm có giá cao hơn mức đó và làm tròn chênh lệch đến 2 chữ số. Trả về ProductID, Name, Excess. Sắp xếp theo Excess DESC, ProductID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE tính giá niêm yết trung bình từng danh mục. Tìm sản phẩm có giá cao hơn mức đó và làm tròn chênh lệch đến 2 chữ số. Trả về ProductID, Name, Excess. Sắp xếp theo Excess DESC, ProductID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE for mean list price by category. Find products above that mean and round the excess to 2 decimals. Return ProductID, Name, Excess. Order by Excess DESC, ProductID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "Name",
+            "ListPrice",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "Name",
+            "Excess"
+          ],
+          "rows": [
+            [
+              749,
+              "Road-150 Red, 62",
+              1980.82
+            ],
+            [
+              750,
+              "Road-150 Red, 44",
+              1980.82
+            ],
+            [
+              751,
+              "Road-150 Red, 48",
+              1980.82
+            ],
+            [
+              752,
+              "Road-150 Red, 52",
+              1980.82
+            ],
+            [
+              753,
+              "Road-150 Red, 56",
+              1980.82
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "Name",
+          "Excess"
+        ],
+        "rows": [
+          [
+            749,
+            "Road-150 Red, 62",
+            1980.82
+          ],
+          [
+            750,
+            "Road-150 Red, 44",
+            1980.82
+          ],
+          [
+            751,
+            "Road-150 Red, 48",
+            1980.82
+          ],
+          [
+            752,
+            "Road-150 Red, 52",
+            1980.82
+          ],
+          [
+            753,
+            "Road-150 Red, 56",
+            1980.82
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q03",
+      "number": 3,
+      "title": "Gen 2 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Với mỗi mẫu có ít nhất 3 sản phẩm, tính số sản phẩm và khoảng giá từ giá thấp nhất đến cao nhất. Trả về ProductModelID, Variants, LowPrice, HighPrice. Sắp xếp theo Variants DESC, ProductModelID, lấy 5 dòng đầu.",
+      "promptVn": "Với mỗi mẫu có ít nhất 3 sản phẩm, tính số sản phẩm và khoảng giá từ giá thấp nhất đến cao nhất. Trả về ProductModelID, Variants, LowPrice, HighPrice. Sắp xếp theo Variants DESC, ProductModelID, lấy 5 dòng đầu.",
+      "promptEn": "For models with at least 3 products, count products and find the lowest and highest list prices. Return ProductModelID, Variants, LowPrice, HighPrice. Order by Variants DESC, ProductModelID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ListPrice",
+            "ProductModelID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductModelID",
+            "Variants",
+            "LowPrice",
+            "HighPrice"
+          ],
+          "rows": [
+            [
+              9,
+              12,
+              337.22,
+              337.22
+            ],
+            [
+              30,
+              12,
+              782.99,
+              782.99
+            ],
+            [
+              6,
+              11,
+              1431.5,
+              1431.5
+            ],
+            [
+              5,
+              10,
+              1349.6,
+              1364.5
+            ],
+            [
+              8,
+              10,
+              249.79,
+              264.05
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductModelID",
+          "Variants",
+          "LowPrice",
+          "HighPrice"
+        ],
+        "rows": [
+          [
+            9,
+            12,
+            337.22,
+            337.22
+          ],
+          [
+            30,
+            12,
+            782.99,
+            782.99
+          ],
+          [
+            6,
+            11,
+            1431.5,
+            1431.5
+          ],
+          [
+            5,
+            10,
+            1349.6,
+            1364.5
+          ],
+          [
+            8,
+            10,
+            249.79,
+            264.05
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q04",
+      "number": 4,
+      "title": "Gen 2 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tự nối bảng danh mục để liệt kê tên danh mục cha và con theo mã danh mục con. Trả về ProductCategoryID, ParentName, ChildName. Sắp xếp theo ProductCategoryID DESC, lấy 5 dòng đầu.",
+      "promptVn": "Tự nối bảng danh mục để liệt kê tên danh mục cha và con theo mã danh mục con. Trả về ProductCategoryID, ParentName, ChildName. Sắp xếp theo ProductCategoryID DESC, lấy 5 dòng đầu.",
+      "promptEn": "Self-join categories to show parent and child names by child ID. Return ProductCategoryID, ParentName, ChildName. Order by ProductCategoryID DESC and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductCategoryID",
+            "ParentProductCategoryID",
+            "Name"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductCategoryID",
+            "ParentName",
+            "ChildName"
+          ],
+          "rows": [
+            [
+              41,
+              "Accessories",
+              "Tires and Tubes"
+            ],
+            [
+              40,
+              "Accessories",
+              "Pumps"
+            ],
+            [
+              39,
+              "Accessories",
+              "Panniers"
+            ],
+            [
+              38,
+              "Accessories",
+              "Locks"
+            ],
+            [
+              37,
+              "Accessories",
+              "Lights"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductCategoryID",
+          "ParentName",
+          "ChildName"
+        ],
+        "rows": [
+          [
+            41,
+            "Accessories",
+            "Tires and Tubes"
+          ],
+          [
+            40,
+            "Accessories",
+            "Pumps"
+          ],
+          [
+            39,
+            "Accessories",
+            "Panniers"
+          ],
+          [
+            38,
+            "Accessories",
+            "Locks"
+          ],
+          [
+            37,
+            "Accessories",
+            "Lights"
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q05",
+      "number": 5,
+      "title": "Gen 2 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Với sản phẩm có màu, dùng DENSE_RANK xếp hạng theo giá vốn giảm dần trong từng màu. Trả về ProductID, Color, StandardCost, CostRank. Sắp xếp theo CostRank, Color, ProductID, lấy 5 dòng đầu.",
+      "promptVn": "Với sản phẩm có màu, dùng DENSE_RANK xếp hạng theo giá vốn giảm dần trong từng màu. Trả về ProductID, Color, StandardCost, CostRank. Sắp xếp theo CostRank, Color, ProductID, lấy 5 dòng đầu.",
+      "promptEn": "For products with a known color, use DENSE_RANK by descending standard cost within each color. Return ProductID, Color, StandardCost, CostRank. Order by CostRank, Color, ProductID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "Color",
+            "StandardCost"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "Color",
+            "StandardCost",
+            "CostRank"
+          ],
+          "rows": [
+            [
+              775,
+              "Black",
+              1898.0944,
+              1
+            ],
+            [
+              776,
+              "Black",
+              1898.0944,
+              1
+            ],
+            [
+              777,
+              "Black",
+              1898.0944,
+              1
+            ],
+            [
+              778,
+              "Black",
+              1898.0944,
+              1
+            ],
+            [
+              966,
+              "Blue",
+              1481.9379,
+              1
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "Color",
+          "StandardCost",
+          "CostRank"
+        ],
+        "rows": [
+          [
+            775,
+            "Black",
+            1898.0944,
+            1
+          ],
+          [
+            776,
+            "Black",
+            1898.0944,
+            1
+          ],
+          [
+            777,
+            "Black",
+            1898.0944,
+            1
+          ],
+          [
+            778,
+            "Black",
+            1898.0944,
+            1
+          ],
+          [
+            966,
+            "Blue",
+            1481.9379,
+            1
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q06",
+      "number": 6,
+      "title": "Gen 2 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE và ROW_NUMBER tìm sản phẩm rẻ thứ hai trong mỗi danh mục, ưu tiên mã nhỏ hơn khi bằng giá. Trả về ProductCategoryID, ProductID, ListPrice. Sắp xếp theo ProductCategoryID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE và ROW_NUMBER tìm sản phẩm rẻ thứ hai trong mỗi danh mục, ưu tiên mã nhỏ hơn khi bằng giá. Trả về ProductCategoryID, ProductID, ListPrice. Sắp xếp theo ProductCategoryID, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE and ROW_NUMBER to find the second cheapest product per category, breaking ties by smaller product ID. Return ProductCategoryID, ProductID, ListPrice. Order by ProductCategoryID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "ListPrice",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductCategoryID",
+            "ProductID",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              5,
+              990,
+              539.99
+            ],
+            [
+              6,
+              997,
+              539.99
+            ],
+            [
+              7,
+              959,
+              742.35
+            ],
+            [
+              8,
+              811,
+              44.54
+            ],
+            [
+              9,
+              995,
+              101.24
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductCategoryID",
+          "ProductID",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            5,
+            990,
+            539.99
+          ],
+          [
+            6,
+            997,
+            539.99
+          ],
+          [
+            7,
+            959,
+            742.35
+          ],
+          [
+            8,
+            811,
+            44.54
+          ],
+          [
+            9,
+            995,
+            101.24
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q07",
+      "number": 7,
+      "title": "Gen 2 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Đếm số màu khác nhau theo tên danh mục, chỉ giữ danh mục có ít nhất hai màu. Trả về CategoryName, Colors. Sắp xếp theo Colors DESC, CategoryName, lấy 5 dòng đầu.",
+      "promptVn": "Đếm số màu khác nhau theo tên danh mục, chỉ giữ danh mục có ít nhất hai màu. Trả về CategoryName, Colors. Sắp xếp theo Colors DESC, CategoryName, lấy 5 dòng đầu.",
+      "promptEn": "Count distinct colors by category name and keep categories with at least two colors. Return CategoryName, Colors. Order by Colors DESC, CategoryName and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "Color",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CategoryName",
+            "Colors"
+          ],
+          "rows": [
+            [
+              "Helmets",
+              3
+            ],
+            [
+              "Road Bikes",
+              3
+            ],
+            [
+              "Road Frames",
+              3
+            ],
+            [
+              "Jerseys",
+              2
+            ],
+            [
+              "Mountain Bikes",
+              2
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CategoryName",
+          "Colors"
+        ],
+        "rows": [
+          [
+            "Helmets",
+            3
+          ],
+          [
+            "Road Bikes",
+            3
+          ],
+          [
+            "Road Frames",
+            3
+          ],
+          [
+            "Jerseys",
+            2
+          ],
+          [
+            "Mountain Bikes",
+            2
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q08",
+      "number": 8,
+      "title": "Gen 2 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Nối sản phẩm với mẫu để tìm các sản phẩm chưa có thông tin màu và có giá dưới 100. Trả về ProductID, ModelName, ListPrice. Sắp xếp theo ListPrice DESC, ProductID, lấy 5 dòng đầu.",
+      "promptVn": "Nối sản phẩm với mẫu để tìm các sản phẩm chưa có thông tin màu và có giá dưới 100. Trả về ProductID, ModelName, ListPrice. Sắp xếp theo ListPrice DESC, ProductID, lấy 5 dòng đầu.",
+      "promptEn": "Join products to their models for products with missing color and list price below 100. Return ProductID, ModelName, ListPrice. Order by ListPrice DESC, ProductID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductModel"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "Name",
+            "Color",
+            "ListPrice",
+            "ProductModelID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "ModelName",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              947,
+              "HL Touring Handlebars",
+              91.57
+            ],
+            [
+              809,
+              "ML Mountain Handlebars",
+              61.92
+            ],
+            [
+              812,
+              "ML Road Handlebars",
+              61.92
+            ],
+            [
+              994,
+              "LL Bottom Bracket",
+              53.99
+            ],
+            [
+              910,
+              "HL Mountain Seat/Saddle 2",
+              52.64
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "ModelName",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            947,
+            "HL Touring Handlebars",
+            91.57
+          ],
+          [
+            809,
+            "ML Mountain Handlebars",
+            61.92
+          ],
+          [
+            812,
+            "ML Road Handlebars",
+            61.92
+          ],
+          [
+            994,
+            "LL Bottom Bracket",
+            53.99
+          ],
+          [
+            910,
+            "HL Mountain Seat/Saddle 2",
+            52.64
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q09",
+      "number": 9,
+      "title": "Gen 2 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng hàm cửa sổ để tính mức giảm giá cần thiết để mỗi sản phẩm bằng giá thấp nhất cùng mẫu, làm tròn 2 chữ số và bỏ mẫu trống. Trả về ProductID, ProductModelID, PriceGap. Sắp xếp theo PriceGap DESC, ProductID, lấy 5 dòng đầu.",
+      "promptVn": "Dùng hàm cửa sổ để tính mức giảm giá cần thiết để mỗi sản phẩm bằng giá thấp nhất cùng mẫu, làm tròn 2 chữ số và bỏ mẫu trống. Trả về ProductID, ProductModelID, PriceGap. Sắp xếp theo PriceGap DESC, ProductID, lấy 5 dòng đầu.",
+      "promptEn": "Use a window function to find how far each product is above its model minimum price, rounded to 2 decimals. Exclude missing models. Return ProductID, ProductModelID, PriceGap. Order by PriceGap DESC, ProductID and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductID",
+            "ListPrice",
+            "ProductModelID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "ProductID",
+            "ProductModelID",
+            "PriceGap"
+          ],
+          "rows": [
+            [
+              771,
+              19,
+              25.0
+            ],
+            [
+              772,
+              19,
+              25.0
+            ],
+            [
+              773,
+              19,
+              25.0
+            ],
+            [
+              774,
+              19,
+              25.0
+            ],
+            [
+              779,
+              20,
+              25.0
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductID",
+          "ProductModelID",
+          "PriceGap"
+        ],
+        "rows": [
+          [
+            771,
+            19,
+            25.0
+          ],
+          [
+            772,
+            19,
+            25.0
+          ],
+          [
+            773,
+            19,
+            25.0
+          ],
+          [
+            774,
+            19,
+            25.0
+          ],
+          [
+            779,
+            20,
+            25.0
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    },
+    {
+      "id": "db-gen912-2-q10",
+      "number": 10,
+      "title": "Gen 2 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Dùng CTE tính số sản phẩm có trọng lượng trong mỗi danh mục rồi nối để lấy tên danh mục. Trả về CategoryName, WeightCount. Sắp xếp theo WeightCount DESC, CategoryName, lấy 5 dòng đầu.",
+      "promptVn": "Dùng CTE tính số sản phẩm có trọng lượng trong mỗi danh mục rồi nối để lấy tên danh mục. Trả về CategoryName, WeightCount. Sắp xếp theo WeightCount DESC, CategoryName, lấy 5 dòng đầu.",
+      "promptEn": "Use a CTE to count products with a recorded weight per category, then join to get category names. Return CategoryName, WeightCount. Order by WeightCount DESC, CategoryName and take the first 5 rows.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Product",
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "Weight",
+            "ProductCategoryID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 1",
+          "columns": [
+            "CategoryName",
+            "WeightCount"
+          ],
+          "rows": [
+            [
+              "Road Bikes",
+              43
+            ],
+            [
+              "Road Frames",
+              33
+            ],
+            [
+              "Mountain Bikes",
+              32
+            ],
+            [
+              "Mountain Frames",
+              28
+            ],
+            [
+              "Touring Bikes",
+              22
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CategoryName",
+          "WeightCount"
+        ],
+        "rows": [
+          [
+            "Road Bikes",
+            43
+          ],
+          [
+            "Road Frames",
+            33
+          ],
+          [
+            "Mountain Bikes",
+            32
+          ],
+          [
+            "Mountain Frames",
+            28
+          ],
+          [
+            "Touring Bikes",
+            22
+          ]
+        ]
+      },
+      "source": "generated-quiz-9-12"
+    }
+  ]
+}
