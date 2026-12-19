@@ -75,7 +75,11 @@ async function resolveWorkerContext({ workerUrl = '', getIdToken = null } = {}) 
 }
 
 const OPENING_GREETING = /^(?:xin chào|chào|hi|hello)(?: (?:bạn|zero))?[.!?,\s]*$/iu;
-const LONG_REQUEST = /chi tiết|từng bước|giải thích kỹ|\b(?:debug|in detail|detailed|step by step|fix my code)\b|sửa lỗi/iu;
+const LONG_REQUEST = /chi tiết|từng bước|giải thích k[ỹĩ]|sửa|gỡ lỗi|chẩn đoán|\b(?:debug(?:ging)?|fix(?:ing)?|in detail|detailed|step[ -]by[ -]step)\b/iu;
+const COMPARISON = /so sánh|phân biệt|khác nhau|khác gì|khác biệt|\b(?:compare|comparison|versus|vs|differences?)\b/iu;
+const EXAMPLE = /ví dụ|minh họa|viết (?:mã|code|sql|truy vấn)|\b(?:examples?|sample|snippet|code)\b/iu;
+const ENUMERATION = /liệt kê|danh sách|\blist\b/iu;
+const SHORT_REQUEST = /là gì|khái niệm|định nghĩa|nghĩa là|ở đâu|khi nào|để làm gì|tại sao|vì sao|sao lại|thế nào|còn .*thì sao|\b(?:what is|what are|where|why|when|define)\b/iu;
 const ZERO_INTRO = /^\s*(?:(?:xin )?chào bạn[!,.\s]+)?(?:mình|tôi) là (?:\*\*)?Zero(?:\*\*)?[.!]+\s*/iu;
 
 export async function callAiViaWorker({
@@ -96,19 +100,29 @@ export async function callAiViaWorker({
   }
 
   // Explain/Debug/Fix can send a single intent even in an ongoing conversation.
-  const detailed = isDebug || LONG_REQUEST.test(userMessage);
-  const mayGreet = !detailed && chatHistory.length <= 1 && OPENING_GREETING.test(userMessage.trim());
+  const request = userMessage.trim().normalize('NFC');
+  const detailed = isDebug || LONG_REQUEST.test(request);
+  const greeting = OPENING_GREETING.test(request);
+  // Prefer a larger budget for mixed requests and use 800 for unknown intent.
+  const comparison = COMPARISON.test(request);
+  const example = EXAMPLE.test(request);
+  const medium = comparison || example || ENUMERATION.test(request);
+  const short = !medium && (greeting || SHORT_REQUEST.test(request));
+  const mayGreet = !detailed && chatHistory.length <= 1 && greeting;
   const replyStyle = mayGreet
     ? 'You may greet the student briefly. Say only "Chào bạn, mình là Zero."'
     : 'Do not greet or introduce yourself. Start with the answer, even if earlier replies included greetings.';
   const lengthRule = detailed
     ? 'Give the requested detail. For debugging, use 1–3 short sentences for the diagnosis and preserve all required sections and complete code blocks.'
-    : 'Use one paragraph of 1–3 short sentences total. For a definition or follow-up, give just the answer, no examples or list. Only for an actual enumeration, use a list of at most 5 lines without intro or recap.';
-  const prompt = `${systemPrompt}
+    : 'Use one paragraph of 1–3 short sentences total. For a definition or follow-up, give just the answer. Include a concise code example only when requested. Only for an actual enumeration, use a list of at most 5 lines without intro or recap.';
+  let prompt = `${systemPrompt}
 REPLY FORMAT (Vietnamese):
 ${replyStyle}
 ${lengthRule}
 Never end with a question or offer more help. Stop after the answer.`;
+  if (comparison && !example && !detailed) {
+    prompt += '\nChỉ so sánh bằng lời trong 1–3 câu. Không thêm ví dụ, bảng hoặc khối mã.';
+  }
 
   const trimmedHistory = trimChatHistory(chatHistory, {
     maxTurns: maxHistoryTurns,
@@ -118,7 +132,7 @@ Never end with a question or offer more help. Stop after the answer.`;
   const execute = async () => {
     const { root, getIdToken: resolveToken } = await resolveWorkerContext({ workerUrl, getIdToken });
     const body = buildOpenAIRequestBody('auto', prompt, trimmedHistory, userMessage);
-    if (!detailed) body.max_tokens = 200;
+    if (!detailed) body.max_tokens = short ? 300 : 800;
     body.stream = false;
 
     const sendOnce = async (forceRefresh) => {

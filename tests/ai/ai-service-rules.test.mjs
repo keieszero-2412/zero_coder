@@ -598,11 +598,22 @@ test('AI greets only in response to an opening greeting and keeps follow-ups dir
   assert.equal((await ask('Fix my code', [], code)).text, code);
 });
 
-test('Worker requests cap ordinary replies but keep full debug and detailed answers', async () => {
+test('Worker requests use 300/800/1500 tokens for the current turn, preferring the higher applicable tier', async () => {
   for (const [userMessage, isDebug, expected] of [
-    ['Hàm tổng hợp là gì?', false, 200],
-    ['Liệt kê các hàm tổng hợp', false, 200],
-    ['Sao lại thế?', false, 200],
+    ['chào', false, 300],
+    ['Hàm tổng hợp trong SQL là gì?', false, 300],
+    ['Nó thường nằm ở đâu trong câu truy vấn?', false, 300],
+    ['Sao lại thế?', false, 300],
+    ['Liệt kê các hàm tổng hợp', false, 800],
+    ['So sánh WHERE và HAVING', false, 800],
+    ['So sánh WHERE và HAVING kèm ví dụ', false, 800],
+    ['Sự khác nhau giữa hai hàm là gì?', false, 800],
+    ['Cho mình ví dụ code về nó', false, 800],
+    ['Give an example of this', false, 800],
+    ['Tối ưu truy vấn này', false, 800],
+    ['Fix', false, 1500],
+    ['So sánh chi tiết WHERE và HAVING', false, 1500],
+    ['Sửa giúp mình đoạn code này', false, 1500],
     ['Hãy kiểm tra truy vấn này', true, 1500],
     ['Debug SQL', false, 1500],
     ['Giải thích CHI TIẾT hơn', false, 1500],
@@ -624,6 +635,9 @@ test('Worker requests cap ordinary replies but keep full debug and detailed answ
     assert.equal(body.max_tokens, expected, userMessage);
     const prompt = body.messages[0].content;
     assert.match(prompt, /Never end with a question/);
-    assert.equal(prompt.includes('at most 5 lines'), expected === 200);
+    assert.equal(prompt.includes('at most 5 lines'), expected !== 1500);
+    if (userMessage.startsWith('So sánh')) {
+      assert.equal(prompt.includes('Chỉ so sánh bằng lời'), userMessage === 'So sánh WHERE và HAVING');
+    }
   }
 });
