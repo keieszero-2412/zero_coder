@@ -736,6 +736,67 @@ async function main() {
       await page.waitForTimeout(200);
     };
 
+    const quizPanel = page.getByTestId('db-test-ai-panel');
+    const quizMessages = quizPanel.locator('.learning-ai-chat-messages');
+    const openQuiz = async (n) => {
+      await page.getByTestId(`db-test-item-db-quiz${n}-q01`).click();
+      await page.getByTestId('db-test-ai-btn').click();
+      await quizPanel.getByText(`Quiz ${n} · Q1`, { exact: false }).first().waitFor();
+    };
+    const allQuestions = () => page.getByTestId('db-test-back-btn').click();
+    await allQuestions();
+    await openQuiz(9);
+    await sendAiChatAndWait('ProductsOver100');
+    await allQuestions();
+    await openQuiz(11);
+    assert.equal(await quizMessages.locator('.ai-chat-bubble').count(), 0);
+    await page.goto(`${BASE_URL}/?course=database&term=final&tool=tests`);
+    await openQuiz(11);
+    assert.equal(await quizMessages.locator('.ai-chat-bubble').count(), 0);
+    await allQuestions();
+    await openQuiz(9);
+    assert.match(await quizMessages.innerText(), /ProductsOver100/);
+    await page.getByTestId('db-test-next-btn').click();
+    await quizPanel.getByText('Quiz 9 · Q2', { exact: false }).first().waitFor();
+    assert.equal(await quizMessages.locator('.ai-chat-bubble').count(), 0);
+    await page.getByTestId('db-test-prev-btn').click();
+    await quizMessages.getByText('ProductsOver100').waitFor();
+    await page.reload();
+    await openQuiz(9);
+    assert.match(await quizMessages.innerText(), /ProductsOver100/);
+    console.log('[AI-E2E] Quiz navigation, direct list URL and reload passed');
+    await allQuestions();
+
+    // Legacy rows without IDs get identical fallback IDs for equal-length messages.
+    await page.evaluate((uid) => {
+      for (const [n, q, content] of [[11, 1, 'old-one'], [11, 2, 'old-two'], [12, 1, 'old-12']]) {
+        localStorage.setItem(`zerocoder_sql_mock_ai_chat_${uid}_database-quiz-${n} · db-quiz${n}-q0${q}`,
+          JSON.stringify([{ role: 'user', content }]));
+      }
+    }, USER_BLUE.uid);
+    await openQuiz(12);
+    assert.match(await quizMessages.innerText(), /old-12/);
+    await allQuestions();
+    await openQuiz(11);
+    await quizMessages.getByText('old-one').waitFor();
+    const staleRender = await quizPanel.evaluateHandle((panel) => {
+      const result = { stale: false };
+      const observer = new MutationObserver(() => {
+        if (panel.textContent.includes('Quiz 11 · Q2')) {
+          result.stale = panel.textContent.includes('old-one');
+          observer.disconnect();
+        }
+      });
+      observer.observe(panel, { childList: true, characterData: true, subtree: true });
+      return result;
+    });
+    await page.getByTestId('db-test-next-btn').click();
+    await quizMessages.getByText('old-two').waitFor();
+    assert.equal(await staleRender.evaluate((result) => result.stale), false, 'Q2 must never render Q1 text');
+    await allQuestions();
+    await page.getByTestId('db-test-item-db-mock1-q01').click();
+    await page.getByTestId('db-test-ai-btn').click();
+
     const mockKeysBefore = await getAiStorageKeys();
     assert.ok(mockKeysBefore.some((k) => k.endsWith('_MockTest1 · Q1')), `BL-06: Mock Test 1 Q1 must keep legacy key MockTest1 · Q1 (got ${JSON.stringify(mockKeysBefore)})`);
     assert.ok(

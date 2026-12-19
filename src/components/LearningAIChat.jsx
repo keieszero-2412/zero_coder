@@ -708,7 +708,7 @@ export function LearningAIChat({
 
             {messages.map((msg, index) => (
               <MessageBubble
-                key={msg.id || index}
+                key={`${currentSessionKey}:${msg.id || index}`}
                 msg={msg}
                 onAnimationDone={handleAnimationDone}
                 onStageCode={onProposeFix ? handleStageSqlBlock : null}
