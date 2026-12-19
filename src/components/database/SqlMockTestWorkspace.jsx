@@ -36,6 +36,7 @@ import { compareSqlResultSequence, compareSqlResultSets } from '../../utils/sql/
 import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
 import { loadDatabaseTestAnswer } from '../../utils/sql/databaseAnswerLoaders';
 import { computeLineDiff } from '../../utils/aiCodeStaging';
+import { lectureParts } from '../../utils/sql/lectureHighlights.js';
 import { getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels.js';
 
 const normalizeSqlNewlines = (val) => String(val ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -43,6 +44,14 @@ const normalizeSqlNewlines = (val) => String(val ?? '').replace(/\r\n/g, '\n').r
 const DatabaseCheatsheetViewLazy = lazy(() =>
   import('./DatabaseCheatsheetView').then((m) => ({ default: m.DatabaseCheatsheetView }))
 );
+
+function LecturePrompt({ question, language }) {
+  return lectureParts(question.id, language, question[language]).map(({ text, code, bold }, index) => {
+    const table = /^(SalesLT\.|Fact|Dim)/.test(text);
+    const content = code ? <code key={index} className={table ? 'zc-db-table-name' : undefined}>{text}</code> : text;
+    return bold ? <strong key={index}>{content}</strong> : content;
+  });
+}
 
 export function SqlMockTestWorkspace({
   exam,
@@ -675,12 +684,12 @@ export function SqlMockTestWorkspace({
             <div className="problem-description-content zc-db-problem-body">
               {question.promptVn && (
                 <p className="zc-db-prompt-para" data-testid="db-test-prompt-vn" style={{ whiteSpace: 'pre-line' }}>
-                  <strong className="zc-db-lang-tag">[VN]</strong> {question.promptVn}
+                  <strong className="zc-db-lang-tag">[VN]</strong> <LecturePrompt question={question} language="promptVn" />
                 </p>
               )}
               {question.promptEn && (
                 <p className="zc-db-prompt-para" data-testid="db-test-prompt-en" style={{ whiteSpace: 'pre-line' }}>
-                  <strong className="zc-db-lang-tag">[EN]</strong> {question.promptEn}
+                  <strong className="zc-db-lang-tag">[EN]</strong> <LecturePrompt question={question} language="promptEn" />
                 </p>
               )}
               {question.hasDiscussion && (

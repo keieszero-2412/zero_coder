@@ -1,5 +1,14 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — Điều hướng và highlight Lecture 10–12 — PASS Local/Emulator (2026-12-19)
+
+- Sau nghiệm thu, owner duyệt commit cục bộ riêng UI Final Tests. Không push hoặc deploy. GitNexus `detect-changes --scope all` vẫn bị chặn do thiếu libssl. Đã kiểm tra diff và chạy lại 2/2 test hiển thị.
+
+- Baseline `main@8db0954`. Owner duyệt 11 tên, 6 nút cuộn cho 18 bộ/212 câu và highlight 33 câu song ngữ. Giữ helper nhãn AI, Mid-term, dữ liệu, ID, tiến độ và grader. Chỉ nhấn khóa phá hòa, không nhấn chiều tăng mặc định.
+- `gitnexus analyze --index-only` và impact upstream bị chặn bởi `libssl.3.dylib` (index bf47a6e). Theo chỉ đạo owner, đã kiểm caller từ Dashboard qua DatabaseTestsView đến SqlMockTestWorkspace và helper nhãn.
+- SQL/AI 137/137, SQL Playground E2E và AI Panel E2E PASS. Kiểm tra 66 đoạn nguyên văn ở tầng tách highlight, Chrome kiểm mẫu Lecture 12 câu 2. Điều hướng bằng Enter sai lệch tối đa 0,5 px. Kiểm tra 6 theme, chiều rộng 360–1440 px. Năm benchmark mobile 390 × 844 CPU 4× có thời gian Check tối đa 683 ms, tác vụ chính tối đa 161 ms.
+- Sandbox chặn localhost, chạy lại thành công ngoài sandbox bằng emulator. Lint 0 lỗi, 230 cảnh báo. EnvGuard từ chối biến emulator và môi trường trống, build local với VITE_APP_ENV=production đạt, còn cảnh báo chunk trên 500 kB. Không commit, push hoặc deploy. Ảnh và báo cáo tại `/Users/zero/Desktop/PROJECT/zc-evidence/2026-12-19-final-tests-ui/`.
+
 ## Database Final — Lecture 12, lọc, tổng hợp và xếp hạng — `PASS` Local/Emulator (2026-12-19)
 
 - Đã bật Check cho 12 câu, gồm sáu câu trên AdventureWorks LT và sáu câu trên DW2019. Final có 212 câu trong 18 nhóm. Ba Lecture thêm 33 câu từ 40 mục gốc theo [bảng đối chiếu](reports/lecture-10-12-exercise-mapping.md). SHA-256 của ZIP Lecture 12 là `5758f0b9f3c35a2966458a79a1cf427b59191fe24fb0ff80d8be8188b1eba4b4`.

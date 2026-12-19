@@ -44,3 +44,38 @@ export function getShortDatabaseSetLabel(setId, fallbackTitle = '') {
   }
   return stripped;
 }
+
+// Final list only. Workspace AI context and Mid-term retain their short labels.
+const finalLabels = {
+  'database-mock-test-1': 'Mock Test 1',
+  'database-quiz-5': 'Quiz 5 — Basic SELECT',
+  'database-quiz-9': 'Quiz 9 — CTE',
+  'database-quiz-10': 'Quiz 10 — JOIN',
+  'database-quiz-11': 'Quiz 11 — Aggregate Functions',
+  'database-quiz-12': 'Quiz 12 — Window Functions',
+  'database-exercise-1': 'Exercise 1 — Basic SELECT',
+  'database-lecture-10-exercises': 'Exercise Lecture 10',
+  'database-lecture-11-exercises': 'Exercise Lecture 11 — JOIN',
+  'database-lecture-12-exercises': 'Exercise Lecture 12',
+};
+
+export function finalSetLabel({ id, title }) {
+  return finalLabels[id] ?? getShortDatabaseSetLabel(id, title);
+}
+
+const groupLabels = { mock: 'Mock Test', test: 'Test', quiz: 'Quiz', gen: 'Gen', exercise: 'Exercise' };
+
+export function finalGroupId(setId) {
+  const family = setId.split('-')[1];
+  return family === 'lecture' ? 'exercise' : family;
+}
+
+export function finalGroups(sets) {
+  const groups = new Map();
+  for (const set of sets) {
+    const id = finalGroupId(set.id);
+    if (!groups.has(id)) groups.set(id, { id, label: groupLabels[id], firstId: set.id, count: 0 });
+    groups.get(id).count += set.items.length;
+  }
+  return [...groups.values()];
+}

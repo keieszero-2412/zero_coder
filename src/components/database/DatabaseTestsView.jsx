@@ -8,7 +8,7 @@ import {
   createSqlMockTestStorage,
   emptyMockTestState,
 } from '../../utils/sql/sqlMockTestStore';
-import { getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels';
+import { finalGroupId, finalGroups, finalSetLabel, getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels';
 import { isGradedMidtermQuestion } from '../../utils/sql/midtermQuizGrader';
 import { DatabaseChunkErrorBoundary } from './DatabaseChunkErrorBoundary';
 import '../../styles/sql-playground.css';
@@ -190,13 +190,14 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
     const qLower = searchQuery.trim().toLowerCase();
     return categories
       .map((cat) => {
+        const matchesSet = term === 'final' && finalSetLabel(cat).toLowerCase().includes(qLower);
         const items = cat.questions.filter((item) => {
           const isSolved = Boolean(persisted.solvedByQuestion[item.id]);
           const isFlagged = Boolean(persisted.flaggedByQuestion[item.id]);
           if (statusFilter === 'solved' && !isSolved) return false;
           if (statusFilter === 'unsolved' && (isSolved || item.status === 'inactive' || item.mode === 'practice')) return false;
           if (statusFilter === 'flagged' && !isFlagged) return false;
-          if (!qLower) return true;
+          if (!qLower || matchesSet) return true;
           return (
             (item.title || '').toLowerCase().includes(qLower) ||
             (item.summary || '').toLowerCase().includes(qLower) ||
@@ -208,7 +209,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         return { ...cat, items };
       })
       .filter((cat) => cat.items.length > 0);
-  }, [categories, searchQuery, statusFilter, persisted.solvedByQuestion, persisted.flaggedByQuestion]);
+  }, [term, categories, searchQuery, statusFilter, persisted.solvedByQuestion, persisted.flaggedByQuestion]);
 
   const filteredMidtermQuizzes = useMemo(() => {
     if (term !== 'mid') return [];
@@ -332,7 +333,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
       if (isProgrammaticScrollRef.current) return;
       const { scrollRect, sectionStickyTop } = getStickyMetrics();
       const activationLine = scrollRect.top + sectionStickyTop + 16;
-      let currentCat = sections[0].getAttribute('data-category-id') || 'all';
+      let currentCat = 'all';
 
       for (const sec of sections) {
         const rect = sec.getBoundingClientRect();
@@ -600,7 +601,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={term === 'mid' ? 'Search Mid-term quizzes...' : 'Search Mock Test 1, Quiz 5 & Exercises...'}
+              placeholder={term === 'mid' ? 'Search Mid-term quizzes...' : 'Search questions, topics or test sets...'}
               className="zc-cs-search-input"
               aria-label="Filter Database Test questions"
               data-testid="db-tests-search-input"
@@ -747,21 +748,20 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                 </span>
               </button>
 
-              {filteredCategories.map((cat) => {
-                const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
-                const isActive = effectiveSelectedCategory === cat.id;
+              {finalGroups(filteredCategories).map((group) => {
+                const isActive = finalGroupId(effectiveSelectedCategory) === group.id;
                 return (
                   <button
-                    key={cat.id}
+                    key={group.id}
                     type="button"
-                    data-category={cat.id}
-                    data-testid={`db-cat-pill-${cat.id}`}
+                    data-category={group.id}
+                    data-testid={`db-cat-pill-${group.id}`}
                     aria-current={isActive ? 'true' : undefined}
                     className={`category-nav-btn ${isActive ? 'active' : ''}`}
-                    onClick={() => scrollToListTarget(document.getElementById(`db-cat-section-${cat.id}`), cat.id)}
+                    onClick={() => scrollToListTarget(document.getElementById(`db-cat-section-${group.firstId}`), group.firstId)}
                   >
-                    <span className="category-nav-label">{shortLabel}</span>
-                    <span className="category-nav-count">({cat.items.length})</span>
+                    <span className="category-nav-label">{group.label}</span>
+                    <span className="category-nav-count">({group.count})</span>
                   </button>
                 );
               })}
@@ -772,7 +772,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
             <div className="zc-empty-state glass-panel">No matching questions found.</div>
           ) : (
             filteredCategories.map((cat) => {
-              const shortLabel = getShortDatabaseSetLabel(cat.id, cat.title);
+              const shortLabel = finalSetLabel(cat);
               return (
               <div
                 key={cat.id}

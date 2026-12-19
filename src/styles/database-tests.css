@@ -1412,3 +1412,18 @@ body.theme-amber .zc-db-tests-view {
   font-size: 0.875rem;
   font-weight: 600;
 }
+.zc-db-prompt-para code {
+  font-size: 0.96em;
+  font-weight: inherit;
+  color: inherit;
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  padding: 0.06em 0.22em;
+  border-radius: 0.28em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.zc-db-prompt-para code.zc-db-table-name {
+  color: color-mix(in srgb, var(--accent-primary) 55%, var(--text-primary));
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+}

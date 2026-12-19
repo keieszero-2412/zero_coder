@@ -1043,9 +1043,21 @@ async function main() {
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.deepEqual(
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
-      ['All', 'Mock test 1', 'Test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1', 'Exercise 2', 'Exercise 3', 'Lecture 10', 'Lecture 11', 'Lecture 12']
+      ['All', 'Mock Test', 'Test', 'Quiz', 'Gen', 'Exercise']
     );
-    for (const width of [1440, 375]) {
+    const dbNav = page.getByTestId('db-tests-category-nav');
+    assert.deepEqual(await dbNav.locator('.category-nav-count').allTextContents(),
+      ['(212)', '(15)', '(10)', '(55)', '(50)', '(82)']);
+    const search = page.getByLabel('Filter Database Test questions');
+    await search.fill('Window Functions');
+    await page.locator('#db-cat-section-database-quiz-12').waitFor();
+    assert.equal(await page.locator('#db-cat-section-database-quiz-12 [data-testid^="db-test-item-"]').count(), 15);
+    await search.fill('Exercise Lecture 11');
+    await page.getByTestId('db-cat-pill-exercise').press('Enter');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 10);
+    await search.fill('');
+    await page.locator('#db-cat-section-database-mock-test-1').waitFor();
+    for (const width of [1440, 375, 360, 390, 768, 1024]) {
       await page.setViewportSize({ width, height: 812 });
       const layouts = await page.locator('[id^="db-cat-section-"]').evaluateAll(sections =>
         sections.map(section => {
@@ -1056,8 +1068,8 @@ async function main() {
       );
       assert.equal(layouts.length, 18);
       for (const layout of layouts) {
-        assert.equal(layout.sideBySide, width === 1440, layout.id + ' at ' + width);
-        assert.equal(layout.columns, width === 1440 ? 2 : 1);
+        assert.equal(layout.sideBySide, width >= 1024, layout.id + ' at ' + width);
+        assert.equal(layout.columns, width >= 1024 ? 2 : 1);
       }
     }
     for (const genNum of ['04', '05', '08', '09', '10']) {
@@ -1073,16 +1085,16 @@ async function main() {
         `D8: Quiz 12 q${qn} must display Bonus badge`
       );
     }
-    assert.equal(await page.locator('[data-testid="db-cat-pill-database-mock-test-1"] .category-nav-label').innerText(), 'Mock test 1');
-    assert.equal(await page.locator('[data-testid="db-cat-pill-database-quiz-5"] .category-nav-label').innerText(), 'Quiz 5');
-    assert.equal(await page.locator('[data-testid="db-cat-pill-database-exercise-1"] .category-nav-label').innerText(), 'Exercise 1');
+    assert.equal(await page.locator('#db-cat-section-database-mock-test-1 h2').innerText(), 'Mock Test 1');
+    assert.equal(await page.locator('#db-cat-section-database-quiz-5 h2').innerText(), 'Quiz 5 — Basic SELECT');
+    assert.equal(await page.locator('#db-cat-section-database-exercise-1 h2').innerText(), 'Exercise 1 — Basic SELECT');
     const phaseEScreenshotDir = process.env.PHASE_E_SCREENSHOT_DIR || '';
     if (phaseEScreenshotDir) {
       mkdirSync(phaseEScreenshotDir, { recursive: true });
     }
     const navMatrix = [
-      ...themes.map((t) => ({ theme: t, name: 'desktop-1280', width: 1280, height: 800, pillId: 'database-exercise-2' })),
-      ...themes.map((t) => ({ theme: t, name: 'mobile-375', width: 375, height: 812, pillId: 'database-gen-quiz-9-12-5' })),
+      ...themes.map((t) => ({ theme: t, name: 'desktop-1280', width: 1280, height: 800, pillId: 'exercise', target: 'database-exercise-1' })),
+      ...themes.map((t) => ({ theme: t, name: 'mobile-375', width: 375, height: 812, pillId: 'gen', target: 'database-gen-quiz-9-12' })),
     ];
     for (const combo of navMatrix) {
       await page.setViewportSize({ width: combo.width, height: combo.height });
@@ -1112,10 +1124,10 @@ async function main() {
         };
         requestAnimationFrame(tick);
       }));
-      const navAudit = await page.evaluate((targetPillId) => {
+      const navAudit = await page.evaluate(({ pillId: targetPillId, target }) => {
         const header = document.querySelector('.zc-command-header, header.global-header, .global-header');
         const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
-        const secHeading = document.querySelector(`#db-cat-section-${targetPillId} .category-sticky-heading`);
+        const secHeading = document.querySelector(`#db-cat-section-${target} .category-sticky-heading`);
         const hRect = header.getBoundingClientRect();
         const nRect = nav.getBoundingClientRect();
         const sRect = secHeading.getBoundingClientRect();
@@ -1127,8 +1139,8 @@ async function main() {
           pageOverflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
           isPillActive: document.querySelector(`[data-testid="db-cat-pill-${targetPillId}"]`).classList.contains('active'),
         };
-      }, combo.pillId);
-      assert.equal(navAudit.pageOverflowX, false, `[${combo.theme}/${combo.name}] 10-group nav page must not overflow horizontally`);
+      }, combo);
+      assert.equal(navAudit.pageOverflowX, false, `[${combo.theme}/${combo.name}] Grouped nav page must not overflow horizontally`);
       assert.ok(navAudit.gap <= 2, `[${combo.theme}/${combo.name}] Final pill bar sticky gap (${navAudit.gap}) must be <= 2px`);
       assert.ok(navAudit.bg !== 'transparent' && navAudit.bg !== 'rgba(0, 0, 0, 0)', `[${combo.theme}/${combo.name}] Pill bar bg must be opaque`);
       assert.ok(
@@ -1679,7 +1691,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
 
     // Lecture 10 uses a separate catalog and the same full-result grading path.
     await page.getByTestId('db-test-back-btn').click();
-    await page.getByTestId('db-cat-pill-database-lecture-10-exercises').click();
+    await page.getByTestId('db-cat-pill-exercise').click();
     await openPilotQuestion('db-lec10-q05');
     assert.match(await page.getByTestId('db-test-prompt-en').innerText(), /NULL.*round up.*ProductKey/s);
     await setPilotSql(LECTURE_10_EXERCISE_ANSWERS['db-lec10-q05']);
@@ -1704,7 +1716,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
 
     // Lecture 11 grades the outer join and the approved Promotion variant.
     await page.getByTestId('db-test-back-btn').click();
-    await page.getByTestId('db-cat-pill-database-lecture-11-exercises').click();
+    await page.getByTestId('db-cat-pill-exercise').click();
     await openPilotQuestion('db-lec11-q03');
     const customersWithOrders = LECTURE_11_EXERCISE_ANSWERS['db-lec11-q03'];
     await setPilotSql(customersWithOrders.replace('LEFT JOIN', 'INNER JOIN'));
@@ -1742,8 +1754,14 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
 
     // Lecture 12 checks percent selection on LT and ranked results on DW2019.
     await page.getByTestId('db-test-back-btn').click();
-    await page.getByTestId('db-cat-pill-database-lecture-12-exercises').click();
+    await page.getByTestId('db-cat-pill-exercise').click();
     await openPilotQuestion('db-lec12-q02');
+    for (const lang of ['vn', 'en']) {
+      const prompt = page.getByTestId('db-test-prompt-' + lang);
+      assert.equal(await prompt.locator('strong code').textContent(), 'ProductID');
+      assert.equal(await prompt.locator('strong:not(.zc-db-lang-tag)').count(), 3);
+    }
+    if (phaseEScreenshotDir) await page.screenshot({ path: join(phaseEScreenshotDir, 'lecture12-q02.png') });
     assert.match(await page.getByTestId('db-test-prompt-vn').innerText(), /NULL.*làm tròn lên.*ProductID/s);
     await setPilotSql(LECTURE_12_EXERCISE_ANSWERS['db-lec12-q02']);
     await pilotCheck.click();
