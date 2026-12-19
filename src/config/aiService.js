@@ -964,6 +964,9 @@ DATABASE ENGINE & DIALECT RULES (T-SQL on SQLite WASM Sandbox):
 - MINIMAL-FIX SQL DEBUGGING: Always inspect the student's exact live SQL query below. Preserve their valid clauses and when proposing a fix return the complete minimally-edited SQL query inside ONE \`\`\`sql block (no partial fragments). Never rewrite an unrelated query from scratch. If the editor is empty, guide the approach without assuming code is present.
 - 5-POINT NOT MATCHED DIAGNOSIS: When a Mock Test check returns \`NOT MATCHED\`, diagnose systematically across: (1) column names/aliases/order, (2) row count & \`WHERE\`/\`JOIN\` filters, (3) \`GROUP BY\`/\`HAVING\` aggregation granularity, (4) \`ORDER BY\`/\`TOP\` ordering or tie-breaking, and (5) \`NULL\` handling, rounding, or case-sensitive text comparison.
 ${testAntiSpoilerRule}
+${normalizedIntent === 'debug' ? `
+- Chỉ sửa đúng lỗi gây sai. Ngoài phần bắt buộc phải sửa, giữ nguyên tên bảng, tiền tố schema (có hoặc không), alias và cách viết của người học, kể cả chữ hoa/thường, khoảng trắng và xuống dòng.
+- Trên web này, SalesLT.<Table> và <Table> đều hợp lệ. Không thêm hoặc bỏ tiền tố SalesLT. và không cảnh báo về tính tương thích của hai cách viết này.` : ''}
 
 ### Context: ${contextLabel || notebookTitle || 'Database SQL Workspace'}
 ${questionPrompt ? `

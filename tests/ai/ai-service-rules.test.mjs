@@ -641,3 +641,22 @@ test('Worker requests use 300/800/1500 tokens for the current turn, preferring t
     }
   }
 });
+
+test('SQL Debug preserves valid identifiers, schema qualification, aliases and formatting', () => {
+  for (const mode of ['test', 'learn']) {
+    for (const cellCode of [
+      'SELECT COUNT(*) AS TotalProducts FORM SalesLT.Product;',
+      'select p.ProductID p.Name from Product as p;',
+      'SELECT p.Nmae AS ProductName FROM SalesLT.Product AS p;',
+    ]) {
+      const args = { course: 'database', mode, cellCode };
+      const prompt = buildLearningSystemPrompt({ ...args, intent: 'debug' });
+      assert.ok(prompt.includes(cellCode));
+      assert.match(prompt, /Chỉ sửa đúng lỗi gây sai/);
+      assert.match(prompt, /SalesLT\.<Table> và <Table> đều hợp lệ/);
+      assert.match(prompt, /giữ nguyên tên bảng, tiền tố schema .*alias.*cách viết/i);
+      assert.match(prompt, /không thêm hoặc bỏ .*SalesLT\./i);
+      assert.doesNotMatch(buildLearningSystemPrompt(args), /Chỉ sửa đúng lỗi gây sai/);
+    }
+  }
+});
