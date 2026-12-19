@@ -1,5 +1,12 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — Lecture 11, Promotion + Bikes — `PASS` phạm vi câu mới (2026-12-19)
+
+- Chủ dự án duyệt đổi riêng Task 2 sang Promotion + Bikes. Trên DW2019 gốc đã restore, truy vấn chỉ đọc xác nhận Marketing + Bikes trả 0 dòng, Promotion + Bikes trả 3.515 dòng. Fixture SQLite trả cùng số dòng cho phương án được duyệt. Câu `db-lec11-q06` có ghi chú nguyên nhân thay đổi ngay trong đề, giữ đủ 3.515 dòng và không giới hạn kỳ. Final có 200 câu. ID, đề và lời giải chín câu còn lại được giữ; số câu hiển thị trở lại theo thứ tự nguồn.
+- Hồi quy SQL/AI **133/133**, build đạt. E2E câu mới từ chối truy vấn Marketing, chấm đúng đủ 3.515 dòng và hiển thị 100 dòng xem trước. Chrome 390 × 844 chậm CPU 4× cho **228 / 228 / 370 ms**, tác vụ chính tối đa **111 ms**. Đây là số đo giả lập, chưa kiểm trên điện thoại thật.
+- Lần E2E đầu của đợt chín câu Lecture 11 dừng ở benchmark hồi quy Lecture 10 câu 11 do tác vụ chính 269 ms, vượt ngưỡng 250 ms; chạy lại cùng mã đạt 176 ms. Các lần chạy đợt Promotion ghi 274, 280 và 292 ms ở chính bài cũ. Đây là dao động hiệu năng tái diễn, chưa thấy kết quả chấm sai. Một thử nghiệm giảm cấp phát trong comparator làm phép đo thuần nhanh hơn nhưng không loại được lần vượt ngưỡng trong browser, nên không đưa vào commit. Suite giữ nguyên ngưỡng, chạy hết các kịch bản rồi báo lần vượt. Lần cuối chỉ còn assertion timing Lecture 10 câu 11 (292 ms) thất bại; các kịch bản chức năng và benchmark câu mới đạt.
+- Baseline `aa03076`. Thay đổi chỉ gồm dữ liệu, SQL tải lười, index, kiểm thử và tài liệu của câu bổ sung, cùng việc gom lỗi timing của test E2E để cả suite vẫn chạy hết. Không đổi mã grader, SQLite, manifest hoặc Worker. GitNexus vẫn thiếu `libssl.3.dylib`; kiểm delta thủ công. Commit riêng trước Lecture 12, không push hoặc deploy.
+
 ## Database Final — Lecture 11, 9 câu đã duyệt — `PASS` Local/Emulator (2026-12-19)
 
 - Đã đối chứng Task 2 của `Ex02_Req_Join Practices and Subqueries.sql` trên `AdventureWorksDW2019` gốc, SQL Server `17.0.5075.4` tại `127.0.0.1:1433`. Dùng `zc_readonly` và chỉ chạy SELECT trên database chủ dự án đã restore. Ghép FactInternetSales và FactInternetSalesReason bằng cả số đơn lẫn số dòng, nối DimSalesReason, DimProduct, DimProductSubcategory và DimProductCategory. Điều kiện `SalesReasonReasonType = 'Marketing'` và `EnglishProductSubcategoryName LIKE '%Bikes%'` trả **0 dòng JOIN, 0 dòng đơn phân biệt**. Task này giữ đề gốc và chưa được phát hành hoặc thêm đáp án. Kết quả cũng được ghi ở [bảng đối chiếu](reports/lecture-10-12-exercise-mapping.md).

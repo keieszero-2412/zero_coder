@@ -1036,7 +1036,7 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 199, 'Final Term must render 190 existing items and 9 Lecture 11 exercises');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 200, 'Final Term must render 190 existing items and 10 Lecture 11 exercises');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
@@ -1146,7 +1146,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 199, 'Clicking All pill must keep all 199 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 200, 'Clicking All pill must keep all 200 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1530,7 +1530,7 @@ async function main() {
     // Exercise 1 pilot: a single Check grades both SQL parts, and Run remains exploratory.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
-    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 199 Solved/);
+    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 200 Solved/);
     const openPilotQuestion = async (id) => {
       await page.click(`[data-testid="db-test-item-${id}"]`);
       await page.waitForSelector('[data-testid="db-test-check-btn"]:enabled', { timeout: 45000 });
@@ -1614,6 +1614,7 @@ async function main() {
     );
     assert.equal(await pilotSolved.count(), 0, 'Exploratory Run must not set Solved');
 
+    const mobileBenchmarkFailures = [];
     const benchmarkMobileCheck = async (label, rows) => {
       const mobileSession = await context.newCDPSession(page);
       const timings = [];
@@ -1660,8 +1661,9 @@ async function main() {
         await mobileSession.detach();
       }
       console.log(`[E2E] ${label} mobile Check:`, JSON.stringify({ viewport: '390x844', cpuThrottle: 4, rows, timings }));
-      assert.ok(timings.every(({ checkMs, longestTaskMs }) => checkMs <= 3000 && longestTaskMs <= 250),
-        'Mobile Check must render within 3 s with no main-thread task over 250 ms after dataset warmup');
+      for (const timing of timings) {
+        if (timing.checkMs > 3000 || timing.longestTaskMs > 250) mobileBenchmarkFailures.push({ label, ...timing });
+      }
     };
     await benchmarkMobileCheck('Exercise 2 Q30', 6865);
 
@@ -1699,10 +1701,9 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     await benchmarkMobileCheck('Lecture 10 Q11', 4949);
     await page.setViewportSize(originalPilotViewport);
 
-    // Lecture 11 grades nine items; the original Marketing + Bikes task is held out.
+    // Lecture 11 grades the outer join and the approved Promotion variant.
     await page.getByTestId('db-test-back-btn').click();
     await page.getByTestId('db-cat-pill-database-lecture-11-exercises').click();
-    assert.equal(await page.getByTestId('db-test-item-db-lec11-q06').count(), 0);
     await openPilotQuestion('db-lec11-q03');
     const customersWithOrders = LECTURE_11_EXERCISE_ANSWERS['db-lec11-q03'];
     await setPilotSql(customersWithOrders.replace('LEFT JOIN', 'INNER JOIN'));
@@ -1725,6 +1726,17 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     );
     assert.equal(await pilotSolved.count(), 0);
     await benchmarkMobileCheck('Lecture 11 order bands', 1662);
+    await page.getByTestId('db-test-back-btn').click();
+    await openPilotQuestion('db-lec11-q06');
+    const promotion = LECTURE_11_EXERCISE_ANSWERS['db-lec11-q06'];
+    assert.match(await page.getByTestId('db-test-prompt-vn').innerText(), /đề gốc dùng Marketing nhưng trả 0 dòng trên DW2019 gốc/);
+    await setPilotSql(promotion.replace("= 'Promotion'", "= 'Marketing'"));
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail');
+    assert.match(await pilotVerdict.innerText(), /got 0 row\(s\), expected 3515/);
+    assert.equal(await pilotSolved.count(), 0);
+    await setPilotSql(promotion);
+    await benchmarkMobileCheck('Lecture 11 Promotion + Bikes', 3515);
     await page.setViewportSize(originalPilotViewport);
 
     // Exercise 3: local Run/USE, rollup answer unlock, and the two-part fixed-date exercise.
@@ -2439,10 +2451,12 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     assert.equal(pageErrors.length, 0, `Unexpected pageErrors: ${pageErrors.join('; ')}`);
     assert.equal(networkPolicy.typeB.length, 0, `Forbidden Type B requests: ${networkPolicy.typeB.join(', ')}`);
 
+    assert.deepEqual(mobileBenchmarkFailures, [],
+      'Mobile Check must render within 3 s with no main-thread task over 250 ms after dataset warmup');
     console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
       isolatedPorts: { auth: ISO_AUTH_PORT, firestore: ISO_FS_PORT, worker: ISO_WORKER_PORT, vite: ISO_VITE_PORT },
       wranglerLocalR2Seeded: seedInfo.uploaded.length,
-      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload', 'exercise-2-mobile-check-6865', 'exercise-3-rollup-and-two-part-check', 'lecture-10-top-percent-and-mobile-check-4949', 'lecture-11-outer-join-and-mobile-check-1662'],
+      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload', 'exercise-2-mobile-check-6865', 'exercise-3-rollup-and-two-part-check', 'lecture-10-top-percent-and-mobile-check-4949', 'lecture-11-outer-join-and-mobile-check-1662', 'lecture-11-promotion-bikes-check-3515'],
       idbCheck,
       sqlWorker4xx5xxCount: sqlWorker4xx5xx.length,
       firestoreCommit409Count,

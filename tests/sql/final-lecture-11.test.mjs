@@ -11,13 +11,12 @@ const read = (path) => readFileSync(new URL(path, import.meta.url));
 const testIndex = JSON.parse(read('../../src/data/database/testsIndex.json'));
 const manifest = JSON.parse(read('../../.local/sql-dbs/manifest.json'));
 
-test('Lecture 11 grades the nine approved questions while keeping source Task 2 pending', async (t) => {
+test('Lecture 11 grades ten approved questions including Promotion + Bikes', async (t) => {
   const indexed = testIndex.final.find(({ id }) => id === 'database-lecture-11-exercises');
-  assert.equal(indexed?.questions.length, 9);
+  assert.equal(indexed?.questions.length, 10);
   const raw = read('../../src/data/database/lecture11Exercises.json').toString();
   const exercise = JSON.parse(raw);
-  assert.deepEqual(exercise.questions.map((q) => q.number), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  assert.equal(await loadDatabaseTestAnswer({ examId: exercise.id, questionId: 'db-lec11-q06' }).then((answer) => answer.missing), true);
+  assert.deepEqual(exercise.questions.map((q) => q.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const wasm = fileURLToPath(new URL(import.meta.resolve('@sqlite.org/sqlite-wasm/sqlite3.wasm')));
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -48,12 +47,13 @@ test('Lecture 11 grades the nine approved questions while keeping source Task 2 
     [3, ['LEFT JOIN', 'INNER JOIN']],
     [4, ['NOT EXISTS', 'EXISTS']],
     [5, ['IN (2, 5)', 'IN (5)']],
+    [6, ["= 'Promotion'", "= 'Marketing'"]],
     [7, ['LEFT JOIN', 'INNER JOIN']],
     [8, ['NOT EXISTS', 'EXISTS']],
     [9, ["ScenarioName = 'Actual'", "ScenarioName = 'Budget'"]],
     [10, ["ELSE N'40 and over'", "ELSE N'Over 40'"]],
   ]);
-  const counts = new Map([[1,32],[2,32],[3,847],[4,440],[5,1032],[7,7],[8,9],[9,1150],[10,1662]]);
+  const counts = new Map([[1,32],[2,32],[3,847],[4,440],[5,1032],[6,3515],[7,7],[8,9],[9,1150],[10,1662]]);
   for (const dbId of ['adventureworks', 'adventureworksdw2019']) {
     const entry = manifest.databases.find(({ id }) => id === dbId);
     const bytes = read(`../../.local/sql-dbs/${entry.filename}`);
@@ -81,6 +81,10 @@ test('Lecture 11 grades the nine approved questions while keeping source Task 2 
         const firstMissing = actual[0].rows.findIndex((row) => row[3] === null);
         assert.ok(firstMissing > 0);
         assert.ok(actual[0].rows.slice(firstMissing).every((row) => row[3] === null && row[4] === null));
+      }
+      if (sourceNumber === 6) {
+        assert.match(q.promptVn, /đề gốc dùng Marketing nhưng trả 0 dòng trên DW2019 gốc/);
+        assert.equal((await run(sql))[0].truncated, true);
       }
       if (sourceNumber === 10) {
         assert.equal((await run(sql))[0].truncated, true);

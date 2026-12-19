@@ -1305,6 +1305,12 @@
           "status": "active"
         },
         {
+          "id": "db-lec11-q06",
+          "title": "Xe đạp bán do khuyến mãi / Bicycle sales with a promotion reason",
+          "summary": "Lọc các dòng đơn Internet có lý do Promotion và phân nhóm sản phẩm chứa Bikes.",
+          "status": "active"
+        },
+        {
           "id": "db-lec11-q07",
           "title": "Phòng ban và phòng ban cha / Departments and their parent departments",
           "summary": "Từ DimDepartmentGroup, trả về DepartmentGroupName và ParentDepartmentGroupName",

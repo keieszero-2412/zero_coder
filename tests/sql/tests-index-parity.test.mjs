@@ -39,7 +39,7 @@ test('G3 DatabaseTestsView uses React.lazy for workspaces and lightweight testsI
   }
 });
 
-test('G3 testsIndex.json matches all 16 source database JSON files 1:1 (199 Final / 17 groups + 49 Midterm)', () => {
+test('G3 testsIndex.json matches all 16 source database JSON files 1:1 (200 Final / 17 groups + 49 Midterm)', () => {
   const idxPath = path.join(DB_DATA_DIR, 'testsIndex.json');
   assert.equal(fs.existsSync(idxPath), true, 'Missing src/data/database/testsIndex.json');
   const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
@@ -82,7 +82,7 @@ test('G3 testsIndex.json matches all 16 source database JSON files 1:1 (199 Fina
       assert.equal(aq.examples, undefined, 'Index must not include examples');
     }
   }
-  assert.equal(totalFinalQuestions, 199, 'Final must total 199 questions');
+  assert.equal(totalFinalQuestions, 200, 'Final must total 200 questions');
 
   // Midterm parity
   const midData = readJson('midtermQuizzes.json');
