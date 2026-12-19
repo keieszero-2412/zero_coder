@@ -71,6 +71,10 @@ export const DATABASE_ANSWER_LOADERS = Object.freeze({
     const { LECTURE_10_EXERCISE_ANSWERS } = await import('../../data/database/lecture10ExerciseAnswers.js');
     return LECTURE_10_EXERCISE_ANSWERS;
   },
+  'database-lecture-11-exercises': async () => {
+    const { LECTURE_11_EXERCISE_ANSWERS } = await import('../../data/database/lecture11ExerciseAnswers.js');
+    return LECTURE_11_EXERCISE_ANSWERS;
+  },
 });
 
 /**

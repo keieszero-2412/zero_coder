@@ -36,6 +36,7 @@ const DATABASE_SET_LOADERS = {
   'genQuiz9to12_5.json': () => import('../../data/database/genQuiz9to12_5.json').then((m) => m.default || m),
   'finalExercises.json': () => import('../../data/database/finalExercises.json').then((m) => m.default || m),
   'lecture10Exercises.json': () => import('../../data/database/lecture10Exercises.json').then((m) => m.default || m),
+  'lecture11Exercises.json': () => import('../../data/database/lecture11Exercises.json').then((m) => m.default || m),
   'midtermQuizzes.json': () => import('../../data/database/midtermQuizzes.json').then((m) => m.default || m),
 };
 

@@ -1,6 +1,6 @@
 # Đối chiếu đề SQL Lecture 10–12
 
-Phạm vi gồm 40 mục trong 8 file đề của 3 ZIP Lecture 10–12, tạo 33 câu mới. Hai mục đã có trong Exercise 3 và năm mục trùng giữa Lecture 11 và 12 được dẫn chiếu. Mã L10, L11 và L12 trong bảng chỉ thứ tự câu ở từng bộ. Các hàng Lecture 11 và 12 ghi thiết kế đã duyệt, dùng để triển khai ở đợt riêng.
+Phạm vi gồm 40 mục trong 8 file đề của 3 ZIP Lecture 10–12, tạo 33 câu mới. Hai mục đã có trong Exercise 3 và năm mục trùng giữa Lecture 11 và 12 được dẫn chiếu. Mã L10, L11 và L12 trong bảng chỉ thứ tự câu ở từng bộ. Lecture 11 đưa vào 9 câu trong đợt này. Mã L11.06 vẫn dành cho câu gốc chờ duyệt. Chỉ số hiển thị của các bài đang mở chạy liên tục từ 1 đến 9. Các hàng Lecture 12 ghi thiết kế đã duyệt cho đợt riêng.
 
 | Lecture | File trong ZIP | Mục gốc | Xử lý | Lý do |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ Phạm vi gồm 40 mục trong 8 file đề của 3 ZIP Lecture 10–12, tạo 3
 | 11 | `Ex01_Req_JOINS and CTEs.sql` | Task 2.1 | L11.03 · Khách có hoặc chưa có đơn | Giữ khách chưa có đơn và xếp nhóm đó cuối. |
 | 11 | `Ex01_Req_JOINS and CTEs.sql` | Task 2.2 | L11.04 · Khách chưa có địa chỉ | Giữ bài anti-join theo địa chỉ. |
 | 11 | `Ex02_Req_Join Practices and Subqueries.sql` | Task 1 | L11.05 · Lý do mua 2 hoặc 5 | Giữ khóa ghép số đơn và dòng, chấm trên kỳ giới hạn nêu trong đề. |
-| 11 | `Ex02_Req_Join Practices and Subqueries.sql` | Task 2 | L11.06 · Lý do bán xe đạp | Giữ Marketing + Bikes tới khi kiểm DW2019 gốc và báo kết quả. Chưa chốt đổi Promotion. |
+| 11 | `Ex02_Req_Join Practices and Subqueries.sql` | Task 2 | L11.06 · Lý do bán xe đạp | DW2019 gốc trả 0 dòng JOIN và 0 dòng đơn phân biệt. Giữ nguyên đề nguồn, chờ chủ dự án duyệt và chưa đưa câu này vào Check. |
 | 11 | `Ex02_Req_Join Practices and Subqueries.sql` | Task 3 | L11.07 · Phòng ban cha | Giữ bài self-join theo mã cha. |
 | 11 | `Ex02_Req_Join Practices and Subqueries.sql` | Task 4 | L11.08 · Xe đạp chưa bán online | Giữ anti-join và danh mục Bikes. |
 | 11 | `Ex02_Req_Join Practices and Subqueries.sql` | Task 5 | L11.09 · Chi phí Actual | Giữ dòng tài chính và tổ chức cha, chấm trong tháng 01/2013. |

@@ -1267,6 +1267,68 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "id": "database-lecture-11-exercises",
+      "title": "Lecture 11 — JOIN, truy vấn con và CASE",
+      "kind": "sql",
+      "sourceKey": "lecture11Exercises.json",
+      "questions": [
+        {
+          "id": "db-lec11-q01",
+          "title": "Hóa đơn theo khách hàng / Customer invoices",
+          "summary": "Từ SalesLT.Customer và SalesLT.SalesOrderHeader, trả về CompanyName, SalesOrderID và TotalDue cho mỗi đơn có khách hàng",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q02",
+          "title": "Hóa đơn kèm địa chỉ Main Office / Invoices with Main Office addresses",
+          "summary": "Với mỗi đơn hàng, lấy địa chỉ Main Office của chính khách hàng đặt đơn",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q03",
+          "title": "Khách hàng có đơn và chưa có đơn / Customers with and without orders",
+          "summary": "Trả về CompanyName, FirstName, LastName, SalesOrderID và TotalDue cho mọi khách hàng và đơn của họ",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q04",
+          "title": "Khách hàng chưa có địa chỉ / Customers without an address",
+          "summary": "Tìm khách hàng không có địa chỉ trong SalesLT.CustomerAddress",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q05",
+          "title": "Đơn hàng có lý do mua 2 hoặc 5 / Order lines with reason 2 or 5",
+          "summary": "Xét đơn đặt trong năm 2012",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q07",
+          "title": "Phòng ban và phòng ban cha / Departments and their parent departments",
+          "summary": "Từ DimDepartmentGroup, trả về DepartmentGroupName và ParentDepartmentGroupName",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q08",
+          "title": "Xe đạp chưa từng bán online / Bicycles never ordered online",
+          "summary": "Trả về ProductKey và EnglishProductName của sản phẩm trong danh mục Bikes chưa xuất hiện trong FactInternetSales",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q09",
+          "title": "Dòng tài chính Actual và tổ chức cha / Actual finance rows and parent organizations",
+          "summary": "Xét các dòng FactFinance trong tháng 01/2013 có ScenarioName là Actual",
+          "status": "active"
+        },
+        {
+          "id": "db-lec11-q10",
+          "title": "Phân loại giá trị dòng đơn / Classify order lines by sales amount",
+          "summary": "Xét dòng đơn Internet trong tháng 01/2013",
+          "status": "active"
+        }
+      ]
     }
   ],
   "mid": [

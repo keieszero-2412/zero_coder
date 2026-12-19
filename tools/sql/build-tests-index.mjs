@@ -21,6 +21,7 @@ const FINAL_SOURCE_FILES = [
   'genQuiz9to12_5.json',
   'finalExercises.json',
   'lecture10Exercises.json',
+  'lecture11Exercises.json',
 ];
 
 function compactQuestion(q) {
