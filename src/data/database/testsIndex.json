@@ -1335,6 +1335,86 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "id": "database-lecture-12-exercises",
+      "title": "Lecture 12 — Lọc, tổng hợp và hàm cửa sổ",
+      "kind": "sql",
+      "sourceKey": "lecture12Exercises.json",
+      "questions": [
+        {
+          "id": "db-lec12-q01",
+          "title": "Thành phố và bang/tỉnh / Distinct cities and provinces",
+          "summary": "Từ SalesLT.Address, trả về các cặp City, StateProvince duy nhất",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q02",
+          "title": "Top 10% sản phẩm theo trọng lượng / Top 10% of products by weight",
+          "summary": "Từ SalesLT.Product, chỉ xét sản phẩm có Weight khác NULL",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q03",
+          "title": "Sản phẩm thuộc mẫu 1 / Products of model 1",
+          "summary": "Lấy Name, Color và Size của các sản phẩm có ProductModelID bằng 1",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q04",
+          "title": "Lọc sản phẩm theo màu và cỡ / Filter products by color and size",
+          "summary": "Trả về ProductNumber và Name cho sản phẩm có Color thuộc Black, Red hoặc White và Size thuộc S hoặc M",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q05",
+          "title": "Mã sản phẩm có tiền tố BK- / Product numbers starting with BK-",
+          "summary": "Trả về ProductNumber, Name và ListPrice của sản phẩm có mã bắt đầu bằng BK-",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q06",
+          "title": "Lọc mã sản phẩm theo mẫu / Filter product numbers by pattern",
+          "summary": "Trả về ProductNumber, Name và ListPrice",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q07",
+          "title": "Số đơn Internet theo khách hàng / Internet order count per customer",
+          "summary": "Xét đơn hàng Internet từ 01/01/2013 đến hết 31/03/2013",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q08",
+          "title": "Doanh số theo nhóm màu / Sales by color group",
+          "summary": "Nhóm dòng bán Internet theo Color_Group",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q09",
+          "title": "Gộp hai kênh bán tháng 10/2011 / Combine the two sales channels in October 2011",
+          "summary": "Lấy mọi dòng đơn đặt trong tháng 10/2011 từ FactInternetSales và FactResellerSales",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q10",
+          "title": "Sản lượng bán tại London theo kênh / London quantities by channel",
+          "summary": "Trong quý III/2013, tính tổng OrderQuantity cho mỗi sản phẩm và kênh bán tại London",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q11",
+          "title": "Doanh số tháng của hai kênh / Monthly sales for both channels",
+          "summary": "Tính doanh số theo tháng và năm của OrderDate",
+          "status": "active"
+        },
+        {
+          "id": "db-lec12-q12",
+          "title": "Top 5 thành phố theo quốc gia và năm / Top five cities by country and year",
+          "summary": "Dùng địa chỉ khách hàng để cộng SalesAmount của kênh Internet theo năm, quốc gia và thành phố",
+          "status": "active"
+        }
+      ]
     }
   ],
   "mid": [

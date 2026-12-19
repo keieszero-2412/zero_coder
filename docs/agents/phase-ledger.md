@@ -1,5 +1,14 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — Lecture 12, lọc, tổng hợp và xếp hạng — `PASS` Local/Emulator (2026-12-19)
+
+- Đã bật Check cho 12 câu, gồm sáu câu trên AdventureWorks LT và sáu câu trên DW2019. Final có 212 câu trong 18 nhóm. Ba Lecture thêm 33 câu từ 40 mục gốc theo [bảng đối chiếu](reports/lecture-10-12-exercise-mapping.md). SHA-256 của ZIP Lecture 12 là `5758f0b9f3c35a2966458a79a1cf427b59191fe24fb0ff80d8be8188b1eba4b4`.
+- Câu 2 lấy 20 trong 198 sản phẩm có trọng lượng, làm tròn lên và phá hòa bằng ProductID. Câu 7 đếm số đơn phân biệt trong quý I/2013, trả 3.523 dòng. Câu 11 cộng hai kênh theo tháng, điền 0 khi thiếu kênh. Câu 12 lấy tối đa 5 thành phố mỗi năm và quốc gia, phá hòa bằng City và trả 133 dòng.
+- Hồi quy SQL/AI đạt **135/135**. Test xác minh SHA-256 hai fixture khớp manifest và kiểm cả đáp án đúng, sai và câu lệnh trả thêm bảng. Lint có 0 lỗi, 230 cảnh báo. Build production local, kiểm tra cấu hình và `git diff --check` đạt. Build còn cảnh báo kích thước một số chunk. Đáp án Lecture 12 tải riêng khi xem đáp án.
+- E2E kiểm câu 2 trả đúng 20 dòng, câu 12 từ chối Top 4 rồi chấm đúng Top 5 với 133 dòng. Chrome giả lập mobile 390 × 844, CPU chậm 4×, chấm đủ 3.523 dòng câu 7 trong **246 / 214 / 233 ms** và hiển thị 100 dòng xem trước. Tác vụ chính dài nhất **90 ms**, dưới ngưỡng 250 ms. Chưa đo trên thiết bị vật lý.
+- Lần chạy E2E đầu của Lecture 12 hoàn thành các kịch bản chức năng, rồi thất bại ở ngưỡng 250 ms của hai benchmark cũ. Exercise 2 câu 30 ghi 299 ms và Lecture 10 câu 11 ghi 325 ms. Chạy lại riêng, giữ nguyên ngưỡng, đạt `SQL_PLAYGROUND_E2E: PASS`. Tác vụ dài nhất của hai bài cũ lần lượt là 145 và 183 ms. Câu 7 Lecture 12 mất **227 / 110 / 266 ms**, tác vụ dài nhất **76 ms**. Không ghi nhận lỗi SQL Worker, Firestore 409, SQL console, lỗi trang hoặc request loại B.
+- Baseline `1f6ad4a`. GitNexus impact và `detect-changes --scope all` bị chặn do thiếu `libssl.3.dylib`. Đã kiểm caller và delta trong source. Thay đổi mã dùng chung chỉ đăng ký nguồn đề, đáp án và index. Không đổi SQL engine, grader, SQLite, manifest hoặc Worker. Không push, deploy hoặc upload R2.
+
 ## Database Final — Lecture 11, Promotion + Bikes — `PASS` phạm vi câu mới (2026-12-19)
 
 - Chủ dự án duyệt đổi riêng Task 2 sang Promotion + Bikes. Trên DW2019 gốc đã restore, truy vấn chỉ đọc xác nhận Marketing + Bikes trả 0 dòng, Promotion + Bikes trả 3.515 dòng. Fixture SQLite trả cùng số dòng cho phương án được duyệt. Câu `db-lec11-q06` có ghi chú nguyên nhân thay đổi ngay trong đề, giữ đủ 3.515 dòng và không giới hạn kỳ. Final có 200 câu. ID, đề và lời giải chín câu còn lại được giữ; số câu hiển thị trở lại theo thứ tự nguồn.

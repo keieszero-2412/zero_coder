@@ -1,6 +1,6 @@
 # Đối chiếu đề SQL Lecture 10–12
 
-Phạm vi gồm 40 mục trong 8 file đề của 3 ZIP Lecture 10–12, tạo 33 câu mới. Hai mục đã có trong Exercise 3 và năm mục trùng giữa Lecture 11 và 12 được dẫn chiếu. Mã L10, L11 và L12 trong bảng chỉ thứ tự câu ở từng bộ. Lecture 11 đã có đủ 10 câu. Mã L11.06 được bổ sung bằng commit riêng sau khi chủ dự án duyệt đổi lý do sang Promotion. Các hàng Lecture 12 ghi thiết kế đã duyệt cho đợt riêng.
+Phạm vi gồm 40 mục trong 8 file đề của 3 ZIP Lecture 10–12, tạo 33 câu mới. Hai mục đã có trong Exercise 3 và năm mục trùng giữa Lecture 11 và 12 được dẫn chiếu. Mã L10, L11 và L12 trong bảng chỉ thứ tự câu ở từng bộ. Lecture 11 đã có đủ 10 câu. Mã L11.06 được bổ sung bằng commit riêng sau khi chủ dự án duyệt đổi lý do sang Promotion. Lecture 12 đã thêm đủ 12 câu trong đợt riêng.
 
 | Lecture | File trong ZIP | Mục gốc | Xử lý | Lý do |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ Phạm vi gồm 40 mục trong 8 file đề của 3 ZIP Lecture 10–12, tạo 3
 | 12 | `Ex01_Req_Sort and Filter.sql` | Task 2.2 | L12.04 · Màu và kích cỡ | Giữ đồng thời ba màu và size S/M. |
 | 12 | `Ex01_Req_Sort and Filter.sql` | Task 2.3 | L12.05 · Mã xe đạp BK- | Giữ bộ lọc tiền tố và ba cột yêu cầu. |
 | 12 | `Ex01_Req_Sort and Filter.sql` | Task 2.4 | L12.06 · Mã BK- theo mẫu | Giữ ký tự khác R và hậu tố hai chữ số. |
-| 12 | `Ex02_Req_Aggregate and Window Functions.sql` | Task 1 | L12.07 · Số đơn mỗi khách | Bản chuẩn đếm SalesOrderNumber duy nhất. |
+| 12 | `Ex02_Req_Aggregate and Window Functions.sql` | Task 1 | L12.07 · Số đơn mỗi khách | Bản chuẩn đếm SalesOrderNumber duy nhất, chấm quý I/2013 để giới hạn bảng kết quả. |
 | 12 | `Ex02_Req_Aggregate and Window Functions.sql` | Task 2 | L12.08 · Doanh số theo nhóm màu | Bản chuẩn giữ nhóm Basic và các màu gốc. |
 | 12 | `Ex02_Req_Aggregate and Window Functions.sql` | Task 3 | L12.09 · Hai kênh tháng 10/2011 | Bản chuẩn giữ dòng hai nguồn và nhãn kênh. |
 | 12 | `Ex02_Req_Aggregate and Window Functions.sql` | Task 4 | L12.10 · Sản lượng tại London | Bản chuẩn giữ London, quý III/2013 và địa lý theo kênh. |

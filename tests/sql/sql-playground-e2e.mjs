@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { getDestinationUrl } from '../../src/utils/termRouting.js';
 import { EXERCISE_2_ANSWERS } from '../../src/data/database/exercise2Answers.js';
+import { LECTURE_12_EXERCISE_ANSWERS } from '../../src/data/database/lecture12ExerciseAnswers.js';
 import { LECTURE_11_EXERCISE_ANSWERS } from '../../src/data/database/lecture11ExerciseAnswers.js';
 import { LECTURE_10_EXERCISE_ANSWERS } from '../../src/data/database/lecture10ExerciseAnswers.js';
 import { EXERCISE_3_ANSWERS } from '../../src/data/database/exercise3Answers.js';
@@ -1036,13 +1037,13 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 200, 'Final Term must render 190 existing items and 10 Lecture 11 exercises');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 212, 'Final Term must render 200 existing items and 12 Lecture 12 exercises');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.deepEqual(
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
-      ['All', 'Mock test 1', 'Test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1', 'Exercise 2', 'Exercise 3', 'Lecture 10', 'Lecture 11']
+      ['All', 'Mock test 1', 'Test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1', 'Exercise 2', 'Exercise 3', 'Lecture 10', 'Lecture 11', 'Lecture 12']
     );
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 812 });
@@ -1053,7 +1054,7 @@ async function main() {
           return { id: section.id, sideBySide: first.left > heading.right, columns: getComputedStyle(section).gridTemplateColumns.split(' ').length };
         })
       );
-      assert.equal(layouts.length, 17);
+      assert.equal(layouts.length, 18);
       for (const layout of layouts) {
         assert.equal(layout.sideBySide, width === 1440, layout.id + ' at ' + width);
         assert.equal(layout.columns, width === 1440 ? 2 : 1);
@@ -1146,7 +1147,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 200, 'Clicking All pill must keep all 200 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 212, 'Clicking All pill must keep all 212 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1530,7 +1531,7 @@ async function main() {
     // Exercise 1 pilot: a single Check grades both SQL parts, and Run remains exploratory.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
-    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 200 Solved/);
+    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 212 Solved/);
     const openPilotQuestion = async (id) => {
       await page.click(`[data-testid="db-test-item-${id}"]`);
       await page.waitForSelector('[data-testid="db-test-check-btn"]:enabled', { timeout: 45000 });
@@ -1737,6 +1738,39 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     assert.equal(await pilotSolved.count(), 0);
     await setPilotSql(promotion);
     await benchmarkMobileCheck('Lecture 11 Promotion + Bikes', 3515);
+    await page.setViewportSize(originalPilotViewport);
+
+    // Lecture 12 checks percent selection on LT and ranked results on DW2019.
+    await page.getByTestId('db-test-back-btn').click();
+    await page.getByTestId('db-cat-pill-database-lecture-12-exercises').click();
+    await openPilotQuestion('db-lec12-q02');
+    assert.match(await page.getByTestId('db-test-prompt-vn').innerText(), /NULL.*làm tròn lên.*ProductID/s);
+    await setPilotSql(LECTURE_12_EXERCISE_ANSWERS['db-lec12-q02']);
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass');
+    assert.equal(await page.locator('.zc-sql-resultset tbody tr').count(), 20);
+    await page.getByTestId('db-test-back-btn').click();
+
+    await openPilotQuestion('db-lec12-q12');
+    const topCities = LECTURE_12_EXERCISE_ANSWERS['db-lec12-q12'];
+    await setPilotSql(topCities.replace('SalesAmountRankCountry <= 5', 'SalesAmountRankCountry <= 4'));
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail');
+    await setPilotSql(topCities);
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass');
+    assert.equal(await page.locator('.zc-sql-resultset tbody tr').count(), 133);
+    await page.getByTestId('db-test-back-btn').click();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPilotQuestion('db-lec12-q07');
+    await setPilotSql(LECTURE_12_EXERCISE_ANSWERS['db-lec12-q07']);
+    await page.getByTestId('db-test-run-btn').click();
+    await page.waitForFunction(() =>
+      document.querySelector('.zc-sql-resultset-meta')?.innerText.includes('1000 rows')
+      && document.querySelector('.zc-sql-resultset-meta')?.innerText.includes('truncated')
+    );
+    await benchmarkMobileCheck('Lecture 12 customer orders', 3523);
     await page.setViewportSize(originalPilotViewport);
 
     // Exercise 3: local Run/USE, rollup answer unlock, and the two-part fixed-date exercise.
@@ -2456,7 +2490,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
       isolatedPorts: { auth: ISO_AUTH_PORT, firestore: ISO_FS_PORT, worker: ISO_WORKER_PORT, vite: ISO_VITE_PORT },
       wranglerLocalR2Seeded: seedInfo.uploaded.length,
-      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload', 'exercise-2-mobile-check-6865', 'exercise-3-rollup-and-two-part-check', 'lecture-10-top-percent-and-mobile-check-4949', 'lecture-11-outer-join-and-mobile-check-1662', 'lecture-11-promotion-bikes-check-3515'],
+      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload', 'exercise-2-mobile-check-6865', 'exercise-3-rollup-and-two-part-check', 'lecture-10-top-percent-and-mobile-check-4949', 'lecture-11-outer-join-and-mobile-check-1662', 'lecture-11-promotion-bikes-check-3515', 'lecture-12-window-top-and-mobile-check-3523'],
       idbCheck,
       sqlWorker4xx5xxCount: sqlWorker4xx5xx.length,
       firestoreCommit409Count,

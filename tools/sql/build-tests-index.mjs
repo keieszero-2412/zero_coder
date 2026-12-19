@@ -22,6 +22,7 @@ const FINAL_SOURCE_FILES = [
   'finalExercises.json',
   'lecture10Exercises.json',
   'lecture11Exercises.json',
+  'lecture12Exercises.json',
 ];
 
 function compactQuestion(q) {
