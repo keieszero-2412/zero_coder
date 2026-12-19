@@ -74,10 +74,15 @@ async function resolveWorkerContext({ workerUrl = '', getIdToken = null } = {}) 
   return { root, getIdToken: tokenResolver };
 }
 
+const OPENING_GREETING = /^(?:xin chào|chào|hi|hello)(?: (?:bạn|zero))?[.!?,\s]*$/iu;
+const LONG_REQUEST = /chi tiết|từng bước|giải thích kỹ|\b(?:debug|in detail|detailed|step by step|fix my code)\b|sửa lỗi/iu;
+const ZERO_INTRO = /^\s*(?:(?:xin )?chào bạn[!,.\s]+)?(?:mình|tôi) là (?:\*\*)?Zero(?:\*\*)?[.!]+\s*/iu;
+
 export async function callAiViaWorker({
   systemPrompt = '',
   chatHistory = [],
   userMessage = '',
+  isDebug = false,
   workerUrl = '',
   getIdToken = null,
   fetcher = (...args) => globalThis.fetch(...args),
@@ -90,6 +95,21 @@ export async function callAiViaWorker({
     return inFlightMap.get(dedupKey);
   }
 
+  // Explain/Debug/Fix can send a single intent even in an ongoing conversation.
+  const detailed = isDebug || LONG_REQUEST.test(userMessage);
+  const mayGreet = !detailed && chatHistory.length <= 1 && OPENING_GREETING.test(userMessage.trim());
+  const replyStyle = mayGreet
+    ? 'You may greet the student briefly. Say only "Chào bạn, mình là Zero."'
+    : 'Do not greet or introduce yourself. Start with the answer, even if earlier replies included greetings.';
+  const lengthRule = detailed
+    ? 'Give the requested detail. For debugging, use 1–3 short sentences for the diagnosis and preserve all required sections and complete code blocks.'
+    : 'Use one paragraph of 1–3 short sentences total. For a definition or follow-up, give just the answer, no examples or list. Only for an actual enumeration, use a list of at most 5 lines without intro or recap.';
+  const prompt = `${systemPrompt}
+REPLY FORMAT (Vietnamese):
+${replyStyle}
+${lengthRule}
+Never end with a question or offer more help. Stop after the answer.`;
+
   const trimmedHistory = trimChatHistory(chatHistory, {
     maxTurns: maxHistoryTurns,
     maxChars: maxHistoryChars,
@@ -97,7 +117,8 @@ export async function callAiViaWorker({
 
   const execute = async () => {
     const { root, getIdToken: resolveToken } = await resolveWorkerContext({ workerUrl, getIdToken });
-    const body = buildOpenAIRequestBody('auto', systemPrompt, trimmedHistory, userMessage);
+    const body = buildOpenAIRequestBody('auto', prompt, trimmedHistory, userMessage);
+    if (!detailed) body.max_tokens = 200;
     body.stream = false;
 
     const sendOnce = async (forceRefresh) => {
@@ -163,7 +184,7 @@ export async function callAiViaWorker({
     }
 
     return {
-      text,
+      text: mayGreet ? text : (text.replace(ZERO_INTRO, '') || text),
       providerName: data?.provider || 'worker',
       modelName: data?.model || 'proxy',
     };
@@ -780,6 +801,7 @@ You MUST implement or preserve the EXACT function name(s) above. DO NOT change t
     systemPrompt,
     chatHistory,
     userMessage: userMessageForModel,
+    isDebug: isFixMode,
     dedupKey,
   });
 }
@@ -1011,11 +1033,13 @@ export async function askAIForLearning(
     userMessage = chatHistory[chatHistory.length - 1]?.content || "Help me";
   }
 
-  const dedupKey = `learn:${course}:${mode}:${notebookTitle || 'unknown'}:${userMessage}`;
+  const isDebug = options?.intent === 'debug';
+  const dedupKey = `learn:${course}:${mode}:${notebookTitle || 'unknown'}:${isDebug}:${userMessage}`;
   return callAiViaWorker({
     systemPrompt,
     chatHistory,
     userMessage,
+    isDebug,
     dedupKey,
   });
 }

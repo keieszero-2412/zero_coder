@@ -566,3 +566,64 @@ test('BL-07: lastError excludes PASS verdict reason and Debug SQL guard blocks r
     'BL-07: LearningAIChat must support getDebugGuardMessage guard before sending AI debug request'
   );
 });
+
+test('AI greets only in response to an opening greeting and keeps follow-ups direct', async () => {
+  const intro = 'Chào bạn, mình là Zero!';
+  const answer = 'Đặt COUNT(*) trong SELECT.';
+  const ask = async (content, previous = [], reply = intro + ' ' + answer) => {
+    let prompt;
+    const result = await callAiViaWorker({
+      workerUrl: 'http://127.0.0.1:18787',
+      systemPrompt: 'SQL tutor',
+      chatHistory: [...previous, { role: 'user', content }],
+      userMessage: content,
+      getIdToken: async () => 'mock',
+      fetcher: async (_, init) => {
+        prompt = JSON.parse(init.body).messages[0].content;
+        return Response.json({ content: reply });
+      },
+    });
+    assert.match(prompt, /1–3 short sentences/);
+    return { prompt, text: result.text };
+  };
+
+  const opening = await ask('Xin chào!', [], intro);
+  assert.equal(opening.text, intro);
+  assert.match(opening.prompt, /may greet/i);
+  const followUp = await ask('Chào bạn', [{ role: 'assistant', content: intro }]);
+  assert.match(followUp.prompt, /do not greet/i);
+  assert.equal(followUp.text, answer);
+  assert.equal((await ask('Debug SQL', [], 'Chào bạn! Tôi là Zero.\n' + answer)).text, answer);
+  const code = '```python\nprint("Chào bạn, mình là Zero!")\n```';
+  assert.equal((await ask('Fix my code', [], code)).text, code);
+});
+
+test('Worker requests cap ordinary replies but keep full debug and detailed answers', async () => {
+  for (const [userMessage, isDebug, expected] of [
+    ['Hàm tổng hợp là gì?', false, 200],
+    ['Liệt kê các hàm tổng hợp', false, 200],
+    ['Sao lại thế?', false, 200],
+    ['Hãy kiểm tra truy vấn này', true, 1500],
+    ['Debug SQL', false, 1500],
+    ['Giải thích CHI TIẾT hơn', false, 1500],
+    ['Explain in detail', false, 1500],
+  ]) {
+    let body;
+    await callAiViaWorker({
+      workerUrl: 'http://127.0.0.1:18787',
+      systemPrompt: 'Tutor',
+      userMessage,
+      isDebug,
+      chatHistory: [{ role: 'user', content: 'Giải thích chi tiết' }, { role: 'user', content: userMessage }],
+      getIdToken: async () => 'mock',
+      fetcher: async (_, init) => {
+        body = JSON.parse(init.body);
+        return Response.json({ content: 'OK' });
+      },
+    });
+    assert.equal(body.max_tokens, expected, userMessage);
+    const prompt = body.messages[0].content;
+    assert.match(prompt, /Never end with a question/);
+    assert.equal(prompt.includes('at most 5 lines'), expected === 200);
+  }
+});
