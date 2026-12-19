@@ -20,6 +20,7 @@ const SOURCE_FILES = [
   'genQuiz9to12_4.json',
   'genQuiz9to12_5.json',
   'finalExercises.json',
+  'lecture10Exercises.json',
   'midtermQuizzes.json',
 ];
 
@@ -37,7 +38,7 @@ test('G3 DatabaseTestsView uses React.lazy for workspaces and lightweight testsI
   }
 });
 
-test('G3 testsIndex.json matches all 14 source database JSON files 1:1 (179 Final / 15 groups + 49 Midterm)', () => {
+test('G3 testsIndex.json matches all 15 source database JSON files 1:1 (190 Final / 16 groups + 49 Midterm)', () => {
   const idxPath = path.join(DB_DATA_DIR, 'testsIndex.json');
   assert.equal(fs.existsSync(idxPath), true, 'Missing src/data/database/testsIndex.json');
   const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
@@ -46,16 +47,14 @@ test('G3 testsIndex.json matches all 14 source database JSON files 1:1 (179 Fina
 
   // Final categories parity
   const expectedFinalSets = [];
-  for (const f of SOURCE_FILES.filter((x) => x !== 'midtermQuizzes.json' && x !== 'finalExercises.json')) {
+  for (const f of SOURCE_FILES.filter((source) => source !== 'midtermQuizzes.json')) {
     const data = readJson(f);
-    expectedFinalSets.push({ id: data.id, title: data.title, sourceKey: f, questions: data.questions });
-  }
-  const exData = readJson('finalExercises.json');
-  for (const s of exData.sets || []) {
-    expectedFinalSets.push({ id: s.id, title: s.title, sourceKey: 'finalExercises.json', questions: s.questions || [] });
+    for (const set of data.sets || [data]) {
+      expectedFinalSets.push({ id: set.id, title: set.title, sourceKey: f, questions: set.questions || [] });
+    }
   }
 
-  assert.equal(idx.final.length, 15, 'Final must have 15 groups');
+  assert.equal(idx.final.length, 16, 'Final must have 16 groups');
   assert.equal(idx.final.length, expectedFinalSets.length);
   let totalFinalQuestions = 0;
   for (let i = 0; i < expectedFinalSets.length; i += 1) {
@@ -78,10 +77,11 @@ test('G3 testsIndex.json matches all 14 source database JSON files 1:1 (179 Fina
       assert.equal(aq.confidence, eq.confidence);
       assert.equal(aq.inactiveReason, eq.inactiveReason);
       assert.equal(aq.expectedResultSet, undefined, 'Index must not include expectedResultSet');
+      assert.equal(aq.expectedResultSets, undefined, 'Index must not include expectedResultSets');
       assert.equal(aq.examples, undefined, 'Index must not include examples');
     }
   }
-  assert.equal(totalFinalQuestions, 179, 'Final must total 179 questions');
+  assert.equal(totalFinalQuestions, 190, 'Final must total 190 questions');
 
   // Midterm parity
   const midData = readJson('midtermQuizzes.json');

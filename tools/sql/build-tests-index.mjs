@@ -6,7 +6,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const DB_DIR = path.join(ROOT, 'src/data/database');
 
-const FINAL_SINGLE_FILES = [
+const FINAL_SOURCE_FILES = [
   'mockTest1.json',
   'test1.json',
   'quiz5.json',
@@ -19,6 +19,8 @@ const FINAL_SINGLE_FILES = [
   'genQuiz9to12_3.json',
   'genQuiz9to12_4.json',
   'genQuiz9to12_5.json',
+  'finalExercises.json',
+  'lecture10Exercises.json',
 ];
 
 function compactQuestion(q) {
@@ -40,26 +42,17 @@ export function buildTestsIndex() {
   const readJson = (file) => JSON.parse(fs.readFileSync(path.join(DB_DIR, file), 'utf8'));
   const finalSets = [];
 
-  for (const file of FINAL_SINGLE_FILES) {
+  for (const file of FINAL_SOURCE_FILES) {
     const data = readJson(file);
-    finalSets.push({
-      id: data.id,
-      title: data.title,
-      kind: 'sql',
-      sourceKey: file,
-      questions: (data.questions || []).map(compactQuestion),
-    });
-  }
-
-  const finalExercises = readJson('finalExercises.json');
-  for (const exSet of finalExercises.sets || []) {
-    finalSets.push({
-      id: exSet.id,
-      title: exSet.title,
-      kind: 'sql',
-      sourceKey: 'finalExercises.json',
-      questions: (exSet.questions || []).map(compactQuestion),
-    });
+    for (const set of data.sets || [data]) {
+      finalSets.push({
+        id: set.id,
+        title: set.title,
+        kind: 'sql',
+        sourceKey: file,
+        questions: (set.questions || []).map(compactQuestion),
+      });
+    }
   }
 
   const midtermQuizzes = readJson('midtermQuizzes.json');

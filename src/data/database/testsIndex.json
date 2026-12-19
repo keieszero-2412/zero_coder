@@ -1193,6 +1193,80 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "id": "database-lecture-10-exercises",
+      "title": "Lecture 10 — SELECT, WHERE và truy vấn con",
+      "kind": "sql",
+      "sourceKey": "lecture10Exercises.json",
+      "questions": [
+        {
+          "id": "db-lec10-q01",
+          "title": "Tiền nghỉ phép / Leave pay",
+          "summary": "Trả về EmployeeKey, FirstName, LastName, BaseRate, VacationHours, SickLeaveHours",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q02",
+          "title": "Doanh thu và chi phí dòng đơn / Order-line revenue and cost",
+          "summary": "Xét đơn đặt trong tháng 01/2013",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q03",
+          "title": "Tồn kho cuối ngày / End-of-day inventory",
+          "summary": "Xét ngày 28/01/2014 theo MovementDate",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q04",
+          "title": "Địa danh duy nhất / Distinct locations",
+          "summary": "Trả về bộ ba EnglishCountryRegionName, City, StateProvinceName và loại dòng trùng theo cả ba cột",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q05",
+          "title": "Top 10% sản phẩm theo giá / Top 10% of products by price",
+          "summary": "Chỉ tính sản phẩm có ListPrice khác NULL",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q06",
+          "title": "Kỹ sư nghiên cứu và phát triển / Research and development engineers",
+          "summary": "Giữ nhân viên có Title đúng bằng Research and Development Engineer",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q07",
+          "title": "Nhân viên theo điều kiện kết hợp / Employee filters with AND and OR",
+          "summary": "Trả về toàn bộ cột theo thứ tự bảng",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q08",
+          "title": "Đơn giao trong năm 2011 / Order lines shipped in 2011",
+          "summary": "Trả về toàn bộ cột theo thứ tự bảng cho các dòng có OrderDate từ 01/01/2011 trở đi và ShipDate trong năm 2011",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q09",
+          "title": "Mẫu mã sản phẩm và màu / Product code pattern and color",
+          "summary": "Trả về ProductKey, ProductAlternateKey và EnglishProductName",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q10",
+          "title": "Mã sản phẩm màu đỏ / Red product keys",
+          "summary": "Trả về ProductKey cho các sản phẩm có Color = Red, xếp ProductKey tăng dần.",
+          "status": "active"
+        },
+        {
+          "id": "db-lec10-q11",
+          "title": "Dòng đơn bán sản phẩm đỏ / Order lines for red products",
+          "summary": "Trả về mọi dòng và mọi cột theo thứ tự bảng của FactInternetSales nếu sản phẩm tương ứng có Color = Red",
+          "status": "active"
+        }
+      ]
     }
   ],
   "mid": [

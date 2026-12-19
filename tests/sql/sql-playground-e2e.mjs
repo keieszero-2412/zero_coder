@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { getDestinationUrl } from '../../src/utils/termRouting.js';
 import { EXERCISE_2_ANSWERS } from '../../src/data/database/exercise2Answers.js';
+import { LECTURE_10_EXERCISE_ANSWERS } from '../../src/data/database/lecture10ExerciseAnswers.js';
 import { EXERCISE_3_ANSWERS } from '../../src/data/database/exercise3Answers.js';
 import { computeLineDiff } from '../../src/utils/aiCodeStaging.js';
 import { SQL_WORKSPACE_DB_NAME, SQL_WORKSPACE_STORE } from '../../src/utils/sql/sqlWorkspaceDb.js';
@@ -1034,13 +1035,13 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 179, 'Final Term must render 15 Mock Test 1 + 10 Test 1 + 10 Quiz 5 + 30 Quiz 9-11 + 15 Quiz 12 + 50 Gen + 49 Exercises = 179 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 190, 'Final Term must render 179 existing items and 11 Lecture 10 exercises');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
     assert.deepEqual(
       await page.locator('[data-testid="db-tests-category-nav"] .category-nav-label').allInnerTexts(),
-      ['All', 'Mock test 1', 'Test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1', 'Exercise 2', 'Exercise 3']
+      ['All', 'Mock test 1', 'Test 1', 'Quiz 5', 'Quiz 9', 'Quiz 10', 'Quiz 11', 'Quiz 12', 'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1', 'Exercise 2', 'Exercise 3', 'Lecture 10']
     );
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 812 });
@@ -1051,7 +1052,7 @@ async function main() {
           return { id: section.id, sideBySide: first.left > heading.right, columns: getComputedStyle(section).gridTemplateColumns.split(' ').length };
         })
       );
-      assert.equal(layouts.length, 15);
+      assert.equal(layouts.length, 16);
       for (const layout of layouts) {
         assert.equal(layout.sideBySide, width === 1440, layout.id + ' at ' + width);
         assert.equal(layout.columns, width === 1440 ? 2 : 1);
@@ -1144,7 +1145,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 179, 'Clicking All pill must keep all 179 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 190, 'Clicking All pill must keep all 190 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1528,7 +1529,7 @@ async function main() {
     // Exercise 1 pilot: a single Check grades both SQL parts, and Run remains exploratory.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
-    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 179 Solved/);
+    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 190 Solved/);
     const openPilotQuestion = async (id) => {
       await page.click(`[data-testid="db-test-item-${id}"]`);
       await page.waitForSelector('[data-testid="db-test-check-btn"]:enabled', { timeout: 45000 });
@@ -1612,53 +1613,56 @@ async function main() {
     );
     assert.equal(await pilotSolved.count(), 0, 'Exploratory Run must not set Solved');
 
-    const mobileSession = await context.newCDPSession(page);
-    const timings = [];
-    try {
-      await mobileSession.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        await page.evaluate(() => {
-          const benchmark = { start: 0, rendered: 0, longestTask: 0 };
-          const button = document.querySelector('[data-testid="db-test-check-btn"]');
-          const observer = new PerformanceObserver((entries) => {
-            for (const entry of entries.getEntries()) {
-              if (entry.startTime >= benchmark.start) benchmark.longestTask = Math.max(benchmark.longestTask, entry.duration);
-            }
-          });
-          const verdictObserver = new MutationObserver(() => {
-            if (benchmark.start && document.querySelector('[data-testid="db-test-check-verdict"].is-pass')) {
-              requestAnimationFrame(() => requestAnimationFrame(() => { benchmark.rendered = performance.now(); }));
-              verdictObserver.disconnect();
-            }
-          });
-          button.addEventListener('click', () => {
-            benchmark.start = performance.now();
-            observer.observe({ entryTypes: ['longtask'] });
-            verdictObserver.observe(document.querySelector('[data-testid="db-mock-test-workspace"]'), {
-              childList: true, subtree: true,
+    const benchmarkMobileCheck = async (label, rows) => {
+      const mobileSession = await context.newCDPSession(page);
+      const timings = [];
+      try {
+        await mobileSession.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          await page.evaluate(() => {
+            const benchmark = { start: 0, rendered: 0, longestTask: 0 };
+            const button = document.querySelector('[data-testid="db-test-check-btn"]');
+            const observer = new PerformanceObserver((entries) => {
+              for (const entry of entries.getEntries()) {
+                if (entry.startTime >= benchmark.start) benchmark.longestTask = Math.max(benchmark.longestTask, entry.duration);
+              }
             });
-          }, { once: true, capture: true });
-          window.exercise2CheckBenchmark = { benchmark, observer };
-        });
-        await pilotCheck.click();
-        await page.waitForFunction(() => window.exercise2CheckBenchmark.benchmark.rendered > 0, null, { timeout: 15000 });
-        timings.push(await page.evaluate(() => {
-          const { benchmark, observer } = window.exercise2CheckBenchmark;
-          observer.disconnect();
-          delete window.exercise2CheckBenchmark;
-          return { checkMs: Math.round(benchmark.rendered - benchmark.start), longestTaskMs: benchmark.longestTask };
-        }));
-        assert.match(await page.locator('.zc-sql-resultset-meta').innerText(), /6865 rows.*showing first 100 rows/);
-        assert.equal(await page.locator('.zc-sql-resultset tbody tr').count(), 100);
-        await pilotSolved.waitFor();
+            const verdictObserver = new MutationObserver(() => {
+              if (benchmark.start && document.querySelector('[data-testid="db-test-check-verdict"].is-pass')) {
+                requestAnimationFrame(() => requestAnimationFrame(() => { benchmark.rendered = performance.now(); }));
+                verdictObserver.disconnect();
+              }
+            });
+            button.addEventListener('click', () => {
+              benchmark.start = performance.now();
+              observer.observe({ entryTypes: ['longtask'] });
+              verdictObserver.observe(document.querySelector('[data-testid="db-mock-test-workspace"]'), {
+                childList: true, subtree: true,
+              });
+            }, { once: true, capture: true });
+            window.mobileCheckBenchmark = { benchmark, observer };
+          });
+          await pilotCheck.click();
+          await page.waitForFunction(() => window.mobileCheckBenchmark.benchmark.rendered > 0, null, { timeout: 15000 });
+          timings.push(await page.evaluate(() => {
+            const { benchmark, observer } = window.mobileCheckBenchmark;
+            observer.disconnect();
+            delete window.mobileCheckBenchmark;
+            return { checkMs: Math.round(benchmark.rendered - benchmark.start), longestTaskMs: benchmark.longestTask };
+          }));
+          assert.match(await page.locator('.zc-sql-resultset-meta').innerText(), new RegExp(`${rows} rows.*showing first 100 rows`));
+          assert.equal(await page.locator('.zc-sql-resultset tbody tr').count(), 100);
+          await pilotSolved.waitFor();
+        }
+      } finally {
+        await mobileSession.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        await mobileSession.detach();
       }
-    } finally {
-      await mobileSession.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      await mobileSession.detach();
-    }
-    console.log('[E2E] Exercise 2 Q30 mobile Check:', JSON.stringify({ viewport: '390x844', cpuThrottle: 4, rows: 6865, timings }));
-    assert.ok(timings.every(({ checkMs, longestTaskMs }) => checkMs <= 3000 && longestTaskMs <= 250),
-      'Mobile Check must render within 3 s with no main-thread task over 250 ms after dataset warmup');
+      console.log(`[E2E] ${label} mobile Check:`, JSON.stringify({ viewport: '390x844', cpuThrottle: 4, rows, timings }));
+      assert.ok(timings.every(({ checkMs, longestTaskMs }) => checkMs <= 3000 && longestTaskMs <= 250),
+        'Mobile Check must render within 3 s with no main-thread task over 250 ms after dataset warmup');
+    };
+    await benchmarkMobileCheck('Exercise 2 Q30', 6865);
 
     const rfmBody = rfmSql.replace(/\s+ORDER BY Monetary DESC, Recency ASC, CustomerKey;$/, '');
     await setPilotSql(`WITH Scores AS (${rfmBody})
@@ -1667,6 +1671,31 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     await pilotCheck.click();
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail');
     assert.match(await pilotVerdict.innerText(), /got 6866 row\(s\), expected 6865/);
+    await page.setViewportSize(originalPilotViewport);
+
+    // Lecture 10 uses a separate catalog and the same full-result grading path.
+    await page.getByTestId('db-test-back-btn').click();
+    await page.getByTestId('db-cat-pill-database-lecture-10-exercises').click();
+    await openPilotQuestion('db-lec10-q05');
+    assert.match(await page.getByTestId('db-test-prompt-en').innerText(), /NULL.*round up.*ProductKey/s);
+    await setPilotSql(LECTURE_10_EXERCISE_ANSWERS['db-lec10-q05']);
+    await pilotCheck.click();
+    await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass');
+    assert.equal(await page.locator('.zc-sql-resultset tbody tr').count(), 40);
+    await page.getByTestId('db-test-back-btn').click();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPilotQuestion('db-lec10-q11');
+    await setPilotSql(LECTURE_10_EXERCISE_ANSWERS['db-lec10-q11']);
+    await page.getByTestId('db-test-run-btn').click();
+    await page.waitForFunction(() =>
+      document.querySelector('.zc-sql-resultset-meta')?.innerText.includes('1000 rows')
+      && document.querySelector('.zc-sql-resultset-meta')?.innerText.includes('truncated')
+    );
+    assert.match(await page.locator('.zc-sql-resultset-meta').innerText(), /showing first 100 rows/);
+    assert.equal(await page.locator('.zc-sql-resultset tbody tr').count(), 100);
+    assert.equal(await pilotSolved.count(), 0);
+    await benchmarkMobileCheck('Lecture 10 Q11', 4949);
     await page.setViewportSize(originalPilotViewport);
 
     // Exercise 3: local Run/USE, rollup answer unlock, and the two-part fixed-date exercise.
@@ -2384,7 +2413,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
       isolatedPorts: { auth: ISO_AUTH_PORT, firestore: ISO_FS_PORT, worker: ISO_WORKER_PORT, vite: ISO_VITE_PORT },
       wranglerLocalR2Seeded: seedInfo.uploaded.length,
-      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload', 'exercise-2-mobile-check-6865', 'exercise-3-rollup-and-two-part-check'],
+      scenarios: ['auth-term-nav-lectures-intact', 'lazy-load-aw-deferred-view', 'mutate-refresh-reset-zero-http', 'dw2019-dw2020-switch-q14', 'examples-collation-help-csv-save-idb-cancel', 'signout-user2-isolation', 'themes-6x3-matrix', 'exercise-1-multipart-mobile-and-reload', 'exercise-2-mobile-check-6865', 'exercise-3-rollup-and-two-part-check', 'lecture-10-top-percent-and-mobile-check-4949'],
       idbCheck,
       sqlWorker4xx5xxCount: sqlWorker4xx5xx.length,
       firestoreCommit409Count,

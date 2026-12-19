@@ -320,7 +320,7 @@ export function SqlMockTestWorkspace({
 
   const handleRun = async () => {
     setVerdictState(null);
-    await ws.executeSql(draftSql);
+    await ws.executeSql(draftSql, { previewRows: question.runPreviewRows });
   };
 
   const handleCheck = async () => {
