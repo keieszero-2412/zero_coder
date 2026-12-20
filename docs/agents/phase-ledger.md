@@ -1636,3 +1636,9 @@ Status: **COMPLETE (Local Remediation, Post-Remediation Security Audit & Final V
 - Red 3 lỗi do thiếu API catalog/trạng thái, thêm Red cho DB đã tải khác DB đích. Green node --test tests/sql/sql-{client-storage,ui-helpers}.test.mjs 16/16. Worker mô phỏng đồng hồ cố định trả 60×200, 2×429 trước cache, 1×200 cho 31 cặp sau cache. Không suy diễn 429 của Quiz 11 từ mock.
 - sqlDatasetClient giữ Promise theo user đăng nhập, bỏ cache khi lỗi hoặc retry. useSqlWorkspace dùng lại catalog. sqlUiHelpers và SqlMockTestWorkspace giải thích trạng thái khóa, chặn DB sai, hiển thị Retry. sql-playground-e2e ghi status, đỉnh theo phút, trạng thái và ảnh khi timeout. Không sửa Worker, timeout hay benchmark.
 - node --test tests/sql/*.test.mjs 118/118. node --check E2E đạt. bash ../verify.sh BLOCKED tại Wrangler local listen EPERM 127.0.0.1, chưa có ba đỉnh/phút. Tiếp tục kiểm tra độc lập theo ngoại lệ sandbox. Hash từng checkpoint tra bằng git log --oneline trên bundle.
+
+## 2026-12-21 · Task 1 · NOT VERIFIED — Highlight (Task 0 tại 47ec078)
+
+- Dựa trên PRODUCT, DESIGN và impeccable context, giữ kiểu chữ và class có sẵn. Kế thừa mockTestHighlights.js, fixture Lecture và thay đổi SqlMockTestWorkspace, lectureHighlights, final-display, sql-playground-e2e. exerciseHighlights.js bổ sung 7 + 30 + 12 câu. Giữ nguyên 30 promptVn song ngữ và nguồn đề.
+- Red db-ex1-q01 không có code. Green final-display 8/8, so khớp 66 trường Lecture. highlight-literals.test.mjs độc lập 872 kiểm tra trên 74 câu. node --test tests/sql/*.test.mjs 125/125. 1.180 lượt tách chuỗi Node p95 0,161 ms, tối đa 0,991 ms. Không đại diện cho DOM.
+- GitNexus thiếu libssl, kiểm tra nguồn LecturePrompt. E2E bổ sung kiểm tra theo bộ. Sáu theme, mobile và 250 ms trên Chrome chưa xác minh vì sandbox.

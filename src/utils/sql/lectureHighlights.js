@@ -1,3 +1,6 @@
+import { exerciseHighlights } from './exerciseHighlights.js';
+import { mockTestHighlights } from './mockTestHighlights.js';
+
 // Exact tokens per question. Repeated identifiers (including formulas) share styling.
 const highlights = {
   'db-lec10-q01': {
@@ -167,26 +170,93 @@ const highlights = {
   },
 };
 
-// Prefer the longest literal at a position (ProfitMargin before Profit).
-// Emphasize only the first mention, especially for tie-break keys.
-export function lectureParts(id, language, text) {
-  const definition = highlights[id];
-  if (!definition) return [{ text }];
-  const emphasis = new Set(definition[language]);
-  const identifiers = new Set(definition.identifiers);
-  const tokens = [...identifiers, ...emphasis].sort((a, b) => b.length - a.length);
+// Preserve the original Lecture table classes without guessing from name prefixes.
+const lectureTables = new Set([
+  'FactInternetSales', 'SalesLT.Customer', 'SalesLT.SalesOrderHeader',
+  'SalesLT.CustomerAddress', 'FactInternetSalesReason', 'DimSalesReason',
+  'DimProduct', 'DimProductSubcategory', 'DimProductCategory', 'DimDepartmentGroup',
+  'FactFinance', 'SalesLT.Address', 'SalesLT.Product', 'FactResellerSales',
+]);
+
+export function isPromptTable(id, text) {
+  const entry = mockTestHighlights[id] ?? exerciseHighlights[id];
+  if (entry) return entry.tables.includes(text) || entry.viTables?.includes(text);
+  return Object.hasOwn(highlights, id) && lectureTables.has(text);
+}
+
+function wordChar(c) {
+  return c !== undefined && (c === '_' || (c >= '0' && c <= '9') || c.toUpperCase() !== c.toLowerCase());
+}
+
+function matches(text, token, i) {
+  return text.startsWith(token, i)
+    && !(wordChar(token[0]) && wordChar(text[i - 1]))
+    && !(wordChar(token.at(-1)) && wordChar(text[i + token.length]));
+}
+
+// Count on the original field, even when a longer code span surrounds a token.
+function occurrenceIndex(text, token, k) {
+  if (!token || !Number.isInteger(k) || k < 1) return -1;
+  for (let i = text.indexOf(token); i >= 0; i = text.indexOf(token, i + 1)) {
+    if (matches(text, token, i) && --k === 0) return i;
+  }
+  return -1;
+}
+
+export function promptParts(text, definition, field, id) {
+  const identifiers = new Set([
+    ...(definition.tables ?? []),
+    ...(field === 'promptVn' ? definition.viTables ?? [] : []),
+    ...definition.identifiers,
+    ...(definition.extra?.[field] ?? []),
+  ]);
+  // Lecture inventories are unions of both translations. New entries are field-specific.
+  for (const token of identifiers) {
+    if (definition !== highlights[id] && occurrenceIndex(text, token, 1) < 0) {
+      throw new Error(`${id} ${field}: missing token ${token} #1`);
+    }
+  }
+  const marks = new Map();
+  const tokens = new Set(identifiers);
+  const counts = { vi: 0, en: 0 };
+  for (const entry of definition[field]) {
+    // Existing Lectures use shorthand for the first mention in single-language fields.
+    const { text: token, occurrence, lang } = typeof entry === 'string'
+      ? { text: entry, occurrence: 1, lang: field === 'promptVn' ? 'vi' : 'en' }
+      : entry;
+    const index = occurrenceIndex(text, token, occurrence);
+    if (index < 0 || marks.has(index) || !Object.hasOwn(counts, lang) || ++counts[lang] > 3) {
+      throw new Error(`${id} ${field}: invalid emphasis ${token} #${occurrence} (${lang})`);
+    }
+    marks.set(index, token);
+    tokens.add(token);
+  }
+  const ordered = [...tokens].sort((a, b) => b.length - a.length);
   const parts = [];
   let start = 0;
   for (let i = 0; i < text.length;) {
-    const token = tokens.find(value => text.startsWith(value, i));
+    const token = ordered.find(value => matches(text, value, i));
     if (!token) {
       i++;
       continue;
     }
-    if (i > start) parts.push({ text: text.slice(start, i) });
-    parts.push({ text: token, code: identifiers.has(token), bold: emphasis.delete(token) });
-    start = i += token.length;
+    const code = identifiers.has(token);
+    const quoted = code && text[i - 1] === '`' && text[i + token.length] === '`' && start < i;
+    const end = quoted ? i - 1 : i;
+    if (start < end) parts.push({ text: text.slice(start, end) });
+    const bold = marks.get(i) === token;
+    if (bold) marks.delete(i);
+    const part = { text: token, code, bold };
+    if (quoted) part.raw = text.slice(end, i + token.length + 1);
+    parts.push(part);
+    start = i += token.length + Number(quoted);
   }
+  if (marks.size) throw new Error(`${id} ${field}: overlapping emphasis ${[...marks.values()]}`);
   if (start < text.length) parts.push({ text: text.slice(start) });
   return parts;
+}
+
+export function lectureParts(id, field, text) {
+  const definition = mockTestHighlights[id] ?? exerciseHighlights[id] ?? highlights[id];
+  return definition ? promptParts(text, definition, field, id) : [{ text }];
 }

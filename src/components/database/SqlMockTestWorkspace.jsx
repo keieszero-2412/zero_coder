@@ -36,7 +36,7 @@ import { compareSqlResultSequence, compareSqlResultSets } from '../../utils/sql/
 import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
 import { loadDatabaseTestAnswer } from '../../utils/sql/databaseAnswerLoaders';
 import { computeLineDiff } from '../../utils/aiCodeStaging';
-import { lectureParts } from '../../utils/sql/lectureHighlights.js';
+import { isPromptTable, lectureParts } from '../../utils/sql/lectureHighlights.js';
 import { getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels.js';
 
 const normalizeSqlNewlines = (val) => String(val ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -47,7 +47,7 @@ const DatabaseCheatsheetViewLazy = lazy(() =>
 
 function LecturePrompt({ question, language }) {
   return lectureParts(question.id, language, question[language]).map(({ text, code, bold }, index) => {
-    const table = /^(SalesLT\.|Fact|Dim)/.test(text);
+    const table = code && isPromptTable(question.id, text);
     const content = code ? <code key={index} className={table ? 'zc-db-table-name' : undefined}>{text}</code> : text;
     return bold ? <strong key={index}>{content}</strong> : content;
   });

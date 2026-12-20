@@ -1,0 +1,5408 @@
+{
+  "db-lec10-q01:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "BaseRate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "VacationHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SickLeaveHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Thêm "
+      },
+      {
+        "text": "FullName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (tên và họ cách nhau một dấu cách), "
+      },
+      {
+        "text": "VacationLeavePay",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "BaseRate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "VacationHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SickLeavePay",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "BaseRate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "SickLeaveHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "TotalLeavePay",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " là tổng hai khoản. "
+      },
+      {
+        "text": "Giữ mọi nhân viên",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", xếp "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q01:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "BaseRate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "VacationHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "SickLeaveHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Add "
+      },
+      {
+        "text": "FullName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (first name and last name with one space), "
+      },
+      {
+        "text": "VacationLeavePay",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "BaseRate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "VacationHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SickLeavePay",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "BaseRate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "SickLeaveHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "TotalLeavePay",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " as the sum of the two amounts. "
+      },
+      {
+        "text": "Keep all employees",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", ordered by "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q02:promptVn": {
+    "parts": [
+      {
+        "text": "Xét đơn đặt trong "
+      },
+      {
+        "text": "tháng 01/2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Trả về "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "TotalRevenue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "UnitPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "TotalCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "ProductStandardCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " + "
+      },
+      {
+        "text": "DiscountAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Profit",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "TotalRevenue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " − "
+      },
+      {
+        "text": "TotalCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "ProfitMargin",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "Profit",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " / "
+      },
+      {
+        "text": "TotalRevenue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (dạng tỷ lệ, "
+      },
+      {
+        "text": "NULL nếu doanh thu bằng 0",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": "). Xếp theo "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q02:promptEn": {
+    "parts": [
+      {
+        "text": "Consider orders placed in "
+      },
+      {
+        "text": "January 2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "TotalRevenue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "UnitPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "TotalCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "ProductStandardCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " + "
+      },
+      {
+        "text": "DiscountAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Profit",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "TotalRevenue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " − "
+      },
+      {
+        "text": "TotalCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "ProfitMargin",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "Profit",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " / "
+      },
+      {
+        "text": "TotalRevenue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (a ratio, "
+      },
+      {
+        "text": "NULL for zero revenue",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": "). Sort by "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and then "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q03:promptVn": {
+    "parts": [
+      {
+        "text": "Xét ngày "
+      },
+      {
+        "text": "28/01/2014",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " theo "
+      },
+      {
+        "text": "MovementDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Trả về "
+      },
+      {
+        "text": "DateKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "EndOfDayQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "UnitsBalance",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " + "
+      },
+      {
+        "text": "UnitsIn",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " − "
+      },
+      {
+        "text": "UnitsOut",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "TotalCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "EndOfDayQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "UnitCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "DateKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q03:promptEn": {
+    "parts": [
+      {
+        "text": "Use "
+      },
+      {
+        "text": "MovementDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " to select "
+      },
+      {
+        "text": "2014-01-28",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "DateKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "EndOfDayQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "UnitsBalance",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " + "
+      },
+      {
+        "text": "UnitsIn",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " − "
+      },
+      {
+        "text": "UnitsOut",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "TotalCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "EndOfDayQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " × "
+      },
+      {
+        "text": "UnitCost",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "DateKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " then "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q04:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về bộ ba "
+      },
+      {
+        "text": "EnglishCountryRegionName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "StateProvinceName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "loại dòng trùng theo cả ba cột",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo quốc gia tăng dần, "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "giảm dần",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "bang/tỉnh",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " tăng dần khi trùng."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q04:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "EnglishCountryRegionName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "StateProvinceName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "deduplicating across all three columns",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by country ascending, "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "descending",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "state/province",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " ascending for ties."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q05:promptVn": {
+    "parts": [
+      {
+        "text": "Chỉ tính sản phẩm có "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " khác NULL. Tính "
+      },
+      {
+        "text": "10% trên số sản phẩm đủ điều kiện và làm tròn lên",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " đến số nguyên để lấy đúng số dòng đó. Xếp "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "giảm dần",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", dùng "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": true
+      },
+      {
+        "text": " tăng dần để phá hòa. Chỉ trả về "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " theo thứ tự trên."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q05:promptEn": {
+    "parts": [
+      {
+        "text": "Exclude products with NULL "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Take "
+      },
+      {
+        "text": "10% of the eligible products and round up",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " to the next integer, returning exactly that many rows. Sort by "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "descending",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", breaking ties by "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": true
+      },
+      {
+        "text": " ascending. Return only "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " in that order."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q06:promptVn": {
+    "parts": [
+      {
+        "text": "Giữ nhân viên có "
+      },
+      {
+        "text": "Title",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " đúng bằng "
+      },
+      {
+        "text": "Research and Development Engineer",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Trả về "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LoginID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "Title",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Xếp "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q06:promptEn": {
+    "parts": [
+      {
+        "text": "Keep employees whose "
+      },
+      {
+        "text": "Title",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " equals "
+      },
+      {
+        "text": "Research and Development Engineer",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LoginID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "Title",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", ordered by "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q07:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "toàn bộ cột",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " theo thứ tự bảng. Mọi dòng phải có "
+      },
+      {
+        "text": "VacationHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "> 10",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " và thỏa "
+      },
+      {
+        "text": "ít nhất một điều kiện",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ": "
+      },
+      {
+        "text": "DepartmentName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " là Tool Design, "
+      },
+      {
+        "text": "Status",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " khác NULL, hoặc "
+      },
+      {
+        "text": "StartDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " nằm trong năm 2009. Xếp "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q07:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "all columns",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " in table order. Every row must have "
+      },
+      {
+        "text": "VacationHours",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "> 10",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " and satisfy "
+      },
+      {
+        "text": "at least one condition",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ": "
+      },
+      {
+        "text": "DepartmentName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " is Tool Design, "
+      },
+      {
+        "text": "Status",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " is not NULL, or "
+      },
+      {
+        "text": "StartDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " falls in 2009. Sort by "
+      },
+      {
+        "text": "EmployeeKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q08:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về toàn bộ cột theo thứ tự bảng cho các dòng có "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "từ 01/01/2011 trở đi",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "ShipDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "trong năm 2011",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q08:promptEn": {
+    "parts": [
+      {
+        "text": "Return all columns in table order for lines with an "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "on or after 2011-01-01",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " and a "
+      },
+      {
+        "text": "ShipDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "within 2011",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " then "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q09:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductAlternateKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Mã phải bắt đầu bằng "
+      },
+      {
+        "text": "BK-",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", có ký tự kế tiếp "
+      },
+      {
+        "text": "khác T",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", rồi kết thúc bằng dấu gạch ngang và "
+      },
+      {
+        "text": "đúng hai chữ số",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Chỉ lấy Black, Red hoặc White. Xếp "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q09:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductAlternateKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". The code must begin with "
+      },
+      {
+        "text": "BK-",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", have a next character "
+      },
+      {
+        "text": "other than T",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", and end with a hyphen and "
+      },
+      {
+        "text": "exactly two digits",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Use Black, Red or White only. Sort by "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q10:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " cho các sản phẩm có "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "Red",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", xếp "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q10:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for the products whose "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " is "
+      },
+      {
+        "text": "Red",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", sorted by "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec10-q11:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "mọi dòng và mọi cột theo thứ tự bảng",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " của "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " nếu sản phẩm tương ứng có "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "Red",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      3
+    ]
+  },
+  "db-lec10-q11:promptEn": {
+    "parts": [
+      {
+        "text": "Return all "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "rows and columns in table order",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " when the corresponding product has "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "Red",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " then "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      1
+    ]
+  },
+  "db-lec11-q01:promptVn": {
+    "parts": [
+      {
+        "text": "Từ "
+      },
+      {
+        "text": "SalesLT.Customer",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "SalesLT.SalesOrderHeader",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", trả về "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " cho "
+      },
+      {
+        "text": "mỗi đơn có khách hàng",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      1,
+      3
+    ]
+  },
+  "db-lec11-q01:promptEn": {
+    "parts": [
+      {
+        "text": "From "
+      },
+      {
+        "text": "SalesLT.Customer",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "SalesLT.SalesOrderHeader",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", return "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for "
+      },
+      {
+        "text": "each order with a customer",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      1,
+      3
+    ]
+  },
+  "db-lec11-q02:promptVn": {
+    "parts": [
+      {
+        "text": "Với mỗi đơn hàng, lấy địa chỉ "
+      },
+      {
+        "text": "Main Office",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " của chính khách hàng đặt đơn. Trả về "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "AddressLine1",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "AddressLine2",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "StateProvince",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "PostalCode",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "CountryRegion",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". "
+      },
+      {
+        "text": "Giữ NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " ở "
+      },
+      {
+        "text": "AddressLine2",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "AddressID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec11-q02:promptEn": {
+    "parts": [
+      {
+        "text": "For each order, retrieve the ordering customer’s "
+      },
+      {
+        "text": "Main Office",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " address. Return "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "AddressLine1",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "AddressLine2",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "StateProvince",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "PostalCode",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "CountryRegion",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". "
+      },
+      {
+        "text": "Keep NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " in "
+      },
+      {
+        "text": "AddressLine2",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " then "
+      },
+      {
+        "text": "AddressID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec11-q03:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " cho "
+      },
+      {
+        "text": "mọi khách hàng",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " và đơn của họ. Khách "
+      },
+      {
+        "text": "chưa có đơn",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " vẫn có một dòng với "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " là NULL, "
+      },
+      {
+        "text": "ở cuối bảng",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Trong mỗi nhóm, xếp "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "CustomerID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec11-q03:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for "
+      },
+      {
+        "text": "every customer",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " and their orders. Customers "
+      },
+      {
+        "text": "without orders",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " still get one row with NULL "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "TotalDue",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": "; "
+      },
+      {
+        "text": "place them last",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Within each group, sort by "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "CustomerID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "SalesOrderID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec11-q04:promptVn": {
+    "parts": [
+      {
+        "text": "Tìm khách hàng "
+      },
+      {
+        "text": "không có địa chỉ",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " trong "
+      },
+      {
+        "text": "SalesLT.CustomerAddress",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Trả về "
+      },
+      {
+        "text": "CustomerID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "Phone",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "CustomerID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      3
+    ]
+  },
+  "db-lec11-q04:promptEn": {
+    "parts": [
+      {
+        "text": "Find customers with "
+      },
+      {
+        "text": "no address",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " in "
+      },
+      {
+        "text": "SalesLT.CustomerAddress",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "CustomerID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "CompanyName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "Phone",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "CustomerID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      3
+    ]
+  },
+  "db-lec11-q05:promptVn": {
+    "parts": [
+      {
+        "text": "Xét đơn đặt trong năm 2012. Trả về "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " cho dòng có "
+      },
+      {
+        "text": "SalesReasonKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " bằng "
+      },
+      {
+        "text": "2 hoặc 5",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Ghép hai bảng theo "
+      },
+      {
+        "text": "cả số đơn và số dòng",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Mỗi dòng đơn "
+      },
+      {
+        "text": "chỉ xuất hiện một lần",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo số đơn rồi số dòng tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec11-q05:promptEn": {
+    "parts": [
+      {
+        "text": "Consider orders placed in 2012. Return "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for lines with "
+      },
+      {
+        "text": "SalesReasonKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "2 or 5",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Match the two tables by "
+      },
+      {
+        "text": "both order number and line number",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "one row per order line",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", sorted by order number then line number ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec11-q06:promptVn": {
+    "parts": [
+      {
+        "text": "Từ các bảng "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FactInternetSalesReason",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "DimSalesReason",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "DimProduct",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "DimProductSubcategory",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "DimProductCategory",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", trả về "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Quantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (từ "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": "), "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "EnglishProductCategoryName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Ghép bảng lý do bằng "
+      },
+      {
+        "text": "cả số đơn và số dòng",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Giữ dòng có "
+      },
+      {
+        "text": "SalesReasonReasonType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "Promotion",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "EnglishProductSubcategoryName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " chứa "
+      },
+      {
+        "text": "Bikes",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần.\n\nGhi chú: đề gốc dùng Marketing nhưng trả 0 dòng trên DW2019 gốc."
+      }
+    ],
+    "tableIndexes": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11
+    ]
+  },
+  "db-lec11-q06:promptEn": {
+    "parts": [
+      {
+        "text": "Using "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FactInternetSalesReason",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "DimSalesReason",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "DimProduct",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "DimProductSubcategory",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "DimProductCategory",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", return "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Quantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (from "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": "), "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "EnglishProductCategoryName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Join reasons by "
+      },
+      {
+        "text": "both order number and line number",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Keep rows with "
+      },
+      {
+        "text": "SalesReasonReasonType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " = "
+      },
+      {
+        "text": "Promotion",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "EnglishProductSubcategoryName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " containing "
+      },
+      {
+        "text": "Bikes",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and then "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending.\n\nNote: The original exercise used Marketing, which returned 0 rows on the original DW2019 database."
+      }
+    ],
+    "tableIndexes": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11
+    ]
+  },
+  "db-lec11-q07:promptVn": {
+    "parts": [
+      {
+        "text": "Từ "
+      },
+      {
+        "text": "DimDepartmentGroup",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", trả về "
+      },
+      {
+        "text": "DepartmentGroupName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "ParentDepartmentGroupName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". "
+      },
+      {
+        "text": "Giữ cả phòng ban gốc",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", tên phòng cha của dòng đó là "
+      },
+      {
+        "text": "NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "DepartmentGroupKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " của phòng con tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      1
+    ]
+  },
+  "db-lec11-q07:promptEn": {
+    "parts": [
+      {
+        "text": "From "
+      },
+      {
+        "text": "DimDepartmentGroup",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", return "
+      },
+      {
+        "text": "DepartmentGroupName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "ParentDepartmentGroupName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". "
+      },
+      {
+        "text": "Include top-level departments",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " with a "
+      },
+      {
+        "text": "NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " parent name. Sort by the child "
+      },
+      {
+        "text": "DepartmentGroupKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      1
+    ]
+  },
+  "db-lec11-q08:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " của sản phẩm trong danh mục "
+      },
+      {
+        "text": "Bikes",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "chưa xuất hiện",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " trong "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Xác định danh mục qua phân nhóm sản phẩm. Xếp theo "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      9
+    ]
+  },
+  "db-lec11-q08:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for products in the "
+      },
+      {
+        "text": "Bikes",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " category that have "
+      },
+      {
+        "text": "never appeared",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " in "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Resolve the category through product subcategories. Sort by "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      9
+    ]
+  },
+  "db-lec11-q09:promptVn": {
+    "parts": [
+      {
+        "text": "Xét các dòng "
+      },
+      {
+        "text": "FactFinance",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " trong "
+      },
+      {
+        "text": "tháng 01/2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " có "
+      },
+      {
+        "text": "ScenarioName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " là "
+      },
+      {
+        "text": "Actual",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Trả về "
+      },
+      {
+        "text": "OrganizationKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrganizationName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ParentOrganizationKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ParentOrganizationName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "Amount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Giữ từng dòng tài chính, "
+      },
+      {
+        "text": "kể cả khi tổ chức không có cha",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "FinanceKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      1
+    ]
+  },
+  "db-lec11-q09:promptEn": {
+    "parts": [
+      {
+        "text": "Use "
+      },
+      {
+        "text": "January 2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "FactFinance",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rows whose "
+      },
+      {
+        "text": "ScenarioName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " is "
+      },
+      {
+        "text": "Actual",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "OrganizationKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrganizationName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ParentOrganizationKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ParentOrganizationName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "Amount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Keep each finance row, "
+      },
+      {
+        "text": "including organizations without a parent",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "FinanceKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      3
+    ]
+  },
+  "db-lec11-q10:promptVn": {
+    "parts": [
+      {
+        "text": "Xét dòng đơn Internet trong "
+      },
+      {
+        "text": "tháng 01/2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Trả về "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "[Order Type]",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Phân loại lần lượt là Under 10, 10–19, 20–29, 30–39 và 40 and over. Các mốc 10, 20, 30, 40 là "
+      },
+      {
+        "text": "cận dưới bao gồm",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " của nhóm kế tiếp. Xếp theo "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec11-q10:promptEn": {
+    "parts": [
+      {
+        "text": "Consider Internet order lines placed in "
+      },
+      {
+        "text": "January 2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "[Order Type]",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Use the exact labels Under 10, 10–19, 20–29, 30–39 and 40 and over. Thresholds 10, 20, 30 and 40 are "
+      },
+      {
+        "text": "inclusive lower bounds",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " of the next band. Sort by "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " then "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q01:promptVn": {
+    "parts": [
+      {
+        "text": "Từ "
+      },
+      {
+        "text": "SalesLT.Address",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", trả về các cặp "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "StateProvince",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "duy nhất",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần rồi "
+      },
+      {
+        "text": "StateProvince",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      1
+    ]
+  },
+  "db-lec12-q01:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "distinct",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "StateProvince",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " pairs from "
+      },
+      {
+        "text": "SalesLT.Address",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and then "
+      },
+      {
+        "text": "StateProvince",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      7
+    ]
+  },
+  "db-lec12-q02:promptVn": {
+    "parts": [
+      {
+        "text": "Từ "
+      },
+      {
+        "text": "SalesLT.Product",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", chỉ xét sản phẩm có "
+      },
+      {
+        "text": "Weight",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " khác NULL. Lấy "
+      },
+      {
+        "text": "đúng 10% số sản phẩm đủ điều kiện, làm tròn lên",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " đến số nguyên. Xếp "
+      },
+      {
+        "text": "Weight",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "giảm dần",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "ProductID",
+        "code": true,
+        "bold": true
+      },
+      {
+        "text": " tăng dần để phá hòa. Chỉ trả về "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " theo thứ tự này."
+      }
+    ],
+    "tableIndexes": [
+      1
+    ]
+  },
+  "db-lec12-q02:promptEn": {
+    "parts": [
+      {
+        "text": "From "
+      },
+      {
+        "text": "SalesLT.Product",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", exclude products with NULL "
+      },
+      {
+        "text": "Weight",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Take "
+      },
+      {
+        "text": "exactly 10% of the eligible products, rounded up",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " to an integer. Sort by "
+      },
+      {
+        "text": "Weight",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "descending",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", using "
+      },
+      {
+        "text": "ProductID",
+        "code": true,
+        "bold": true
+      },
+      {
+        "text": " ascending to break ties. Return only "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " in that order."
+      }
+    ],
+    "tableIndexes": [
+      1
+    ]
+  },
+  "db-lec12-q03:promptVn": {
+    "parts": [
+      {
+        "text": "Lấy "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "Size",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " của các sản phẩm có "
+      },
+      {
+        "text": "ProductModelID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "bằng 1",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". "
+      },
+      {
+        "text": "Giữ cả dòng",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " có "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " hoặc "
+      },
+      {
+        "text": "Size",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " là "
+      },
+      {
+        "text": "NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "ProductID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q03:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "Size",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for products with "
+      },
+      {
+        "text": "ProductModelID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "equal to 1",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". "
+      },
+      {
+        "text": "Keep rows",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " with "
+      },
+      {
+        "text": "NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " or "
+      },
+      {
+        "text": "Size",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "ProductID",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q04:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " cho sản phẩm có "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " thuộc "
+      },
+      {
+        "text": "Black, Red hoặc White",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "Size",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " thuộc "
+      },
+      {
+        "text": "S hoặc M",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q04:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for products whose "
+      },
+      {
+        "text": "Color",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " is "
+      },
+      {
+        "text": "Black, Red or White",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " and whose "
+      },
+      {
+        "text": "Size",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " is "
+      },
+      {
+        "text": "S or M",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q05:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " của sản phẩm có mã "
+      },
+      {
+        "text": "bắt đầu bằng BK-",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q05:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " for products whose number "
+      },
+      {
+        "text": "starts with BK-",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q06:promptVn": {
+    "parts": [
+      {
+        "text": "Trả về "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Mã phải bắt đầu bằng "
+      },
+      {
+        "text": "BK-",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", có ký tự kế tiếp "
+      },
+      {
+        "text": "khác R",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " và kết thúc bằng dấu gạch ngang rồi "
+      },
+      {
+        "text": "đúng hai chữ số",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q06:promptEn": {
+    "parts": [
+      {
+        "text": "Return "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Name",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "ListPrice",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". The number must begin with "
+      },
+      {
+        "text": "BK-",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", have a character "
+      },
+      {
+        "text": "other than R",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " next, and end with a hyphen followed by "
+      },
+      {
+        "text": "exactly two digits",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "ProductNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q07:promptVn": {
+    "parts": [
+      {
+        "text": "Xét đơn hàng Internet "
+      },
+      {
+        "text": "từ 01/01/2013 đến hết 31/03/2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Với khách có đơn trong kỳ, trả "
+      },
+      {
+        "text": "CustomerKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FullName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ("
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " cách nhau một dấu cách) và "
+      },
+      {
+        "text": "OrderCount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " là số "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "phân biệt",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "CustomerKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q07:promptEn": {
+    "parts": [
+      {
+        "text": "Consider Internet orders placed "
+      },
+      {
+        "text": "from 2013-01-01 through 2013-03-31",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". For customers who ordered in that period, return "
+      },
+      {
+        "text": "CustomerKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "FullName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ("
+      },
+      {
+        "text": "FirstName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "LastName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " separated by one space) and "
+      },
+      {
+        "text": "OrderCount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", the count of "
+      },
+      {
+        "text": "distinct",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "CustomerKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q08:promptVn": {
+    "parts": [
+      {
+        "text": "Nhóm dòng bán Internet theo "
+      },
+      {
+        "text": "Color_Group",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Black, Silver và Silver/Black "
+      },
+      {
+        "text": "gộp thành Basic",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Giữ các màu còn lại và "
+      },
+      {
+        "text": "giữ NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " nếu có. Trả "
+      },
+      {
+        "text": "Color_Group",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "TotalSalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " là tổng "
+      },
+      {
+        "text": "SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sắp "
+      },
+      {
+        "text": "Color_Group",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần, "
+      },
+      {
+        "text": "NULL trước",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": "."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q08:promptEn": {
+    "parts": [
+      {
+        "text": "Group Internet sales by "
+      },
+      {
+        "text": "Color_Group",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Combine Black, Silver and Silver/Black "
+      },
+      {
+        "text": "into Basic",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Preserve every other color and "
+      },
+      {
+        "text": "keep NULL",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " if present. Return "
+      },
+      {
+        "text": "Color_Group",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "TotalSalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", the sum of "
+      },
+      {
+        "text": "SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort "
+      },
+      {
+        "text": "Color_Group",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending, with "
+      },
+      {
+        "text": "NULL first",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": "."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q09:promptVn": {
+    "parts": [
+      {
+        "text": "Lấy mọi dòng đơn đặt trong "
+      },
+      {
+        "text": "tháng 10/2011",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " từ "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "FactResellerSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Trả "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ShipDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (Internet hoặc Reseller). "
+      },
+      {
+        "text": "Giữ các dòng trùng đầu ra",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " nếu chúng là các dòng đơn khác nhau. Xếp theo "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": [
+      3,
+      5
+    ]
+  },
+  "db-lec12-q09:promptEn": {
+    "parts": [
+      {
+        "text": "Return every order line placed in "
+      },
+      {
+        "text": "October 2011",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " from "
+      },
+      {
+        "text": "FactInternetSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "FactResellerSales",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "ShipDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (Internet or Reseller). "
+      },
+      {
+        "text": "Preserve duplicate projected rows",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " when they represent separate lines. Sort by "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesOrderNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and then "
+      },
+      {
+        "text": "SalesOrderLineNumber",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": [
+      3,
+      5
+    ]
+  },
+  "db-lec12-q10:promptVn": {
+    "parts": [
+      {
+        "text": "Trong "
+      },
+      {
+        "text": "quý III/2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", tính tổng "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " cho "
+      },
+      {
+        "text": "mỗi sản phẩm và kênh bán",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " tại "
+      },
+      {
+        "text": "London",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Lấy địa lý từ khách hàng với Internet và từ đại lý với Reseller. Trả "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "TotalOrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Xếp theo "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q10:promptEn": {
+    "parts": [
+      {
+        "text": "For "
+      },
+      {
+        "text": "Q3 2013",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", sum "
+      },
+      {
+        "text": "OrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "by product and channel",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " for sales in "
+      },
+      {
+        "text": "London",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ". Use the customer geography for Internet and the reseller geography for Reseller. Return "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "EnglishProductName",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "TotalOrderQuantity",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Sort by "
+      },
+      {
+        "text": "ProductKey",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and then "
+      },
+      {
+        "text": "SalesType",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q11:promptVn": {
+    "parts": [
+      {
+        "text": "Tính doanh số theo tháng và năm của "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Trả "
+      },
+      {
+        "text": "Month",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Internet_SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "Reseller_SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Giữ mỗi tháng có đơn ở "
+      },
+      {
+        "text": "ít nhất một kênh",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "điền 0",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " nếu kênh kia không có đơn. Xếp theo "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi "
+      },
+      {
+        "text": "Month",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q11:promptEn": {
+    "parts": [
+      {
+        "text": "Sum "
+      },
+      {
+        "text": "SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " by calendar month and year of "
+      },
+      {
+        "text": "OrderDate",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Return "
+      },
+      {
+        "text": "Month",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Internet_SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "Reseller_SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ". Keep months with orders in "
+      },
+      {
+        "text": "either channel",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "using zero",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " for the channel without orders. Sort by "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and then "
+      },
+      {
+        "text": "Month",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " ascending."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q12:promptVn": {
+    "parts": [
+      {
+        "text": "Dùng địa chỉ khách hàng để cộng "
+      },
+      {
+        "text": "SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " của kênh Internet theo năm, quốc gia và thành phố. Với mỗi cặp (năm, quốc gia), lấy "
+      },
+      {
+        "text": "tối đa 5 thành phố",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " theo doanh số "
+      },
+      {
+        "text": "giảm dần",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": ", phá hòa bằng "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": true
+      },
+      {
+        "text": " tăng dần. Trả "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Country",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "InternetSalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " và "
+      },
+      {
+        "text": "SalesAmountRankCountry",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (vị trí 1 đến 5). Xếp theo "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Country",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " rồi vị trí tăng dần."
+      }
+    ],
+    "tableIndexes": []
+  },
+  "db-lec12-q12:promptEn": {
+    "parts": [
+      {
+        "text": "Use customer geography to sum Internet "
+      },
+      {
+        "text": "SalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " by calendar year, country and city. For each (year, country), return "
+      },
+      {
+        "text": "up to five cities",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " in "
+      },
+      {
+        "text": "descending",
+        "code": false,
+        "bold": true
+      },
+      {
+        "text": " sales order, breaking ties by "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": true
+      },
+      {
+        "text": " ascending. Return "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Country",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "City",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "InternetSalesAmount",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "SalesAmountRankCountry",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " (positions 1 through 5). Sort by "
+      },
+      {
+        "text": "Year",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": ", "
+      },
+      {
+        "text": "Country",
+        "code": true,
+        "bold": false
+      },
+      {
+        "text": " and position ascending."
+      }
+    ],
+    "tableIndexes": []
+  }
+}

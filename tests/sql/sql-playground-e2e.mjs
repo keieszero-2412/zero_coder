@@ -1208,6 +1208,47 @@ async function main() {
     assert.equal(catalogCount() - beforeCatalog, 1, 'Retry makes one real catalog request');
     await page.getByTestId('db-test-back-btn').click();
 
+    // Check both prompt languages and the actual highlighted tie-break in each set.
+    for (const [qid, key] of [['db-mock1-q02', 'ListPrice'], ['db-test1-q01', 'EmployeeKey']]) {
+      await page.getByTestId('db-test-item-' + qid).click();
+      const pane = page.getByTestId('db-test-problem-description');
+      await pane.waitFor();
+      for (const lang of ['vn', 'en']) {
+        const prompt = page.getByTestId('db-test-prompt-' + lang);
+        assert.equal(await prompt.locator('strong code').innerText(), key);
+        assert.equal(await prompt.locator('strong:not(.zc-db-lang-tag)').count(), 3);
+        if (qid === 'db-test1-q01') assert.equal(await prompt.locator('code.zc-db-table-name').innerText(), 'DimEmployee');
+      }
+      for (const theme of themes) {
+        await page.evaluate(t => { document.body.className = 'theme-' + t; }, theme);
+        for (const width of [1280, 360]) {
+          await page.setViewportSize({ width, height: 800 });
+          await pane.scrollIntoViewIfNeeded();
+          await page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
+          const fits = await pane.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return box.width > 0 && box.left >= -1 && box.right <= innerWidth + 1 &&
+              document.documentElement.scrollWidth <= innerWidth + 1 &&
+              [...el.querySelectorAll('.zc-db-prompt-para')].every(p =>
+                p.clientWidth > 0 && p.scrollWidth <= p.clientWidth + 1);
+          });
+          assert.ok(fits, qid + '/' + theme + '/' + width + ' prompt overflow');
+          if (phaseEScreenshotDir) await page.screenshot({
+            path: join(phaseEScreenshotDir, `${qid}-${theme}-${width}.png`), animations: 'disabled',
+          });
+        }
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+      // Don't leave the highlight sample while its database is still loading.
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="db-test-run-btn"]')?.disabled === false,
+        null, { timeout: 30000 }
+      );
+      await page.getByTestId('db-test-back-btn').click();
+      await page.getByTestId('db-test-item-' + qid).waitFor();
+    }
     assert.equal(catalogCount() - beforeCatalog, 1, 'Reopening SQL questions must reuse the catalog');
     assert.ok(
       (await page.locator('[data-testid="db-test-item-db-mock1-q01"] .problem-list-action').textContent() || '').includes('Solve'),
@@ -1588,6 +1629,13 @@ async function main() {
     const openPilotQuestion = async (id) => {
       await page.click(`[data-testid="db-test-item-${id}"]`);
       await page.waitForSelector('[data-testid="db-test-check-btn"]:enabled', { timeout: 45000 });
+      if (/^db-ex[123]-/.test(id)) {
+        for (const lang of id.startsWith('db-ex2-') ? ['vn'] : ['vn', 'en']) {
+          const prompt = page.getByTestId('db-test-prompt-' + lang);
+          assert.ok(await prompt.locator('code').count(), id);
+          assert.ok(await prompt.locator('strong:not(.zc-db-lang-tag)').count(), id);
+        }
+      }
     };
     const setPilotSql = async (sql) => {
       await page.locator('[data-testid="db-mock-test-workspace"] .cm-content').click();
@@ -2560,6 +2608,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     assert.equal(networkPolicy.typeB.length, 0, `Forbidden Type B requests: ${networkPolicy.typeB.join(', ')}`);
 
     assert.ok(sqlPeak() < 60, `SQL requests/min must stay below 60, observed ${sqlPeak()}`);
+    console.log('[E2E] All checks before the final mobile benchmark assertion: PASS');
     assert.deepEqual(mobileBenchmarkFailures, [],
       'Mobile Check must render within 3 s with no main-thread task over 250 ms after dataset warmup');
     console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
