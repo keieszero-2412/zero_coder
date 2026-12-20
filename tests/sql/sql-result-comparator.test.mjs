@@ -61,3 +61,28 @@ test('compareSqlResultSets rejects missing column, wrong value, and extra row', 
   assert.equal(compareSqlResultSets({ columns: ['Name', 'Color'], rows: [['A', 'Blue']] }, expected).pass, false);
   assert.equal(compareSqlResultSets({ columns: ['Name', 'Color'], rows: [['A', 'Red'], ['A', 'Red']] }, expected).pass, false);
 });
+
+test('every multi-output exercise rejects missing, swapped, extra and separately wrong results', async () => {
+  const { compareSqlResultSequence } = await import('../../src/utils/sql/sqlResultComparator.js');
+  const { default: exercises } = await import('../../src/data/database/finalExercises.json', { with: { type: 'json' } });
+  const questions = exercises.sets.flatMap(s => s.questions).filter(q => q.expectedResultSets.length > 1);
+  assert.equal(questions.length, 13);
+  for (const {id, expectedResultSets: sets} of questions) {
+    const check = actual => compareSqlResultSequence(actual, sets);
+    assert.ok(check(sets).pass, id);
+    assert.equal(check([...sets, sets[0]]).pass, false, id);
+    for (const [i, set] of sets.entries()) {
+      const missing = check(sets.filter((_, j) => j !== i));
+      assert.equal(missing.pass, false, id);
+      assert.ok(missing.reason.includes('Missing result ' + (i + 1) + ':'), id + ' ' + missing.reason);
+      const wrong = check(sets.map((s,j) => j === i ? {...set, rows:set.rows.slice(1)} : s));
+      assert.equal(wrong.pass, false, id);
+      assert.ok(wrong.reason.includes('Result ' + (i + 1) + ':'), id);
+      for (let j = i + 1; j < sets.length; j++) {
+        const swapped = [...sets];
+        [swapped[i], swapped[j]] = [swapped[j], swapped[i]];
+        assert.equal(check(swapped).pass, false, id);
+      }
+    }
+  }
+});

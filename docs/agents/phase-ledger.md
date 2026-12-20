@@ -1642,3 +1642,229 @@ Status: **COMPLETE (Local Remediation, Post-Remediation Security Audit & Final V
 - Dựa trên PRODUCT, DESIGN và impeccable context, giữ kiểu chữ và class có sẵn. Kế thừa mockTestHighlights.js, fixture Lecture và thay đổi SqlMockTestWorkspace, lectureHighlights, final-display, sql-playground-e2e. exerciseHighlights.js bổ sung 7 + 30 + 12 câu. Giữ nguyên 30 promptVn song ngữ và nguồn đề.
 - Red db-ex1-q01 không có code. Green final-display 8/8, so khớp 66 trường Lecture. highlight-literals.test.mjs độc lập 872 kiểm tra trên 74 câu. node --test tests/sql/*.test.mjs 125/125. 1.180 lượt tách chuỗi Node p95 0,161 ms, tối đa 0,991 ms. Không đại diện cho DOM.
 - GitNexus thiếu libssl, kiểm tra nguồn LecturePrompt. E2E bổ sung kiểm tra theo bộ. Sáu theme, mobile và 250 ms trên Chrome chưa xác minh vì sandbox.
+
+## 2026-12-21 · Task 2 · Inventory trước sửa (Task 1 tại 1d31360)
+
+212 Final, 49 Mid-term. Số trong cột Check là số bảng kết quả bắt buộc. Chuỗi so từng bảng theo vị trí. Cuối chỉ so bảng cuối. Cả hai so cột và dữ liệu, thứ tự dòng theo cờ. Không chứng minh cách viết, kể cả khi yêu cầu hai biểu thức trong cùng bảng. D là phần thảo luận đã có thông báo không chấm. Trước sửa, thiếu bảng chỉ báo số lượng. Không phát hiện câu buộc nộp nhiều cách viết có cùng đầu ra ngoài các yêu cầu cột trong một bảng.
+
+| ID | Yêu cầu chính hoặc cột đầu ra | Check trước sửa | Giới hạn |
+|---|---|---|---|
+| db-mock1-q01 | Name, Color, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q02 | Name, Color, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q03 | Name, Color, ListPrice, StandardCost, Markup | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q04 | Name, CategoryName | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q05 | FirstName, LastName, City, CountryRegion | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q06 | FirstName, LastName, SalesOrderID, TotalDue | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q07 | CategoryName, ProductCount, AvgPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q08 | CategoryName, ProductCount, AvgPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q09 | Color, ProductCount, TotalValue, AvgPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q10 | Name, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q11 | Category, Name, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q12 | CategoryName, ProductCount, AvgPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q13 | Name, Color, ListPrice, ColorRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q14 | Name, ListPrice, OverallAvg, DiffFromAvg | Cuối 1 | một bảng, các điều kiện chung |
+| db-mock1-q15 | Name, Color, ListPrice, PriceDrop | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q01 | EmployeeKey, ParentEmployeeKey, EmployeeNationalIDAlternateKey, ParentEmployeeNationalIDAlternateKey, SalesTerritoryKey… | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q02 | Title, EmployeeCount | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q03 | CustomerID, TotalFreight | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q04 | EmployeeKey, FullName | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q05 | EmployeeKey, BirthDate, Age | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q06 | EmployeeKey, BirthDate, HireDate, AgeAtHire | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q07 | AvgAge | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q08 | EmployeeKey, HireDate, EndDate, YearsOfService | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q09 | CustomerKey, FullName, TotalSales, OrderCount, AvgOrderValue | Cuối 1 | một bảng, các điều kiện chung |
+| db-test1-q10 | CompanyName, ContactName, SalesOrderID, TotalDue | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q01 | Name, Color, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q02 | Name | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q03 | Name, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q04 | AddressLine1, City | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q05 | FirstName, LastName | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q06 | Name, StandardCost | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q07 | Color | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q08 | Name, Color | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q09 | ProductID, Name, ProductNumber, Color, StandardCost… | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz5-q10 | FirstName, LastName | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q01 | Name, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q02 | FirstName, LastName | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q03 | FirstName | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q04 | Name, OrderQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q05 | SalesOrderID, LineTotal | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q06 | Name | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q07 | Name, Margin | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q08 | FirstName, SalesOrderID | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q09 | City | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz9-q10 | SalesOrderID, Tot | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q01 | SalesOrderID, Name, OrderQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q02 | FirstName, LastName | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q03 | Name, OrderQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q04 | SalesOrderID, ProductID, LineTotal | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q05 | FirstName, LastName, City | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q06 | Name | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q07 | Name, Name | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q08 | FirstName, TotalDue | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q09 | FirstName, OrderDate, TotalDue | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz10-q10 | Name, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q01 | TotalProducts | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q02 | AvgPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q03 | MaxCost, MinCost | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q04 | Color, ProductCount | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q05 | CustomerID, GrandTotal | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q06 | City, AddressCount | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q07 | ProductID, AvgQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q08 | CustomerID, Tot | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q09 | ProductCategoryID, ProdCount | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz11-q10 | Revenue | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q01 | Name, ListPrice, RowNum | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q02-r2 | SalesOrderID, Freight, FreightRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q03-r2 | ProductID, Weight, WeightRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q04-r2 | AddressID, City, CountryRegion, CityRow | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q05-r2 | ProductID, Size, SizeCount | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q06-r2 | SalesOrderID, SalesOrderDetailID, OrderQty, OrderUnits | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q07-r2 | ProductID, Color, StandardCost, MeanCost | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q08-r2 | ProductID, ProductCategoryID, Weight, Lightest | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q09-r2 | SalesOrderDetailID, ProductID, OrderQty, LargestQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q10-r2 | ProductID, ProductModelID, ListPrice, PrevPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q11-r2 | ModelName, ProductID, StandardCost, NextCost | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q12-r2 | ProductID, Units, UnitRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q13-r2 | StateProvince, SalesOrderID, Freight | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q14-r2 | CategoryName, MaxWeight, WeightRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-quiz12-q15-r2 | SalesOrderID, Units, UnitChange | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q01-r2 | ProductNumber, Size, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q02-r2 | ProductNumber, ModelName, Weight | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q03-r2 | ProductModelID, Name | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q04-r2 | CategoryName, MinCost, MaxCost | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q05-r2 | Color, SalesOrderID, Units | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q06-r2 | ProductNumber, Weight | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q07-r2 | Size, Items | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q08-r2 | ProductID, Size, Weight, LightRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q09-r2 | ProductID, ModelName, Variants | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-q10-r2 | ProductCategoryID, LowCost, CostRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q01-r2 | SalesOrderNumber, TaxAmt, Freight | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q02-r2 | SalesOrderDetailID, UnitPrice, OrderQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q03-r2 | SalesOrderNumber, CompanyName, Freight | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q04-r2 | SalesOrderNumber, SalesOrderDetailID, UnitPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q05-r2 | SalesOrderID, LineCount, PeakPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q06-r2 | SalesOrderID, LowPrice, HighPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q07-r2 | SalesOrderID, SalesOrderDetailID, UnitPriceDiscount | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q08-r2 | SalesOrderNumber, PeakQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q09-r2 | SalesOrderID, SalesOrderDetailID, UnitPrice, PriceRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-2-q10-r2 | SalesOrderID, PeakPrice, NextPeak | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q01-r2 | AddressID, City, PostalCode | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q02-r2 | CustomerID, CompanyName, LastName | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q03-r2 | CustomerID, StateProvince, AddressType | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q04-r2 | CustomerID, CompanyName | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q05-r2 | CountryRegion, StateProvince, AddressCount | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q06-r2 | LastName, People | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q07-r2 | CustomerID, City, AddressLine1 | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q08-r2 | FirstName, People | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q09-r2 | CustomerID, SalesPerson, CompanyName, CompanyRow | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-3-q10-r2 | StateProvince, City, Addresses, CityRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q01-r2 | ProductID, ProductNumber, StandardCost | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q02-r2 | ProductCategoryID, Name | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q03-r2 | CategoryName, ProductNumber, Size | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q04-r2 | ModelName, ProductDescriptionID | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q05-r2 | Size, LowPrice, HighPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q06-r2 | ProductModelID, Items, MeanCost | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q07-r2 | ProductNumber, Size | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q08-r2 | ModelName, SizedItems | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q09-r2 | ProductID, ProductModelID, Weight, MaxWeight | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-4-q10-r2 | Size, PeakWeight, SizeRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q01-r2 | SalesOrderID, SubTotal, Freight | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q02-r2 | SalesOrderDetailID, ProductID, OrderQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q03-r2 | SalesOrderNumber, StateProvince, PostalCode | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q04-r2 | SalesOrderDetailID, ProductNumber, UnitPrice, ListPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q05-r2 | ProductID, MinPrice, Units | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q06-r2 | StateProvince, Orders, MaxFreight | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q07-r2 | SalesOrderDetailID, ProductNumber, OrderQty | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q08-r2 | Name, LineCount | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q09-r2 | SalesOrderDetailID, ProductID, UnitPrice, NextPrice | Cuối 1 | một bảng, các điều kiện chung |
+| db-gen912-5-q10-r2 | StateProvince, TotalFreight, FreightRank | Cuối 1 | một bảng, các điều kiện chung |
+| db-ex1-q01 | Title, FirstName, MiddleName, LastName, Suffix | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex1-q02 | SalesPerson, CustomerName, Phone | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex1-q03 | CustomerCompany | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex1-q04 | OrderRevision, OrderDate | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex1-q05 | CustomerName | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex1-q06 | CustomerID, PrimaryContact | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex1-q07-v2 | Đơn và trạng thái → đếm theo trạng thái | Chuỗi 2 | D, nhiều truy vấn |
+| db-ex2-q01 | ProductAlternateKey, EnglishProductName, Color, ListPrice, StandardCost… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q02 | Khách → Extra đếm khách | Chuỗi 2 | nhiều truy vấn |
+| db-ex2-q03 | EnglishProductName, Color, Size, ListPrice, DealerPrice | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q04 | ProductKey, EnglishProductName, Color, Size, Weight | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q05-v2 | Top 10 → đồng hạng → trang 2 | Chuỗi 3 | D, nhiều truy vấn |
+| db-ex2-q06 | FirstName, LastName, Title, DepartmentName, HireDate… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q07 | OrderLines, Orders, Customers, Units, Revenue… | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q08 | OrderYear, Orders, Customers, Revenue, GrossProfit… | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q09-v2 | Theo tháng → ba tháng cao nhất | Chuỗi 2 | nhiều truy vấn |
+| db-ex2-q10 | EnglishEducation, Gender, Customers, AvgIncome, MinIncome… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q11 | CommuteDistance, Customers, AvgCars, HouseOwnerPct, AvgIncome | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q12 | ProductLine, Class, Products, MinListPrice, MaxListPrice… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q13 | EmployeeKey, Orders, Resellers, Revenue, GrossProfit… | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q14 | PromotionKey, OrderLines, Units, Revenue, TotalDiscount… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q15 | CustomerKey, Orders, TotalSpend, AOV, FirstPurchase… | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q16 | ProductKey, Units, Revenue, GrossProfit, GrossMarginPct | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q17 | BusinessType, ProductLine, Resellers, AvgAnnualSales, AvgEmployees… | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q18 | Shift, WageType, DaysObserved, AvgOperators, TotalCalls… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q19-v2 | ProductKey, TotalUnitsIn, TotalUnitsOut, NetChange, AvgUnitCost… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q20 | SalesTier, OrderLines, Customers, Units, Revenue… | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex2-q21 | Danh bạ → loại trùng → đếm | Chuỗi 3 | D, nhiều truy vấn |
+| db-ex2-q22 | Giá xe → Extra đếm thiếu màu | Chuỗi 2 | nhiều truy vấn |
+| db-ex2-q23 | Độ đầy đủ → danh mục | Chuỗi 2 | D, nhiều truy vấn |
+| db-ex2-q24 | Đơn hàng → tổng hợp giá trị | Chuỗi 2 | D, nhiều truy vấn |
+| db-ex2-q25 | Theo sản phẩm → theo chiết khấu | Chuỗi 2 | nhiều truy vấn |
+| db-ex2-q26 | DepartmentName, Headcount, SalariedStaff, AvgBaseRate, MaxBaseRate… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex2-q27 | Thực tế và dự toán → tên tài khoản | Chuỗi 2 | nhiều truy vấn |
+| db-ex2-q28 | Biến động → tên tiền tệ | Chuỗi 2 | nhiều truy vấn |
+| db-ex2-q29 | Quý tài chính → ngày đối chiếu | Chuỗi 2 | D, nhiều truy vấn |
+| db-ex2-q30 | CustomerKey, FirstPurchase, LastPurchase, Recency, Frequency… | Chuỗi 1 | D, một bảng, các điều kiện chung |
+| db-ex3-q01-v2 | EmployeeKey, ParentEmployeeKey, EmployeeNationalIDAlternateKey, ParentEmployeeNationalIDAlternateKey, SalesTerritoryKey… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q02 | Title | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q03 | SalesOrderID, CustomerID, OrderDate, SubTotal, TaxPercent | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q04 | CustomerID, TotalShippingCost | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q05 | CustomerID, AvgSubTotal, SumSubTotal | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q06 | SalesOrderID, CustomerID, sum_subtotal | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q07 | OrderYear, TotalSales | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q08 | ProductKey, SumSalesAmount | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q09 | OrderYear, TotalSales | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q10 | SalesOrderID, TotalCost | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q11 | CustomerKey, FirstName, LastName, Phone | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-ex3-q12-v2 | Hai cách ghép tên, tuổi và Username → ký tự thứ tám | Chuỗi 2 | nhiều truy vấn |
+| db-lec10-q01 | EmployeeKey, FirstName, LastName, BaseRate, VacationHours… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q02 | SalesOrderNumber, ProductKey, OrderDate, TotalRevenue, TotalCost… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q03 | DateKey, ProductKey, EndOfDayQuantity, TotalCost | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q04 | EnglishCountryRegionName, City, StateProvinceName | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q05 | EnglishProductName | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q06 | EmployeeKey, LoginID, Title | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q07 | EmployeeKey, ParentEmployeeKey, EmployeeNationalIDAlternateKey, ParentEmployeeNationalIDAlternateKey, SalesTerritoryKey… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q08 | ProductKey, OrderDateKey, DueDateKey, ShipDateKey, CustomerKey… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q09 | ProductKey, ProductAlternateKey, EnglishProductName | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q10 | ProductKey | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec10-q11 | ProductKey, OrderDateKey, DueDateKey, ShipDateKey, CustomerKey… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q01 | CompanyName, SalesOrderID, TotalDue | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q02 | CompanyName, SalesOrderID, TotalDue, AddressLine1, AddressLine2… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q03 | CompanyName, FirstName, LastName, SalesOrderID, TotalDue | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q04 | CustomerID, CompanyName, FirstName, LastName, Phone | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q05 | SalesOrderNumber, SalesOrderLineNumber | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q06 | SalesOrderNumber, SalesOrderLineNumber, ProductKey, Quantity, EnglishProductName… | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q07 | DepartmentGroupName, ParentDepartmentGroupName | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q08 | ProductKey, EnglishProductName | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q09 | OrganizationKey, OrganizationName, ParentOrganizationKey, ParentOrganizationName, Amount | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec11-q10 | SalesOrderNumber, EnglishProductName, OrderQuantity, SalesAmount, Order Type | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q01 | City, StateProvince | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q02 | Name | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q03 | Name, Color, Size | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q04 | ProductNumber, Name | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q05 | ProductNumber, Name, ListPrice | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q06 | ProductNumber, Name, ListPrice | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q07 | CustomerKey, FullName, OrderCount | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q08 | Color_Group, TotalSalesAmount | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q09 | SalesOrderNumber, ProductKey, OrderDate, ShipDate, SalesType | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q10 | ProductKey, EnglishProductName, SalesType, TotalOrderQuantity | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q11 | Month, Year, Internet_SalesAmount, Reseller_SalesAmount | Chuỗi 1 | một bảng, các điều kiện chung |
+| db-lec12-q12 | Year, Country, City, InternetSalesAmount, SalesAmountRankCountry | Chuỗi 1 | một bảng, các điều kiện chung |
+
+Mid-term dùng bộ chấm riêng. db-quiz3-q11, db-quiz3-q12, db-quiz3-q21 chọn nhiều đáp án, db-quiz3-q13 và db-quiz3-q17 ghép cặp, db-quiz7-q05 sắp xếp. db-quiz3-q19 và db-quiz3-q20 tự luận chưa chấm. db-quiz1-q02 điền từ và 40 câu chọn một đáp án. Không yêu cầu nhiều truy vấn.
+
+## 2026-12-21 · Task 2 · PASS — Local SQL
+
+- 13 câu, 28 bảng. Đã có kiểm tra đúng thứ tự. Red db-ex1-q07-v2 chỉ báo số lượng thiếu. sqlResultComparator bổ sung số và cột của phần thiếu khi có duy nhất một khả năng, giữ nguyên logic PASS, tiến độ và AI. Đối chiếu caller handleCheck → checkVerdict khi GitNexus thiếu libssl.
+- node --test tests/sql/{multi-output-execution,sql-result-comparator}.test.mjs 5/5. Test độc lập thực thi 13 đáp án và 28 lần bỏ riêng từng lệnh qua SQLite WASM, đối chiếu trực tiếp fixture. Test comparator kiểm tra đúng, đảo từng cặp, thừa, sai và thiếu từng bảng. node --test tests/sql/*.test.mjs 127/127. Không xác nhận kỹ thuật viết SQL hoặc browser.

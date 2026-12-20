@@ -124,9 +124,21 @@ export function compareSqlResultSets(
 
 export function compareSqlResultSequence(actual, expected) {
   if (actual.length !== expected.length) {
+    let detail = '';
+    // Name a missing part only if the remaining outputs agree in order.
+    if (expected.length > 1 && actual.length === expected.length - 1) {
+      const candidates = expected.flatMap((_, i) => {
+        const remaining = expected.filter((_, j) => j !== i);
+        return compareSqlResultSequence(actual, remaining).pass ? [i] : [];
+      });
+      if (candidates.length === 1) {
+        const index = candidates[0];
+        detail = ' Missing result ' + (index + 1) + ': ' + expected[index].columns.join(', ') + '.';
+      }
+    }
     return {
       pass: false,
-      reason: `Expected ${expected.length} result sets, but received ${actual.length}.`,
+      reason: `Expected ${expected.length} result sets, but received ${actual.length}.${detail}`,
     };
   }
 
