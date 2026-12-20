@@ -259,3 +259,19 @@ export const SQL_CURATED_EXAMPLES = {
     },
   ],
 };
+
+
+// A non-null status is both the disabled reason and the visible feedback for Run/Check.
+export function sqlQuestionStatus(ws, targetDbId, prepared) {
+  if (ws.catalogLoading) return { message: 'Loading SQL dataset catalog...' };
+  if (ws.catalogError) return { message: 'Unable to load SQL datasets: ' + ws.catalogError, retry: true };
+  if (!ws.catalog.some(db => db.id === targetDbId)) {
+    return { message: 'Database unavailable: ' + targetDbId, retry: true };
+  }
+  if (ws.loadingDbId) return { message: 'Loading ' + ws.loadingDbId + '...' };
+  if (ws.dbError) return { message: ws.dbError, retry: true };
+  if (ws.isRunning) return { message: 'Running SQL...' };
+  if (!prepared) return { message: 'Preparing database...' };
+  if (ws.loadedDbId !== targetDbId) return { message: 'Database not ready: ' + targetDbId, retry: true };
+  return null;
+}

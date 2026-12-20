@@ -198,7 +198,7 @@ export function useSqlWorkspace({
 
     let cancelled = false;
     Promise.all([
-      datasetClient.fetchCatalog(),
+      datasetClient.getSessionCatalog(currentUid),
       workspaceStorage.loadWorkspace(currentUid),
     ])
       .then(async ([catalogData, savedWs]) => {
@@ -238,13 +238,14 @@ export function useSqlWorkspace({
   }, [currentUid, catalogRefreshSeq, datasetClient, workspaceStorage, loadDatabaseInternal]);
 
   const retryCatalog = useCallback(() => {
+    datasetClient.invalidateCatalog();
     setRawState(() => ({
       ...makeEmptyOwnerState(currentUid),
       catalogLoading: true,
       catalogError: '',
     }));
     setCatalogRefreshSeq((n) => n + 1);
-  }, [currentUid]);
+  }, [currentUid, datasetClient]);
 
   const activeDbEntry = useMemo(
     () => state.catalog.find((d) => d.id === state.activeDbId) || null,

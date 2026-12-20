@@ -216,20 +216,50 @@ export function createSqlDatasetClient({
     return response;
   }
 
+  async function fetchCatalog({ getIdToken, signal } = {}) {
+    const response = await sendAuthedRequest('/v1/sql-dbs', { method: 'GET', getIdToken, signal });
+    const data = await response.json();
+    return {
+      schemaVersion: data?.schemaVersion ?? 1,
+      generatedAt: data?.generatedAt ?? null,
+      databases: Array.isArray(data?.databases) ? data.databases : [],
+      etag: response.headers?.get?.('etag') || null,
+    };
+  }
+
+  // Keep the promise itself so concurrent mounts share both pending and completed reads.
+  // Bind it to this client and Firebase login, including re-login with the same UID.
+  let sessionCatalog = null;
+  async function getSessionCatalog(uid) {
+    const user = authInstance?.currentUser;
+    if (!user || !uid || user.uid !== uid) throw buildSqlApiError(401);
+    if (sessionCatalog?.user === user) return sessionCatalog.promise;
+
+    const promise = fetchCatalog().then(catalog => {
+      if (authInstance.currentUser !== user) throw buildSqlApiError(401);
+      if (!catalog.databases.some(db => db?.id === 'adventureworks')) {
+        throw new Error('SQL catalog is missing the default adventureworks database.');
+      }
+      return catalog;
+    });
+    sessionCatalog = { user, promise };
+    try {
+      return await promise;
+    } catch (error) {
+      if (sessionCatalog?.promise === promise) sessionCatalog = null;
+      throw error;
+    }
+  }
+
   return {
     isConfigured() {
       return Boolean(enabled && root);
     },
 
-    async fetchCatalog({ getIdToken, signal } = {}) {
-      const response = await sendAuthedRequest('/v1/sql-dbs', { method: 'GET', getIdToken, signal });
-      const data = await response.json();
-      return {
-        schemaVersion: data?.schemaVersion ?? 1,
-        generatedAt: data?.generatedAt ?? null,
-        databases: Array.isArray(data?.databases) ? data.databases : [],
-        etag: response.headers?.get?.('etag') || null,
-      };
+    fetchCatalog,
+    getSessionCatalog,
+    invalidateCatalog() {
+      sessionCatalog = null;
     },
 
     async fetchDataset(id, { getIdToken, expectedSha256 = '', expectedGzipSha256 = '', gzipBytes = null, onProgress, signal, idleTimeoutMs: overrideIdleMs } = {}) {

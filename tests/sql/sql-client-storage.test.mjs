@@ -211,3 +211,75 @@ test('sqlWorkspaceStorage isolates per UID, rejects DB bytes, strips query resul
   const aliceAfter = await storage.loadWorkspace('uid-alice');
   assert.equal(aliceAfter.queryHistory.length, MAX_QUERY_HISTORY);
 });
+
+test('workspace catalog coalesces StrictMode requests and reopens without hitting the Worker burst limit', async t => {
+  const { createImageWorker } = await import('../../workers/images/src/index.js');
+  t.mock.timers.enable({ apis: ['Date'], now: 100000 });
+  const worker = createImageWorker({
+    verifyToken: async () => ({ sub: 'student' }),
+    makeRepository: () => ({ authorize: async () => ({ role: 'User' }) }),
+  });
+  const db = { id: 'adventureworks', filename: 'adventureworks.sqlite', sha256: 'a'.repeat(64) };
+  const env = {
+    ALLOWED_ORIGINS: 'http://localhost', IMAGES_ENABLED: 'true', FIREBASE_PROJECT_ID: 'demo-test',
+    PRIVATE_R2: { get: async () => ({ text: async () => JSON.stringify({ databases: [db] }) }) },
+  };
+  const statuses = [];
+  const client = createSqlDatasetClient({
+    auth: { currentUser: { uid: 'student', getIdToken: async () => 'test' } },
+    enabled: true, baseUrl: 'https://worker.invalid',
+    fetcher: async (url, options) => {
+      const response = await worker.fetch(new Request(url, options), env);
+      statuses.push(response.status);
+      return response;
+    },
+  });
+  // Raw reads reproduce the old per-mount load path under double invocation.
+  for (let i = 0; i < 31; i++) {
+    await Promise.allSettled([client.fetchCatalog(), client.fetchCatalog()]);
+  }
+  assert.deepEqual(statuses, [...Array(60).fill(200), 429, 429]);
+  t.mock.timers.tick(60000);
+  statuses.length = 0;
+  const load = () => client.getSessionCatalog('student');
+  for (let i = 0; i < 31; i++) {
+    const [a, b] = await Promise.all([load(), load()]);
+    assert.equal(a.databases[0].id, db.id);
+    assert.equal(a, b);
+  }
+  assert.deepEqual(statuses, [200]);
+});
+
+test('catalog errors do not stick, refresh refetches and login sessions never share a catalog', async () => {
+  const user = uid => ({ uid, getIdToken: async () => 'test' });
+  const auth = { currentUser: user('a') };
+  let calls = 0;
+  const client = createSqlDatasetClient({
+    auth, enabled: true, baseUrl: 'https://worker.invalid',
+    fetcher: async () => {
+      calls++;
+      if (calls === 1) return Response.json({ error: 'Too many requests' }, { status: 429 });
+      if (calls === 2) return Response.json({ databases: [] });
+      return Response.json({ databases: [{ id: 'adventureworks' }] });
+    },
+  });
+  const read = () => client.getSessionCatalog(auth.currentUser.uid);
+  const failures = await Promise.allSettled([read(), read()]);
+  assert.deepEqual(failures.map(r => r.reason.status), [429, 429]);
+  assert.equal(calls, 1);
+  await assert.rejects(read, /adventureworks/i);
+  await read();
+  await read();
+  assert.equal(calls, 3);
+  client.invalidateCatalog();
+  await read();
+  assert.equal(calls, 4);
+  auth.currentUser = user('b');
+  await assert.rejects(() => client.getSessionCatalog('a'));
+  await read();
+  auth.currentUser = null;
+  await assert.rejects(() => client.getSessionCatalog('b'));
+  auth.currentUser = user('b');
+  await read();
+  assert.equal(calls, 6);
+});

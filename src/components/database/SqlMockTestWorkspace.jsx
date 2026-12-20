@@ -31,7 +31,7 @@ import { SqlResultsPanel } from './SqlResultsPanel';
 import { LearningAIChat } from '../LearningAIChat';
 import { AiFixReviewBar } from '../AiFixReviewBar';
 import { TerminalNodeAiIcon } from '../icons/TerminalNodeAiIcon';
-import { buildCodeMirrorSchema, buildSqlAiContext } from '../../utils/sql/sqlUiHelpers';
+import { buildCodeMirrorSchema, buildSqlAiContext, sqlQuestionStatus } from '../../utils/sql/sqlUiHelpers';
 import { compareSqlResultSequence, compareSqlResultSets } from '../../utils/sql/sqlResultComparator';
 import { getSqlMockHelpUnlockState, shouldCountFailedSqlCheck } from '../../utils/sql/sqlMockTestStore';
 import { loadDatabaseTestAnswer } from '../../utils/sql/databaseAnswerLoaders';
@@ -88,6 +88,7 @@ export function SqlMockTestWorkspace({
   const splitBodyRef = useRef(null);
   const editorPaneRef = useRef(null);
   const syncedQuestionRef = useRef(null);
+  const [preparedQuestion, setPreparedQuestion] = useState(null);
   const workspaceRootRef = useRef(null);
   const topbarRef = useRef(null);
 
@@ -237,17 +238,20 @@ export function SqlMockTestWorkspace({
   const checkVerdict = verdictState?.questionId === question?.id ? verdictState.verdict : null;
 
   useEffect(() => {
-    if (!question?.id || loadingDbId || !ws.catalog?.length) return;
+    if (!question?.id || loadingDbId || dbError || !ws.catalog.length) return;
     const desiredDb = question.databaseId || 'adventureworks';
-    if (syncedQuestionRef.current !== question.id) {
-      syncedQuestionRef.current = question.id;
-      if (activeDbId !== desiredDb || loadedDbId !== desiredDb) {
-        selectDatabase(desiredDb);
-      } else {
-        resetDatabase();
-      }
-    }
-  }, [question?.id, question?.databaseId, ws.catalog, activeDbId, loadedDbId, loadingDbId, selectDatabase, resetDatabase]);
+    if (!ws.catalog.some(db => db.id === desiredDb)) return;
+    const previous = syncedQuestionRef.current;
+    if (previous?.id === question.id && previous.catalog === ws.catalog) return;
+    const request = { id: question.id, catalog: ws.catalog };
+    syncedQuestionRef.current = request;
+    const preparation = activeDbId !== desiredDb || loadedDbId !== desiredDb
+      ? selectDatabase(desiredDb)
+      : resetDatabase();
+    preparation.then(() => {
+      if (syncedQuestionRef.current === request) setPreparedQuestion(request);
+    });
+  }, [question?.id, question?.databaseId, ws.catalog, activeDbId, loadedDbId, loadingDbId, dbError, selectDatabase, resetDatabase]);
 
   const cmTheme = useMemo(() => getCodeTheme(settings?.theme || 'midnight'), [settings?.theme]);
   const cmSchema = useMemo(() => buildCodeMirrorSchema(activeDbEntry), [activeDbEntry]);
@@ -257,6 +261,8 @@ export function SqlMockTestWorkspace({
   );
 
   const targetDbId = question?.databaseId || 'adventureworks';
+  const sqlStatus = sqlQuestionStatus(ws, targetDbId,
+    preparedQuestion?.id === question.id && preparedQuestion.catalog === ws.catalog);
   // AI chat history and label must be scoped to the active set, not only the question number.
   // Mock Test 1 keeps its legacy key so existing chat history is preserved.
   const aiNotebookTitle = !exam?.id || exam.id === 'database-mock-test-1'
@@ -460,7 +466,16 @@ export function SqlMockTestWorkspace({
   const metadataBullets = Array.isArray(question.metadataBullets) ? question.metadataBullets : [];
 
   return (
-    <div ref={workspaceRootRef} className="zc-db-test-workspace" data-testid="db-mock-test-workspace">
+    <div
+      ref={workspaceRootRef}
+      className="zc-db-test-workspace"
+      data-testid="db-mock-test-workspace"
+      data-sql-state={import.meta.env.MODE === 'local-emulator' ? JSON.stringify({
+        qid: question.id, activeDbId, loadedDbId, loadingDbId,
+        catalogLoading: ws.catalogLoading, catalogError: ws.catalogError,
+        isRunning: ws.isRunning, dbError,
+      }) : undefined}
+    >
       <div ref={topbarRef} className="zc-db-test-ws-topbar">
         <div className="zc-db-test-ws-group">
           <button
@@ -493,8 +508,8 @@ export function SqlMockTestWorkspace({
               {question.hasDiscussion ? 'SQL Solved' : 'Solved'}
             </span>
           )}
-          {ws.loadingDbId && (
-            <span className="zc-db-test-badge">Loading {ws.loadingDbId}...</span>
+          {sqlStatus && !sqlStatus.retry && (
+            <span className="zc-db-test-badge" role="status">{sqlStatus.message}</span>
           )}
         </div>
 
@@ -549,7 +564,7 @@ export function SqlMockTestWorkspace({
             type="button"
             className="zc-db-test-pill is-primary"
             onClick={handleRun}
-            disabled={!ws.loadedDbId || Boolean(ws.loadingDbId) || ws.isRunning}
+            disabled={Boolean(sqlStatus)}
             aria-label="Run SQL query"
             data-testid="db-test-run-btn"
           >
@@ -561,7 +576,7 @@ export function SqlMockTestWorkspace({
               type="button"
               className="zc-db-test-pill is-primary"
               onClick={handleCheck}
-              disabled={!ws.loadedDbId || Boolean(ws.loadingDbId) || ws.isRunning}
+              disabled={Boolean(sqlStatus)}
               aria-label="Check SQL solution"
               data-testid="db-test-check-btn"
             >
@@ -598,6 +613,15 @@ export function SqlMockTestWorkspace({
           </button>
         </div>
       </div>
+
+      {sqlStatus?.retry && (
+        <div className="zc-sql-msg is-error" role="alert" data-testid="sql-catalog-error-card">
+          {sqlStatus.message}{' '}
+          <button type="button" className="zc-db-test-pill" onClick={ws.retryCatalog} data-testid="sql-catalog-retry-btn">
+            Retry
+          </button>
+        </div>
+      )}
 
       <div
         ref={splitBodyRef}
@@ -833,12 +857,6 @@ export function SqlMockTestWorkspace({
         </div>
 
         <div className="zc-db-test-editor-pane" ref={editorPaneRef}>
-          {ws.dbError && (
-            <div className="zc-sql-msg is-error" role="alert">
-              {ws.dbError}
-            </div>
-          )}
-
           <div className="zc-sql-editor-pane-header" style={{ flexShrink: 0 }}>
             <span className="zc-sql-editor-pane-title">QUERY.SQL</span>
             <span className="zc-sql-editor-pane-hint">adventureworks · SQLite WASM</span>

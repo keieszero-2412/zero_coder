@@ -132,3 +132,21 @@ test('filterRunnableViews hides manifest and runtime deferred_tsql views complet
   assert.deepEqual(visible.map((v) => v.name), ['vDMPrep']);
   assert.deepEqual(filterRunnableViews([manifestViews[0]], []), []);
 });
+
+test('SQL question explains every disabled state, including silent catalog failures and pending reset', async () => {
+  const { sqlQuestionStatus } = await import('../../src/utils/sql/sqlUiHelpers.js');
+  const ready = { catalog: [{ id: 'adventureworks' }], loadedDbId: 'adventureworks' };
+  const status = (changes, prepared = true) => sqlQuestionStatus({ ...ready, ...changes }, 'adventureworks', prepared);
+  assert.equal(status({}), null);
+  assert.equal(status({ catalogLoading: true }).message, 'Loading SQL dataset catalog...');
+  const failure = status({ catalogError: 'Too many requests', loadedDbId: null });
+  assert.ok(failure.retry);
+  assert.match(failure.message, /Too many requests/);
+  assert.ok(status({ catalog: [] }).retry);
+  assert.ok(status({ dbError: 'Load failed' }).retry);
+  assert.match(status({ isRunning: true }).message, /Running/);
+  assert.match(status({ loadingDbId: 'adventureworks' }).message, /Loading/);
+  assert.match(status({}, false).message, /Preparing/);
+  assert.ok(status({ loadedDbId: null }).retry);
+  assert.ok(status({ loadedDbId: 'adventureworksdw2019' }).retry);
+});

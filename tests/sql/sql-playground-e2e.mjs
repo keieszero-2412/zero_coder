@@ -254,6 +254,21 @@ async function main() {
   let wranglerProc = null;
   let viteProc = null;
   let browser = null;
+  let page;
+  const sqlMinutes = new Map();
+  function countSqlRequest() {
+    const minute = Math.floor(Date.now() / 60000);
+    sqlMinutes.set(minute, (sqlMinutes.get(minute) ?? 0) + 1);
+  }
+  const sqlPeak = () => Math.max(0, ...sqlMinutes.values());
+  const readSqlState = () => page.evaluate(() => {
+    const root = document.querySelector('[data-testid="db-mock-test-workspace"]');
+    if (!root) return { workspaceUnavailable: true };
+    return {
+      ...JSON.parse(root.dataset.sqlState || '{}'),
+      runDisabled: root.querySelector('[data-testid="db-test-run-btn"]')?.disabled ?? null,
+    };
+  }).catch(() => ({ workspaceUnavailable: true }));
 
   try {
     const firebaseCli = resolveFirebaseCli();
@@ -319,6 +334,7 @@ async function main() {
       45000,
       () => wranglerLogs
     );
+    countSqlRequest(); // The readiness GET also consumes a Worker quota slot.
     console.log('[E2E] Wrangler ready. Starting isolated Vite...');
 
     let viteLogs = '';
@@ -372,6 +388,7 @@ async function main() {
       if (LOOPBACK_HOSTS.has(host)) {
         networkPolicy.typeA += 1;
         if (parsed.port === String(ISO_WORKER_PORT) && parsed.pathname.startsWith('/v1/sql-dbs')) {
+          if (route.request().method() !== 'OPTIONS') countSqlRequest();
           sqlDbHttpRequests.push(`${route.request().method()} ${parsed.pathname}`);
         }
         await route.continue();
@@ -386,7 +403,7 @@ async function main() {
       await route.abort('blockedbyclient');
     });
 
-    const page = await context.newPage();
+    page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.setDefaultNavigationTimeout(30000);
     const pageErrors = [];
@@ -397,6 +414,9 @@ async function main() {
     let trackingSqlPhase = false;
     page.on('pageerror', (e) => pageErrors.push(e.message));
     page.on('response', (res) => {
+      if (res.url().startsWith(WORKER_URL + '/v1/sql-dbs')) {
+        console.log('[E2E] SQL HTTP', res.status(), res.request().method(), new URL(res.url()).pathname);
+      }
       if (!trackingSqlPhase || res.status() < 400) return;
       const url = res.url();
       if (url.startsWith(WORKER_URL)) {
@@ -1168,6 +1188,27 @@ async function main() {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+    // A single malformed success response exercises Retry without suppressing real HTTP errors.
+    const catalogCount = () => sqlDbHttpRequests.filter(req => req === 'GET /v1/sql-dbs').length;
+    const beforeCatalog = catalogCount();
+    await page.route(WORKER_URL + '/v1/sql-dbs', route => route.fulfill({
+      status: 200, headers: { 'Access-Control-Allow-Origin': BASE_URL },
+      json: { databases: [] },
+    }), { times: 1 });
+    await page.getByTestId('db-test-item-db-quiz11-q01').click();
+    const catalogError = page.getByTestId('sql-catalog-error-card');
+    await catalogError.waitFor({ state: 'visible' });
+    assert.match(await catalogError.innerText(), /missing the default adventureworks/);
+    assert.ok(await page.getByTestId('db-test-run-btn').isDisabled());
+    assert.ok(await page.getByTestId('db-test-check-btn').isDisabled());
+    await page.getByTestId('sql-catalog-retry-btn').click();
+    await page.locator('[data-testid="db-test-run-btn"]:enabled').waitFor({ timeout: 30000 });
+    assert.equal(await catalogError.count(), 0);
+    assert.equal((await readSqlState()).loadedDbId, 'adventureworks');
+    assert.equal(catalogCount() - beforeCatalog, 1, 'Retry makes one real catalog request');
+    await page.getByTestId('db-test-back-btn').click();
+
+    assert.equal(catalogCount() - beforeCatalog, 1, 'Reopening SQL questions must reuse the catalog');
     assert.ok(
       (await page.locator('[data-testid="db-test-item-db-mock1-q01"] .problem-list-action').textContent() || '').includes('Solve'),
       'Final-term active rows must show Solve action parity'
@@ -2057,12 +2098,27 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
       { qid: 'db-gen912-q01-r2', sql: gen9to12RefFixture.referenceSqlByQuestionId['db-gen912-q01-r2'], alreadyFailed3: false },
       { qid: 'db-gen912-2-q02-r2', sql: gen2RefFixture.referenceSqlByQuestionId['db-gen912-2-q02-r2'], alreadyFailed3: false },
     ];
+    // The editor caption is static. Log the question target and the DB actually
+    // reported by the workspace separately, including when Run times out.
+    const phaseEDatabases = new Map(
+      ['test1', 'quiz9', 'quiz10', 'quiz11', 'quiz12', 'genQuiz9to12', 'genQuiz9to12_2'].flatMap(name => {
+        const file = new URL(`../../src/data/database/${name}.json`, import.meta.url);
+        return JSON.parse(readFileSync(file, 'utf8')).questions.map(q => [q.id, q.databaseId]);
+      })
+    );
     for (const sample of phaseESamples) {
       await page.click('[data-testid="db-test-back-btn"]');
       await page.waitForSelector(`[data-testid="db-test-item-${sample.qid}"]`, { timeout: 10000 });
       await page.click(`[data-testid="db-test-item-${sample.qid}"]`);
       await page.waitForSelector('[data-testid="db-mock-test-workspace"]', { timeout: 10000 });
-      await page.waitForFunction(() => !document.querySelector('[data-testid="db-test-run-btn"]')?.disabled, null, { timeout: 30000 });
+      const target = { qid: sample.qid, targetDb: phaseEDatabases.get(sample.qid) ?? null };
+      console.log('[E2E] Phase E waiting for Run', JSON.stringify(target));
+      try {
+        await page.waitForFunction(() => document.querySelector('[data-testid="db-test-run-btn"]')?.disabled === false, null, { timeout: 30000 });
+      } finally {
+        const state = await readSqlState();
+        console.log('[E2E] Phase E Run state', JSON.stringify({ ...target, ...state }));
+      }
       if (sample.hint) {
         assert.equal(await page.getByTestId('db-test-hint-box').count(), 0);
         assert.equal(await page.getByTestId('db-test-reveal-answer-btn').count(), 0);
@@ -2503,6 +2559,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     assert.equal(pageErrors.length, 0, `Unexpected pageErrors: ${pageErrors.join('; ')}`);
     assert.equal(networkPolicy.typeB.length, 0, `Forbidden Type B requests: ${networkPolicy.typeB.join(', ')}`);
 
+    assert.ok(sqlPeak() < 60, `SQL requests/min must stay below 60, observed ${sqlPeak()}`);
     assert.deepEqual(mobileBenchmarkFailures, [],
       'Mobile Check must render within 3 s with no main-thread task over 250 ms after dataset warmup');
     console.log('SQL_PLAYGROUND_E2E: PASS', JSON.stringify({
@@ -2516,7 +2573,24 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
       pageErrorCount: pageErrors.length,
       networkPolicy: { typeA: networkPolicy.typeA, typeB: networkPolicy.typeB.length, typeC: Array.from(new Set(networkPolicy.typeC)) },
     }));
+  } catch (error) {
+    if (page && error.name === 'TimeoutError') {
+      console.error('[E2E] SQL timeout', JSON.stringify(await readSqlState()));
+      const dir = process.env.PHASE_E_SCREENSHOT_DIR || join(process.cwd(), '.local', 'sql-e2e');
+      try {
+        mkdirSync(dir, { recursive: true });
+        const path = join(dir, 'timeout-' + Date.now() + '.png');
+        await page.screenshot({ path, timeout: 5000 });
+        console.error('[E2E] Screenshot', path);
+      } catch (captureError) {
+        console.error('[E2E] Screenshot failed:', captureError.name);
+      }
+    }
+    throw error;
   } finally {
+    console.log('[E2E] SQL requests/min', JSON.stringify({
+      byMinute: Object.fromEntries(sqlMinutes), peak: sqlPeak(),
+    }));
     await browser?.close().catch(() => { });
     killProc(viteProc);
     killProc(wranglerProc);
