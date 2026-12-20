@@ -287,3 +287,21 @@ test('Notes Firestore end-to-end (Emulator): create, update, skip identical, con
   await deleteApp(app);
  }
 });
+
+test('bypass never permits a self-issued Gray grant, durable UID grants survive lock',async()=>{
+  const member=actor('new-bypass'), blocked=actor('locked-out');
+  const settings=enabled=>env.withSecurityRulesDisabled(async context=>{
+    await setDoc(doc(context.firestore(),'settings/auth'),{schemaVersion:2,bypassGrayCode:enabled});
+  });
+  await settings(true);
+  try {
+    await assertSucceeds(getDoc(doc(member,'problems/p1')));
+    await assertFails(setDoc(doc(member,'user_access/new-bypass'),{code:'Gray',grantedBy:'bypass'}));
+    await assertFails(setDoc(doc(member,'authorized_emails/new-bypass@example.com'),{code:'Gray'}));
+    await env.withSecurityRulesDisabled(async context=>{
+      await setDoc(doc(context.firestore(),'user_access/new-bypass'),{code:'Gray',accessCode:'Gray',grantedBy:'bypass'});
+    });
+  } finally { await settings(false); }
+  await assertSucceeds(getDoc(doc(member,'problems/p1')));
+  await assertFails(getDoc(doc(blocked,'problems/p1')));
+});

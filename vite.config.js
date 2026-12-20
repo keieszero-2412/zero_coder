@@ -9,7 +9,7 @@ function emulatorAuthWorkerPlugin() {
     name: 'zerocoder-emulator-auth-worker',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        if (process.env.VITE_USE_FIREBASE_EMULATOR !== 'true' || !req.url?.startsWith('/v1/auth/email-status')) {
+        if (process.env.VITE_USE_FIREBASE_EMULATOR !== 'true' || !['/v1/auth/email-status', '/v1/auth/complete-registration'].includes(req.url?.split('?')[0])) {
           return next();
         }
         try {

@@ -46,6 +46,22 @@ const resolvePreAuthEndpoint = () => {
   return null;
 };
 
+async function finishRegistration(user, endpoint) {
+  const url = endpoint.replace(/email-status$/, 'complete-registration');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed during registration.');
+    const token = await user.getIdToken();
+    const response = await fetch(url, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(15000), redirect: 'error'
+    }).catch(() => null);
+    if (response?.ok && (await response.json()).accessCode === 'Gray') return;
+    if (response && response.status < 500 && ![409, 429].includes(response.status)) break;
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+  }
+  throw new Error('Registration could not be confirmed. Retry with the same email and password.');
+}
+
 const classifyPreAuthHttpFailure = (status) => {
   if (status === 400) return 'INVALID_REQUEST';
   if (status === 403) return 'SECURITY_REJECTED';
@@ -250,6 +266,8 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const listenAuth = typeof onIdTokenChanged === 'function' ? onIdTokenChanged : onAuthStateChanged;
     const unsubscribe = listenAuth(auth, async (user) => {
+      // Firebase publishes a sign-in before the registration transaction finishes.
+      if (user && pendingRegistrationRef.current?.email === user.email?.toLowerCase()) return;
       const res = await syncUserState(user);
       if (!res?.stale && res?.seq === syncSeqRef.current) {
         setLoading(false);
@@ -552,34 +570,43 @@ export const AuthProvider = ({ children }) => {
     };
 
     try {
-      // Create user in Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-      const profileRef = doc(db, 'users', user.uid);
-
-      // Save canonical user profile under hardened Firestore rules (access grants live in user_access/authorized_emails)
+      let user;
+      let created = false;
       try {
-        await setDoc(profileRef, {
-          username: safeUsername,
-          email: user.email || email,
-          role: 'User',
-          colorCode: 'Red',
-          createdAt: serverTimestamp()
-        });
-      } catch (profileErr) {
-        if (profileErr?.code === 'permission-denied') {
-          const existingSnap = await getDoc(profileRef).catch(() => null);
-          if (existingSnap?.exists()) {
-            await updateDoc(profileRef, { username: safeUsername });
-          } else {
-            throw profileErr;
-          }
-        } else {
-          throw profileErr;
-        }
+        user = (await createUserWithEmailAndPassword(auth, email, password)).user;
+        created = true;
+      } catch (error) {
+        if (error.code !== 'auth/email-already-in-use') throw error;
+        // A previous attempt may have created the Auth identity but failed before commit.
+        user = (await signInWithEmailAndPassword(auth, email, password)).user;
       }
-
-      return user;
+      try {
+        const profileRef = doc(db, 'users', user.uid);
+        const existingProfile = await getDoc(profileRef);
+        if (!existingProfile.exists()) {
+          try {
+            await setDoc(profileRef, {
+              username: safeUsername, email: user.email || email,
+              role: 'User', colorCode: 'Red', createdAt: serverTimestamp()
+            });
+          } catch (error) {
+            if (error.code !== 'permission-denied' || !(await getDoc(profileRef)).exists()) throw error;
+            if (created) await updateDoc(profileRef, { username: safeUsername });
+          }
+        } else if (created) {
+          await updateDoc(profileRef, { username: safeUsername });
+        }
+        const endpoint = resolvePreAuthEndpoint();
+        if (!endpoint) throw new Error('Registration service unavailable.');
+        await finishRegistration(user, endpoint);
+        if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed during registration.');
+        pendingRegistrationRef.current = null;
+        await syncUserState(user);
+        return user;
+      } catch (error) {
+        if (auth.currentUser?.uid === user.uid) await signOut(auth);
+        throw error;
+      }
     } finally {
       pendingRegistrationRef.current = null;
     }

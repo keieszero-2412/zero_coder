@@ -170,13 +170,14 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
           verificationStatus: status.verificationStatus
         }, 200);
       }
+      const registration = url.pathname === '/v1/auth/complete-registration';
       const isPdfRoute = url.pathname === '/v1/pdfs' || url.pathname.startsWith('/v1/pdfs/');
       const isSqlDbRoute = url.pathname === '/v1/sql-dbs' || url.pathname.startsWith('/v1/sql-dbs/');
       const isAiRoute = url.pathname === '/v1/ai/chat';
       const match = (isPdfRoute || isSqlDbRoute || isAiRoute) ? null : url.pathname.match(/^\/v1\/images\/([a-f0-9]{64})$/);
-      if (!isPdfRoute && !isSqlDbRoute && !isAiRoute && !match) throw failure(400, 'Invalid image identity.');
-      if (isAiRoute && request.method !== 'POST') throw failure(405, 'Method is not supported.');
-      if (!isPdfRoute && !isSqlDbRoute && !isAiRoute && !['GET','PUT','DELETE'].includes(request.method)) throw failure(405, 'Method is not supported.');
+      if (!registration && !isPdfRoute && !isSqlDbRoute && !isAiRoute && !match) throw failure(400, 'Invalid image identity.');
+      if ((isAiRoute || registration) && request.method !== 'POST') throw failure(405, 'Method is not supported.');
+      if (!registration && !isPdfRoute && !isSqlDbRoute && !isAiRoute && !['GET','PUT','DELETE'].includes(request.method)) throw failure(405, 'Method is not supported.');
       const ip = request.headers.get('cf-connecting-ip') || 'unknown', minute = Math.floor(Date.now()/60000);
       if (isSqlDbRoute) {
         const sqlBurstKey = `sql-dbs:${ip}`;
@@ -197,7 +198,9 @@ export function createImageWorker({ verifyToken = createTokenVerifier(), makeRep
       let claims;
       try { claims = await verifyToken(bearer, env.FIREBASE_PROJECT_ID, env); } catch { throw failure(401, 'Firebase session is invalid or expired.'); }
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(claims.sub || '')) throw failure(400, 'Unsupported account identity.');
-      const repository = makeRepository(env), identity = await repository.authorize(claims);
+      const repository = makeRepository(env);
+      if (registration) return json(await repository.completeRegistration(claims));
+      const identity = await repository.authorize(claims);
       if (identity.role === 'Admin' && claims.sub !== SOLE_ADMIN_UID) throw failure(403, 'Administrator access is restricted to the sole project owner.');
       if (!['Admin','User'].includes(identity.role)) throw failure(403, 'Workspace access is required.');
       if (isAiRoute) return await handleAiChatRequest({ request, env, headers, json, claims, fetcher, isolateMemory: aiStateMemory });

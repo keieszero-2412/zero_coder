@@ -214,7 +214,9 @@ test('Phase 6 local remediation regressions: Single-Admin pinning, feedback targ
   assert.equal(authCtxSrc.includes("updateDoc(profileRef, { username: safeUsername })"), true);
 
   const authPageSrc = fs.readFileSync(new URL('../../src/pages/Auth.jsx', import.meta.url), 'utf8');
-  assert.equal(authPageSrc.includes('const existingProfile = await getDoc(userDocRef)'), true);
+  // AuthContext owns both creation and resume, before publishing the session.
+  assert.match(authCtxSrc, /auth\/email-already-in-use[\s\S]*?signInWithEmailAndPassword[\s\S]*?const existingProfile = await getDoc\(profileRef\)[\s\S]*?if \(!existingProfile.exists\(\)\)[\s\S]*?await setDoc\(profileRef[\s\S]*?await finishRegistration\(user, endpoint\)[\s\S]*?await syncUserState\(user\)/);
+  assert.doesNotMatch(authPageSrc, /auth\/email-already-in-use/);
   assert.equal(authPageSrc.includes('if (!activeUser.emailVerified)'), true);
   assert.equal(authPageSrc.includes('emailStatus.preAuthLookupRestricted'), true);
 

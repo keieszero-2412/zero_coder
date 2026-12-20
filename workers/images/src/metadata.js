@@ -54,17 +54,32 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
     const document=transaction?response?.find(item=>item.found)?.found:await call(`${base}/${path}`);
     return document?{data:fromFields(document.fields||{}),updateTime:document.updateTime}:null;
   };
-  async function transaction(work) {
+  async function transaction(work, confirmWrites = false) {
     for(let attempt=0;attempt<5;attempt++){
       const started=await call(`${base}:beginTransaction`,{options:{readWrite:{}}}),writes=[];
       try {
         const result=await work({
           get:path=>get(path,started.transaction),
+          readRequired:async paths=>{
+            if (!started?.transaction) throw fail(503, 'Transaction unavailable.');
+            const documents = paths.map(path => resource + '/' + path);
+            const rows = await call(base + ':batchGet', {documents,transaction:started.transaction});
+            return documents.map(name => {
+              const row = rows?.find(item => item.found?.name === name || item.missing === name);
+              if (!row) throw fail(503, 'Incomplete registration snapshot.');
+              return row.found ? fromFields(row.found.fields || {}) : null;
+            });
+          },
           getWithMeta:path=>getWithMeta(path,started.transaction),
           set:(path,data,currentDocument)=>writes.push({update:{name:`${resource}/${path}`,fields:fields(data)},...(currentDocument?{currentDocument}:{})}),
+          patchColor:path=>writes.push({
+            update:{name:resource+'/'+path,fields:fields({colorCode:'Gray'})},
+            updateMask:{fieldPaths:['colorCode']},currentDocument:{exists:true}
+          }),
           remove:(path,currentDocument)=>writes.push({delete:`${resource}/${path}`,...(currentDocument?{currentDocument}:{})})
         });
         const commitRes=await call(`${base}:commit`,{transaction:started.transaction,writes});
+        if(confirmWrites && writes.length && commitRes?.writeResults?.length !== writes.length) throw fail(503,'Commit was not confirmed.');
         if(result&&typeof result==='object'&&!Array.isArray(result)&&commitRes?.writeResults?.[0]?.updateTime&&result.updateTime===undefined){
           return {...result,updateTime:commitRes.writeResults[0].updateTime};
         }
@@ -114,6 +129,52 @@ export function createFirestoreMetadata(env, fetcher = fetch) {
       if(resolved.invalidGrant)throw fail(403,'Invalid access grant.');
       if(claims.sub===SOLE_ADMIN_UID&&!effective.admin)throw fail(403,'Administrator claim is missing.');
       return {...effective,...resolved};
+    },
+    async completeRegistration(claims) {
+      const uid = claims.sub;
+      const email = claims.email?.trim().toLowerCase();
+      const denied = () => fail(403, 'Registration is not eligible for a Gray grant.');
+      if (!validOwner(uid) || uid === SOLE_ADMIN_UID || claims.admin || claims.accessCode ||
+          !email || email === SOLE_ADMIN_EMAIL || email === 'bypass@zerocoder.admin' ||
+          !/^[^\s@/\\]+@[^\s@/\\]+$/.test(email) || email.includes('..')) throw denied();
+      const authHost = env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
+      if (host && !/^127\.0\.0\.1:\d+$/.test(authHost)) throw denied();
+      const service = host ? 'http://' + authHost + '/identitytoolkit.googleapis.com' : 'https://identitytoolkit.googleapis.com';
+      const lookup = await call(service + '/v1/projects/' + project + '/accounts:lookup', {localId:[uid]});
+      const user = lookup?.users?.[0];
+      if (!user || user.localId !== uid || user.disabled || user.email?.toLowerCase() !== email ||
+          !Number.isFinite(claims.auth_time) || claims.auth_time < Number(user.validSince || 0)) throw denied();
+      const custom = JSON.parse(user.customAttributes || '{}');
+      if (custom.admin || custom.accessCode) throw denied();
+      const created = Number(user.createdAt);
+      const grantPath = 'user_access/' + uid;
+      const profilePath = 'users/' + uid;
+      const emailPath = 'authorized_emails/' + email;
+      return transaction(async tx => {
+        const [grant, profile, byEmail] = await tx.readRequired([grantPath, profilePath, emailPath]);
+        if (grant) {
+          if (grant.code === 'Gray' && grant.grantedBy === 'bypass' &&
+              resolveAccess(claims, grant).colorCode === 'Gray') return {accessCode:'Gray'};
+          throw denied();
+        }
+        if (byEmail || profile?.role !== 'User' || profile.colorCode !== 'Red' ||
+            profile.email?.toLowerCase() !== email || !Number.isSafeInteger(created) ||
+            created > Date.now() || Date.now() - created >= 3600000) throw denied();
+
+        // Use Firebase Auth's creation time, never a client date or the flag at retry.
+        const paths = ['settings/auth','authorized_emails/bypass@zerocoder.admin',grantPath,emailPath];
+        const documents = paths.map(p => resource + '/' + p);
+        const snapshot = await call(base + ':batchGet', { documents, readTime:new Date(created).toISOString() });
+        const [canonical, legacy, oldGrant, oldEmail] = documents.map(name => {
+          const item = snapshot?.find(row => row.found?.name === name || row.missing === name);
+          if (!item || (item.found && !(Date.parse(item.found.updateTime) <= created))) throw denied();
+          return item.found ? fromFields(item.found.fields || {}) : null;
+        });
+        if (oldGrant || oldEmail || !basicAccessEnabled(canonical, legacy)) throw denied();
+        tx.set(grantPath, {code:'Gray', accessCode:'Gray', grantedBy:'bypass', grantedAt:Date.now()}, {exists:false});
+        tx.patchColor(profilePath);
+        return {accessCode:'Gray'};
+      }, true);
     },
     async resolvePreAuthEmail(rawEmail) {
       const email=String(rawEmail||'').trim().toLowerCase();

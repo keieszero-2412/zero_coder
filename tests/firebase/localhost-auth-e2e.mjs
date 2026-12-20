@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 const require = createRequire(new URL('../../tools/firebase/package.json', import.meta.url));
 const { initializeTestEnvironment } = require('@firebase/rules-unit-testing');
 
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME_PATH = process.env.CHROME_PATH || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe');
 const VITE_PORT = 4174;
 const BASE_URL = `http://127.0.0.1:${VITE_PORT}`;
 const AUTH_EMULATOR = 'http://127.0.0.1:9099';
@@ -222,10 +222,10 @@ async function main() {
   });
 
   const viteProc = spawn(
-    'npx',
-    ['vite', '--host', '127.0.0.1', '--port', String(VITE_PORT), '--strictPort'],
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(VITE_PORT), '--strictPort'],
     {
-      shell: true,
+      shell: false,
       stdio: 'pipe',
       env: {
         ...process.env,
@@ -627,7 +627,32 @@ async function main() {
     await newGrayPage.waitForSelector('.global-header', { timeout: 15000 });
     const newGrayHeader = await newGrayPage.locator('.global-header').innerText();
     assert.match(newGrayHeader, /Code:\s*Gray/i);
+    const [registered] = await lookupAuthAccounts(['new-gray-bypass@virtual.local']);
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      const grant = (await db.doc('user_access/' + registered.localId).get()).data();
+      assert.equal(grant.code, 'Gray');
+      assert.equal(grant.grantedBy, 'bypass');
+      await db.doc('settings/auth').set({ schemaVersion: 2, bypassGrayCode: false });
+      await db.doc('authorized_emails/bypass@zerocoder.admin').set({ bypassGrayCode: false });
+    });
+    await newGrayPage.reload();
+    await newGrayPage.waitForSelector('.global-header', { timeout: 15000 });
+    assert.match(await newGrayPage.locator('.global-header').innerText(), /Code:\s*Gray/i);
+    await newGrayPage.locator('button[title="Sign Out"], button[aria-label="Sign Out"]').first().click();
+    await newGrayPage.waitForURL('**/auth', {timeout:15000});
     await newGrayCtx.close();
+    const returning = await browser.newPage();
+    await returning.goto(BASE_URL + '/auth');
+    await returning.fill('input[type="email"]', 'new-gray-bypass@virtual.local');
+    await returning.click('button[type="submit"]');
+    await returning.fill('input[type="password"]', password);
+    await returning.click('button[type="submit"]');
+    await returning.waitForSelector('.global-header', {timeout:15000});
+    assert.match(await returning.locator('.global-header').innerText(), /Code:\s*Gray/i);
+    await returning.close();
+    const blocked = await postEmailStatus({email:'blocked-after-lock@virtual.local'}, '198.51.100.103');
+    assert.equal((await blocked.json()).registrationEligible, false);
     console.log('LOCALHOST_NEW_ACCOUNT_BYPASS_ON_GRAY: PASS');
 
     // Case H: Rate limiting & distinct-email enumeration burst on /v1/auth/email-status -> HTTP 429

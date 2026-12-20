@@ -173,33 +173,7 @@ export function Auth() {
         await login(normalizedEmail, password, rememberMe);
       } else {
         // Verified GrayCode new account registration only
-        try {
-          await register(username, normalizedEmail, password, rememberMe);
-        } catch (regErr) {
-          // If Auth account exists but Firestore doc was missing (due to previous partial failures)
-          if (regErr.code === 'auth/email-already-in-use') {
-            await login(normalizedEmail, password, rememberMe);
-            const { db } = await import('../config/firebase');
-            const { doc, getDoc, setDoc, serverTimestamp } = await import('firebase/firestore');
-            const { getAuth } = await import('firebase/auth');
-            const auth = getAuth();
-            if (auth.currentUser) {
-              const userDocRef = doc(db, 'users', auth.currentUser.uid);
-              const existingProfile = await getDoc(userDocRef).catch(() => null);
-              if (!existingProfile?.exists()) {
-                await setDoc(userDocRef, {
-                  username: (username || normalizedEmail.split('@')[0] || 'User').slice(0, 80),
-                  email: auth.currentUser.email || normalizedEmail,
-                  role: 'User',
-                  colorCode: 'Red',
-                  createdAt: serverTimestamp()
-                });
-              }
-            }
-          } else {
-            throw regErr; // rethrow other errors
-          }
-        }
+        await register(username, normalizedEmail, password, rememberMe);
       }
       // Do not navigate here, the useEffect will trigger when AuthContext updates currentUser
     } catch (err) {
