@@ -30,7 +30,7 @@ export async function saveRow(scope, row, ack) {
     req.onsuccess = () => {
       const old = req.result;
       if (old?.pending && !row.pending && old.id !== ack) return;
-      if (old && old.at > row.at && old.id !== ack) return;
+      if (!row.pending && old && old.at > row.at && old.id !== ack) return;
       store.put(row, key);
     };
     tx.oncomplete = resolve;

@@ -1012,6 +1012,11 @@ async function main() {
       for (const vp of viewports) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.waitForTimeout(60);
+        const sync = page.locator('.zc-progress-sync button').first();
+        await sync.waitFor({state:'visible'});
+        const box = await sync.boundingBox();
+        assert.ok(box && box.x >= 0 && box.x + box.width <= vp.width, 'Sync control in viewport ' + theme + '/' + vp.name);
+        assert.ok(await sync.getAttribute('aria-label'));
         await page.locator('[data-testid="sql-cancel-btn"]').focus();
         await page.keyboard.press('Shift+Tab');
         await page.waitForTimeout(30);
@@ -1846,6 +1851,55 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-hint-box"]', { timeout: 5000 });
     await page.waitForSelector('[data-testid="db-test-reveal-answer-btn"]', { timeout: 5000 });
     assert.equal(await page.locator('[data-testid="db-test-solved-badge"]').count(), 1, 'Solved Q1 persists across reload');
+
+    // A fresh isolated browser has no shared auth or IndexedDB. Restore from Firestore.
+    await page.locator('.zc-progress-sync[data-sync="synced"]').waitFor({ timeout: 30000 });
+    const second = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    try {
+      await second.route('**/*', route => LOOPBACK_HOSTS.has(new URL(route.request().url()).hostname)
+        ? route.continue() : route.abort('blockedbyclient'));
+      const other = await second.newPage();
+      other.setDefaultTimeout(20000);
+      await other.goto(BASE_URL + '/auth');
+      await other.fill('input[type="email"]', USER_BLUE_2.email);
+      await other.click('button[type="submit"]');
+      await other.fill('input[type="password"]', PASSWORD);
+      await other.click('button[type="submit"]');
+      await other.getByTestId('home-course-card-database').waitFor();
+      await other.goto(BASE_URL + getDestinationUrl('database', 'final', 'tests'));
+      await other.getByTestId('db-test-item-db-mock1-q01').click();
+      await other.getByTestId('db-test-solved-badge').waitFor();
+      await other.getByTestId('db-test-reveal-answer-btn').waitFor();
+      await other.locator('.zc-progress-sync[data-sync="synced"]').waitFor();
+      await second.setOffline(true);
+      await other.locator('.zc-progress-sync[data-sync="offline"]').waitFor();
+      const editor = other.locator('[data-testid="db-mock-test-workspace"] .cm-content');
+      await editor.click();
+      await other.keyboard.press(SELECT_ALL_KEY);
+      await other.keyboard.type('SELECT 42 AS offline_smoke;');
+      await other.waitForFunction(async () => {
+        const database = await new Promise((resolve, reject) => {
+          const req = indexedDB.open('zerocoder_progress_v1');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const rows = await new Promise((resolve, reject) => {
+          const req = database.transaction('fields').objectStore('fields').getAll();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        database.close();
+        return rows.some(r => r.pending && r.key === 'd_db-mock1-q01' && r.value.includes('offline_smoke;'));
+      });
+      await second.setOffline(false);
+      await other.locator('.zc-progress-sync[data-sync="synced"]').waitFor({ timeout: 30000 });
+      await page.bringToFront();
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForFunction(() => document.querySelector('[data-testid="db-mock-test-workspace"] .cm-content')
+        ?.textContent.includes('offline_smoke;'));
+    } finally {
+      await second.close();
+    }
 
     // Verify Q15 shows Claude-authored reference answer verbatim after 3 failed Checks, Copy works, editor & Solved unchanged
     await page.click('[data-testid="db-test-back-btn"]');

@@ -38,7 +38,7 @@ export function ProgressSync({ uid }) {
   useEffect(() => {
     const stop = watchSync(render);
     const resume = () => {
-      for (const course of ['database', 'programming']) progress(uid, course).flush();
+      for (const course of ['database', 'programming']) progress(uid, course).retry();
       render();
     };
     resume();
@@ -65,12 +65,12 @@ export function ProgressSync({ uid }) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  return <div className="zc-progress-sync" aria-live="polite">
+  return <div className="zc-progress-sync" data-sync={state} aria-live="polite">
     {[state, ...(copies.length ? ['conflict'] : []), ...(legacy ? ['flags'] : [])].map(status => {
       const [Icon, en, vi] = labels[status];
       const label = navigator.language.startsWith('vi') ? vi : en;
       return <button type="button" key={status} title={label} aria-label={label}
-        onClick={status === 'flags' ? confirmFlags : status === 'conflict' ? download : () => clients.forEach(c => { c.flush(); c.refresh(); })}>
+        onClick={status === 'flags' ? confirmFlags : status === 'conflict' ? download : () => clients.forEach(c => { c.retry(); c.refresh(); })}>
         <Icon size={16} aria-hidden="true" /><span>{label}</span>
       </button>;
     })}

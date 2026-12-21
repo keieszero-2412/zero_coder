@@ -6,10 +6,11 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
   const timers = new Map();
   const readyKeys = new Set();
   let busy = false;
-  let failed = false;
+  const readErrors = new Set();
+  const writeErrors = new Set();
   let cacheError = false;
   let reading = 0;
-  let clock = 0;
+  const clocks = new Map();
   const emit = key => {
     if (key) for (const fn of listeners) fn(key);
     notify();
@@ -35,7 +36,15 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
         readyKeys.delete(key);
         const edit = rows.get(key);
         if (!edit?.pending) continue;
-        const { remote, conflict, barrier } = await backend.send(edit);
+        let result;
+        try {
+          result = await backend.send(edit);
+          writeErrors.delete(key);
+        } catch {
+          writeErrors.add(key);
+          continue;
+        }
+        const { remote, conflict, barrier } = result;
         const current = rows.get(key);
         if (current.id !== edit.id) {
           if (remote?.id === edit.id) {
@@ -51,10 +60,7 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
           if (cacheError) break;
         }
         accept(key, remote ?? { at: barrier, value: null, id: 'reset' }, edit.id);
-        failed = false;
       }
-    } catch {
-      failed = true;
     } finally {
       busy = false;
       notify();
@@ -94,9 +100,9 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
         if (key.startsWith('s_') && cell?.id === 'legacy') put(key, true, { legacy: true });
         else accept(key, cell);
       }
-      failed = false;
+      readErrors.delete(type);
     } catch {
-      failed = true;
+      readErrors.add(type);
     } finally {
       reading--;
       notify();
@@ -106,7 +112,9 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
     const old = rows.get(key);
     if (legacy && old) return;
     if (old && old.value === value && key.startsWith('s_') && value === true && !midterm) return;
-    const at = legacy ? 0 : (clock = Math.max(Date.now(), clock + 1));
+    const question = key.slice(2);
+    const at = legacy ? 0 : Math.max(Date.now(), (clocks.get(question) || 0) + 1);
+    if (!legacy) clocks.set(question, at);
     const row = { key, value, at, midterm, id: crypto.randomUUID(),
       base: old?.pending ? old.base : old?.id || '', pending: true };
     rows.set(key, row);
@@ -126,13 +134,17 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
   }
   return {
     rows, value, put, flush, refresh, ready,
+    retry() {
+      flush();
+      for (const type of readErrors) refresh(type);
+    },
     subscribe(fn) {
       listeners.add(fn);
       for (const key of rows.keys()) fn(key);
       return () => listeners.delete(fn);
     },
     status() {
-      if (cacheError || failed) return 'error';
+      if (cacheError || readErrors.size || writeErrors.size) return 'error';
       if (busy || reading || [...rows.values()].some(row => row.pending)) return 'saving';
       return 'synced';
     },

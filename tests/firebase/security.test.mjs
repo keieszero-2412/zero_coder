@@ -311,7 +311,13 @@ test('progress summary private to account + sole admin, content owner only', asy
  const data={changed:'s_q1',cells:{s_q1:{value:true,at:1,id:'a'}},updatedAt:serverTimestamp()};
  for(const course of ['database','programming']){
    const path=course+'_progress/alice';
-   await assertSucceeds(setDoc(doc(alice,path),data));
+   await assertSucceeds(setDoc(doc(alice,path),{lastActiveAt:500000,updatedAt:serverTimestamp()}));
+   await assertSucceeds(setDoc(doc(alice,path),data,{merge:true}));
+   await assertFails(setDoc(doc(alice,path),{lastActiveAt:500001,updatedAt:serverTimestamp()},{merge:true}));
+   await assertFails(setDoc(doc(alice,path),{...data,cells:{s_q1:{value:false,at:0,id:'z'}}},{merge:true}));
+   await assertFails(getDoc(doc(actor(SOLE_ADMIN_UID),path)));
+   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),path)));
+   await assertFails(setDoc(doc(actor('locked-out'),course+'_progress/locked-out'),data));
    await assertSucceeds(getDoc(doc(admin,path)));
    await assertFails(getDoc(doc(bob,path)));
    await assertFails(setDoc(doc(bob,path),data));
@@ -325,4 +331,71 @@ test('progress summary private to account + sole admin, content owner only', asy
    await assertFails(getDoc(doc(bob,path)));
    await assertFails(setDoc(doc(bob,path),v));
  }
+});
+
+test('progress emulator quota by action, no network outside demo project', async()=>{
+  const { progressBackend } = await import('../../src/utils/progress/firestore.js');
+  const { createProgress } = await import('../../src/utils/progress/engine.js');
+  const { default: assert } = await import('node:assert/strict');
+  const native = require('firebase/firestore');
+  const uid = 'quota_member';
+  const db = actor(uid, {accessCode:'Gray'});
+  let reads = 0, writes = 0;
+  const sdk = {
+    ...native,
+    getDocFromServer(ref) { reads++; return native.getDocFromServer(ref); },
+    async getDocsFromServer(ref) {
+      const snap = await native.getDocsFromServer(ref);
+      reads += Math.max(1, snap.size);
+      return snap;
+    },
+    runTransaction(store, fn) {
+      return native.runTransaction(store, tx => fn({
+        get(ref) { reads++; return tx.get(ref); },
+        set(...args) { writes++; return tx.set(...args); },
+      }));
+    },
+  };
+  const stats = [];
+  for (const course of ['database','programming']) {
+    const backend = progressBackend(db,uid,course,sdk);
+    const client = createProgress({
+      backend, active:()=>true, scope:course,
+      cache:{readRows:async()=>[],saveRow:async()=>{}},
+    });
+    await client.ready;
+    async function measure(action,perform,expectedWrites) {
+      reads = writes = 0;
+      await perform();
+      const start = Date.now();
+      while (client.status() === 'saving' && Date.now()-start < 20000) {
+        await new Promise(resolve=>setTimeout(resolve,20));
+      }
+      assert.equal(client.status(),'synced',course+' '+action);
+      stats.push({course,action,reads,writes,memberReadsUpper:4*writes,totalReadsUpper:reads+4*writes});
+      assert.equal(writes,expectedWrites,course+' '+action);
+    }
+    await measure('list',()=>client.refresh(),0);
+    await measure('open',()=>client.refresh('d_q'),0);
+    await measure('first solve + activity',()=>client.put('s_q',true),course==='database'?1:2);
+    await measure('repeat solve',()=>client.put('s_q',true),0);
+    await measure('flag',()=>client.put('f_q',true),1);
+    await measure('unflag',()=>client.put('f_q',false),1);
+    await measure('failed check',()=>client.put('n_q',1),1);
+    await measure('typing',()=>{
+      for(const value of ['a','ab','abc']) client.put('d_q',value,{delay:2000});
+    },1);
+    await measure('back with pending draft',()=>{
+      client.put('d_q','updated',{delay:2000});
+      return client.flush();
+    },1);
+    await measure('activity within 5 minutes',()=>client.refresh(),0);
+    assert.equal((await getDoc(doc(db,course+'_progress',uid))).data().cells.s_q.value,true);
+    if(course==='database'){
+      await measure('midterm submission',()=>client.put('d_mid','"a"',{midterm:true}),1);
+      await measure('playground editor',()=>client.put('p_editor-db','select 1'),1);
+      await measure('playground list',()=>client.refresh('playground'),0);
+    }
+  }
+  console.table(stats);
 });

@@ -5,7 +5,7 @@ export function newer(a, b) {
 
 export function decide(remote, edit, resetAt = -1, draft = false) {
   if (edit.at <= resetAt || remote?.id === edit.id) return { write: false };
-  if (draft && remote && remote.at > resetAt && edit.base !== remote.id &&
+  if (draft && remote && remote.at > resetAt && (edit.base !== remote.id || !newer(edit, remote)) &&
       JSON.stringify(remote.value) !== JSON.stringify(edit.value)) {
     return { write: false, conflict: true };
   }
