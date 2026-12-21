@@ -1213,13 +1213,23 @@ async function main() {
     await page.getByTestId('db-test-back-btn').click();
 
     // Check both prompt languages and the actual highlighted tie-break in each set.
-    for (const [qid, key] of [['db-mock1-q02', 'ListPrice'], ['db-test1-q01', 'EmployeeKey']]) {
+    for (const [qid, key, condition] of [
+      ['db-mock1-q02', 'ListPrice'],
+      ['db-test1-q01', 'EmployeeKey'],
+      ['db-quiz9-q01', 'ProductID', 'ListPrice > 1000'],
+      ['db-gen912-q01-r2', 'ProductID', "Color = 'Red'"],
+    ]) {
       await page.getByTestId('db-test-item-' + qid).click();
       const pane = page.getByTestId('db-test-problem-description');
       await pane.waitFor();
       for (const lang of ['vn', 'en']) {
         const prompt = page.getByTestId('db-test-prompt-' + lang);
-        assert.equal(await prompt.locator('strong code').innerText(), key);
+        if (condition) {
+          assert.deepEqual(await prompt.locator('strong code').allTextContents(), [condition, key]);
+          assert.doesNotMatch(await prompt.innerText(), /`/);
+        } else {
+          assert.equal(await prompt.locator('strong code').innerText(), key);
+        }
         assert.equal(await prompt.locator('strong:not(.zc-db-lang-tag)').count(), 3);
         if (qid === 'db-test1-q01') assert.equal(await prompt.locator('code.zc-db-table-name').innerText(), 'DimEmployee');
       }

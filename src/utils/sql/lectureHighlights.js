@@ -1,3 +1,4 @@
+import { quizHighlights } from './quizHighlights.js';
 import { exerciseHighlights } from './exerciseHighlights.js';
 import { mockTestHighlights } from './mockTestHighlights.js';
 
@@ -179,8 +180,10 @@ const lectureTables = new Set([
 ]);
 
 export function isPromptTable(id, text) {
-  const entry = mockTestHighlights[id] ?? exerciseHighlights[id];
-  if (entry) return entry.tables.includes(text) || entry.viTables?.includes(text);
+  const entry = mockTestHighlights[id] ?? exerciseHighlights[id] ?? quizHighlights[id];
+  if (entry) {
+    return Boolean(entry.tables.includes(text) || entry.viTables?.includes(text) || entry.enTables?.includes(text));
+  }
   return Object.hasOwn(highlights, id) && lectureTables.has(text);
 }
 
@@ -206,7 +209,7 @@ function occurrenceIndex(text, token, k) {
 export function promptParts(text, definition, field, id) {
   const identifiers = new Set([
     ...(definition.tables ?? []),
-    ...(field === 'promptVn' ? definition.viTables ?? [] : []),
+    ...(field === 'promptVn' ? definition.viTables ?? [] : definition.enTables ?? []),
     ...definition.identifiers,
     ...(definition.extra?.[field] ?? []),
   ]);
@@ -257,6 +260,6 @@ export function promptParts(text, definition, field, id) {
 }
 
 export function lectureParts(id, field, text) {
-  const definition = mockTestHighlights[id] ?? exerciseHighlights[id] ?? highlights[id];
+  const definition = mockTestHighlights[id] ?? exerciseHighlights[id] ?? quizHighlights[id] ?? highlights[id];
   return definition ? promptParts(text, definition, field, id) : [{ text }];
 }

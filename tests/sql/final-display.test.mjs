@@ -169,3 +169,21 @@ test('all 49 exercises retain original fields and mark identifiers and bilingual
     assert.ok(q.promptEn ? n >= 1 && n <= 3 : n >= 2 && n <= 6, q.id);
   }
 });
+
+test('all Quiz and Gen prompts preserve both languages with literal, bounded emphasis', () => {
+  const sets = data('testsIndex').final.filter(s => /^database-(gen-)?quiz-/.test(s.id));
+  const questions = sets.flatMap(s => data(s.sourceKey.replace(/\.json$/, '')).questions);
+  assert.equal(new Set(questions.map(q => q.id)).size, 105);
+  for (const q of questions) for (const field of ['promptVn', 'promptEn']) {
+    const parts = lectureParts(q.id, field, q[field]);
+    const label = q.id + ' ' + field;
+    assert.equal(parts.map(p => p.raw ?? p.text).join(''), q[field], label);
+    assert.equal(parts.map(p => p.text).join(''), q[field].replaceAll('`', ''), label);
+    const marks = parts.filter(p => p.bold);
+    assert.ok(marks.length >= 1 && marks.length <= 3, label);
+    for (const p of marks) assert.doesNotMatch(p.text, /tăng dần|ascending|IS NOT NULL/i, label);
+    if (q[field].includes('ProductID')) assert.ok(parts.some(p => p.code && p.text.includes('ProductID')), label);
+  }
+  assert.ok(isPromptTable('db-gen912-q01-r2', 'Product'));
+  assert.ok(!isPromptTable('db-gen912-q01-r2', 'ProductNumber'));
+});

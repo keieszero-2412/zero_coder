@@ -1,5 +1,13 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — Highlight Quiz và Gen đợt 2 (21/12/2026)
+
+- Chủ dự án yêu cầu triển khai ngay. PASS phần dữ liệu và kiểm thử local. 55 câu Quiz 5, 9–12 và 50 câu Gen 1–5, 210 đoạn VN/EN, 496 cụm nhấn, tối đa 3 mỗi đoạn. Giữ nguyên đề, ID, đáp án, cơ chế Check và kiểu hiển thị. Tách bảng chỉ xuất hiện trong tiếng Anh. Caller là LecturePrompt trong SqlMockTestWorkspace.
+- Red trước sửa tại db-quiz5-q01 promptVn. Green với node --test tests/sql/{final-display,highlight-literals}.test.mjs đạt 11/11. Kiểm tra 2.442 lượt đối chiếu nguyên văn cho 179 câu ngoài Lecture, đối chiếu tên với SQL tham chiếu của 105 câu mới và so 66 đoạn Lecture với baseline. Không cộng trùng các test này vào tổng.
+- Bản sao cô lập kế thừa 4fe87e9 và thay đổi E2E đã có (ca0d611). PASS 213/213 với VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true node --test tests/sql/*.test.mjs tests/images/*.test.mjs tests/regression/*.test.mjs tests/integration/phase3-app.test.mjs. Lần đầu thiếu cấu hình. Tại checkout gốc 212/213 do env-guard quét .claude/worktrees và hai thư mục build cũ trong .local. Giữ nguyên tất cả. Python 6/6. npm run lint 0 lỗi, 116 cảnh báo trong bản sao (230 nếu tính cả worktree phụ). npm run build tĩnh PASS 849 ms với cấu hình đã cho phép sau khi bổ sung URL Worker vào biến môi trường build, không gọi live.
+- npm run test:offline FAIL với cờ cũ trên Node 24. Chạy lại ở thư mục gốc với --permission thay cho --experimental-permission và cùng guard đạt 15/15 (bản sao dùng symlink node_modules ngoài phạm vi đọc). GitNexus NOT VERIFIED do thiếu libssl.3.dylib khi phân tích, impact và detect-changes. Đã đối chiếu caller và diff thủ công.
+- BLOCKED E2E mới do listen EPERM 127.0.0.1:19099 khi chạy bash .local/zerocoder-4tasks/verify-local.sh. Chrome headless riêng cũng dừng SIGABRT. Đã thêm mẫu Quiz 9 Q1 và Gen 1 Q1 vào kiểm tra 6 theme tại 360/1280 px. Kết quả 3/3 bên dưới chỉ áp dụng trước đợt 2. NOT RUN Staging và Production. Không push hay deploy.
+
 ## Database Final — nghiệm thu E2E sau điều chỉnh (21/12/2026, main@4ebbc10 và thay đổi local)
 
 - PASS 3/3 liên tiếp. Đối chiếu log chủ dự án gửi với `.local/zerocoder-4tasks/verify.NA2TW5ZX/sql1.log`, `sql2.log`, `sql3.log`. Mỗi log có SQL_PLAYGROUND_E2E: PASS, mọi kiểm tra trước assertion benchmark PASS, đỉnh 6 request SQL/phút UTC, không có HTTP 429, sqlWorker4xx5xxCount, sqlPhaseConsoleErrorCount và pageErrorCount đều bằng 0. Không tái hiện timeout hoặc Vite 504. Nguyên nhân riêng của 504 cũ vẫn NOT VERIFIED.
