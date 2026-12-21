@@ -7,6 +7,7 @@ import {
   canSelectTop1000,
   filterRunnableViews,
   formatDatabaseDisplayName,
+  sameSqlRows,
   serializeResultSetToCsv,
   SQL_CURATED_EXAMPLES,
 } from '../../src/utils/sql/sqlUiHelpers.js';
@@ -149,4 +150,18 @@ test('SQL question explains every disabled state, including silent catalog failu
   assert.match(status({}, false).message, /Preparing/);
   assert.ok(status({ loadedDbId: null }).retry);
   assert.ok(status({ loadedDbId: 'adventureworksdw2019' }).retry);
+});
+
+test('preview reuse checks all visible cells exactly, including the bottom right corner', () => {
+  const rows = Array.from({ length: 100 }, () => Array(26).fill(null));
+  const fresh = structuredClone(rows);
+  assert.equal(sameSqlRows(rows, fresh), true);
+  for (const value of ['NULL', '', 0, 0.0000001]) {
+    fresh[99][25] = value;
+    assert.equal(sameSqlRows(rows, fresh), false);
+  }
+  fresh[99].pop();
+  assert.equal(sameSqlRows(rows, fresh), false);
+  assert.equal(sameSqlRows(rows, rows.slice(1)), false);
+  assert.equal(sameSqlRows([[1]], [[1.0000001]]), false);
 });

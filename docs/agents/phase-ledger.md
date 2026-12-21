@@ -1,5 +1,12 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — tối ưu Check Q11 sau đợt Quiz và Gen (21/12/2026)
+
+- FAIL trên 12ce371 tại verify.b8mN1IB6/sql1.log. Đã qua các assertion trước benchmark cuối, có 24 ảnh mẫu Quiz 9 và Gen 1 (6 theme × 2 khổ × 2 câu), đỉnh 5 request/phút. Lecture 10 Q11 long task 66/57/298 ms, Check 264/252/509 ms. Lượt 2–3 NOT RUN. Chưa có trace để quy toàn bộ 298 ms cho một hàm.
+- Red kiểm tra dừng sớm vẫn đọc hàng cuối khi hàng 1 sai, chưa có đối chiếu hàng xem trước. Green so từng ô theo thứ tự, bỏ hai ma trận chuẩn hóa cho nhánh này. React tái sử dụng tbody khi các ô giống hệt nhau. Giữ header, metadata, CSV, giới hạn hiển thị 100 và chấm đủ 4.949 × 26. Giữ ngưỡng 250 ms, 3 giây và CPU ×4.
+- PASS 17/17 focused. SQLite WASM chạy đáp án Q11 khớp toàn bộ hàng, sửa ô cuối bị báo sai dòng 4.949. 1.600 đối chiếu kiểu dữ liệu với 12ce371 cho kết quả giống nhau. Node --expose-gc, trung vị 15 lần chấm riêng trên kết quả thật 7,45 → 0,77 ms, chênh heap 23,58 → 0,0033 MiB. Chưa đo lại thời gian trình duyệt.
+- PASS bản sao cô lập với VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true node --test tests/sql/*.test.mjs tests/images/*.test.mjs tests/regression/*.test.mjs tests/integration/phase3-app.test.mjs đạt 215/215. npm run lint 0 lỗi 116 cảnh báo, npm run build tĩnh 869 ms. GitNexus NOT VERIFIED do libssl.3.dylib, kiểm caller trực tiếp SqlMockTestWorkspace và SqlPlaygroundView. E2E sau sửa BLOCKED do listen EPERM 127.0.0.1:19099. Chưa push, deploy hoặc ghi live.
+
 ## Database Final — Highlight Quiz và Gen đợt 2 (21/12/2026)
 
 - Chủ dự án yêu cầu triển khai ngay. PASS phần dữ liệu và kiểm thử local. 55 câu Quiz 5, 9–12 và 50 câu Gen 1–5, 210 đoạn VN/EN, 496 cụm nhấn, tối đa 3 mỗi đoạn. Giữ nguyên đề, ID, đáp án, cơ chế Check và kiểu hiển thị. Tách bảng chỉ xuất hiện trong tiếng Anh. Caller là LecturePrompt trong SqlMockTestWorkspace.

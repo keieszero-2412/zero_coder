@@ -275,3 +275,17 @@ export function sqlQuestionStatus(ws, targetDbId, prepared) {
   if (ws.loadedDbId !== targetDbId) return { message: 'Database not ready: ' + targetDbId, retry: true };
   return null;
 }
+
+// Display values must match exactly, even when the grading tolerance would accept both.
+export function sameSqlRows(previous, next) {
+  if (previous === next) return true;
+  if (previous.length !== next.length) return false;
+  for (let i = 0; i < previous.length; i++) {
+    const a = previous[i], b = next[i];
+    if (a.length !== b.length) return false;
+    for (let j = 0; j < a.length; j++) {
+      if (!Object.is(a[j], b[j])) return false;
+    }
+  }
+  return true;
+}

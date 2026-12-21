@@ -86,3 +86,17 @@ test('every multi-output exercise rejects missing, swapped, extra and separately
     }
   }
 });
+
+test('ordered checks stop reading at the first mismatch and still grade past the preview', () => {
+  const expected = { columns: ['n'], rows: Array.from({ length: 4949 }, (_, i) => [i]) };
+  const actual = structuredClone(expected);
+  let lastRead = false;
+  Object.defineProperty(actual.rows[4948], 0, { get() { lastRead = true; return -1; } });
+  const check = () => compareSqlResultSets(actual, expected, { orderSensitive: true });
+  actual.rows[0][0] = -1;
+  assert.match(check().reason, /Row #1 differs/);
+  assert.equal(lastRead, false);
+  actual.rows[0][0] = '0.0000001';
+  assert.match(check().reason, /Row #4949 differs/);
+  assert.equal(lastRead, true);
+});

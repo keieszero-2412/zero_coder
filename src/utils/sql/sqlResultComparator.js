@@ -46,6 +46,18 @@ function rowsEqual(rowA, rowB, epsilon = 1e-6) {
   return true;
 }
 
+// Ordered results need one pass. Avoid allocating two normalized matrices for large checks.
+function orderedRowMatches(actual, expected, options) {
+  if (actual.length !== expected.length) return false;
+  for (let i = 0; i < actual.length; i++) {
+    const a = actual[i];
+    const b = expected[i];
+    if (a === b && options.epsilon >= 0 && (a == null || typeof a === 'string' || Number.isFinite(a))) continue;
+    if (!cellsEqual(normalizeCell(a, options), normalizeCell(b, options), options.epsilon)) return false;
+  }
+  return true;
+}
+
 export function compareSqlResultSets(
   actual,
   expected,
@@ -85,12 +97,9 @@ export function compareSqlResultSets(
   }
 
   const normOpts = { epsilon, treatNoneStringAsNull };
-  const normActual = actual.rows.map((r) => r.map((v) => normalizeCell(v, normOpts)));
-  const normExpected = expected.rows.map((r) => r.map((v) => normalizeCell(v, normOpts)));
-
   if (orderSensitive) {
-    for (let i = 0; i < normExpected.length; i++) {
-      if (!rowsEqual(normActual[i], normExpected[i], epsilon)) {
+    for (let i = 0; i < expected.rows.length; i++) {
+      if (!orderedRowMatches(actual.rows[i], expected.rows[i], normOpts)) {
         return {
           pass: false,
           reason: `Row #${i + 1} differs from expected output (order-sensitive).`,
@@ -99,6 +108,9 @@ export function compareSqlResultSets(
     }
     return { pass: true, reason: 'Result set matches expected output.' };
   }
+
+  const normActual = actual.rows.map((r) => r.map((v) => normalizeCell(v, normOpts)));
+  const normExpected = expected.rows.map((r) => r.map((v) => normalizeCell(v, normOpts)));
 
   // Multiset (bag) comparison preserving duplicate-row counts
   const used = new Array(normActual.length).fill(false);

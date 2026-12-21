@@ -1,6 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { serializeResultSetToCsv } from '../../utils/sql/sqlUiHelpers';
+import { sameSqlRows, serializeResultSetToCsv } from '../../utils/sql/sqlUiHelpers';
+
+// Keep metadata, headers and CSV actions live while reusing an unchanged table body.
+const ResultRows = React.memo(function ResultRows({ rows }) {
+  return (
+    <tbody>
+      {rows.map((row, rIdx) => (
+        <tr key={`r-${rIdx}`}>
+          {row.map((val, cIdx) => (
+            <td key={`c-${rIdx}-${cIdx}`}>
+              {val === null || val === undefined ? (
+                <span className="zc-sql-null-badge">NULL</span>
+              ) : (
+                String(val)
+              )}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  );
+}, (previous, next) => sameSqlRows(previous.rows, next.rows));
 
 function ResultSetTable({ rs, idx, copiedIdx, onCopyCsv }) {
   const topScrollRef = useRef(null);
@@ -93,21 +114,7 @@ function ResultSetTable({ rs, idx, copiedIdx, onCopyCsv }) {
               ))}
             </tr>
           </thead>
-          <tbody>
-            {rs.rows.map((row, rIdx) => (
-              <tr key={`r-${rIdx}`}>
-                {row.map((val, cIdx) => (
-                  <td key={`c-${rIdx}-${cIdx}`}>
-                    {val === null || val === undefined ? (
-                      <span className="zc-sql-null-badge">NULL</span>
-                    ) : (
-                      String(val)
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
+          <ResultRows rows={rs.rows} />
         </table>
       </div>
     </div>
