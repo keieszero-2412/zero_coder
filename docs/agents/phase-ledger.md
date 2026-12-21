@@ -1,5 +1,11 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — nghiệm thu sau tối ưu Q11 (21/12/2026)
+
+- PASS trên working tree khớp af08429 trước khi ghi mục này. Đối chiếu bash .local/zerocoder-4tasks/verify-local.sh với verify.agOeOo4l/sql1.log, sql2.log, sql3.log. SQL E2E 3/3 liên tiếp, đỉnh SQL 6/5/6 request mỗi phút, không thấy HTTP 429 hoặc Vite 504. Có 72 ảnh Quiz 9 Q1 và Gen 1 Q1 trên 6 theme, 360 và 1280 px trong ba lượt.
+- PASS Lecture 10 Q11, 4.949 dòng, 390×844, CPU ×4. Long task lần lượt [64,0,0], [65,0,0], [71,0,64] ms. Check [232,126,125], [235,128,134], [312,150,193] ms. Đỉnh long task 71 ms, ngưỡng 250 ms. Đỉnh Check 312 ms, ngưỡng 3.000 ms.
+- PASS Firebase 27/27, Auth integration 2/2 cùng 14 kiểm tra localhost, gồm giữ Gray sau khóa. Cheatsheet PASS Dashboard, Copy sang Playground, Midterm, SQL Mock Test và Programming. Không cộng trùng các lần chạy. GitNexus vẫn NOT VERIFIED. Chỉ nghiệm thu local, chưa push hay deploy.
+
 ## Database Final — tối ưu Check Q11 sau đợt Quiz và Gen (21/12/2026)
 
 - FAIL trên 12ce371 tại verify.b8mN1IB6/sql1.log. Đã qua các assertion trước benchmark cuối, có 24 ảnh mẫu Quiz 9 và Gen 1 (6 theme × 2 khổ × 2 câu), đỉnh 5 request/phút. Lecture 10 Q11 long task 66/57/298 ms, Check 264/252/509 ms. Lượt 2–3 NOT RUN. Chưa có trace để quy toàn bộ 298 ms cho một hàm.
