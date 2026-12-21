@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { execSync, spawn } from 'node:child_process';
+import { execSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { detectPromptLeaks } from '../../src/config/aiService.js';
 import { getDestinationUrl } from '../../src/utils/termRouting.js';
@@ -71,10 +71,19 @@ if (process.platform === 'win32' && javaBin && !String(process.env.PATH || '').i
 }
 
 function resolveFirebaseCli() {
-  return [
+  const script = [
     process.env.FIREBASE_CLI_PATH,
-    join(process.env.APPDATA || '', 'npm', 'node_modules', 'firebase-tools', 'lib', 'bin', 'firebase.js'),
-  ].filter(Boolean).find((p) => existsSync(p)) || null;
+    process.env.APPDATA && join(process.env.APPDATA, 'npm', 'node_modules', 'firebase-tools', 'lib', 'bin', 'firebase.js'),
+  ].find(p => p && existsSync(p));
+  if (script) return { bin: process.execPath, prefixArgs: [resolve(script)] };
+
+  // POSIX installations can expose a symlink or a standalone binary on PATH.
+  if (process.platform !== 'win32') {
+    const result = spawnSync('which', ['firebase'], { encoding: 'utf8' });
+    const bin = result.stdout?.trim().split(/\r?\n/)[0];
+    if (result.status === 0 && bin) return { bin: resolve(bin), prefixArgs: [] };
+  }
+  throw new Error('Firebase CLI not found. Set FIREBASE_CLI_PATH to the installed firebase.js.');
 }
 
 function killProc(proc) {
@@ -167,6 +176,7 @@ async function getCodeMirrorText(page, selector) {
 }
 
 async function main() {
+  const firebaseCli = resolveFirebaseCli();
   for (const port of [ISO_AUTH_PORT, ISO_FS_PORT, ISO_HUB_PORT, ISO_LOG_PORT, ISO_WORKER_PORT, ISO_VITE_PORT]) {
     if (await isReachable(`http://127.0.0.1:${port}/`)) {
       throw new Error(`Isolated port ${port} is busy; aborting.`);
@@ -292,19 +302,26 @@ async function main() {
     });
     await new Promise((resolve) => mockUpstreamServer.listen(ISO_MOCK_UPSTREAM_PORT, '127.0.0.1', resolve));
 
-    const firebaseCli = resolveFirebaseCli();
     let emuLogs = '';
     emuProc = spawn(
-      process.execPath,
-      [firebaseCli, 'emulators:start', '--config', emuConfigPath, '--project', PROJECT_ID, '--only', 'auth,firestore'],
+      firebaseCli.bin,
+      [...firebaseCli.prefixArgs, 'emulators:start', '--config', emuConfigPath, '--project', PROJECT_ID, '--only', 'auth,firestore'],
       { cwd: tmpDir, stdio: 'pipe', env: { ...process.env, FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true' } }
     );
+    let emuError;
+    emuProc.once('error', error => { emuError = error; });
     emuProc.stdout.on('data', (d) => { emuLogs += d.toString(); });
     emuProc.stderr.on('data', (d) => { emuLogs += d.toString(); });
 
     await waitForCheck(
       'Isolated Auth & Firestore Emulators',
-      async () => (await isReachable(`${AUTH_URL}/`)) && (await isReachable(`${FS_URL}/`)),
+      async () => {
+        if (emuError) throw emuError;
+        if (emuProc.exitCode !== null || emuProc.signalCode) {
+          throw new Error(`Firebase emulators exited before readiness (${emuProc.exitCode ?? emuProc.signalCode})\n${emuLogs}`);
+        }
+        return (await isReachable(`${AUTH_URL}/`)) && (await isReachable(`${FS_URL}/`));
+      },
       120000,
       () => emuLogs
     );
