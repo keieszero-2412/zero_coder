@@ -141,7 +141,7 @@ export function DatabaseCheatsheetView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter SQL commands (Lectures 08–12)..."
+              placeholder="Filter SQL commands (Lectures 08-12)..."
               className="zc-cs-search-input"
               aria-label="Filter database cheatsheet commands"
               data-testid="db-cs-search-input"

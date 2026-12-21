@@ -81,7 +81,7 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Cheatsheet',
     pathLabel: 'Programming / Mid-term / Cheatsheet',
     title: 'Mid-term Programming Cheatsheet',
-    subtitle: 'Quick-reference syntax cards, runnable examples, and common pitfalls across Topics 1–7',
+    subtitle: 'Quick-reference syntax cards, runnable examples, and common pitfalls across Topics 1-7',
     badge: '84 Cards',
     isEmptyScaffold: false
   },
@@ -94,7 +94,7 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Tests',
     pathLabel: 'Programming / Mid-term / Tests',
     title: 'Mid-term Programming Tests & Practice',
-    subtitle: 'Mock Tests 1–4 and core Python coding exercises with instant Pyodide grading',
+    subtitle: 'Mock Tests 1-4 and core Python coding exercises with instant Pyodide grading',
     badge: 'Mid-term',
     isEmptyScaffold: false
   },
@@ -185,7 +185,7 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Cheatsheet',
     pathLabel: 'Database / Cheatsheet',
     title: 'Database Systems & T-SQL Cheatsheet',
-    subtitle: 'Source-backed quick reference across Lectures 01–11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
+    subtitle: 'Source-backed quick reference across Lectures 01-11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
     badge: '11 Lectures',
     isEmptyScaffold: false
   },
@@ -198,7 +198,7 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Cheatsheet',
     pathLabel: 'Database / Cheatsheet',
     title: 'Database Systems & T-SQL Cheatsheet',
-    subtitle: 'Source-backed quick reference across Lectures 01–11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
+    subtitle: 'Source-backed quick reference across Lectures 01-11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
     badge: '11 Lectures',
     isEmptyScaffold: false
   },
@@ -211,7 +211,7 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Tests',
     pathLabel: 'Database / Mid-term / Tests',
     title: 'Database Mid-term Quizzes',
-    subtitle: 'Quiz 1, Quiz 2, Quiz 3 & Quiz 7 — Conceptual Modeling, ER Diagrams, Normalization & SQL Fundamentals.',
+    subtitle: 'Quiz 1, Quiz 2, Quiz 3 & Quiz 7 - Conceptual Modeling, ER Diagrams, Normalization & SQL Fundamentals.',
     badge: '4 Quizzes',
     isEmptyScaffold: false
   },
@@ -224,7 +224,7 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Cheatsheet',
     pathLabel: 'Database / Cheatsheet',
     title: 'Database Systems & T-SQL Cheatsheet',
-    subtitle: 'Source-backed quick reference across Lectures 01–11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
+    subtitle: 'Source-backed quick reference across Lectures 01-11: Data Modeling, Normalization, Data Warehouse & T-SQL.',
     badge: '11 Lectures',
     isEmptyScaffold: false
   },
@@ -237,7 +237,7 @@ export const DESTINATION_METADATA = {
     toolLabel: 'Tests',
     pathLabel: 'Database / Final-term / Tests',
     title: 'Database Final-term Tests',
-    subtitle: 'Mock Test 1 — 15 SQL coding questions on AdventureWorks with live in-browser execution & result-set checking.',
+    subtitle: 'Mock Test 1 - 15 SQL coding questions on AdventureWorks with live in-browser execution & result-set checking.',
     badge: 'Mock Test 1',
     isEmptyScaffold: false
   },

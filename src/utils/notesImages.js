@@ -112,7 +112,7 @@ export async function storeNoteImage(file, uid, onProgress = () => {}, onStored 
         // Ignore secondary IndexedDB write error while preserving returned record
       }
       console.warn('R2 image upload failed; saved locally for retry:', error?.message || error);
-      onProgress({ percent: 100, message: 'Saved locally — R2 sync pending' });
+      onProgress({ percent: 100, message: 'Saved locally - R2 sync pending' });
       return record;
     }
   }

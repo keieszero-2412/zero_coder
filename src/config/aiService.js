@@ -113,15 +113,15 @@ export async function callAiViaWorker({
     ? 'You may greet the student briefly. Say only "Chào bạn, mình là Zero."'
     : 'Do not greet or introduce yourself. Start with the answer, even if earlier replies included greetings.';
   const lengthRule = detailed
-    ? 'Give the requested detail. For debugging, use 1–3 short sentences for the diagnosis and preserve all required sections and complete code blocks.'
-    : 'Use one paragraph of 1–3 short sentences total. For a definition or follow-up, give just the answer. Include a concise code example only when requested. Only for an actual enumeration, use a list of at most 5 lines without intro or recap.';
+    ? 'Give the requested detail. For debugging, use 1-3 short sentences for the diagnosis and preserve all required sections and complete code blocks.'
+    : 'Use one paragraph of 1-3 short sentences total. For a definition or follow-up, give just the answer. Include a concise code example only when requested. Only for an actual enumeration, use a list of at most 5 lines without intro or recap.';
   let prompt = `${systemPrompt}
 REPLY FORMAT (Vietnamese):
 ${replyStyle}
 ${lengthRule}
 Never end with a question or offer more help. Stop after the answer.`;
   if (comparison && !example && !detailed) {
-    prompt += '\nChỉ so sánh bằng lời trong 1–3 câu. Không thêm ví dụ, bảng hoặc khối mã.';
+    prompt += '\nChỉ so sánh bằng lời trong 1-3 câu. Không thêm ví dụ, bảng hoặc khối mã.';
   }
 
   const trimmedHistory = trimChatHistory(chatHistory, {

@@ -64,7 +64,7 @@ const VALID_VERIFICATIONS = new Set(['sqlite_verified', 'sqlserver_verified', 'd
 const ROWS_REQUIRING_EXAMPLE_NOTE = ['lec08:6', 'lec08:13', 'lec08:17', 'lec10:1', 'lec12:2', 'lec12:19'];
 
 // Computed from baseline HEAD (ecab8af) /tmp/db-cheatsheet-HEAD.json via canonicalizeJson + SHA-256
-const LEGACY_CARDS_CANONICAL_SHA256 = '1cfd118f11ae0b12c00f6b1c47e0f4c48c54af5437a698f34a2c88d9a6ecbce8';
+const LEGACY_CARDS_CANONICAL_SHA256 = '71aa6df7cb8edc222fd7c20988088dd63bd1d4f1ab36fbd995814721e397e3e1';
 
 function extractLegacyData(cheatsheet) {
   return {

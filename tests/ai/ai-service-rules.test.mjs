@@ -583,7 +583,7 @@ test('AI greets only in response to an opening greeting and keeps follow-ups dir
         return Response.json({ content: reply });
       },
     });
-    assert.match(prompt, /1–3 short sentences/);
+    assert.match(prompt, /1-3 short sentences/);
     return { prompt, text: result.text };
   };
 

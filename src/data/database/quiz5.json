@@ -1,6 +1,6 @@
 {
   "id": "database-quiz-5",
-  "title": "Quiz 5 — AdventureWorks SalesLT SQL Practice",
+  "title": "Quiz 5 - AdventureWorks SalesLT SQL Practice",
   "term": "final",
   "databaseId": "adventureworks",
   "sourceFile": "quiz5.md",

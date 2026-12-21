@@ -12,10 +12,10 @@ test('Final navigation groups retain all questions and follow surviving sections
     ['Mock Test',15], ['Test',10], ['Quiz',55], ['Gen',50], ['Exercise',82],
   ]);
   assert.deepEqual(sets.map(finalSetLabel), [
-    'Mock Test 1', 'Test 1', 'Quiz 5 — Basic SELECT', 'Quiz 9 — CTE', 'Quiz 10 — JOIN',
-    'Quiz 11 — Aggregate Functions', 'Quiz 12 — Window Functions',
-    'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1 — Basic SELECT',
-    'Exercise 2', 'Exercise 3', 'Exercise Lecture 10', 'Exercise Lecture 11 — JOIN', 'Exercise Lecture 12',
+    'Mock Test 1', 'Test 1', 'Quiz 5 - Basic SELECT', 'Quiz 9 - CTE', 'Quiz 10 - JOIN',
+    'Quiz 11 - Aggregate Functions', 'Quiz 12 - Window Functions',
+    'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1 - Basic SELECT',
+    'Exercise 2', 'Exercise 3', 'Exercise Lecture 10', 'Exercise Lecture 11 - JOIN', 'Exercise Lecture 12',
   ]);
   const filtered = finalGroups(sets.slice(-3));
   assert.equal(filtered.length, 1);

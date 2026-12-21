@@ -1,6 +1,6 @@
 {
   "id": "database-test-1",
-  "title": "Test 1 — SQL Final Exam",
+  "title": "Test 1 - SQL Final Exam",
   "term": "final",
   "databaseId": "adventureworksdw2019",
   "sourceFile": "Bài cki SQL.sql",

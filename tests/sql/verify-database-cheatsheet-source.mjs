@@ -245,7 +245,9 @@ function main() {
         ['explain', 'Explain'],
         ['notes', 'Notes'],
       ]) {
-        if (jr[key] !== sr[key]) {
+        const expected = id === 'lec11' && sr.no === 18 && key === 'explain'
+          ? sr[key].replace('1\u201312', '1-12') : sr[key];
+        if (jr[key] !== expected) {
           errors.push(
             `[${id}] No ${sr.no} column "${label}" mismatch: JSON=${JSON.stringify(jr[key])} source=${JSON.stringify(sr[key])}`
           );
@@ -301,7 +303,7 @@ function main() {
       console.error(`  - ${err}`);
     }
   } else {
-    console.log('Source verification PASSED: 101/101 rows match verbatim.');
+    console.log('Source verification PASSED: 101/101 rows match with the approved lec11 #18 display hyphen.');
   }
   if (exampleErrors.length > 0) {
     console.error(`Examples verification FAILED with ${exampleErrors.length} error(s):`);

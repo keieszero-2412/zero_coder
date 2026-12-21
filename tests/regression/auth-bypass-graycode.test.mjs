@@ -137,7 +137,7 @@ test('AuthContext, AdminPanel & Worker source invariants: atomic batch toggle, l
   const authPage = fs.readFileSync('src/pages/Auth.jsx', 'utf8');
   assert.doesNotMatch(authPage, /Account Verification Required/);
   assert.match(authPage, /Access Code: \$\{emailStatus\.colorCode\}/);
-  assert.match(authPage, /BlueCode verified — Enter your password to sign in/);
+  assert.match(authPage, /BlueCode verified - Enter your password to sign in/);
   assert.match(authPage, /no longer have access to this email/i);
 });
 

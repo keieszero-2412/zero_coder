@@ -232,7 +232,7 @@ export function Auth() {
       setResetStatus('email');
       setError(''); try { sessionStorage.setItem('zc_login_boot_transition', '1'); } catch { }
     } catch (err) {
-      setError("Could not send reset email. If you no longer have access to this recovery email, password recovery may not be possible—please contact the admin.");
+      setError("Could not send reset email. If you no longer have access to this recovery email, password recovery may not be possible-please contact the admin.");
     } finally {
       setIsLoading(false);
     }
@@ -435,17 +435,17 @@ export function Auth() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
                 {!isAccessVerified && emailStatus.colorCode !== 'Red' ? (
-                  <><ShieldAlert size={16} /> Access status could not be verified — Enter your password to sign in</>
+                  <><ShieldAlert size={16} /> Access status could not be verified - Enter your password to sign in</>
                 ) : emailStatus.colorCode === 'Blue' ? (
-                  <><CheckCircle2 size={16} /> BlueCode verified — Enter your password to sign in</>
+                  <><CheckCircle2 size={16} /> BlueCode verified - Enter your password to sign in</>
                 ) : emailStatus.colorCode === 'Green' ? (
-                  <><CheckCircle2 size={16} /> Admin verified — Enter your password to sign in</>
+                  <><CheckCircle2 size={16} /> Admin verified - Enter your password to sign in</>
                 ) : emailStatus.colorCode === 'Gray' ? (
-                  <><CheckCircle2 size={16} /> GrayCode verified — Enter your password to continue</>
+                  <><CheckCircle2 size={16} /> GrayCode verified - Enter your password to continue</>
                 ) : emailStatus.verificationState === 'INVALID_GRANT' ? (
-                  <><XCircle size={16} /> Invalid or conflicting access grant — Please contact the admin</>
+                  <><XCircle size={16} /> Invalid or conflicting access grant - Please contact the admin</>
                 ) : (
-                  <><XCircle size={16} /> Access Denied — This email is not authorized</>
+                  <><XCircle size={16} /> Access Denied - This email is not authorized</>
                 )}
               </div>
               {!isAccessVerified && emailStatus.colorCode !== 'Red' && (
@@ -465,7 +465,7 @@ export function Auth() {
                           : emailStatus.verificationDetail === 'http_409'
                             ? 'Firebase project configuration mismatch (HTTP 409).'
                             : emailStatus.verificationDetail === 'http_429'
-                              ? 'Too many verification attempts — please wait and retry (HTTP 429).'
+                              ? 'Too many verification attempts - please wait and retry (HTTP 429).'
                               : emailStatus.verificationDetail === 'timeout'
                                 ? 'The access verification request timed out.'
                                 : emailStatus.verificationDetail === 'origin_cors'
@@ -549,7 +549,7 @@ export function Auth() {
               <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
                 <h3 style={{ fontSize: '1.125rem', fontWeight: 600, marginBottom: '0.5rem' }}>Forgot Password?</h3>
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
-                  If you still have access to this recovery email, we can send you a password reset link. If you no longer have access to this email (for example, a virtual email), you may not be able to recover your password—please contact the admin to review your account: <br />
+                  If you still have access to this recovery email, we can send you a password reset link. If you no longer have access to this email (for example, a virtual email), you may not be able to recover your password-please contact the admin to review your account: <br />
                   <a href="https://github.com/keieszero-2412" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none', fontWeight: 500 }}>
                     @keieszero-2412
                   </a>

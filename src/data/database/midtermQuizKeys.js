@@ -326,7 +326,7 @@ export const MIDTERM_QUIZ_KEYS = {
       "db-quiz3-q16-o2"
     ],
     "correctDisplay": "Phụ huynh học sinh *(Parent)*",
-    "explanation": "**Phụ huynh học sinh (Parent)** được xếp vào nhóm thực thể yếu (Weak Entity) vì sự tồn tại của nó trong hệ thống quản lý trường học phụ thuộc trực tiếp vào thực thể mạnh *Sinh viên/Học sinh* (tương tự cặp `Dependent` phụ thuộc `Employee`). Trong khi đó, *Một ca học (A class session)* là thực thể liên kết (Associative Entity — xem Câu 18).",
+    "explanation": "**Phụ huynh học sinh (Parent)** được xếp vào nhóm thực thể yếu (Weak Entity) vì sự tồn tại của nó trong hệ thống quản lý trường học phụ thuộc trực tiếp vào thực thể mạnh *Sinh viên/Học sinh* (tương tự cặp `Dependent` phụ thuộc `Employee`). Trong khi đó, *Một ca học (A class session)* là thực thể liên kết (Associative Entity - xem Câu 18).",
     "explanationSource": "source"
   },
   "db-quiz3-q17": {
@@ -369,7 +369,7 @@ export const MIDTERM_QUIZ_KEYS = {
       "db-quiz3-q21-o4"
     ],
     "correctDisplay": "Yêu cầu về sự thay đổi của quy tắc trong tương lai *(Requirements for future rule changes)* | Tính hợp lệ của các quy tắc *(Validity of the rules)* | Độ phức tạp của quy tắc *(Complexity of the rules)*",
-    "explanation": "Theo `Lecture 02` (Phần 2, slide 10–14): **A** quy tắc thay đổi theo thời gian (slide 11, 12, 14); **B** tính hợp lệ, ví dụ giới hạn 8–16 tín chỉ (slide 13); **D** phân tách quy tắc đơn giản với quy tắc phức tạp/hay thay đổi (slide 14). Phương án **C** (thuật ngữ) thuộc Bảng thuật ngữ dữ liệu ở Phần 3 — Mô hình khái niệm (slide 17), không thuộc thiết kế quy tắc kinh doanh nên là phương án nhiễu.",
+    "explanation": "Theo `Lecture 02` (Phần 2, slide 10-14): **A** quy tắc thay đổi theo thời gian (slide 11, 12, 14); **B** tính hợp lệ, ví dụ giới hạn 8-16 tín chỉ (slide 13); **D** phân tách quy tắc đơn giản với quy tắc phức tạp/hay thay đổi (slide 14). Phương án **C** (thuật ngữ) thuộc Bảng thuật ngữ dữ liệu ở Phần 3 - Mô hình khái niệm (slide 17), không thuộc thiết kế quy tắc kinh doanh nên là phương án nhiễu.",
     "explanationSource": "source"
   },
   "db-quiz3-q22": {

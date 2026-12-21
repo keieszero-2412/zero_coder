@@ -922,7 +922,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                               )}
                             </h3>
                             <p className="problem-list-desc">
-                              {isInactive && item.inactiveReason ? `${shortDesc} — ${item.inactiveReason}` : shortDesc}
+                              {isInactive && item.inactiveReason ? `${shortDesc} - ${item.inactiveReason}` : shortDesc}
                             </p>
                           </div>
                           {!isInactive && (

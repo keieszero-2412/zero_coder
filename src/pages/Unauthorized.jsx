@@ -165,7 +165,7 @@ export function Unauthorized() {
                 style={{ width: '100%', justifyContent: 'center', padding: '0.7rem' }}
               >
                 <RefreshCw size={17} />
-                I&apos;ve Verified — Refresh Status
+                I&apos;ve Verified - Refresh Status
               </button>
             </div>
           </div>

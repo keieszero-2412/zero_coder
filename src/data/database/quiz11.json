@@ -1,6 +1,6 @@
 {
   "id": "database-quiz-11",
-  "title": "Quiz 11 — AdventureWorks SalesLT Aggregate Functions",
+  "title": "Quiz 11 - AdventureWorks SalesLT Aggregate Functions",
   "term": "final",
   "databaseId": "adventureworks",
   "sourceFile": "quiz 11-aggregate function.md",

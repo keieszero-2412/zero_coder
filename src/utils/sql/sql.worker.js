@@ -90,7 +90,7 @@ function compileViewsBestEffort(db, manifestEntry) {
       outcomes.push({
         name: v?.name || 'unknown',
         status: v?.sqliteViewStatus === 'compiled' ? 'compiled' : 'deferred_tsql',
-        reason: v?.sqliteViewStatus === 'compiled' ? null : 'T-SQL only — requires SQL Server',
+        reason: v?.sqliteViewStatus === 'compiled' ? null : 'T-SQL only - requires SQL Server',
       });
       continue;
     }

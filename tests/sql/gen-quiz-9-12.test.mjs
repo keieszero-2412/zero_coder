@@ -57,7 +57,7 @@ test('Phase D: Gen Quiz 9-12 JSON, 5 original Bonus questions distinct from Quiz
   const quiz12 = JSON.parse(readFileSync(new URL('../../src/data/database/quiz12.json', import.meta.url), 'utf8'));
 
   assert.equal(json.id, 'database-gen-quiz-9-12');
-  assert.equal(json.title, 'Gen 1 — Tổng hợp CTE, JOIN, Aggregate, Window');
+  assert.equal(json.title, 'Gen 1 - Tổng hợp CTE, JOIN, Aggregate, Window');
   assert.equal(json.term, 'final');
   assert.equal(json.databaseId, 'adventureworks');
   assert.equal(json.sourceFile, 'generated-quiz-9-12');

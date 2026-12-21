@@ -3450,7 +3450,7 @@
         "bold": false
       },
       {
-        "text": ". Phân loại lần lượt là Under 10, 10–19, 20–29, 30–39 và 40 and over. Các mốc 10, 20, 30, 40 là "
+        "text": ". Phân loại lần lượt là Under 10, 10-19, 20-29, 30-39 và 40 and over. Các mốc 10, 20, 30, 40 là "
       },
       {
         "text": "cận dưới bao gồm",
@@ -3530,7 +3530,7 @@
         "bold": false
       },
       {
-        "text": ". Use the exact labels Under 10, 10–19, 20–29, 30–39 and 40 and over. Thresholds 10, 20, 30 and 40 are "
+        "text": ". Use the exact labels Under 10, 10-19, 20-29, 30-39 and 40 and over. Thresholds 10, 20, 30 and 40 are "
       },
       {
         "text": "inclusive lower bounds",

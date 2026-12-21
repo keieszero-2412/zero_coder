@@ -755,7 +755,7 @@ export function MidtermQuizWorkspace({
                           CÂU {qIdx + 1} / {quizQuestions.length}
                         </span>
                         {q.confidence === 'low' && (
-                          <span className="zc-db-test-badge is-bonus" title="Bóc tách từ hình ảnh/SVG — chờ Owner kiểm tra">
+                          <span className="zc-db-test-badge is-bonus" title="Bóc tách từ hình ảnh/SVG - chờ Owner kiểm tra">
                             Độ tin cậy thấp
                           </span>
                         )}
@@ -1117,7 +1117,7 @@ export function MidtermQuizWorkspace({
                             <strong>Explanation:</strong> {verdict.explanation}{' '}
                             {verdict.explanationSource === 'generated' && (
                               <span className="zc-db-test-badge is-bonus">
-                                Giải thích tự soạn — chờ Owner duyệt
+                                Giải thích tự soạn - chờ Owner duyệt
                               </span>
                             )}
                           </div>

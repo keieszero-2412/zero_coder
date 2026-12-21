@@ -1538,7 +1538,7 @@
     "id": "exam2_29",
     "category": "Mid-term practice",
     "title": "Question 29",
-    "description": "<p>Trong hệ mã Atbash, mỗi chữ cái được mã hóa bằng cách ánh xạ với chữ cái đối xứng trong bảng chữ cái tiếng Anh:</p><p>A ↔ Z, B ↔ Y, C ↔ X, ..., M ↔ N</p><p>Do đó, mã Atbash là loại mã đối xứng, nghĩa là quá trình mã hóa và giải mã đều dùng chung một quy tắc chuyển đổi.</p><p>Viết hàm: def atbash_decode(code):</p><p>Trong đó:</p><p>code là một chuỗi ký tự (string), chỉ gồm các chữ cái A–Z hoặc a–z, không có khoảng trắng hay ký tự đặc biệt.</p><p>Không phân biệt chữ hoa hay chữ thường.</p><p>Kết quả trả về là chuỗi chữ cái in hoa, là bản giải mã (decode) Atbash của chuỗi code.</p><p>Ví dụ: nếu code = \"SVOOL\" thì hàm phải trả về: HELLO.</p>",
+    "description": "<p>Trong hệ mã Atbash, mỗi chữ cái được mã hóa bằng cách ánh xạ với chữ cái đối xứng trong bảng chữ cái tiếng Anh:</p><p>A ↔ Z, B ↔ Y, C ↔ X, ..., M ↔ N</p><p>Do đó, mã Atbash là loại mã đối xứng, nghĩa là quá trình mã hóa và giải mã đều dùng chung một quy tắc chuyển đổi.</p><p>Viết hàm: def atbash_decode(code):</p><p>Trong đó:</p><p>code là một chuỗi ký tự (string), chỉ gồm các chữ cái A-Z hoặc a-z, không có khoảng trắng hay ký tự đặc biệt.</p><p>Không phân biệt chữ hoa hay chữ thường.</p><p>Kết quả trả về là chuỗi chữ cái in hoa, là bản giải mã (decode) Atbash của chuỗi code.</p><p>Ví dụ: nếu code = \"SVOOL\" thì hàm phải trả về: HELLO.</p>",
     "initialCode": "def atbash_decode(code):",
     "testCases": [
       {
@@ -1598,7 +1598,7 @@
     "id": "exam2_30",
     "category": "Mid-term practice",
     "title": "Question 30",
-    "description": "<p>Trong hệ mã Atbash, mỗi chữ cái trong bảng chữ cái tiếng Anh được mã hóa bằng cách ánh xạ với chữ cái đối xứng trong bảng chữ cái. Quy tắc như sau:</p><p>A ↔ Z, B ↔ Y, C ↔ X, ..., M ↔ N</p><p>Nói cách khác, chữ cái thứ 1 đổi thành chữ thứ 26, chữ thứ 2 đổi thành chữ thứ 25, ..., chữ thứ 26 đổi thành chữ thứ 1.</p><p>Viết hàm: def atbash_cipher(word):</p><p>Trong đó:</p><p>word là một chuỗi ký tự (string), chỉ gồm các chữ cái tiếng Anh (A–Z hoặc a–z), không chứa khoảng trắng hoặc ký tự đặc biệt.</p><p>Không phân biệt chữ hoa hay chữ thường, và kết quả trả về là chữ in hoa.</p><p>Hàm trả về một chuỗi là kết quả mã hóa Atbash của từ word.</p><p>Ví dụ: nếu word = \"HELLO\" thì hàm phải trả về: SVOOL.</p>",
+    "description": "<p>Trong hệ mã Atbash, mỗi chữ cái trong bảng chữ cái tiếng Anh được mã hóa bằng cách ánh xạ với chữ cái đối xứng trong bảng chữ cái. Quy tắc như sau:</p><p>A ↔ Z, B ↔ Y, C ↔ X, ..., M ↔ N</p><p>Nói cách khác, chữ cái thứ 1 đổi thành chữ thứ 26, chữ thứ 2 đổi thành chữ thứ 25, ..., chữ thứ 26 đổi thành chữ thứ 1.</p><p>Viết hàm: def atbash_cipher(word):</p><p>Trong đó:</p><p>word là một chuỗi ký tự (string), chỉ gồm các chữ cái tiếng Anh (A-Z hoặc a-z), không chứa khoảng trắng hoặc ký tự đặc biệt.</p><p>Không phân biệt chữ hoa hay chữ thường, và kết quả trả về là chữ in hoa.</p><p>Hàm trả về một chuỗi là kết quả mã hóa Atbash của từ word.</p><p>Ví dụ: nếu word = \"HELLO\" thì hàm phải trả về: SVOOL.</p>",
     "initialCode": "def atbash_cipher(word):",
     "testCases": [
       {
@@ -2664,7 +2664,7 @@
     "id": "final_2809_test_10",
     "category": "Last-term 2809 test",
     "title": "Question 4: Tính phí lưu container (demurrage_fee)",
-    "description": "<p><b>Yêu cầu:</b></p><p>Khi container được dỡ xuống cảng, chủ hàng có một số <b>ngày lưu miễn phí</b> (free time). Hết free time mà chưa lấy hàng thì phải trả <b>phí lưu container</b> (demurrage).</p><p>Viết hàm <code>demurrage_fee(arrival, pickup, free_days)</code> với <code>arrival</code>, <code>pickup</code> là đối tượng <code>datetime.date</code> (pickup >= arrival), trả về <code>tuple (so_ngay_tinh_phi, tong_phi_usd)</code>.</p><ul><li>Xét lần lượt từng ngày từ <code>arrival</code> đến <code>pickup</code> (tính cả hai đầu).</li><li>Free time chỉ được trừ vào các ngày <b>thứ Hai – thứ Bảy</b>, ngày Chủ nhật nằm trong thời gian free time thì không bị trừ và cũng không tính phí.</li><li>Sau khi hết <code>free_days</code> ngày miễn phí, <b>mọi ngày</b> (kể cả Chủ nhật) đều bị tính phí.</li><li>Biểu phí: 5 ngày tính phí đầu tiên 20 USD/ngày, từ ngày tính phí thứ 6 trở đi 40 USD/ngày.</li></ul>",
+    "description": "<p><b>Yêu cầu:</b></p><p>Khi container được dỡ xuống cảng, chủ hàng có một số <b>ngày lưu miễn phí</b> (free time). Hết free time mà chưa lấy hàng thì phải trả <b>phí lưu container</b> (demurrage).</p><p>Viết hàm <code>demurrage_fee(arrival, pickup, free_days)</code> với <code>arrival</code>, <code>pickup</code> là đối tượng <code>datetime.date</code> (pickup >= arrival), trả về <code>tuple (so_ngay_tinh_phi, tong_phi_usd)</code>.</p><ul><li>Xét lần lượt từng ngày từ <code>arrival</code> đến <code>pickup</code> (tính cả hai đầu).</li><li>Free time chỉ được trừ vào các ngày <b>thứ Hai - thứ Bảy</b>, ngày Chủ nhật nằm trong thời gian free time thì không bị trừ và cũng không tính phí.</li><li>Sau khi hết <code>free_days</code> ngày miễn phí, <b>mọi ngày</b> (kể cả Chủ nhật) đều bị tính phí.</li><li>Biểu phí: 5 ngày tính phí đầu tiên 20 USD/ngày, từ ngày tính phí thứ 6 trở đi 40 USD/ngày.</li></ul>",
     "hint": "Duyệt từng ngày từ arrival đến pickup. Nếu còn free_days và ngày đó không phải Chủ nhật thì trừ free_days. Nếu còn free_days và là Chủ nhật thì bỏ qua. Hết free_days thì tính phí mọi ngày: 5 ngày đầu 20 USD, sau đó 40 USD.",
     "initialCode": "from datetime import date, timedelta\n\ndef demurrage_fee(arrival, pickup, free_days):\n    # Your code here\n    pass\n",
     "defaultCode": "from datetime import date, timedelta\n\ndef demurrage_fee(arrival, pickup, free_days):\n    # Your code here\n    pass\n",
@@ -5330,7 +5330,7 @@
         ]
       },
       {
-        "text": "**Câu 19:** Mục tiêu chính của phân tích thăm dò dữ liệu (Exploratory Data Analysis – EDA) là gì?\n\n*What is the main goal of Exploratory Data Analysis (EDA)?*",
+        "text": "**Câu 19:** Mục tiêu chính của phân tích thăm dò dữ liệu (Exploratory Data Analysis - EDA) là gì?\n\n*What is the main goal of Exploratory Data Analysis (EDA)?*",
         "options": [
           "A. Xác định các điểm dữ liệu bất thường (outliers). (Identify outliers.)",
           "B. Hiểu cấu trúc dữ liệu và đặc điểm phân bố của các biến. (Understand data structure and distribution characteristics of variables.)",

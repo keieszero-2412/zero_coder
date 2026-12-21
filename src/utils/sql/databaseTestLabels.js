@@ -48,14 +48,14 @@ export function getShortDatabaseSetLabel(setId, fallbackTitle = '') {
 // Final list only. Workspace AI context and Mid-term retain their short labels.
 const finalLabels = {
   'database-mock-test-1': 'Mock Test 1',
-  'database-quiz-5': 'Quiz 5 — Basic SELECT',
-  'database-quiz-9': 'Quiz 9 — CTE',
-  'database-quiz-10': 'Quiz 10 — JOIN',
-  'database-quiz-11': 'Quiz 11 — Aggregate Functions',
-  'database-quiz-12': 'Quiz 12 — Window Functions',
-  'database-exercise-1': 'Exercise 1 — Basic SELECT',
+  'database-quiz-5': 'Quiz 5 - Basic SELECT',
+  'database-quiz-9': 'Quiz 9 - CTE',
+  'database-quiz-10': 'Quiz 10 - JOIN',
+  'database-quiz-11': 'Quiz 11 - Aggregate Functions',
+  'database-quiz-12': 'Quiz 12 - Window Functions',
+  'database-exercise-1': 'Exercise 1 - Basic SELECT',
   'database-lecture-10-exercises': 'Exercise Lecture 10',
-  'database-lecture-11-exercises': 'Exercise Lecture 11 — JOIN',
+  'database-lecture-11-exercises': 'Exercise Lecture 11 - JOIN',
   'database-lecture-12-exercises': 'Exercise Lecture 12',
 };
 

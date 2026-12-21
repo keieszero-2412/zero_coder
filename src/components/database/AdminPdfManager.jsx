@@ -721,7 +721,7 @@ export function AdminPdfManager({ api = pdfApi, listLectures = listAllDatabaseLe
                       )}
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      <code>{lec.lectureId}</code> · {lec.term} · {lec.chapter || '—'} · #{lec.order} · v{lec.version} · {formatBytes(lec.byteSize)}
+                      <code>{lec.lectureId}</code> · {lec.term} · {lec.chapter || '-'} · #{lec.order} · v{lec.version} · {formatBytes(lec.byteSize)}
                     </div>
                   </div>
 

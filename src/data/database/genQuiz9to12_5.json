@@ -1,6 +1,6 @@
 {
   "id": "database-gen-quiz-9-12-5",
-  "title": "Gen 5 — Tổng hợp CTE, JOIN, Aggregate, Window",
+  "title": "Gen 5 - Tổng hợp CTE, JOIN, Aggregate, Window",
   "term": "final",
   "databaseId": "adventureworks",
   "sourceFile": "generated-quiz-9-12",

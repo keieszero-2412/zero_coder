@@ -261,7 +261,7 @@ async function main() {
         step2Text.includes('Enter password to sign in or create account') ||
         step2Text.includes('Password Authentication');
       const step2BannerMatch = step2Text.match(/Access Code:\s*(Green|Blue|Gray|Red|Unverified)/i);
-      const step2SubtitleMatch = step2Text.match(/(BlueCode verified — Enter your password to sign in|Admin verified — Enter your password to sign in|GrayCode verified — Enter your password to continue|Access status could not be verified — Enter your password to sign in|Access Denied — This email is not authorized)/i);
+      const step2SubtitleMatch = step2Text.match(/(BlueCode verified - Enter your password to sign in|Admin verified - Enter your password to sign in|GrayCode verified - Enter your password to continue|Access status could not be verified - Enter your password to sign in|Access Denied - This email is not authorized)/i);
 
       assert.equal(usernameInputCount, 0, `Expected Username input hidden on Step 2 for ${email}, got count=${usernameInputCount}`);
       assert.equal(step2HasNewAccountLabel, false, `Expected no legacy new-account/generic prompt on Step 2 for ${email}`);
@@ -287,9 +287,9 @@ async function main() {
       assert.equal(passwordInputCount, 1, `Expected Password input visible on Step 2 for ${email}`);
       assert.equal(step2BannerMatch?.[0], `Access Code: ${expectedPostCode}`, `Expected Access Code: ${expectedPostCode} on Step 2 for ${email}, got ${step2BannerMatch?.[0]}`);
       if (expectedPostCode === 'Blue') {
-        assert.match(step2Text, /BlueCode verified — Enter your password to sign in/i);
+        assert.match(step2Text, /BlueCode verified - Enter your password to sign in/i);
       } else if (expectedPostCode === 'Gray') {
-        assert.match(step2Text, /GrayCode verified — Enter your password to continue/i);
+        assert.match(step2Text, /GrayCode verified - Enter your password to continue/i);
       }
       const submitButtonText = (await page.locator('button[type="submit"]').innerText()).trim();
 
@@ -413,7 +413,7 @@ async function main() {
     await noAuthPage.waitForSelector('input[type="password"]', { timeout: 10000 });
     const noAuthStep2Text = await noAuthPage.locator('body').innerText();
     assert.match(noAuthStep2Text, /Access Code:\s*Blue/i);
-    assert.match(noAuthStep2Text, /BlueCode verified — Enter your password to sign in/i);
+    assert.match(noAuthStep2Text, /BlueCode verified - Enter your password to sign in/i);
     const noAuthUsernameCount = await noAuthPage.locator('input[placeholder*="Username"], input[placeholder*="Leave blank"]').count();
     assert.equal(noAuthUsernameCount, 0, 'blue-no-auth must hide Username input');
     await noAuthPage.fill('input[type="password"]', password);
@@ -453,7 +453,7 @@ async function main() {
     await adminCheckPage.waitForSelector('input[type="password"]', { timeout: 10000 });
     const adminStep2Text = await adminCheckPage.locator('body').innerText();
     assert.match(adminStep2Text, /Access Code:\s*Green/i);
-    assert.match(adminStep2Text, /Admin verified — Enter your password to sign in/i);
+    assert.match(adminStep2Text, /Admin verified - Enter your password to sign in/i);
     assert.equal(await adminCheckPage.locator('input[placeholder*="Username"], input[placeholder*="Leave blank"]').count(), 0);
     await adminCheckCtx.close();
     console.log('LOCALHOST_SOLE_ADMIN_STEP2_VERIFIED: PASS');
@@ -480,7 +480,7 @@ async function main() {
     await emailChangePage.waitForSelector('input[type="password"]', { timeout: 10000 });
     const grayAfterSwitch = await emailChangePage.locator('body').innerText();
     assert.match(grayAfterSwitch, /Access Code:\s*Gray/i);
-    assert.match(grayAfterSwitch, /GrayCode verified — Enter your password to continue/i);
+    assert.match(grayAfterSwitch, /GrayCode verified - Enter your password to continue/i);
     assert.equal(await emailChangePage.locator('input[placeholder*="Username"]').count(), 0);
     await emailChangeCtx.close();
     console.log('LOCALHOST_EMAIL_SWITCH_NO_STALE_CODE: PASS');
@@ -497,7 +497,7 @@ async function main() {
       await page.waitForSelector('input[type="password"]', { timeout: 10000 });
       const text = await page.locator('body').innerText();
       assert.match(text, /Access Code:\s*Unverified/i, `${name}: expected Access Code: Unverified`);
-      assert.match(text, /Access status could not be verified — Enter your password to sign in/i, `${name}: expected unverified subtitle`);
+      assert.match(text, /Access status could not be verified - Enter your password to sign in/i, `${name}: expected unverified subtitle`);
       assert.match(text, /This does not mean the email lacks access\./i, `${name}: must state it does not mean email lacks access`);
       if (expectedDetailRegex) {
         assert.match(text, expectedDetailRegex, `${name}: expected detail ${expectedDetailRegex}`);
@@ -618,7 +618,7 @@ async function main() {
     await newGrayPage.waitForSelector('input[type="password"]', { timeout: 10000 });
     const newGrayStep2Text = await newGrayPage.locator('body').innerText();
     assert.match(newGrayStep2Text, /Access Code:\s*Gray/i);
-    assert.match(newGrayStep2Text, /GrayCode verified — Enter your password to continue/i);
+    assert.match(newGrayStep2Text, /GrayCode verified - Enter your password to continue/i);
     assert.match(newGrayStep2Text, /Choose a Username/i);
     assert.equal(await newGrayPage.locator('input[placeholder="Username"]').count(), 1);
     await newGrayPage.fill('input[placeholder="Username"]', 'NewGrayUser');

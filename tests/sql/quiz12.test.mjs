@@ -51,7 +51,7 @@ test('Phase C: Quiz 12 JSON, no reconstruction notice, 5 Bonus flags, lazy answe
 
   const json = JSON.parse(rawText);
   assert.equal(json.id, 'database-quiz-12');
-  assert.equal(json.title, 'Quiz 12 — Window Functions (soạn lại từ Lecture 12)');
+  assert.equal(json.title, 'Quiz 12 - Window Functions (soạn lại từ Lecture 12)');
   assert.equal(json.term, 'final');
   assert.equal(json.databaseId, 'adventureworks');
   assert.equal(json.sourceFile, 'reconstructed-lecture-12');

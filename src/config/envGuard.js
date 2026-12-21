@@ -14,7 +14,7 @@ export const VALID_APP_ENVS = Object.freeze([
 export const ENV_ALLOWLIST = Object.freeze({
   'local-emulator': Object.freeze({
     mode: 'local-emulator',
-    label: 'LOCAL — EMULATOR',
+    label: 'LOCAL - EMULATOR',
     projectIdPattern: /^demo-[a-z0-9-]+$/,
     defaultProjectId: 'demo-zerocoder-r2',
     requireEmulator: true,

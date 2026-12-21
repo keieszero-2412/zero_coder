@@ -576,16 +576,20 @@ function readFinalExercisesFixture() {
 }
 
 test('Exercises 1 and 2 preserve their approved graded content and the Exercise 2 course requirements', () => {
+  // Only the display fields in the historical checkpoints changed punctuation.
+  const expectedText = (key, value) =>
+    ['title', 'summary', 'promptVn'].includes(key) && typeof value === 'string'
+      ? value.replace(/[\u2013\u2014]/g, '-') : value;
   const pilotBase = JSON.parse(execFileSync('git', ['show', '6cc6b79:src/data/database/finalExercises.json'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
-  }));
+  }), expectedText);
   assert.deepEqual(finalExData.sets[0], pilotBase.sets[0]);
   const exercise2Checkpoint = JSON.parse(execFileSync('git', ['show', 'db91622:src/data/database/finalExercises.json'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     maxBuffer: 4 * 1024 * 1024,
-  }));
+  }), expectedText);
   assert.deepEqual(finalExData.sets[1], exercise2Checkpoint.sets[1]);
   const legacy = JSON.parse(execFileSync('git', ['show', `${PART_B_BASE_COMMIT}:src/data/database/finalExercises.json`], {
     cwd: REPO_ROOT,
@@ -912,7 +916,7 @@ test('Database Check UI & grader emit English messages while preserving Mock Tes
   assert.ok(midtermSrc.includes('<XCircle size={14} /> Incorrect'));
   assert.ok(midtermSrc.includes('<strong>Correct answer:</strong>'));
   assert.ok(midtermSrc.includes('<strong>Explanation:</strong>'));
-  assert.ok(midtermSrc.includes('Giải thích tự soạn — chờ Owner duyệt'));
+  assert.ok(midtermSrc.includes('Giải thích tự soạn - chờ Owner duyệt'));
   assert.equal(midtermSrc.includes('Đáp án đúng:'), false);
   assert.equal(midtermSrc.includes('Giải thích:'), false);
   assert.equal(midtermSrc.includes('Chưa chính xác'), false);

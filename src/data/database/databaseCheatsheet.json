@@ -6,7 +6,7 @@
     {
       "id": "lec01",
       "shortLabel": "Lec 01: Overview",
-      "title": "Lecture 01 — Course Objectives, OLTP/OLAP & Relational Databases",
+      "title": "Lecture 01 - Course Objectives, OLTP/OLAP & Relational Databases",
       "source": {
         "file": "Lecture 01 - Course objectives and overview.pdf",
         "pages": "1-47"
@@ -44,7 +44,7 @@
     {
       "id": "lec02",
       "shortLabel": "Lec 02: Data Modeling",
-      "title": "Lecture 02 — Business Rules, Conceptual Modeling & ERD",
+      "title": "Lecture 02 - Business Rules, Conceptual Modeling & ERD",
       "source": {
         "file": "Lecture 02 - Introduction to data modeling.pdf",
         "pages": "1-65"
@@ -82,7 +82,7 @@
     {
       "id": "lec03",
       "shortLabel": "Lec 03: Normalization",
-      "title": "Lecture 03 — ER Mapping & Data Normalization (1NF–3NF)",
+      "title": "Lecture 03 - ER Mapping & Data Normalization (1NF-3NF)",
       "source": {
         "file": "Lecture 03 - Data normalization.pdf",
         "pages": "1-35"
@@ -119,7 +119,7 @@
     {
       "id": "lec04",
       "shortLabel": "Lec 04: ERD Practice",
-      "title": "Lecture 04 — ERD & Relational Model Practice",
+      "title": "Lecture 04 - ERD & Relational Model Practice",
       "source": {
         "file": "Lecture 04 - Practice select and draw an ERD.pdf",
         "pages": "1-8"
@@ -129,7 +129,7 @@
           "id": "lec04-erd-workflow",
           "categoryName": "Quy trình thiết kế (Mục 1)",
           "title": "Chuyển quy tắc nghiệp vụ -> ERD -> Lược đồ quan hệ",
-          "syntax": "Quy tắc vận hành -> Thực thể & Bản số (ERD) -> Ánh xạ bảng (1.3) -> Chuẩn hóa 1NF–3NF",
+          "syntax": "Quy tắc vận hành -> Thực thể & Bản số (ERD) -> Ánh xạ bảng (1.3) -> Chuẩn hóa 1NF-3NF",
           "description": "Quy trình chuyển dịch yêu cầu và quy tắc vận hành kinh doanh thành cấu trúc dữ liệu logic và vật lý nhất quán: xác định kiểu thực thể/thuộc tính, mối quan hệ & ràng buộc bản số trên ERD, ánh xạ sang bảng quan hệ và kiểm tra chuẩn hóa.",
           "code": "-- 1. Xác định Thực thể (Strong/Weak/Associative) & Thuộc tính (Simple/Composite/Multivalued/Derived)\n-- 2. Xác định Bậc & Ràng buộc bản số (||, |{, O|, O{)\n-- 3. Ánh xạ ERD sang bảng quan hệ (5 quy tắc) & chuẩn hóa 1NF -> 2NF -> 3NF",
           "compatibility": "concept",
@@ -143,7 +143,7 @@
     {
       "id": "lec05",
       "shortLabel": "Lec 05: Data Warehouse",
-      "title": "Lecture 05 — Data Warehouse & Star Schema",
+      "title": "Lecture 05 - Data Warehouse & Star Schema",
       "source": {
         "file": "Lecture 05 - Introduction to Data Warehouse.pdf",
         "pages": "1-23"
@@ -167,7 +167,7 @@
     {
       "id": "lec06",
       "shortLabel": "Lec 06: Multi-Dim Design",
-      "title": "Lecture 06 — 4-Step Dimensional Design, Fact & Dim Techniques",
+      "title": "Lecture 06 - 4-Step Dimensional Design, Fact & Dim Techniques",
       "source": {
         "file": "Lecture 06 - Multi-dimensional model design.pdf",
         "pages": "1-28"
@@ -205,7 +205,7 @@
     {
       "id": "lec07",
       "shortLabel": "Lec 07: Multi-Dim Practice",
-      "title": "Lecture 07 — Practice Multi-Dimensional Design",
+      "title": "Lecture 07 - Practice Multi-Dimensional Design",
       "source": {
         "file": "Lecture 07 - Practice multi-dimensional design.pdf",
         "pages": "1-4"
@@ -213,7 +213,7 @@
       "items": [
         {
           "id": "lec07-practice",
-          "categoryName": "Thực hành mô hình chiều (Mục 3.2–3.3)",
+          "categoryName": "Thực hành mô hình chiều (Mục 3.2-3.3)",
           "title": "Kiểm tra thiết kế Star Schema theo 4 bước Kimball",
           "syntax": "Business Process -> Grain -> Dim (lọc/nhóm) -> Fact (Measures) + Star Schema",
           "description": "Áp dụng quy trình 4 bước của Ralph Kimball cho bài toán thực tế: chọn quy trình kinh doanh, khai báo đúng Grain cho từng dòng bảng Fact, chọn Dim bối cảnh (DimDate, DimProduct, DimSalesTerritory) nối trực tiếp theo Star Schema và chọn các số đo định lượng.",
@@ -229,7 +229,7 @@
     {
       "id": "lec08",
       "shortLabel": "Lec 08: SQL Intro",
-      "title": "Lecture 08 — SQL Sub-languages (DDL/DML/DCL/TCL), Data Types & Operators",
+      "title": "Lecture 08 - SQL Sub-languages (DDL/DML/DCL/TCL), Data Types & Operators",
       "source": {
         "file": "Lecture 08 - Introduction to SQL.pdf",
         "pages": "1-30"
@@ -237,7 +237,7 @@
       "items": [
         {
           "id": "lec08-dcl-tcl",
-          "categoryName": "Nhóm lệnh & Kiểu dữ liệu (Mục 4.1–4.2)",
+          "categoryName": "Nhóm lệnh & Kiểu dữ liệu (Mục 4.1-4.2)",
           "title": "4 Nhóm lệnh (DML, DDL, DCL, TCL) & Kiểu dữ liệu T-SQL",
           "syntax": "DML (SELECT/INSERT/UPDATE/DELETE) | DDL (CREATE/ALTER/DROP) | DCL (GRANT/REVOKE/DENY) | TCL (COMMIT/ROLLBACK/SAVEPOINT)",
           "description": "DML: thao tác dữ liệu (SELECT, INSERT, UPDATE, DELETE). DDL: định nghĩa cấu trúc (CREATE, ALTER, DROP). DCL: cấp/thu hồi/từ chối quyền (GRANT, REVOKE, DENY). TCL: quản lý giao dịch (COMMIT, ROLLBACK, SAVEPOINT). Kiểu dữ liệu: ASCII (char/varchar/varchar(max)/text), Unicode (nchar/nvarchar/nvarchar(max)/ntext), Nhị phân (binary/varbinary/image), Số nguyên (bit, tinyint 0..255, smallint, int, bigint), Số thực/Tiền (decimal(p,s)/numeric, money/smallmoney, float/real), Ngày-giờ (date, time, datetime, datetime2, smalldatetime, datetimeoffset).",
@@ -532,7 +532,7 @@
     {
       "id": "lec09",
       "shortLabel": "Lec 09: SELECT & CTE",
-      "title": "Lecture 09 — SELECT, WHERE, GROUP BY, HAVING, Subqueries & CTEs",
+      "title": "Lecture 09 - SELECT, WHERE, GROUP BY, HAVING, Subqueries & CTEs",
       "source": {
         "file": "Lecture 09 - SELECT statement practice.pdf",
         "pages": "1-29"
@@ -540,7 +540,7 @@
       "items": [
         {
           "id": "lec09-select-clauses",
-          "categoryName": "Thứ tự thực thi logic SELECT (Mục 5.1–5.3)",
+          "categoryName": "Thứ tự thực thi logic SELECT (Mục 5.1-5.3)",
           "title": "6 Giai đoạn thực thi SELECT, Alias (AS) & Comment (--, /* */)",
           "syntax": "1. FROM -> 2. WHERE -> 3. GROUP BY -> 4. HAVING -> 5. SELECT -> 6. ORDER BY",
           "description": "Thứ tự xử lý logic của SELECT: 1) FROM xác định nguồn bảng, 2) WHERE lọc từng dòng thô, 3) GROUP BY gom nhóm, 4) HAVING lọc nhóm theo hàm tổng hợp, 5) SELECT chọn cột/tính biểu thức/gán bí danh AS, 6) ORDER BY sắp xếp ASC/DESC. Dùng -- cho chú thích 1 dòng và /* ... */ cho chú thích nhiều dòng.",
@@ -756,7 +756,7 @@
     {
       "id": "lec10",
       "shortLabel": "Lec 10: Query Practice",
-      "title": "Lecture 10 — SQL Query Practice",
+      "title": "Lecture 10 - SQL Query Practice",
       "source": {
         "file": "Lecture 10_SQL Query practice_For student.pdf",
         "pages": "1-3"
@@ -804,7 +804,7 @@
     {
       "id": "lec11",
       "shortLabel": "Lec 11: JOINs & Functions",
-      "title": "Lecture 11 — JOINs, UNION, CASE WHEN & Scalar Functions",
+      "title": "Lecture 11 - JOINs, UNION, CASE WHEN & Scalar Functions",
       "source": {
         "file": "Lecture 11_JOINS and CTEs_For student.pdf",
         "pages": "1-43"
@@ -838,7 +838,7 @@
         },
         {
           "id": "lec11-string-date-fns",
-          "categoryName": "Hàm Ngày-Giờ, Ép kiểu & NULL (Mục 8.2–8.3)",
+          "categoryName": "Hàm Ngày-Giờ, Ép kiểu & NULL (Mục 8.2-8.3)",
           "title": "Hàm Ngày-Giờ (DAY/MONTH/YEAR/DATEPART/DATEADD/DATEDIFF) & CAST/CONVERT/NULL",
           "syntax": "DAY/MONTH/YEAR | DATEPART | CURRENT_TIMESTAMP | DATEADD | DATEDIFF | CAST | CONVERT | ISNULL | NULLIF | COALESCE",
           "description": "Ngày-giờ: DAY(), MONTH(), YEAR(), DATEPART(part, d), CURRENT_TIMESTAMP, DATEADD(interval, n, d), DATEDIFF(interval, d1, d2). Ép kiểu & NULL: CAST(expr AS type) chuẩn ANSI, CONVERT(type, expr [, style]) chuẩn T-SQL, ISNULL(expr, val), NULLIF(e1, e2) (trả NULL nếu e1 = e2), COALESCE(v1, v2, ...) (giá trị đầu khác NULL).",
@@ -851,10 +851,10 @@
         },
         {
           "id": "lec11-patindex-tsql",
-          "categoryName": "Hàm T-SQL đặc thù (Mục 8.2–8.3)",
+          "categoryName": "Hàm T-SQL đặc thù (Mục 8.2-8.3)",
           "title": "DATEFROMPARTS, STR, ISNUMERIC & CONVERT(..., GETDATE(), style) (T-SQL only)",
           "syntax": "DATEFROMPARTS(y, m, d) | STR(number) | ISNUMERIC(expr) | CONVERT(VARCHAR, GETDATE(), 21)",
-          "description": "Các hàm T-SQL trong mục 8.2–8.3 chưa được SQLite sandbox giả lập đầy đủ: DATEFROMPARTS(year, month, day) khởi tạo kiểu Date từ 3 số nguyên, STR(number) đổi số sang chuỗi, ISNUMERIC(expression) kiểm tra biểu thức số hợp lệ (1 hoặc 0).",
+          "description": "Các hàm T-SQL trong mục 8.2-8.3 chưa được SQLite sandbox giả lập đầy đủ: DATEFROMPARTS(year, month, day) khởi tạo kiểu Date từ 3 số nguyên, STR(number) đổi số sang chuỗi, ISNUMERIC(expression) kiểm tra biểu thức số hợp lệ (1 hoặc 0).",
           "code": "-- T-SQL only (SQL Server):\nSELECT DATEFROMPARTS(2018, 03, 10) AS NgayTao;\nSELECT CONVERT(VARCHAR, GETDATE(), 21) AS ChuoiNgay;\nSELECT STR(2018) AS ChuoiSo;\nSELECT ISNUMERIC('2018') AS LaSo;",
           "compatibility": "tsql_only",
           "source": {
@@ -1050,7 +1050,7 @@
             "no": 18,
             "category": "Date Functions",
             "command": "`DAY(date)` / `MONTH(date)` / `YEAR(date)`",
-            "explain": "Trích xuất ngày, tháng (1–12), hoặc năm từ giá trị ngày",
+            "explain": "Trích xuất ngày, tháng (1-12), hoặc năm từ giá trị ngày",
             "notes": "Ví dụ: `SELECT YEAR('2018/03/10')`",
             "example": "SELECT YEAR('2018/03/10')",
             "exampleKind": "source_verbatim",
@@ -1224,7 +1224,7 @@
     {
       "id": "lec12",
       "shortLabel": "Lec 12: Aggregate & Window",
-      "title": "Lecture 12 — Aggregate and Window Functions",
+      "title": "Lecture 12 - Aggregate and Window Functions",
       "source": {
         "file": "sql-commands-cheatsheet-by-lecture.md"
       },

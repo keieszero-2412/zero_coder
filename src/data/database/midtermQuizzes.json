@@ -3,7 +3,7 @@
   "quizzes": [
     {
       "id": "database-quiz-1",
-      "title": "Quiz 1 — Review Lecture 01 (DBMS & Relational Concepts)",
+      "title": "Quiz 1 - Review Lecture 01 (DBMS & Relational Concepts)",
       "sourceFile": "quiz1.md",
       "questions": [
         {
@@ -274,7 +274,7 @@
     },
     {
       "id": "database-quiz-2",
-      "title": "Quiz 2 — Lecture 02 (Logical Design & ER Mapping)",
+      "title": "Quiz 2 - Lecture 02 (Logical Design & ER Mapping)",
       "sourceFile": "quiz2.md",
       "questions": [
         {
@@ -561,7 +561,7 @@
     },
     {
       "id": "database-quiz-3",
-      "title": "Quiz 3 — ER Modeling, Relationships & Normalization",
+      "title": "Quiz 3 - ER Modeling, Relationships & Normalization",
       "sourceFile": "quiz3.md",
       "questions": [
         {
@@ -850,7 +850,7 @@
           "number": 11,
           "title": "Quiz 3 · Câu 11",
           "type": "multi",
-          "prompt": "**Tại sao chúng ta cần mô hình khái niệm?** *(Why do we need a conceptual model?)* — *(Chọn nhiều đáp án)*",
+          "prompt": "**Tại sao chúng ta cần mô hình khái niệm?** *(Why do we need a conceptual model?)* - *(Chọn nhiều đáp án)*",
           "options": [
             {
               "id": "db-quiz3-q11-o1",
@@ -878,7 +878,7 @@
           "number": 12,
           "title": "Quiz 3 · Câu 12",
           "type": "multi",
-          "prompt": "**Ví dụ nào sau đây là thực thể mạnh? (VD: Trong một lớp học)** *(Which of the following examples are strong entities?)* — *(Chọn nhiều đáp án)*",
+          "prompt": "**Ví dụ nào sau đây là thực thể mạnh? (VD: Trong một lớp học)** *(Which of the following examples are strong entities?)* - *(Chọn nhiều đáp án)*",
           "options": [
             {
               "id": "db-quiz3-q12-o5",
@@ -910,7 +910,7 @@
           "number": 13,
           "title": "Quiz 3 · Câu 13",
           "type": "matching",
-          "prompt": "Diễn giải các sơ đồ quan hệ dưới đây (Interpret the relationship diagrams) — Ghép mỗi sơ đồ với diễn giải đúng tương ứng.",
+          "prompt": "Diễn giải các sơ đồ quan hệ dưới đây (Interpret the relationship diagrams) - Ghép mỗi sơ đồ với diễn giải đúng tương ứng.",
           "slots": [
             {
               "id": "db-quiz3-q13-s1",
@@ -1050,7 +1050,7 @@
           "number": 17,
           "title": "Quiz 3 · Câu 17",
           "type": "matching",
-          "prompt": "Giải thích ý nghĩa ký hiệu mối quan hệ thuộc tính (Explain the meaning of relationship attribute symbols) — Ghép từng ký hiệu với ý nghĩa đúng.",
+          "prompt": "Giải thích ý nghĩa ký hiệu mối quan hệ thuộc tính (Explain the meaning of relationship attribute symbols) - Ghép từng ký hiệu với ý nghĩa đúng.",
           "slots": [
             {
               "id": "db-quiz3-q17-s1",
@@ -1147,7 +1147,7 @@
           "number": 21,
           "title": "Quiz 3 · Câu 21",
           "type": "multi",
-          "prompt": "**Khi thiết kế quy tắc kinh doanh cần lưu ý điều gì sau đây?** *(What should be considered when designing business rules?)* — *(Chọn nhiều đáp án)*",
+          "prompt": "**Khi thiết kế quy tắc kinh doanh cần lưu ý điều gì sau đây?** *(What should be considered when designing business rules?)* - *(Chọn nhiều đáp án)*",
           "options": [
             {
               "id": "db-quiz3-q21-o1",
@@ -1201,7 +1201,7 @@
     },
     {
       "id": "database-quiz-7",
-      "title": "Quiz 7 — SQL Fundamentals & Query Clauses",
+      "title": "Quiz 7 - SQL Fundamentals & Query Clauses",
       "sourceFile": "quiz7.md",
       "questions": [
         {

@@ -2,7 +2,7 @@
   "final": [
     {
       "id": "database-mock-test-1",
-      "title": "Mock Test 1 — AdventureWorks SQL Coding",
+      "title": "Mock Test 1 - AdventureWorks SQL Coding",
       "kind": "sql",
       "sourceKey": "mockTest1.json",
       "questions": [
@@ -100,7 +100,7 @@
     },
     {
       "id": "database-test-1",
-      "title": "Test 1 — SQL Final Exam",
+      "title": "Test 1 - SQL Final Exam",
       "kind": "sql",
       "sourceKey": "test1.json",
       "questions": [
@@ -168,7 +168,7 @@
     },
     {
       "id": "database-quiz-5",
-      "title": "Quiz 5 — AdventureWorks SalesLT SQL Practice",
+      "title": "Quiz 5 - AdventureWorks SalesLT SQL Practice",
       "kind": "sql",
       "sourceKey": "quiz5.json",
       "questions": [
@@ -236,7 +236,7 @@
     },
     {
       "id": "database-quiz-9",
-      "title": "Quiz 9 — AdventureWorks SalesLT CTE",
+      "title": "Quiz 9 - AdventureWorks SalesLT CTE",
       "kind": "sql",
       "sourceKey": "quiz9.json",
       "questions": [
@@ -304,7 +304,7 @@
     },
     {
       "id": "database-quiz-10",
-      "title": "Quiz 10 — AdventureWorks SalesLT JOIN & Filter",
+      "title": "Quiz 10 - AdventureWorks SalesLT JOIN & Filter",
       "kind": "sql",
       "sourceKey": "quiz10.json",
       "questions": [
@@ -372,7 +372,7 @@
     },
     {
       "id": "database-quiz-11",
-      "title": "Quiz 11 — AdventureWorks SalesLT Aggregate Functions",
+      "title": "Quiz 11 - AdventureWorks SalesLT Aggregate Functions",
       "kind": "sql",
       "sourceKey": "quiz11.json",
       "questions": [
@@ -440,7 +440,7 @@
     },
     {
       "id": "database-quiz-12",
-      "title": "Quiz 12 — Window Functions (soạn lại từ Lecture 12)",
+      "title": "Quiz 12 - Window Functions (soạn lại từ Lecture 12)",
       "kind": "sql",
       "sourceKey": "quiz12.json",
       "questions": [
@@ -538,7 +538,7 @@
     },
     {
       "id": "database-gen-quiz-9-12",
-      "title": "Gen 1 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "title": "Gen 1 - Tổng hợp CTE, JOIN, Aggregate, Window",
       "kind": "sql",
       "sourceKey": "genQuiz9to12.json",
       "questions": [
@@ -606,7 +606,7 @@
     },
     {
       "id": "database-gen-quiz-9-12-2",
-      "title": "Gen 2 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "title": "Gen 2 - Tổng hợp CTE, JOIN, Aggregate, Window",
       "kind": "sql",
       "sourceKey": "genQuiz9to12_2.json",
       "questions": [
@@ -674,7 +674,7 @@
     },
     {
       "id": "database-gen-quiz-9-12-3",
-      "title": "Gen 3 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "title": "Gen 3 - Tổng hợp CTE, JOIN, Aggregate, Window",
       "kind": "sql",
       "sourceKey": "genQuiz9to12_3.json",
       "questions": [
@@ -742,7 +742,7 @@
     },
     {
       "id": "database-gen-quiz-9-12-4",
-      "title": "Gen 4 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "title": "Gen 4 - Tổng hợp CTE, JOIN, Aggregate, Window",
       "kind": "sql",
       "sourceKey": "genQuiz9to12_4.json",
       "questions": [
@@ -810,7 +810,7 @@
     },
     {
       "id": "database-gen-quiz-9-12-5",
-      "title": "Gen 5 — Tổng hợp CTE, JOIN, Aggregate, Window",
+      "title": "Gen 5 - Tổng hợp CTE, JOIN, Aggregate, Window",
       "kind": "sql",
       "sourceKey": "genQuiz9to12_5.json",
       "questions": [
@@ -878,49 +878,49 @@
     },
     {
       "id": "database-exercise-1",
-      "title": "Exercise 1 — Assignment 01: Basic Select (SalesLT)",
+      "title": "Exercise 1 - Assignment 01: Basic Select (SalesLT)",
       "kind": "sql",
       "sourceKey": "finalExercises.json",
       "questions": [
         {
           "id": "db-ex1-q01",
-          "title": "Exercise 1.1 — Retrieve customer name data",
+          "title": "Exercise 1.1 - Retrieve customer name data",
           "summary": "Từ SalesLT.Customer, liệt kê tất cả khách hàng với các cột Title, FirstName, MiddleName, LastName, Suffix theo thứ tự này. Giữ giá trị NULL ở các cột tùy chọn.",
           "status": "active"
         },
         {
           "id": "db-ex1-q02",
-          "title": "Exercise 1.2 — Retrieve customer names and phone numbers",
+          "title": "Exercise 1.2 - Retrieve customer names and phone numbers",
           "summary": "Từ SalesLT.Customer, lập danh sách gọi điện cho tất cả khách hàng. Trả về SalesPerson, CustomerName và Phone. CustomerName ghép Title với LastName, cách nhau một dấu cách nếu có Ti",
           "status": "active"
         },
         {
           "id": "db-ex1-q03",
-          "title": "Exercise 1.3 — Retrieve a list of customer companies",
+          "title": "Exercise 1.3 - Retrieve a list of customer companies",
           "summary": "Từ SalesLT.Customer, trả về một cột CustomerCompany cho tất cả khách hàng theo mẫu CustomerID: CompanyName, với một dấu cách sau dấu hai chấm. Ví dụ 78: Preferred Bikes.",
           "status": "active"
         },
         {
           "id": "db-ex1-q04",
-          "title": "Exercise 1.4 — Retrieve a list of sales order revisions",
+          "title": "Exercise 1.4 - Retrieve a list of sales order revisions",
           "summary": "Từ SalesLT.SalesOrderHeader, trả về OrderRevision và OrderDate cho tất cả đơn hàng. OrderRevision có dạng SalesOrderNumber (RevisionNumber), ví dụ SO71774 (2). Định dạng OrderDate ",
           "status": "active"
         },
         {
           "id": "db-ex1-q05",
-          "title": "Exercise 1.5 — Retrieve customer contact names with middle names if known",
+          "title": "Exercise 1.5 - Retrieve customer contact names with middle names if known",
           "summary": "Từ SalesLT.Customer, trả về một cột CustomerName cho tất cả khách hàng. Ghép FirstName, MiddleName nếu khác NULL, và LastName. Dùng một dấu cách giữa các phần có mặt.",
           "status": "active"
         },
         {
           "id": "db-ex1-q06",
-          "title": "Exercise 1.6 — Retrieve primary contact details",
+          "title": "Exercise 1.6 - Retrieve primary contact details",
           "summary": "Từ SalesLT.Customer, trả về CustomerID và PrimaryContact cho tất cả khách hàng. Lấy EmailAddress nếu khác NULL, nếu không lấy Phone. Nếu cả hai đều NULL, giữ NULL.",
           "status": "active"
         },
         {
           "id": "db-ex1-q07-v2",
-          "title": "Exercise 1.7 — Retrieve shipping status",
+          "title": "Exercise 1.7 - Retrieve shipping status",
           "summary": "Nộp hai truy vấn theo thứ tự sau trên SalesLT.SalesOrderHeader.",
           "status": "active"
         }
@@ -928,187 +928,187 @@
     },
     {
       "id": "database-exercise-2",
-      "title": "Exercise 2 — Lecture 8 SQL Practice (30 Exercises)",
+      "title": "Exercise 2 - Lecture 8 SQL Practice (30 Exercises)",
       "kind": "sql",
       "sourceKey": "finalExercises.json",
       "questions": [
         {
           "id": "db-ex2-q01",
-          "title": "Bài 1 — Biên lợi nhuận danh mục sản phẩm / Product catalogue margin",
+          "title": "Bài 1 - Biên lợi nhuận danh mục sản phẩm / Product catalogue margin",
           "summary": "Liệt kê các sản phẩm thành phẩm (FinishedGoodsFlag = 1), đang kinh doanh (Status = 'Current') và có giá niêm yết (ListPrice) trên 1.000. Hiển thị: mã sản phẩm (ProductAlternateKey)",
           "status": "active"
         },
         {
           "id": "db-ex2-q02",
-          "title": "Bài 2 — Danh sách khách hàng mục tiêu cho chiến dịch email",
+          "title": "Bài 2 - Danh sách khách hàng mục tiêu cho chiến dịch email",
           "summary": "Lấy họ tên (FirstName, LastName), email, thu nhập năm (YearlyIncome), số ô tô (NumberCarsOwned) và nghề nghiệp (EnglishOccupation) của khách hàng có YearlyIncome >= 100.000, HouseO",
           "status": "active"
         },
         {
           "id": "db-ex2-q03",
-          "title": "Bài 3 — Tra cứu khung xe theo màu và tầm giá",
+          "title": "Bài 3 - Tra cứu khung xe theo màu và tầm giá",
           "summary": "Liệt kê sản phẩm đang kinh doanh có tên chứa từ 'Frame', màu thuộc ('Black', 'Red'), giá niêm yết trong khoảng 300 đến 1.500. Hiển thị tên, màu, kích cỡ (Size), giá niêm yết, giá đ",
           "status": "active"
         },
         {
           "id": "db-ex2-q04",
-          "title": "Bài 4 — Kiểm tra chất lượng dữ liệu sản phẩm / Product data-quality audit",
+          "title": "Bài 4 - Kiểm tra chất lượng dữ liệu sản phẩm / Product data-quality audit",
           "summary": "Liệt kê các thành phẩm đang kinh doanh có Color = 'NA' HOẶC Weight IS NULL HOẶC Size IS NULL. Hiển thị ProductKey, tên, Color, Size, Weight. Sắp xếp theo ProductSubcategoryKey, rồi",
           "status": "active"
         },
         {
           "id": "db-ex2-q05-v2",
-          "title": "Bài 5 — Top đơn hàng lớn nhất và phân trang / Top order lines and paging",
+          "title": "Bài 5 - Top đơn hàng lớn nhất và phân trang / Top order lines and paging",
           "summary": "(a) Lấy 10 dòng đơn hàng có SalesAmount lớn nhất năm 2013: SalesOrderNumber, SalesOrderLineNumber, OrderDate, CustomerKey, ProductKey, OrderQuantity, UnitPrice, SalesAmount. Lọc ng",
           "status": "active"
         },
         {
           "id": "db-ex2-q06",
-          "title": "Bài 6 — Nhân viên tồn nhiều ngày phép / Employees with large leave balances",
+          "title": "Bài 6 - Nhân viên tồn nhiều ngày phép / Employees with large leave balances",
           "summary": "Liệt kê nhân viên đang làm việc (Status = 'Current') có tổng VacationHours + SickLeaveHours > 150. Hiển thị họ tên, chức danh (Title), phòng ban (DepartmentName), ngày vào làm (Hir",
           "status": "active"
         },
         {
           "id": "db-ex2-q07",
-          "title": "Bài 7 — Bảng KPI tổng quan năm 2013 / 2013 headline KPIs",
+          "title": "Bài 7 - Bảng KPI tổng quan năm 2013 / 2013 headline KPIs",
           "summary": "Tính cho năm 2013: số dòng đơn hàng, số đơn hàng (COUNT DISTINCT SalesOrderNumber), số khách hàng mua hàng, tổng sản lượng (OrderQuantity), doanh thu (SalesAmount), lợi nhuận gộp (",
           "status": "active"
         },
         {
           "id": "db-ex2-q08",
-          "title": "Bài 8 — Doanh thu và biên lợi nhuận theo năm / Revenue and margin by year",
+          "title": "Bài 8 - Doanh thu và biên lợi nhuận theo năm / Revenue and margin by year",
           "summary": "Theo từng năm đặt hàng: số đơn hàng, số khách hàng, doanh thu, lợi nhuận gộp và biên lợi nhuận gộp (%) làm tròn 2 chữ số. Sắp xếp theo năm tăng dần.",
           "status": "active"
         },
         {
           "id": "db-ex2-q09-v2",
-          "title": "Bài 9 — Tính mùa vụ theo tháng năm 2013 / Monthly seasonality in 2013",
-          "summary": "Với năm 2013, theo từng tháng: số tháng (1–12), tên tháng, số đơn hàng, sản lượng, doanh thu và AOV. Sắp xếp theo số tháng. Sau đó viết lại truy vấn để sắp xếp theo doanh thu giảm ",
+          "title": "Bài 9 - Tính mùa vụ theo tháng năm 2013 / Monthly seasonality in 2013",
+          "summary": "Với năm 2013, theo từng tháng: số tháng (1-12), tên tháng, số đơn hàng, sản lượng, doanh thu và AOV. Sắp xếp theo số tháng. Sau đó viết lại truy vấn để sắp xếp theo doanh thu giảm ",
           "status": "active"
         },
         {
           "id": "db-ex2-q10",
-          "title": "Bài 10 — Chân dung khách hàng theo học vấn và giới tính",
+          "title": "Bài 10 - Chân dung khách hàng theo học vấn và giới tính",
           "summary": "Theo trình độ học vấn (EnglishEducation) và giới tính (Gender): số khách hàng, thu nhập trung bình, thu nhập thấp nhất, cao nhất và số con trung bình (TotalChildren, làm tròn 2 chữ",
           "status": "active"
         },
         {
           "id": "db-ex2-q11",
-          "title": "Bài 11 — Khoảng cách đi làm và cơ hội bán xe đạp",
+          "title": "Bài 11 - Khoảng cách đi làm và cơ hội bán xe đạp",
           "summary": "Theo CommuteDistance: số khách hàng, số ô tô trung bình, tỷ lệ % khách hàng có nhà riêng (HouseOwnerFlag) và thu nhập trung bình. Sắp xếp theo thứ tự quãng đường TỰ NHIÊN (0-1, 1-2",
           "status": "active"
         },
         {
           "id": "db-ex2-q12",
-          "title": "Bài 12 — Cấu trúc giá theo dòng sản phẩm và phân khúc",
+          "title": "Bài 12 - Cấu trúc giá theo dòng sản phẩm và phân khúc",
           "summary": "Chỉ xét thành phẩm đang kinh doanh, có ProductLine và Class khác NULL. Theo ProductLine và Class: số sản phẩm, giá thấp nhất, cao nhất, trung bình (làm tròn 2 chữ số) và chênh lệch",
           "status": "active"
         },
         {
           "id": "db-ex2-q13",
-          "title": "Bài 13 — Hiệu suất nhân viên kinh doanh kênh đại lý",
+          "title": "Bài 13 - Hiệu suất nhân viên kinh doanh kênh đại lý",
           "summary": "Với năm 2013, theo EmployeeKey: số đơn hàng, số đại lý phục vụ (ResellerKey), doanh thu, lợi nhuận gộp, tổng tiền chiết khấu (DiscountAmount) và tỷ lệ chiết khấu bình quân (AVG Uni",
           "status": "active"
         },
         {
           "id": "db-ex2-q14",
-          "title": "Bài 14 — Chi phí của các chương trình khuyến mãi / Cost of promotions",
+          "title": "Bài 14 - Chi phí của các chương trình khuyến mãi / Cost of promotions",
           "summary": "Loại bỏ PromotionKey = 1. Theo PromotionKey: số dòng đơn hàng, sản lượng, doanh thu, tổng chiết khấu và tỷ lệ chiết khấu trên doanh thu trước chiết khấu (SUM(DiscountAmount) / SUM(",
           "status": "active"
         },
         {
           "id": "db-ex2-q15",
-          "title": "Bài 15 — Nhận diện khách hàng VIP / Identifying VIP customers",
+          "title": "Bài 15 - Nhận diện khách hàng VIP / Identifying VIP customers",
           "summary": "Theo CustomerKey: số đơn hàng, tổng chi tiêu, giá trị trung bình mỗi đơn, ngày mua đầu tiên, ngày mua gần nhất và số ngày giữa hai mốc đó. Chỉ giữ khách thỏa điều kiện VIP. Sắp xếp",
           "status": "active"
         },
         {
           "id": "db-ex2-q16",
-          "title": "Bài 16 — Sản phẩm doanh thu lớn nhưng biên lợi nhuận mỏng",
+          "title": "Bài 16 - Sản phẩm doanh thu lớn nhưng biên lợi nhuận mỏng",
           "summary": "Năm 2013, theo ProductKey: sản lượng, doanh thu, lợi nhuận gộp, biên lợi nhuận (%). Chỉ giữ sản phẩm có doanh thu > 300.000 VÀ biên lợi nhuận < 40%. Sắp xếp theo biên lợi nhuận tăn",
           "status": "active"
         },
         {
           "id": "db-ex2-q17",
-          "title": "Bài 17 — Phân khúc đại lý: WHERE hay HAVING?",
+          "title": "Bài 17 - Phân khúc đại lý: WHERE hay HAVING?",
           "summary": "Chỉ xét đại lý có YearOpened <= 2000. Theo loại hình (BusinessType) và dòng sản phẩm chính (ProductLine): số đại lý, doanh số năm trung bình (AnnualSales), số nhân viên trung bình,",
           "status": "active"
         },
         {
           "id": "db-ex2-q18",
-          "title": "Bài 18 — Hiệu quả tổng đài theo ca làm việc / Call-centre efficiency by shift",
+          "title": "Bài 18 - Hiệu quả tổng đài theo ca làm việc / Call-centre efficiency by shift",
           "summary": "Theo Shift và WageType: số ngày ghi nhận, số tổng đài viên trung bình (TotalOperators), tổng cuộc gọi, tổng đơn hàng, tỷ lệ chuyển đổi = tổng đơn / tổng cuộc gọi (%), số đơn trung ",
           "status": "active"
         },
         {
           "id": "db-ex2-q19-v2",
-          "title": "Bài 19 — Cảnh báo tồn kho sụt giảm / Inventory drawdown alert",
+          "title": "Bài 19 - Cảnh báo tồn kho sụt giảm / Inventory drawdown alert",
           "summary": "Từ 01/01/2014 đến hết 30/06/2014 (theo MovementDate), theo ProductKey: tổng nhập (UnitsIn), tổng xuất (UnitsOut), chênh lệch ròng (nhập − xuất), giá vốn đơn vị trung bình (UnitCost",
           "status": "active"
         },
         {
           "id": "db-ex2-q20",
-          "title": "Bài 20 — (Tổng hợp) Phân tầng giá trị dòng đơn hàng",
+          "title": "Bài 20 - (Tổng hợp) Phân tầng giá trị dòng đơn hàng",
           "summary": "Phân mỗi dòng đơn hàng năm 2013 vào một tầng theo SalesAmount:",
           "status": "active"
         },
         {
           "id": "db-ex2-q21",
-          "title": "Bài 21 — Danh bạ khách hàng cho nhân viên kinh doanh",
+          "title": "Bài 21 - Danh bạ khách hàng cho nhân viên kinh doanh",
           "summary": "Lọc khách hàng do 'adventure-works\\jillian0' phụ trách VÀ tên công ty chứa 'Bike' HOẶC 'Cycle'. Hiển thị: tên công ty, tên người liên hệ ghép từ FirstName và LastName (ContactName)",
           "status": "active"
         },
         {
           "id": "db-ex2-q22",
-          "title": "Bài 22 — Bảng giá xe đạp đang kinh doanh / Price list of bikes still on sale",
+          "title": "Bài 22 - Bảng giá xe đạp đang kinh doanh / Price list of bikes still on sale",
           "summary": "Hiển thị: tên, mã sản phẩm (ProductNumber), màu (thay NULL bằng 'N/A'), kích cỡ, khối lượng quy đổi từ gram sang kg (làm tròn 2 chữ số), giá niêm yết, giá vốn và hệ số markup = Lis",
           "status": "active"
         },
         {
           "id": "db-ex2-q23",
-          "title": "Bài 23 — Mức độ đầy đủ dữ liệu theo danh mục sản phẩm",
-          "summary": "(a) Theo ProductCategoryID: tổng số sản phẩm, số sản phẩm có Color, có Size, có Weight, số sản phẩm đã ngừng bán (SellEndDate khác NULL – dùng SUM(CASE …)) và giá niêm yết trung bì",
+          "title": "Bài 23 - Mức độ đầy đủ dữ liệu theo danh mục sản phẩm",
+          "summary": "(a) Theo ProductCategoryID: tổng số sản phẩm, số sản phẩm có Color, có Size, có Weight, số sản phẩm đã ngừng bán (SellEndDate khác NULL - dùng SUM(CASE …)) và giá niêm yết trung bì",
           "status": "active"
         },
         {
           "id": "db-ex2-q24",
-          "title": "Bài 24 — Kiểm tra cấu trúc giá trị đơn hàng / Auditing order value structure",
+          "title": "Bài 24 - Kiểm tra cấu trúc giá trị đơn hàng / Auditing order value structure",
           "summary": "(a) Liệt kê các đơn hàng: SalesOrderNumber, PurchaseOrderNumber, CustomerID, SubTotal, TaxAmt, Freight, TotalDue, tỷ lệ thuế (%) và tỷ lệ phí vận chuyển (%) trên SubTotal (làm tròn",
           "status": "active"
         },
         {
           "id": "db-ex2-q25",
-          "title": "Bài 25 — Sản phẩm bán chạy và hiệu quả chiết khấu",
+          "title": "Bài 25 - Sản phẩm bán chạy và hiệu quả chiết khấu",
           "summary": "(a) Theo ProductID: số đơn hàng có sản phẩm đó (COUNT DISTINCT SalesOrderID), tổng số lượng (OrderQty), doanh thu (SUM LineTotal) và mức chiết khấu trung bình (%). Chỉ giữ sản phẩm",
           "status": "active"
         },
         {
           "id": "db-ex2-q26",
-          "title": "Bài 26 — Cơ cấu nhân sự và quỹ lương theo phòng ban",
-          "summary": "Chỉ xét nhân viên đang làm việc (CurrentFlag = 1). Theo DepartmentName: số nhân viên, số nhân viên hưởng lương cố định (SalariedFlag – cần CAST sang INT trước khi SUM), lương giờ t",
+          "title": "Bài 26 - Cơ cấu nhân sự và quỹ lương theo phòng ban",
+          "summary": "Chỉ xét nhân viên đang làm việc (CurrentFlag = 1). Theo DepartmentName: số nhân viên, số nhân viên hưởng lương cố định (SalariedFlag - cần CAST sang INT trước khi SUM), lương giờ t",
           "status": "active"
         },
         {
           "id": "db-ex2-q27",
-          "title": "Bài 27 — So sánh chi phí thực tế với ngân sách năm 2019",
+          "title": "Bài 27 - So sánh chi phí thực tế với ngân sách năm 2019",
           "summary": "(a) Theo AccountKey: Actual, Budget (mỗi cột là một SUM(CASE …)), chênh lệch (Actual − Budget) và tỷ lệ chênh lệch (%) = chênh lệch / Budget (dùng NULLIF để tránh chia cho 0). Chỉ ",
           "status": "active"
         },
         {
           "id": "db-ex2-q28",
-          "title": "Bài 28 — Biến động tỷ giá năm 2020 / Exchange-rate volatility in 2020",
+          "title": "Bài 28 - Biến động tỷ giá năm 2020 / Exchange-rate volatility in 2020",
           "summary": "(a) Năm 2020, theo CurrencyKey: số ngày có tỷ giá, AverageRate nhỏ nhất, lớn nhất, trung bình (làm tròn 6 chữ số) và biên độ dao động (%) = (max − min) / trung bình. Chỉ giữ đồng t",
           "status": "active"
         },
         {
           "id": "db-ex2-q29",
-          "title": "Bài 29 — Doanh thu kênh đại lý theo năm tài chính",
+          "title": "Bài 29 - Doanh thu kênh đại lý theo năm tài chính",
           "summary": "(a) Theo năm tài chính và quý tài chính: số đơn hàng, số đại lý mua hàng, sản lượng, doanh thu, lợi nhuận gộp (SalesAmount − TotalProductCost) và biên lợi nhuận (%). Sắp xếp theo n",
           "status": "active"
         },
         {
           "id": "db-ex2-q30",
-          "title": "Bài 30 — (Tổng hợp) Phân khúc khách hàng RFM",
+          "title": "Bài 30 - (Tổng hợp) Phân khúc khách hàng RFM",
           "summary": "Xét các đơn hàng đến hết ngày 31/01/2021. Theo CustomerKey: ngày mua đầu tiên, ngày mua gần nhất, Recency, Frequency, Monetary, giá trị trung bình mỗi đơn và phân khúc (CASE trên c",
           "status": "active"
         }
@@ -1116,7 +1116,7 @@
     },
     {
       "id": "database-exercise-3",
-      "title": "Exercise 3 — Practical Problems 2 (12 Tasks)",
+      "title": "Exercise 3 - Practical Problems 2 (12 Tasks)",
       "kind": "sql",
       "sourceKey": "finalExercises.json",
       "questions": [
@@ -1196,7 +1196,7 @@
     },
     {
       "id": "database-lecture-10-exercises",
-      "title": "Lecture 10 — SELECT, WHERE và truy vấn con",
+      "title": "Lecture 10 - SELECT, WHERE và truy vấn con",
       "kind": "sql",
       "sourceKey": "lecture10Exercises.json",
       "questions": [
@@ -1270,7 +1270,7 @@
     },
     {
       "id": "database-lecture-11-exercises",
-      "title": "Lecture 11 — JOIN, truy vấn con và CASE",
+      "title": "Lecture 11 - JOIN, truy vấn con và CASE",
       "kind": "sql",
       "sourceKey": "lecture11Exercises.json",
       "questions": [
@@ -1338,7 +1338,7 @@
     },
     {
       "id": "database-lecture-12-exercises",
-      "title": "Lecture 12 — Lọc, tổng hợp và hàm cửa sổ",
+      "title": "Lecture 12 - Lọc, tổng hợp và hàm cửa sổ",
       "kind": "sql",
       "sourceKey": "lecture12Exercises.json",
       "questions": [
@@ -1420,7 +1420,7 @@
   "mid": [
     {
       "id": "database-quiz-1",
-      "title": "Quiz 1 — Review Lecture 01 (DBMS & Relational Concepts)",
+      "title": "Quiz 1 - Review Lecture 01 (DBMS & Relational Concepts)",
       "kind": "midterm",
       "sourceKey": "midtermQuizzes.json",
       "questions": [
@@ -1498,7 +1498,7 @@
     },
     {
       "id": "database-quiz-2",
-      "title": "Quiz 2 — Lecture 02 (Logical Design & ER Mapping)",
+      "title": "Quiz 2 - Lecture 02 (Logical Design & ER Mapping)",
       "kind": "midterm",
       "sourceKey": "midtermQuizzes.json",
       "questions": [
@@ -1576,7 +1576,7 @@
     },
     {
       "id": "database-quiz-3",
-      "title": "Quiz 3 — ER Modeling, Relationships & Normalization",
+      "title": "Quiz 3 - ER Modeling, Relationships & Normalization",
       "kind": "midterm",
       "sourceKey": "midtermQuizzes.json",
       "questions": [
@@ -1653,21 +1653,21 @@
         {
           "id": "db-quiz3-q11",
           "title": "Quiz 3 · Câu 11",
-          "summary": "**Tại sao chúng ta cần mô hình khái niệm?** *(Why do we need a conceptual model?)* — *(Chọn nhiều đáp án)*",
+          "summary": "**Tại sao chúng ta cần mô hình khái niệm?** *(Why do we need a conceptual model?)* - *(Chọn nhiều đáp án)*",
           "status": "active",
           "confidence": "high"
         },
         {
           "id": "db-quiz3-q12",
           "title": "Quiz 3 · Câu 12",
-          "summary": "**Ví dụ nào sau đây là thực thể mạnh? (VD: Trong một lớp học)** *(Which of the following examples are strong entities?)* — *(Chọn nhiều đáp án)*",
+          "summary": "**Ví dụ nào sau đây là thực thể mạnh? (VD: Trong một lớp học)** *(Which of the following examples are strong entities?)* - *(Chọn nhiều đáp án)*",
           "status": "active",
           "confidence": "high"
         },
         {
           "id": "db-quiz3-q13",
           "title": "Quiz 3 · Câu 13",
-          "summary": "Diễn giải các sơ đồ quan hệ dưới đây (Interpret the relationship diagrams) — Ghép mỗi sơ đồ với diễn giải đúng tương ứng.",
+          "summary": "Diễn giải các sơ đồ quan hệ dưới đây (Interpret the relationship diagrams) - Ghép mỗi sơ đồ với diễn giải đúng tương ứng.",
           "status": "active",
           "confidence": "high"
         },
@@ -1695,7 +1695,7 @@
         {
           "id": "db-quiz3-q17",
           "title": "Quiz 3 · Câu 17",
-          "summary": "Giải thích ý nghĩa ký hiệu mối quan hệ thuộc tính (Explain the meaning of relationship attribute symbols) — Ghép từng ký hiệu với ý nghĩa đúng.",
+          "summary": "Giải thích ý nghĩa ký hiệu mối quan hệ thuộc tính (Explain the meaning of relationship attribute symbols) - Ghép từng ký hiệu với ý nghĩa đúng.",
           "status": "active",
           "confidence": "high"
         },
@@ -1725,7 +1725,7 @@
         {
           "id": "db-quiz3-q21",
           "title": "Quiz 3 · Câu 21",
-          "summary": "**Khi thiết kế quy tắc kinh doanh cần lưu ý điều gì sau đây?** *(What should be considered when designing business rules?)* — *(Chọn nhiều đáp án)*",
+          "summary": "**Khi thiết kế quy tắc kinh doanh cần lưu ý điều gì sau đây?** *(What should be considered when designing business rules?)* - *(Chọn nhiều đáp án)*",
           "status": "active",
           "confidence": "high"
         },
@@ -1740,7 +1740,7 @@
     },
     {
       "id": "database-quiz-7",
-      "title": "Quiz 7 — SQL Fundamentals & Query Clauses",
+      "title": "Quiz 7 - SQL Fundamentals & Query Clauses",
       "kind": "midterm",
       "sourceKey": "midtermQuizzes.json",
       "questions": [

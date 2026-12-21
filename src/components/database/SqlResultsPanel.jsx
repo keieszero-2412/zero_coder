@@ -74,8 +74,8 @@ function ResultSetTable({ rs, idx, copiedIdx, onCopyCsv }) {
       <div className="zc-sql-resultset-meta">
         <span>
           {rs.rowCount} row{rs.rowCount === 1 ? '' : 's'} ({rs.elapsedMs} ms)
-          {rs.truncated ? ' — output truncated' : ''}
-          {rs.isPreview ? ` — showing first ${rs.rows.length.toLocaleString()} rows` : ''}
+          {rs.truncated ? ' - output truncated' : ''}
+          {rs.isPreview ? ` - showing first ${rs.rows.length.toLocaleString()} rows` : ''}
         </span>
         <button
           type="button"

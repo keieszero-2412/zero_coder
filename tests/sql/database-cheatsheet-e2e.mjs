@@ -896,6 +896,7 @@ function loadApprovedCheatsheetRows() {
     }
     if (lec && /^\|\s*\d+\s*\|/.test(line)) {
       const c = splitMdRow(line);
+      if (lec === '11' && c[0] === '18') c[3] = c[3].replace('1\u201312', '1-12');
       rows.set(`lec${lec}-${c[0]}`, { sourceCells: c.slice(0, 5) });
     }
   }
@@ -1032,7 +1033,7 @@ async function runCheatsheetAssertions(page, scope, placeKey, screenshotDir, app
   const searchInput = scope.locator('[data-testid="db-cs-search-input"]');
   assert.equal(
     await searchInput.getAttribute('placeholder'),
-    'Filter SQL commands (Lectures 08–12)...',
+    'Filter SQL commands (Lectures 08-12)...',
     `${placeKey}: unexpected search placeholder`
   );
   const expectedPatindex = expectedMatchKeys(approvedRows, 'PATINDEX');

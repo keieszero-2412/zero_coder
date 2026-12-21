@@ -51,10 +51,10 @@ test('Auth.jsx & AuthContext.jsx pre-auth verification flow: Worker /v1/auth/ema
   // 3. Banner displays actual verified Access Code & subtitles (and Unverified when verification fails)
   assert.match(authSource, /Access Code: \$\{emailStatus\.colorCode\}/);
   assert.match(authSource, /Access Code: Unverified/);
-  assert.match(authSource, /BlueCode verified — Enter your password to sign in/);
-  assert.match(authSource, /Admin verified — Enter your password to sign in/);
-  assert.match(authSource, /GrayCode verified — Enter your password to continue/);
-  assert.match(authSource, /Access status could not be verified — Enter your password to sign in/);
+  assert.match(authSource, /BlueCode verified - Enter your password to sign in/);
+  assert.match(authSource, /Admin verified - Enter your password to sign in/);
+  assert.match(authSource, /GrayCode verified - Enter your password to continue/);
+  assert.match(authSource, /Access status could not be verified - Enter your password to sign in/);
   assert.doesNotMatch(authSource, /Password Authentication/);
   assert.doesNotMatch(authSource, /Username \(new accounts only\)/);
   assert.doesNotMatch(authSource, /Enter password to sign in or create account/);

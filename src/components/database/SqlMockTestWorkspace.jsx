@@ -944,7 +944,7 @@ export function SqlMockTestWorkspace({
               data-testid="db-test-check-verdict"
             >
               {checkVerdict.pass ? <CheckCircle size={15} /> : <XCircle size={15} />}
-              <span>{checkVerdict.pass ? 'PASS — ' : 'NOT MATCHED — '}{checkVerdict.reason}</span>
+              <span>{checkVerdict.pass ? 'PASS - ' : 'NOT MATCHED - '}{checkVerdict.reason}</span>
             </div>
           )}
 

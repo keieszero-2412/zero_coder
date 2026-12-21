@@ -67,7 +67,7 @@ export const buildSearchIndex = ({
       toolLabel: 'Cheatsheet',
       groupPath: 'Programming / Mid-term / Cheatsheet',
       title: topic.title,
-      subtitle: `${totalCmds} syntax commands — ${topic.subtitle || ''}`,
+      subtitle: `${totalCmds} syntax commands - ${topic.subtitle || ''}`,
       badge: topic.lectureId,
       path: getDestinationUrl('programming', 'mid', 'cheatsheet', { filter: topic.lectureId }),
       keywords: `programming mid-term cheatsheet ${topic.lectureId} ${topic.title} ${topic.subtitle || ''}`.toLowerCase()
@@ -107,7 +107,7 @@ export const buildSearchIndex = ({
       toolLabel: 'Cheatsheet',
       groupPath: 'Programming / Final-term / Cheatsheet',
       title: sheet.title,
-      subtitle: `${totalCmds} reference commands — ${sheet.subtitle || ''}`,
+      subtitle: `${totalCmds} reference commands - ${sheet.subtitle || ''}`,
       badge: sheet.lectureId,
       path: getDestinationUrl('programming', 'final', 'cheatsheet', { filter: sheet.lectureId }),
       keywords: `programming final-term cheatsheet ${sheet.lectureId} ${sheet.title} ${sheet.subtitle || ''}`.toLowerCase()

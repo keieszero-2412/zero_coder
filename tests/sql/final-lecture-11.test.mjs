@@ -88,7 +88,7 @@ test('Lecture 11 grades ten approved questions including Promotion + Bikes', asy
       }
       if (sourceNumber === 10) {
         assert.equal((await run(sql))[0].truncated, true);
-        const labels = ['Under 10', '10–19', '20–29', '30–39', '40 and over'];
+        const labels = ['Under 10', '10-19', '20-29', '30-39', '40 and over'];
         for (const [, , , amount, label] of actual[0].rows) {
           assert.equal(label, labels[Math.min(Math.floor(amount / 10), 4)]);
         }

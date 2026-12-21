@@ -95,13 +95,13 @@ export function AboutModal({ isOpen, onClose }) {
               <div className="zc-about-course-item available">
                 <span className="zc-about-course-status-dot available" />
                 <span className="zc-about-course-name">Programming</span>
-                <span className="zc-about-course-sep">—</span>
+                <span className="zc-about-course-sep">-</span>
                 <span className="zc-about-course-badge available">Available</span>
               </div>
               <div className="zc-about-course-item available">
                 <span className="zc-about-course-status-dot available" />
                 <span className="zc-about-course-name">Database</span>
-                <span className="zc-about-course-sep">—</span>
+                <span className="zc-about-course-sep">-</span>
                 <span className="zc-about-course-badge available" data-testid="about-course-database-badge">Available</span>
               </div>
             </div>
@@ -118,25 +118,25 @@ export function AboutModal({ isOpen, onClose }) {
               <li className="zc-about-guide-item">
                 <span className="zc-about-guide-num">1</span>
                 <div className="zc-about-guide-content">
-                  <strong>Select Course</strong> <span className="zc-about-guide-sep">—</span> Choose Programming or Database.
+                  <strong>Select Course</strong> <span className="zc-about-guide-sep">-</span> Choose Programming or Database.
                 </div>
               </li>
               <li className="zc-about-guide-item">
                 <span className="zc-about-guide-num">2</span>
                 <div className="zc-about-guide-content">
-                  <strong>Choose Term</strong> <span className="zc-about-guide-sep">—</span> Select Mid-term or Final-term.
+                  <strong>Choose Term</strong> <span className="zc-about-guide-sep">-</span> Select Mid-term or Final-term.
                 </div>
               </li>
               <li className="zc-about-guide-item">
                 <span className="zc-about-guide-num">3</span>
                 <div className="zc-about-guide-content">
-                  <strong>Open Tools</strong> <span className="zc-about-guide-sep">—</span> Access Lectures, Cheatsheet, Tests (Quizzes, Mock Tests &amp; Practice Exercises), Interactive Learn (Python &amp; T-SQL/SQLite WASM), and AI Helper.
+                  <strong>Open Tools</strong> <span className="zc-about-guide-sep">-</span> Access Lectures, Cheatsheet, Tests (Quizzes, Mock Tests &amp; Practice Exercises), Interactive Learn (Python &amp; T-SQL/SQLite WASM), and AI Helper.
                 </div>
               </li>
               <li className="zc-about-guide-item">
                 <span className="zc-about-guide-num">4</span>
                 <div className="zc-about-guide-content">
-                  <strong>Quick Search</strong> <span className="zc-about-guide-sep">—</span> Find resources directly by path.
+                  <strong>Quick Search</strong> <span className="zc-about-guide-sep">-</span> Find resources directly by path.
                 </div>
               </li>
             </ol>

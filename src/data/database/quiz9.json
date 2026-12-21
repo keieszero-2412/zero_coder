@@ -1,6 +1,6 @@
 {
   "id": "database-quiz-9",
-  "title": "Quiz 9 — AdventureWorks SalesLT CTE",
+  "title": "Quiz 9 - AdventureWorks SalesLT CTE",
   "term": "final",
   "databaseId": "adventureworks",
   "sourceFile": "quiz9-cte.md",

@@ -88,13 +88,13 @@ export function canSelectTop1000(viewEntry, runtimeViewInfo = null) {
   if (runtimeStatus === 'deferred_tsql') {
     return {
       allowed: false,
-      reason: runtimeViewInfo?.viewError || runtimeViewInfo?.reason || 'T-SQL only — deferred from SQLite; requires SQL Server',
+      reason: runtimeViewInfo?.viewError || runtimeViewInfo?.reason || 'T-SQL only - deferred from SQLite; requires SQL Server',
     };
   }
   if (viewEntry?.sqliteViewStatus === 'deferred_tsql') {
     return {
       allowed: false,
-      reason: 'T-SQL only — deferred from SQLite; requires SQL Server',
+      reason: 'T-SQL only - deferred from SQLite; requires SQL Server',
     };
   }
   return { allowed: true, reason: null };

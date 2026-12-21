@@ -1303,8 +1303,8 @@ async function main() {
       );
     }
     assert.equal(await page.locator('#db-cat-section-database-mock-test-1 h2').innerText(), 'Mock Test 1');
-    assert.equal(await page.locator('#db-cat-section-database-quiz-5 h2').innerText(), 'Quiz 5 — Basic SELECT');
-    assert.equal(await page.locator('#db-cat-section-database-exercise-1 h2').innerText(), 'Exercise 1 — Basic SELECT');
+    assert.equal(await page.locator('#db-cat-section-database-quiz-5 h2').innerText(), 'Quiz 5 - Basic SELECT');
+    assert.equal(await page.locator('#db-cat-section-database-exercise-1 h2').innerText(), 'Exercise 1 - Basic SELECT');
     const phaseEScreenshotDir = process.env.PHASE_E_SCREENSHOT_DIR || '';
     if (phaseEScreenshotDir) {
       mkdirSync(phaseEScreenshotDir, { recursive: true });
@@ -1592,7 +1592,7 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail', { timeout: 10000 });
     const emptyCheckVerdict = ((await page.locator('[data-testid="db-test-check-verdict"]').textContent()) || '').trim();
     assert.ok(
-      emptyCheckVerdict.includes('NOT MATCHED — Please enter a SQL query before checking.'),
+      emptyCheckVerdict.includes('NOT MATCHED - Please enter a SQL query before checking.'),
       `Mock Test empty Check verdict must be English: ${emptyCheckVerdict}`
     );
     assert.equal(await page.locator('[data-testid="db-test-hint-box"]').count(), 0, 'H3: empty Check must not unlock Hint');
