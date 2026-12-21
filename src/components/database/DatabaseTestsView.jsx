@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle, ChevronRight, Circle, Flag, Lock, Search, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import testsIndex from '../../data/database/testsIndex.json';
@@ -49,6 +49,20 @@ const WORKSPACE_FALLBACK = (
   </div>
 );
 
+function findReturnQuestion(category, questionId) {
+  if (!category) return null;
+  const visible = new Set(category.items.map(item => item.id));
+  if (visible.has(questionId)) return questionId;
+  const index = category.questions.findIndex(item => item.id === questionId);
+  for (let i = index + 1; i < category.questions.length; i++) {
+    if (visible.has(category.questions[i].id)) return category.questions[i].id;
+  }
+  for (let i = index - 1; i >= 0; i--) {
+    if (visible.has(category.questions[i].id)) return category.questions[i].id;
+  }
+  return null;
+}
+
 export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   const { currentUser } = useAuth();
   const uid = currentUser?.uid || null;
@@ -61,6 +75,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   const [activeQuestionId, setActiveQuestionId] = useState(null);
   const [loadedSetsByKey, setLoadedSetsByKey] = useState({});
   const [setLoadError, setSetLoadError] = useState('');
+  const pendingReturn = useRef(null);
   const listRootRef = useRef(null);
   const catNavRef = useRef(null);
   const isProgrammaticScrollRef = useRef(false);
@@ -375,7 +390,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
 
   useEffect(() => () => scrollUnlockCleanupRef.current?.(), []);
 
-  const scrollToListTarget = (targetEl, catId) => {
+  const scrollToListTarget = useCallback((targetEl, catId, instant = false) => {
     setSelectedCategoryId(catId);
     if (!targetEl || typeof window === 'undefined') return;
 
@@ -384,6 +399,62 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
 
     scrollUnlockCleanupRef.current?.();
     isProgrammaticScrollRef.current = true;
+
+    if (instant) {
+      const container = scrollEl || window;
+      const controller = new AbortController();
+      const { signal } = controller;
+      let frame;
+      const stop = () => {
+        if (signal.aborted) return;
+        controller.abort();
+        cancelAnimationFrame(frame);
+        isProgrammaticScrollRef.current = false;
+        scrollUnlockCleanupRef.current = null;
+      };
+      scrollUnlockCleanupRef.current = stop;
+      const options = { capture: true, passive: true, signal };
+      // Capture pointerdown too: the native scrollbar may consume subsequent events.
+      for (const event of ['wheel', 'touchmove', 'pointerdown', 'mousedown']) {
+        window.addEventListener(event, stop, options);
+      }
+      window.addEventListener('keydown', event => {
+        if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) stop();
+      }, options);
+
+      const section = targetEl.closest('.category-section');
+      const heading = section?.querySelector('.category-header-sticky');
+      const images = [...listRootRef.current.querySelectorAll('img')].filter(img => img.loading !== 'lazy');
+      let stable = 0;
+      let previous;
+      let applied;
+      const align = () => {
+        if (signal.aborted) return;
+        const header = document.querySelector('.zc-command-header, header.global-header, .global-header, header.header');
+        const barBottom = Math.max(scrollEl?.getBoundingClientRect().top ?? 0,
+          header?.getBoundingClientRect().bottom ?? 0) + (catNavRef.current?.getBoundingClientRect().height ?? 0);
+        const top = targetEl.getBoundingClientRect().top;
+        const titleHeight = heading?.getBoundingClientRect().height ?? 0;
+        // The first desktop row sits beside the heading, before it sticks.
+        const offset = top - (section?.getBoundingClientRect().top ?? top);
+        const clearance = offset < titleHeight ? Math.max(8, Math.min(12, offset + 1)) : titleHeight + 8;
+        const desired = catId === 'all' ? 0 : getPos() + top - barBottom - clearance;
+        const el = scrollEl || document.scrollingElement;
+        const next = Math.max(0, Math.min(desired, el.scrollHeight - el.clientHeight));
+        // Some native scrollbars swallow pointer events. A changed scroll position
+        // with an unchanged layout target belongs to the user.
+        if (next === previous && Math.abs(getPos() - applied) > 1) return stop();
+        if (Math.abs(next - getPos()) > 0.5) container.scrollTo({ top: next, behavior: 'instant' });
+        applied = getPos();
+        const ready = document.fonts?.status !== 'loading' && images.every(img => img.complete);
+        stable = next === previous && ready ? stable + 1 : 0;
+        previous = next;
+        if (stable >= 3) stop();
+        else frame = requestAnimationFrame(align);
+      };
+      align();
+      return stop;
+    }
 
     let rafId = null;
     let lastPos = getPos();
@@ -445,7 +516,19 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
       const targetY = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - headerH - navH - 4);
       window.scrollTo({ top: targetY, behavior });
     }
-  };
+  }, []);
+
+  useLayoutEffect(() => {
+    const pending = pendingReturn.current;
+    if (!pending || effectiveActiveQuestionId) return;
+    pendingReturn.current = null;
+    if (term !== 'final' || pending.uid !== uid) return;
+    const category = filteredCategories.find(cat => cat.id === pending.categoryId);
+    const id = findReturnQuestion(category, pending.questionId);
+    const root = listRootRef.current;
+    const row = id && root?.querySelector(`[data-question-id="${CSS.escape(id)}"]`);
+    return scrollToListTarget(row || root, row ? category.id : 'all', true);
+  }, [effectiveActiveQuestionId, filteredCategories, scrollToListTarget, term, uid]);
 
   const activeIndex = useMemo(
     () => allQuestions.findIndex((q) => q.id === effectiveActiveQuestionId),
@@ -571,7 +654,10 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
               onMarkSolved={handleMarkSolved}
               onIncrementFailedCheck={handleIncrementFailedCheck}
               onToggleFlag={handleToggleFlag}
-              onBack={() => setActiveQuestionId(null)}
+              onBack={() => {
+                pendingReturn.current = { uid, questionId: activeQuestion.id, categoryId: activeQuestion._categoryId };
+                setActiveQuestionId(null);
+              }}
               onNavigateQuestion={(nextIdx) => {
                 if (nextIdx >= 0 && nextIdx < sqlSiblingQuestions.length) {
                   setActiveQuestionId(sqlSiblingQuestions[nextIdx].id);
@@ -802,6 +888,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
                             }
                           }}
                           disabled={isInactive}
+                          data-question-id={item.id}
                           data-testid={`db-test-item-${item.id}`}
                         >
                           <div className="problem-list-icon">

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { finalGroupId } from '../../src/utils/sql/databaseTestLabels.js';
 import { execSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -197,6 +198,192 @@ async function seedEmulatorData() {
   });
 }
 
+// Measure without Playwright scrolling the target into view after Back.
+async function backGeometry(page, qid) {
+  return page.evaluate(async id => {
+    const root = document.querySelector('.zc-layout-scroll');
+    const row = document.querySelector(`[data-testid="db-test-item-${id}"]`);
+    const section = row?.closest('.category-section');
+    const heading = section?.querySelector('.category-header-sticky');
+    const nav = document.querySelector('[data-testid="db-tests-category-nav"]');
+    const header = document.querySelector('.global-header, .zc-command-header, header.header');
+    await document.fonts.ready;
+    await Promise.all([...root.querySelectorAll('img')].filter(img => img.currentSrc && img.loading !== 'lazy')
+      .map(img => img.decode().catch(() => {})));
+    let last, stable = 0;
+    for (let frame = 0; frame < 120; frame++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const bounds = root.getBoundingClientRect();
+      const bar = nav?.getBoundingClientRect();
+      const title = heading?.getBoundingClientRect();
+      const rect = row?.getBoundingClientRect();
+      const barBottom = Math.max(bounds.top, header?.getBoundingClientRect().bottom ?? 0, bar?.bottom ?? 0);
+      const pinned = title && title.top <= bounds.top + parseFloat(getComputedStyle(heading).top) + 0.5;
+      const H = pinned ? Math.max(barBottom, title.bottom) : barBottom;
+      const sample = {
+        id, category: section?.dataset.categoryId,
+        active: nav?.querySelector('[aria-current="true"]')?.dataset.category,
+        scrollTop: root.scrollTop, scrollHeight: root.scrollHeight, clientHeight: root.clientHeight,
+        T: rect?.top ?? null, H, gap: rect ? rect.top - H : null, bottom: bounds.bottom,
+        titleTop: title?.top, titleBottom: title?.bottom, barBottom,
+        url: location.href, history: history.length,
+      };
+      const key = JSON.stringify(sample);
+      stable = last === key ? stable + 1 : 0;
+      if (stable >= 3) return sample;
+      last = key;
+    }
+    throw new Error('Unstable Back layout ' + last);
+  }, qid);
+}
+
+async function checkBack(page, themes, directory, readState) {
+  mkdirSync(directory, { recursive: true });
+  console.log('[Back] evidence', directory);
+  const row = id => page.getByTestId('db-test-item-' + id);
+  const back = page.getByTestId('db-test-back-btn');
+  const ready = () => page.locator('[data-testid="db-test-run-btn"]:enabled').waitFor({ timeout: 30000 });
+  const q3 = 'db-quiz11-q03';
+  async function visit(name, start, target = start, action, immediate = false) {
+    const capture = async (stage, id) => {
+      const sample = await backGeometry(page, id);
+      console.log('[Back]', name, stage, JSON.stringify(sample));
+      await page.screenshot({ path: join(directory, name + '-' + stage + '.png') });
+      return sample;
+    };
+    await row(start).scrollIntoViewIfNeeded();
+    const before = await capture('before', start);
+    await row(start).click();
+    await back.waitFor();
+    if (!immediate) await ready();
+    if (action) await action();
+    const current = (await readState()).qid;
+    assert.ok(current, name + ' missing workspace ID');
+    if (!immediate) {
+      const during = await capture('during', current);
+      assert.equal(during.T, null, name + ' expected list unmount');
+      assert.equal(during.url, before.url);
+      assert.equal(during.history, before.history);
+    }
+    await back.click();
+    await page.getByTestId('db-tests-search-input').waitFor();
+    const after = await capture('after', target ?? current);
+    assert.equal(after.url, before.url);
+    assert.equal(after.history, before.history);
+    if (target === null) {
+      assert.ok(after.scrollTop <= 2 && after.T === null, name);
+    } else {
+      assert.ok(after.T !== null && after.T < after.bottom, name + ' outside viewport');
+      const atEnd = after.scrollHeight - after.clientHeight - after.scrollTop <= 1;
+      assert.ok(after.gap >= 4 && (after.gap <= 12 || atEnd), name + ' gap=' + after.gap);
+      assert.equal(after.active, finalGroupId(after.category), name);
+    }
+    return after;
+  }
+  const q4 = 'db-quiz11-q04';
+  const search = page.getByTestId('db-tests-search-input');
+  const status = label => page.locator('.zc-tests-status-pills').getByRole('button', { name: label, exact: true });
+  const navigate = async direction => {
+    await page.getByTestId('db-test-' + direction + '-btn').click();
+    await ready();
+  };
+  const flag = () => page.getByTestId('db-test-flag-btn').click();
+  await visit('01-quiz11', q3);
+  await visit('02-next', q3, 'db-quiz11-q07', async () => {
+    for (let i = 0; i < 4; i++) await navigate('next');
+  });
+  await visit('03-prev', 'db-quiz12-q10-r2', 'db-quiz12-q09-r2', () => navigate('prev'));
+  await visit('04-gen5', 'db-gen912-5-q10-r2');
+  await visit('05-exercise2', 'db-ex2-q13');
+  await visit('06-lecture12', 'db-lec12-q12');
+  await visit('07-immediate', q3, q3, null, true);
+
+  await status('Unsolved').click();
+  await visit('08-unsolved', q3, q4, async () => {
+    await setEditorSql(page, quiz9to11RefFixture.referenceSqlByQuestionId[q3]);
+    await page.getByTestId('db-test-check-btn').click();
+    await page.getByTestId('db-test-solved-badge').waitFor();
+  });
+  assert.equal(await row(q3).count(), 0);
+  assert.equal(await status('Unsolved').evaluate(el => el.classList.contains('active')), true);
+  await status('All').click();
+  await visit('flag-q3', q3, q3, flag);
+  await visit('flag-q4', q4, q4, flag);
+  await status('Flagged').click();
+  await visit('09-previous-visible', q4, q3, flag);
+  assert.equal(await row(q4).count(), 0);
+  await status('All').click();
+  const query = 'Quiz 11 · Question 3';
+  await search.fill(query);
+  await visit('10-search', q3, q3, () => navigate('next'));
+  assert.equal(await search.inputValue(), query);
+  assert.equal(await row(q4).count(), 0);
+  await search.fill('');
+  await visit('11-resize', q3, q3, () => page.setViewportSize({ width: 375, height: 812 }));
+
+  // Interrupt before the first correction frame, then mimic the default scroll.
+  for (const input of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+    await row(q3).click();
+    await ready();
+    await page.screenshot({ path: join(directory, '12-' + input + '-before.png') });
+    await page.evaluate(type => {
+      const root = document.querySelector('.zc-layout-scroll');
+      const observer = new MutationObserver(() => {
+        if (!root.querySelector('[data-testid="db-tests-category-nav"]')) return;
+        observer.disconnect();
+        const init = { bubbles: true, key: 'PageDown', clientX: root.getBoundingClientRect().right - 1 };
+        const Input = { wheel: WheelEvent, touchmove: Event, keydown: KeyboardEvent, pointerdown: PointerEvent }[type];
+        root.dispatchEvent(new Input(type, init));
+        root.scrollTo({ top: 173, behavior: 'instant' });
+      });
+      observer.observe(root, { childList: true, subtree: true });
+    }, input);
+    await back.click();
+    await search.waitFor();
+    const interrupted = await backGeometry(page, q3);
+    console.log('[Back] 12', input, interrupted);
+    await page.screenshot({ path: join(directory, '12-' + input + '-after.png') });
+    assert.ok(Math.abs(interrupted.scrollTop - 173) <= 1, input + ' must cancel restoration');
+  }
+  await visit('13-reopen-a', q3);
+  await visit('13-reopen-b', 'db-quiz11-q07');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit('14-reduced-mobile', q3);
+  await visit('15-first-mobile', 'db-mock1-q01');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await visit('14-reduced-desktop', q3);
+  await visit('15-first-desktop', 'db-mock1-q01');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await visit('16-render', q3);
+  await page.evaluate(() => document.querySelector('.zc-layout-scroll').scrollTo({ top: 0, behavior: 'instant' }));
+  await status('Unsolved').click();
+  await status('All').click();
+  assert.ok((await backGeometry(page, q3)).scrollTop <= 2, 'Re-render repeated Back');
+  await status('Flagged').click();
+  await visit('17-no-category', q3, null, flag);
+  assert.equal(await status('Flagged').evaluate(el => el.classList.contains('active')), true);
+  await status('All').click();
+
+  // Both localized prompts are rendered together. Inspect each actual prompt.
+  const matrix = [[1280, 800], [375, 812], [360, 800]].flatMap(([width, height]) =>
+    ['en', 'vn'].map(lang => ({ width, height, theme: 'midnight', lang })));
+  for (const theme of themes.filter(t => t !== 'midnight')) {
+    matrix.push({ width: 1280, height: 800, theme, lang: 'vn' });
+  }
+  assert.equal(matrix.length, 11);
+  for (const { width, height, theme, lang } of matrix) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(t => { document.body.className = 'theme-' + t; }, theme);
+    await visit(`matrix-${theme}-${width}-${lang}`, q3, q3, async () => {
+      const prompt = page.getByTestId('db-test-prompt-' + lang);
+      await prompt.scrollIntoViewIfNeeded();
+      assert.ok((await prompt.innerText()).length > 10);
+      assert.equal(await page.evaluate(() => document.body.className), 'theme-' + theme);
+    });
+  }
+  await page.evaluate(() => { document.body.className = 'theme-midnight'; });
+}
+
 async function setEditorSql(page, sql) {
   const cm = page.locator('.zc-sql-codemirror-wrap .cm-content').first();
   await cm.waitFor({ state: 'visible', timeout: 10000 });
@@ -256,8 +443,14 @@ async function main() {
   let browser = null;
   let page;
   const sqlMinutes = new Map();
+  const recentRequests = [];
+  let rollingPeak = 0;
   function countSqlRequest() {
-    const minute = Math.floor(Date.now() / 60000);
+    const now = Date.now();
+    while (recentRequests.length && recentRequests[0] <= now - 60000) recentRequests.shift();
+    recentRequests.push(now);
+    rollingPeak = Math.max(rollingPeak, recentRequests.length);
+    const minute = Math.floor(now / 60000);
     sqlMinutes.set(minute, (sqlMinutes.get(minute) ?? 0) + 1);
   }
   const sqlPeak = () => Math.max(0, ...sqlMinutes.values());
@@ -1211,6 +1404,8 @@ async function main() {
     assert.equal((await readSqlState()).loadedDbId, 'adventureworks');
     assert.equal(catalogCount() - beforeCatalog, 1, 'Retry makes one real catalog request');
     await page.getByTestId('db-test-back-btn').click();
+
+    await checkBack(page, themes, join(phaseEScreenshotDir || os.tmpdir(), 'sql-back-' + process.pid), readSqlState);
 
     // Check both prompt languages and the actual highlighted tie-break in each set.
     for (const [qid, key, condition] of [
@@ -2627,6 +2822,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     assert.equal(pageErrors.length, 0, `Unexpected pageErrors: ${pageErrors.join('; ')}`);
     assert.equal(networkPolicy.typeB.length, 0, `Forbidden Type B requests: ${networkPolicy.typeB.join(', ')}`);
 
+    assert.ok(rollingPeak < 60, `SQL requests in a rolling 60s window: ${rollingPeak}`);
     assert.ok(sqlPeak() < 60, `SQL requests/min must stay below 60, observed ${sqlPeak()}`);
     console.log('[E2E] All checks before the final mobile benchmark assertion: PASS');
     assert.deepEqual(mobileBenchmarkFailures, [],
@@ -2658,7 +2854,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     throw error;
   } finally {
     console.log('[E2E] SQL requests/min', JSON.stringify({
-      byMinute: Object.fromEntries(sqlMinutes), peak: sqlPeak(),
+      byMinute: Object.fromEntries(sqlMinutes), peak: sqlPeak(), rollingPeak,
     }));
     await browser?.close().catch(() => { });
     killProc(viteProc);
