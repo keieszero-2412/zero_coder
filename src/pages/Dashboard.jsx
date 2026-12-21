@@ -1,3 +1,5 @@
+import { progress, observe } from '../utils/progress/client';
+import { programmingView } from '../utils/progress/programming';
 import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef, Fragment, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProblems } from '../context/ProblemsContext';
@@ -60,6 +62,8 @@ const TOOL_ICONS = {
   tests: ListChecks,
   interactive: GraduationCap
 };
+
+const EMPTY_PROGRESS = Object.freeze({});
 
 export function Dashboard() {
   const {
@@ -147,8 +151,10 @@ export function Dashboard() {
     }
   }, [isWorkspaceOpen, currentCourse, currentTerm, currentTool]);
 
-  const [completedProblems, setCompletedProblems] = useState({});
-  const [flaggedProblems, setFlaggedProblems] = useState({});
+  const uid = currentUser?.uid;
+  const [summary, setSummary] = useState(null);
+  const completedProblems = summary && summary.uid === uid ? summary.completed : EMPTY_PROGRESS;
+  const flaggedProblems = summary && summary.uid === uid ? summary.flagged : EMPTY_PROGRESS;
   const [showSettings, setShowSettings] = useState(false);
   const [isActiveDatabaseTest, setIsActiveDatabaseTest] = useState(false);
 
@@ -263,40 +269,23 @@ export function Dashboard() {
       }, 120);
     }
 
-    try {
-      const flagged = JSON.parse(localStorage.getItem('flagged_problems') || '{}');
-      setFlaggedProblems(flagged);
-    } catch (e) {
-      console.error(e);
-    }
   }, [location.state, problems]);
 
-  // Listen to user progress in Firestore
   useEffect(() => {
-    let unsubscribe = () => { };
-    if (currentUser) {
-      import('firebase/firestore').then(({ doc, onSnapshot }) => {
-        import('../config/firebase').then(({ db }) => {
-          unsubscribe = onSnapshot(
-            doc(db, 'user_progress', currentUser.uid),
-            (docSnap) => {
-              if (docSnap.exists()) {
-                setCompletedProblems(docSnap.data());
-              } else {
-                setCompletedProblems({});
-              }
-            },
-            (err) => {
-              console.error('Failed to listen to progress:', err);
-            }
-          );
-        });
+    if (!uid || currentCourse !== 'programming') return;
+    const client = progress(uid, 'programming');
+    let scheduled = false;
+    let live = true;
+    const stop = observe(client, 'summary', key => {
+      if (scheduled || !/^[sf]_/.test(key)) return;
+      scheduled = true;
+      queueMicrotask(() => {
+        scheduled = false;
+        if (live) setSummary({ uid, ...programmingView(client) });
       });
-    } else {
-      setCompletedProblems({});
-    }
-    return () => unsubscribe();
-  }, [currentUser]);
+    });
+    return () => { live = false; stop(); };
+  }, [uid, currentCourse]);
 
   // Load Lectures Manifest
   const [lecturesManifest, setLecturesManifest] = useState(

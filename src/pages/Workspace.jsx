@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { CodeEditor } from '../components/CodeEditor';
 import { MultipleChoiceViewer, isOrderingQuestion, getOrderingCorrectOrder } from '../components/MultipleChoiceViewer';
@@ -19,8 +19,7 @@ import { AboutModal } from '../components/AboutModal';
 import { CheatsheetModal } from '../components/CheatsheetModal';
 import { recordRecentActivity } from '../context/TermContext';
 import { useNotification } from '../context/NotificationContext';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { progress, observe } from '../utils/progress/client';
 import '../index.css';
 
 export function Workspace() {
@@ -197,63 +196,59 @@ export function Workspace() {
   const [showCheatsheet, setShowCheatsheet] = useState(false);
   const { isLoaded, output, error, runCode, runTests, clearOutput, preloadPackages } = usePython();
 
-  // Initialize code when problem changes
-  useEffect(() => {
-    // Scroll to top so mobile users see the problem description first
-    window.scrollTo(0, 0);
-    setStagedFix(null);
-    
-    const loadCode = async () => {
-      if (currentProblem && currentUser) {
-        try {
-          const draftRef = doc(db, 'code_drafts', `${currentUser.uid}_${id}`);
-          const draftSnap = await getDoc(draftRef);
-          if (draftSnap.exists()) {
-            const draftCode = draftSnap.data().code;
-            const isOldUnmodifiedTemplate = (codeStr) => {
-              if (!codeStr || typeof codeStr !== 'string') return false;
-              const stripped = codeStr.replace(/\r/g, '').split('\n')
-                .filter(l => {
-                  const t = l.trim();
-                  return t !== '# Write your code here' && !t.startsWith('# Write your code') && t !== 'pass';
-                })
-                .join('\n').replace(/\n{3,}/g, '\n\n').trim();
-              const target = (currentProblem.initialCode || '').replace(/\r/g, '').trim();
-              return stripped === target;
-            };
+  const uid = currentUser?.uid;
+  const client = useMemo(() => progress(uid, 'programming'), [uid]);
+  const saveDraft = (value, delay = 0) => {
+    if (currentProblem) client?.put('d_' + id, value, { delay });
+  };
 
-            if (draftCode && isOldUnmodifiedTemplate(draftCode)) {
-              setCode(currentProblem.initialCode);
-            } else {
-              setCode(draftCode);
-            }
-          } else {
-            setCode(currentProblem.initialCode);
-          }
-        } catch (err) {
-          console.error("Failed to load draft:", err);
-          setCode(currentProblem.initialCode);
+  const starter = currentProblem?.initialCode;
+  const hasProblem = !!currentProblem;
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    let alive = true;
+    let stop;
+    const refreshDraft = () => client.refresh('d_' + id);
+    queueMicrotask(() => {
+      if (!alive) return;
+      setStagedFix(null);
+      setTestResults([]);
+      clearOutput();
+      setFailedAttempts(0);
+      setIsFlagged(false);
+      setCode(starter || '');
+      if (!hasProblem || !client) return;
+      const isOldUnmodifiedTemplate = (codeStr) => {
+        if (!codeStr || typeof codeStr !== 'string') return false;
+        const stripped = codeStr.replace(/\r/g, '').split('\n')
+          .filter(l => {
+            const t = l.trim();
+            return t !== '# Write your code here' && !t.startsWith('# Write your code') && t !== 'pass';
+          })
+          .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        const target = (starter || '').replace(/\r/g, '').trim();
+        return stripped === target;
+      };
+      stop = observe(client, 'summary', key => {
+        if (key === 'f_' + id) setIsFlagged(!!client.value(key));
+        if (key === 'n_' + id) setFailedAttempts(client.value(key) || 0);
+        if (key === 'd_' + id) {
+          const row = client.rows.get(key);
+          const draft = row.value;
+          setCode(!row.at && isOldUnmodifiedTemplate(draft) ? starter : draft);
         }
-        setTestResults([]);
-        setFailedAttempts(0);
-        clearOutput();
-        // Set flagged status
-        try {
-          const flaggedData = JSON.parse(localStorage.getItem('flagged_problems') || '{}');
-          setIsFlagged(!!flaggedData[id]);
-        } catch (e) {
-          console.error(e);
-        }
-      } else if (currentProblem && !currentUser) {
-        setCode(currentProblem.initialCode);
-        setTestResults([]);
-        setFailedAttempts(0);
-        clearOutput();
-      }
+      });
+      refreshDraft();
+      window.addEventListener('focus', refreshDraft);
+      window.addEventListener('online', refreshDraft);
+    });
+    return () => {
+      alive = false;
+      stop?.();
+      window.removeEventListener('focus', refreshDraft);
+      window.removeEventListener('online', refreshDraft);
     };
-    loadCode();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentProblem?.id, currentUser?.uid, id]);
+  }, [starter, hasProblem, client, id, clearOutput]);
 
   // If problem not found after loading finishes, go to dashboard
   useEffect(() => {
@@ -274,7 +269,9 @@ export function Workspace() {
   }, [currentProblem, currentUser, isLoading, isFetching, authLoading, navigate, showToast]);
 
   const liveCodeRef = useRef('');
-  liveCodeRef.current = stagedFix ? stagedFix.stagedCode : code;
+  useLayoutEffect(() => {
+    liveCodeRef.current = stagedFix ? stagedFix.stagedCode : code;
+  }, [stagedFix, code]);
 
   const handleStageFix = (payload) => {
     if (!payload) {
@@ -299,6 +296,7 @@ export function Workspace() {
     if (!stagedFix) return;
     liveCodeRef.current = stagedFix.stagedCode;
     setCode(stagedFix.stagedCode);
+    saveDraft(stagedFix.stagedCode);
     setStagedFix(null);
   };
 
@@ -369,45 +367,15 @@ export function Workspace() {
     };
   }, [isDragging, isSidebarDragging, sidebarWidth]);
 
-  // Auto-save code (debounced) - for coding problems
-  useEffect(() => {
-    if (currentProblem?.type === 'multiple_choice') return;
-    if (currentUser && code && currentProblem && code !== currentProblem.initialCode) {
-      const timeoutId = setTimeout(() => {
-        const draftRef = doc(db, 'code_drafts', `${currentUser.uid}_${id}`);
-        setDoc(draftRef, { code, problemId: id, uid: currentUser.uid }, { merge: true })
-          .catch(console.error);
-      }, 1000);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [code, currentUser, id, currentProblem]);
-
   const handleMCQChange = (newCode) => {
     setCode(newCode);
-    setTestResults([]); // Clear results on any change so stale red/green styling is removed
-    if (newCode === '{}') {
-      clearOutput();
-    }
-    if (currentUser && currentProblem) {
-      const draftRef = doc(db, 'code_drafts', `${currentUser.uid}_${id}`);
-      setDoc(draftRef, { code: newCode, problemId: id, uid: currentUser.uid }, { merge: true })
-        .catch(console.error);
-    }
+    setTestResults([]);
+    if (newCode === '{}') clearOutput();
+    saveDraft(newCode);
   };
 
   const handleToggleFlag = () => {
-    try {
-      const flaggedData = JSON.parse(localStorage.getItem('flagged_problems') || '{}');
-      if (isFlagged) {
-        delete flaggedData[id];
-      } else {
-        flaggedData[id] = true;
-      }
-      localStorage.setItem('flagged_problems', JSON.stringify(flaggedData));
-      setIsFlagged(!isFlagged);
-    } catch (e) {
-      console.error('Failed to toggle flag:', e);
-    }
+    client?.put('f_' + id, !client.value('f_' + id));
   };
 
   const handleResetAll = () => {
@@ -426,10 +394,8 @@ export function Workspace() {
       setStagedFix(null);
       setCode(resetCode);
       
-      if (currentUser && currentProblem) {
-        const draftRef = doc(db, 'code_drafts', `${currentUser.uid}_${id}`);
-        setDoc(draftRef, { code: resetCode, problemId: id, uid: currentUser.uid }, { merge: true }).catch(console.error);
-      }
+      saveDraft(resetCode);
+      client?.put('n_' + id, 0);
       showToast(isMCQ ? "All answers have been reset." : "Code reset to starter template.", "info");
     });
   };
@@ -531,13 +497,9 @@ export function Workspace() {
         setTestResults(results);
         const hasFailure = results.some(r => !r.passed);
         if (hasFailure) {
-          setFailedAttempts(prev => prev + 1);
+          client?.put('n_' + id, Math.min(10000, (client.value('n_' + id) || 0) + 1));
         } else if (results.length > 0) {
-          if (currentUser) {
-            const progressRef = doc(db, 'user_progress', currentUser.uid);
-            setDoc(progressRef, { [currentProblem.id]: true }, { merge: true })
-              .catch(console.error);
-          }
+          client?.put('s_' + currentProblem.id, true);
         }
       } catch (e) {
         console.error("Lỗi khi chấm điểm trắc nghiệm:", e);
@@ -551,14 +513,10 @@ export function Workspace() {
     
     const hasFailure = results.some(r => !r.passed);
     if (hasFailure) {
-      setFailedAttempts(prev => prev + 1);
+      client?.put('n_' + id, Math.min(10000, (client.value('n_' + id) || 0) + 1));
     } else if (results.length > 0) {
       // Perfect score! Save to firestore
-      if (currentUser) {
-        const progressRef = doc(db, 'user_progress', currentUser.uid);
-        setDoc(progressRef, { [currentProblem.id]: true }, { merge: true })
-          .catch(console.error);
-      }
+      client?.put('s_' + currentProblem.id, true);
     }
     
     setIsRunning(false);
@@ -781,6 +739,7 @@ export function Workspace() {
                           setStagedFix((prev) => (prev ? { ...prev, stagedCode: val } : null));
                         } else {
                           setCode(val);
+                          saveDraft(val, 2000);
                         }
                       }} 
                     />

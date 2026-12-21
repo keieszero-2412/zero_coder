@@ -56,7 +56,7 @@ export function progressBackend(db, uid, course) {
             fields.push('lastActiveAt');
           }
           tx.set(ref, patch, { mergeFields: fields });
-          if (programming && key.startsWith('s_')) tx.set(solved, { [qid]: true }, { merge: true });
+          if (programming && at && key.startsWith('s_')) tx.set(solved, { [qid]: true }, { merge: true });
         }
         return { write: true, remote: cell };
       });

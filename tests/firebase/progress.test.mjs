@@ -43,3 +43,13 @@ test('Playground imports only editors and saved queries and preserves deletion',
   importWorkspace(client,old);
   assert.deepEqual(playgroundView(client),{editorTextByDb:{db:'select 1'},savedQueries:[]});
 });
+
+test('Programming legacy flags require consent, merge only into missing fields',async()=>{
+  const { importFlags, programmingView } = await import('../../src/utils/progress/programming.js');
+  const rows=new Map([['f_1',false],['s_2',true]]);
+  const client={rows,put:(k,v)=>rows.set(k,v),value:k=>rows.get(k)};
+  importFlags(client,{'1':true,'2':true},false);
+  assert.deepEqual(programmingView(client).flagged,{});
+  importFlags(client,{'1':true,'2':true},true);
+  assert.deepEqual(programmingView(client),{flagged:{'2':true},completed:{'2':true}});
+});

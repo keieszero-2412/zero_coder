@@ -90,7 +90,10 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
         : type === 'playground' ? await backend.readPlayground()
         : { [type]: await backend.readDraft(type) };
       if (!active()) return;
-      for (const [key, cell] of Object.entries(changes)) accept(key, cell);
+      for (const [key, cell] of Object.entries(changes)) {
+        if (key.startsWith('s_') && cell?.id === 'legacy') put(key, true, { legacy: true });
+        else accept(key, cell);
+      }
       failed = false;
     } catch {
       failed = true;
