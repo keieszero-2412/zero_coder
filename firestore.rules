@@ -75,11 +75,44 @@ service cloud.firestore {
     }
     match /problems/{id} { allow read: if signedIn() && member(); allow write: if admin(); }
     match /code_drafts/{id} {
-      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow get: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
       allow create, update: if signedIn() && member() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid','problemId','code']) && text(request.resource.data.code,500000)
+        && request.resource.data.keys().hasOnly(['uid','problemId','code','at','revision']) && request.resource.data.get('at',0) is int && text(request.resource.data.get('revision',''),64) && (resource == null || resource.data.uid == request.auth.uid) && text(request.resource.data.code,500000)
         && id == request.auth.uid + '_' + request.resource.data.problemId;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    // Only one validated leaf may change per summary write.
+    function progressWrite(uid) {
+      let data = request.resource.data;
+      let key = data.changed;
+      let cell = data.cells[key];
+      let prior = resource == null ? {} : resource.data.cells;
+      return owner(uid) && member()
+        && data.keys().hasOnly(['cells','changed','updatedAt','lastActiveAt'])
+        && data.updatedAt == request.time && data.get('lastActiveAt',0) is int
+        && key.matches('^[sfnr]_[A-Za-z0-9_.-]{1,160}$')
+        && data.cells.diff(prior).affectedKeys().hasOnly([key])
+        && cell.keys().hasOnly(['value','at','id']) && cell.at is int && cell.at >= 0 && text(cell.id,64)
+        && (!(key in prior) || cell.at > prior[key].at || (cell.at == prior[key].at && cell.id > prior[key].id))
+        && (key.matches('^n_.*') ? cell.value is int && cell.value >= 0 && cell.value <= 10000 : cell.value is bool);
+    }
+    match /programming_progress/{uid} {
+      allow read: if owner(uid) || admin();
+      allow create, update: if progressWrite(uid);
+    }
+    match /database_progress/{uid} {
+      allow read: if owner(uid) || admin();
+      allow create, update: if progressWrite(uid);
+      match /{kind}/{item} {
+        allow read: if owner(uid) && kind in ['drafts','playground'];
+        allow create, update: if owner(uid) && member() && kind in ['drafts','playground']
+          && item.matches('^[A-Za-z0-9_.-]{1,180}$')
+          && request.resource.data.keys().hasOnly(['value','at','id'])
+          && request.resource.data.at is int && request.resource.data.at >= 0
+          && text(request.resource.data.id,64)
+          && (request.resource.data.value == null || text(request.resource.data.value, 250000));
+      }
     }
     match /user_progress/{uid} {
       allow read: if owner(uid);

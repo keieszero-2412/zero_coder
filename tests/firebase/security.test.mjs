@@ -305,3 +305,24 @@ test('bypass never permits a self-issued Gray grant, durable UID grants survive 
   await assertSucceeds(getDoc(doc(member,'problems/p1')));
   await assertFails(getDoc(doc(blocked,'problems/p1')));
 });
+
+test('progress summary private to account + sole admin, content owner only', async()=>{
+ const alice=actor('alice'), admin=actor(SOLE_ADMIN_UID,{admin:true}), bob=actor('bob');
+ const data={changed:'s_q1',cells:{s_q1:{value:true,at:1,id:'a'}},updatedAt:serverTimestamp()};
+ for(const course of ['database','programming']){
+   const path=course+'_progress/alice';
+   await assertSucceeds(setDoc(doc(alice,path),data));
+   await assertSucceeds(getDoc(doc(admin,path)));
+   await assertFails(getDoc(doc(bob,path)));
+   await assertFails(setDoc(doc(bob,path),data));
+   await assertFails(setDoc(doc(alice,path),{...data,role:'Admin'}));
+   await assertFails(setDoc(doc(alice,path),{...data,cells:{...data.cells,f_q1:data.cells.s_q1}}));
+ }
+ for(const path of ['database_progress/alice/drafts/sql','database_progress/alice/drafts/mid','database_progress/alice/playground/editor','code_drafts/alice_private']){
+   const v=path.startsWith('code_')?{uid:'alice',problemId:'private',code:'x'}:{value:'x',at:1,id:'a'};
+   await assertSucceeds(setDoc(doc(alice,path),v));
+   await assertFails(getDoc(doc(admin,path)));
+   await assertFails(getDoc(doc(bob,path)));
+   await assertFails(setDoc(doc(bob,path),v));
+ }
+});

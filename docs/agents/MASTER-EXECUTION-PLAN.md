@@ -152,3 +152,13 @@ or staging write, dependency addition, data migration/deletion, deployment,
 Production operation, commit, push, merge, or acceptance of a previously blocked
 external verification. The next session cannot be inferred from a build result.
 
+
+## 22/12/2026 01:47 VN — Đồng bộ tiến độ Database & Programming
+
+Owner duyệt riêng Đ1–Đ5 local sau chương trình tháng 11. Giữ nguyên các ranh giới của chương trình cũ. Không đổi ID, cách chấm, practice, ngưỡng trợ giúp, quyền truy cập, dữ liệu cũ, Worker hay khởi tạo Firebase.
+
+1. Đ1 xây lớp cache + hàng đợi IndexedDB theo project/UID, giao dịch Firestore và rules. Dùng getFirestore hiện tại. Cache mặc định trong RAM mất khi reload và không xếp hàng giao dịch đọc trước khi ghi. Hàng đợi riêng lưu thao tác trước khi gửi, chỉ xác nhận đúng phiên bản, thử lại khi online/mở lại. Đọc khi mở và quay lại tab, giới hạn theo tài nguyên đang dùng để tránh listener kéo dài. Các listener cũ ngoài tiến độ giữ nguyên.
+2. Đ2 Database Mid-term và Final. database_progress/{uid} và programming_progress/{uid} chứa cells theo khóa loại + ID, từng solved, flag, failed lưu giá trị tuyệt đối, thời điểm thao tác và ID phân xử hòa. Transaction so sánh thời điểm thao tác từ đồng hồ thiết bị, chỉ merge trường đổi. Không dùng thời điểm nhận, cộng hay lấy max số sai. Reset lưu mốc từng câu, bỏ đáp án cũ, giữ solved như giao diện cũ và chặn thao tác cũ. Migrate local theo UID chỉ điền chỗ thiếu với phiên bản thấp nhất, chạy lại an toàn.
+3. Đ3 SQL Playground lưu editor theo DB và từng saved query riêng dưới playground, giữ history local. Draft SQL, đáp án Mid-term ở drafts, chỉ đọc khi mở. Gõ chờ 2 giây, chuyển câu đẩy ngay. So phiên bản gốc khi ghi, giữ bản khác trong IndexedDB trên máy phát hiện xung đột, cho tải qua chỉ báo EN/VI. Không lưu bytes SQLite, kết quả hay ảnh.
+4. Đ4 Programming giữ user_progress và code_drafts, thêm cache và metadata, không tự gán localStorage flag chung cho UID. Sole Admin chỉ đọc hai tổng hợp mới bên cạnh quyền của chính mình, không cấp quyền xem nội dung riêng. Member chỉ ghi dữ liệu của mình.
+5. Đ5 kiểm tra độc lập hai máy, offline, UID, reset, migration, draft, quota theo hành động gồm tối đa 4 lượt đọc rule member mỗi ghi. Test liên quan, lint và build từng đợt. Emulator, E2E, sáu theme/mobile chỉ kết luận theo bằng chứng. Rollback bằng bản code cũ, giữ dữ liệu. Đ6 cần duyệt riêng, rules trước code lần lượt từng môi trường staging rồi production.
