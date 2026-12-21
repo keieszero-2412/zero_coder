@@ -163,6 +163,9 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    // Keep the SQL harness independent of dependency optimization by other dev servers.
+    ...(command === 'serve' && mode === 'local-emulator' && process.env.ZC_SQL_E2E === '1'
+      ? { cacheDir: 'node_modules/.vite-sql-e2e' } : {}),
     plugins: [react(), emulatorAuthWorkerPlugin(), localBenchmarkMarkerPlugin(isLocalBenchmark)].filter(Boolean),
     ...(isLocalBenchmark ? { build: { outDir: effectiveOutDir } } : {}),
     ...(Object.keys(define).length > 0 ? { define } : {}),

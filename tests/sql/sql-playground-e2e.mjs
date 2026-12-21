@@ -346,6 +346,7 @@ async function main() {
         stdio: 'pipe',
         env: {
           ...process.env,
+          ZC_SQL_E2E: '1',
           VITE_APP_ENV: 'local-emulator',
           VITE_USE_FIREBASE_EMULATOR: 'true',
           VITE_AUTH_EMULATOR_URL: AUTH_URL,
@@ -419,6 +420,9 @@ async function main() {
       }
       if (!trackingSqlPhase || res.status() < 400) return;
       const url = res.url();
+      if (url.startsWith(BASE_URL + '/node_modules/') && res.status() === 504) {
+        console.error('[E2E] Vite 504', new URL(url).pathname, res.statusText());
+      }
       if (url.startsWith(WORKER_URL)) {
         sqlWorker4xx5xx.push(`${res.status()} ${res.request().method()} ${url}`);
         return;
@@ -1627,8 +1631,14 @@ async function main() {
     await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
     assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 212 Solved/);
     const openPilotQuestion = async (id) => {
-      await page.click(`[data-testid="db-test-item-${id}"]`);
+      console.log('[E2E] Opening pilot question', id);
+      const item = page.getByTestId(`db-test-item-${id}`);
+      // Position the row away from the sticky category bar before a real pointer click.
+      await item.evaluate(row => row.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await item.click();
       await page.waitForSelector('[data-testid="db-test-check-btn"]:enabled', { timeout: 45000 });
+      const state = await readSqlState();
+      assert.equal(state.qid, id, 'Check must belong to the requested pilot question');
       if (/^db-ex[123]-/.test(id)) {
         for (const lang of id.startsWith('db-ex2-') ? ['vn'] : ['vn', 'en']) {
           const prompt = page.getByTestId('db-test-prompt-' + lang);

@@ -1,5 +1,21 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — nghiệm thu E2E sau điều chỉnh (21/12/2026, main@4ebbc10 và thay đổi local)
+
+- PASS 3/3 liên tiếp. Đối chiếu log chủ dự án gửi với `.local/zerocoder-4tasks/verify.NA2TW5ZX/sql1.log`, `sql2.log`, `sql3.log`. Mỗi log có SQL_PLAYGROUND_E2E: PASS, mọi kiểm tra trước assertion benchmark PASS, đỉnh 6 request SQL/phút UTC, không có HTTP 429, sqlWorker4xx5xxCount, sqlPhaseConsoleErrorCount và pageErrorCount đều bằng 0. Không tái hiện timeout hoặc Vite 504. Nguyên nhân riêng của 504 cũ vẫn NOT VERIFIED.
+- PASS Lecture 10 Q11 (390×844, CPU ×4, 4949 dòng). Long task theo lượt [58,53,244], [59,54,169], [56,51,248] ms. Trung vị 58, 59, 56 ms, lần lượt −10, −9, −12 ms so với trung vị 68 ms của 4ebbc10. Lớn nhất 248 ms, còn 2 ms trước ngưỡng.
+- PASS trong cùng thư mục. firebase.log 27/27, auth.log 2/2 và 14 kiểm tra LOCALHOST, exit 0. cheat.log có Dashboard, Copy → Playground, Midterm, SQL Mock Test và Programming PASS. Kết hợp với audit-followup bên dưới (127/127 Node, 6/6 Python, lint 0 lỗi 116 cảnh báo, build thành công), đã đủ điều kiện kỹ thuật cho đợt 2. Dừng chờ chủ dự án duyệt triển khai Quiz. Chưa commit, push hay deploy.
+
+## Database Final — đối chiếu audit trên máy chủ dự án và kiểm tra tiếp (21/12/2026)
+
+- Bằng chứng trong `.local/benchmark-q11/audit-20261221-013919.BsARwLRL/` gồm summary.txt, before.log, after1–3.log, cheatsheet.log và ảnh timeout. Lượt before là đợt 1 có log trước sửa catalog. Bản sạch 4ebbc10 riêng ở run-20261220-230102.KBm45l4g có Q11 59/68/287 ms, trung vị 68 ms.
+- PASS xác nhận cơ chế lỗi. before.log ghi đỉnh 62 request SQL/phút UTC, 2 GET /v1/sql-dbs trả 429. db-gen912-2-q02-r2 chờ Run quá 30 s, catalogError báo Too many SQL database requests, loadedDbId null, catalogLoading và isRunning false, Run disabled. Ảnh before-screens/timeout-1797792197275.png. E2E before FAIL, Q11 65/62/255 ms. Nguyên nhân riêng lần Quiz 11 cũ NOT VERIFIED vì thiếu HTTP status.
+- Sau sửa, lượt 1 FAIL ở openPilotQuestion sau Lecture 11 order bands. Chờ Check 45 s, workspaceUnavailable, ảnh after1-screens/timeout-1797792414984.png còn ở danh sách. Lượt 2 FAIL vì HTTP 504 /node_modules/.vite/deps/index.esm-YoKUvZpS.js. Lượt 3 PASS có SQL_PLAYGROUND_E2E: PASS và toàn bộ assertion trước benchmark. Cheatsheet PASS theo cheatsheet.log, exit 0. Audit 3 lượt liên tiếp FAIL (1/3).
+- PASS giới hạn request và số đo Q11 trên ba lượt theo summary.txt và các log. Đỉnh từng phút UTC 6/6/4, số 429 đều 0. Long task ms lần lượt [61,151,53], [72,75,179], [71,66,195]. Trung vị 61/75/71, chênh −7/+7/+3 so với 68. Tất cả dưới 250 ms, không có trung vị tăng quá 30 ms.
+- Báo cáo bước xác nhận trước khi điều chỉnh thêm harness. Trên working tree hiện tại có thay đổi song song ngoài audit. Chỉ thêm định vị hàng vào giữa trước khi click, log ID, đối chiếu qid khi Check bật, tách cache Vite cho SQL E2E local và log statusText khi dependency trả 504. Không bỏ qua HTTP lỗi. Nguyên nhân 504 và click chưa mở được workspace NOT VERIFIED. Không đổi Worker, highlight hay các ngưỡng trong lần xử lý này.
+- Bằng chứng tiếp theo trong `.local/benchmark-q11/audit-followup/`. Hai kiểm tra cấu hình và mã harness FAIL trước sửa (red.log), PASS 2/2 sau sửa (green.log). Lần gọi Node thiếu VITE_APP_ENV và lệnh kiểm nguồn thiếu đối số FAIL. Chạy đúng local-emulator PASS Node 127/127 (sql-env.log), Python 6/6 (python.log), tự kiểm 6/6 (self2.log), nguồn và ví dụ 101/101 mỗi loại (source2.log). Lint PASS exit 0, 116 cảnh báo ngoài .claude/worktrees/ (lint2.log). Build local PASS 1,19 s, cảnh báo chunk >500 kB (build.log).
+- BLOCKED cả 3 lần kiểm cổng sau điều chỉnh, listen EPERM 127.0.0.1:19099 (preflight1–3.log). E2E và Q11 trên bản mới NOT RUN. GitNexus NOT VERIFIED. Chưa mở đợt 2.
+
 ## Database Final — E2E timeout, bước 1 (2026-12-21, main@4ebbc10)
 
 - Giữ các thay đổi highlight đợt 1 và .claude/worktrees/. GitNexus upstream NOT VERIFIED do thiếu libssl.3.dylib, index bf47a6e. Đã kiểm trực tiếp SqlMockTestWorkspace và SqlPlaygroundView → useSqlWorkspace → sqlDatasetClient → GET /v1/sql-dbs.
