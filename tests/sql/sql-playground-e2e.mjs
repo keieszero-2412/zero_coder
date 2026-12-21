@@ -300,7 +300,10 @@ async function checkBack(page, themes, directory, readState) {
 
   await status('Unsolved').click();
   await visit('08-unsolved', q3, q4, async () => {
-    await setEditorSql(page, quiz9to11RefFixture.referenceSqlByQuestionId[q3]);
+    assert.equal((await readState()).qid, q3, 'Unsolved must reopen Quiz 11 Q3');
+    const workspace = page.getByTestId('db-mock-test-workspace');
+    await workspace.locator('.cm-content .cm-placeholder').waitFor({ state: 'visible', timeout: 5000 });
+    await setEditorSql(page, quiz9to11RefFixture.referenceSqlByQuestionId[q3], workspace);
     await page.getByTestId('db-test-check-btn').click();
     await page.getByTestId('db-test-solved-badge').waitFor();
   });
@@ -384,18 +387,56 @@ async function checkBack(page, themes, directory, readState) {
   await page.evaluate(() => { document.body.className = 'theme-midnight'; });
 }
 
-async function setEditorSql(page, sql) {
-  const cm = page.locator('.zc-sql-codemirror-wrap .cm-content').first();
+// CodeMirror renders its empty-document hint inside .cm-content. Only read SQL
+// lines, preserving line breaks and SQL comments (including literal hint text).
+function editorMatches({ editor, expected }) {
+  if (!editor.isConnected || document.activeElement !== editor) return false;
+  const lines = [...editor.querySelectorAll('.cm-line')];
+  if (!lines.length) return false;
+  const text = lines.map(line => {
+    const copy = line.cloneNode(true);
+    copy.querySelectorAll('.cm-placeholder').forEach(hint => hint.remove());
+    return copy.textContent;
+  }).join('\n');
+  return text === expected;
+}
+
+async function setEditorSql(page, sql, scope = page) {
+  const cm = scope.locator('.zc-sql-codemirror-wrap .cm-content[contenteditable="true"]:visible');
   await cm.waitFor({ state: 'visible', timeout: 10000 });
   await cm.click();
-  await page.keyboard.press(SELECT_ALL_KEY);
-  await page.keyboard.press('Backspace');
-  await page.waitForFunction(
-    () => (document.querySelector('.zc-sql-codemirror-wrap .cm-content')?.innerText || '').trim() === '',
-    null,
-    { timeout: 5000 }
-  );
-  await page.keyboard.insertText(sql);
+  const editor = await cm.elementHandle();
+  try {
+    await page.keyboard.press(SELECT_ALL_KEY);
+    await page.keyboard.press('Backspace');
+    await page.waitForFunction(editorMatches, { editor, expected: '' }, { timeout: 5000 });
+    await page.keyboard.insertText(sql);
+    await page.waitForFunction(editorMatches, { editor, expected: sql.replace(/\r\n?/g, '\n') }, { timeout: 5000 });
+  } finally {
+    await editor.dispose();
+  }
+}
+
+async function captureMidnight(page, dir, targets) {
+  const viewport = page.viewportSize();
+  const oldTheme = await page.evaluate(() => {
+    const previous = document.body.className;
+    document.body.className = 'theme-midnight';
+    return previous;
+  });
+  try {
+    for (const [width, height] of [[1280, 800], [375, 812]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      for (const [name, target] of targets) {
+        await target.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: join(dir, name + '-' + width + '.png'), animations: 'disabled' });
+      }
+    }
+  } finally {
+    await page.setViewportSize(viewport);
+    await page.evaluate(theme => { document.body.className = theme; }, oldTheme);
+  }
 }
 
 async function runSql(page, sql) {
@@ -641,11 +682,17 @@ async function main() {
       }
     });
 
+    const dashDir = join(process.env.PHASE_E_SCREENSHOT_DIR || join(process.cwd(), '.local', 'sql-e2e'), 'midnight-' + process.pid);
+    mkdirSync(dashDir, { recursive: true });
+    console.log('[Midnight] evidence', dashDir);
     const signIn = async (email) => {
       await page.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded' });
       await page.fill('input[type="email"]', email);
       await page.click('button[type="submit"]');
       await page.waitForSelector('input[type="password"]', { timeout: 15000 });
+      if (email === USER_GRAY.email) {
+        await captureMidnight(page, dashDir, [['auth', page.getByText(/verified - Enter your password/i).first()]]);
+      }
       await page.fill('input[type="password"]', PASSWORD);
       await page.click('button[type="submit"]');
       await page.waitForSelector('[data-testid="home-course-card-database"]', { timeout: 15000 });
@@ -1405,6 +1452,7 @@ async function main() {
     assert.equal(catalogCount() - beforeCatalog, 1, 'Retry makes one real catalog request');
     await page.getByTestId('db-test-back-btn').click();
 
+    await captureMidnight(page, dashDir, [['tests', page.locator('#db-cat-section-database-quiz-11 h2')]]);
     await checkBack(page, themes, join(phaseEScreenshotDir || os.tmpdir(), 'sql-back-' + process.pid), readSqlState);
 
     // Check both prompt languages and the actual highlighted tie-break in each set.
@@ -2043,6 +2091,12 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     );
     assert.equal(await pilotSolved.count(), 0);
     await benchmarkMobileCheck('Lecture 11 order bands', 1662);
+    const bandPrompts = ['en', 'vn'].map(lang => {
+      const prompt = page.getByTestId('db-test-prompt-' + lang);
+      return ['lecture11-q10-' + lang, prompt];
+    });
+    for (const [, prompt] of bandPrompts) assert.match(await prompt.innerText(), /10-19, 20-29, 30-39/);
+    await captureMidnight(page, dashDir, bandPrompts);
     await page.getByTestId('db-test-back-btn').click();
     await openPilotQuestion('db-lec11-q06');
     const promotion = LECTURE_11_EXERCISE_ANSWERS['db-lec11-q06'];
@@ -2814,6 +2868,7 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     await page.click('button[aria-label="About Project"]');
     await page.waitForSelector('[data-testid="about-modal"]', { timeout: 5000 });
     assert.equal(await page.locator('[data-testid="about-course-database-badge"]').innerText(), 'Available');
+    await captureMidnight(page, dashDir, [['about', page.locator('.zc-about-course-sep').first()]]);
     await page.keyboard.press('Escape');
 
     assert.equal(sqlWorker4xx5xx.length, 0, `Worker >=400 responses: ${sqlWorker4xx5xx.join('; ')}`);
