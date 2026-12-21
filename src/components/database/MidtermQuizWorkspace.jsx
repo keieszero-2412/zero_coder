@@ -149,7 +149,7 @@ export function MidtermQuizWorkspace({
   onToggleFlag,
   onBack,
 }) {
-  const [localSubmissions, setLocalSubmissions] = useState(() => {
+  const localSubmissions = useMemo(() => {
     const init = {};
     for (const q of quizQuestions) {
       init[q.id] =
@@ -158,8 +158,8 @@ export function MidtermQuizWorkspace({
           : getInitialSubmission(q);
     }
     return init;
-  });
-  const [touchedByQuestion, setTouchedByQuestion] = useState(() => {
+  }, [quizQuestions, savedSubmissionsByQuestion]);
+  const touchedByQuestion = useMemo(() => {
     const init = {};
     for (const q of quizQuestions) {
       if (savedSubmissionsByQuestion[q.id] !== undefined) {
@@ -167,7 +167,7 @@ export function MidtermQuizWorkspace({
       }
     }
     return init;
-  });
+  }, [quizQuestions, savedSubmissionsByQuestion]);
   const [verdictsByQuestion, setVerdictsByQuestion] = useState({});
   const [activeQuestionId, setActiveQuestionId] = useState(
     () => initialQuestionId || quizQuestions[0]?.id || null
@@ -359,8 +359,6 @@ export function MidtermQuizWorkspace({
 
   const updateVal = (q, nextVal) => {
     setActiveQuestionId(q.id);
-    setLocalSubmissions((prev) => ({ ...prev, [q.id]: nextVal }));
-    setTouchedByQuestion((prev) => ({ ...prev, [q.id]: true }));
     onSaveSubmission?.(q.id, nextVal);
   };
 
@@ -429,15 +427,11 @@ export function MidtermQuizWorkspace({
   };
 
   const handleResetQuiz = () => {
-    const fresh = {};
     const qIds = [];
     for (const q of quizQuestions) {
-      fresh[q.id] = getInitialSubmission(q);
       qIds.push(q.id);
     }
     suppressScrollSpyForLayoutShift();
-    setLocalSubmissions(fresh);
-    setTouchedByQuestion({});
     setVerdictsByQuestion({});
     setSelectedMatchItemByQuestion({});
     onResetQuizSubmissions?.(qIds);

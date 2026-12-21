@@ -1,12 +1,12 @@
+import { progress, observe } from '../../utils/progress/client';
+import { databaseView, importTests, changeTest } from '../../utils/progress/database';
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle, ChevronRight, Circle, Flag, Lock, Search, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import testsIndex from '../../data/database/testsIndex.json';
 import {
   createEmptyMockTestPersistedState,
-  createSqlMockTestStateManager,
   createSqlMockTestStorage,
-  emptyMockTestState,
 } from '../../utils/sql/sqlMockTestStore';
 import { finalGroupId, finalGroups, finalSetLabel, getShortDatabaseSetLabel } from '../../utils/sql/databaseTestLabels';
 import { isGradedMidtermQuestion } from '../../utils/sql/midtermQuizGrader';
@@ -67,7 +67,7 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
   const { currentUser } = useAuth();
   const uid = currentUser?.uid || null;
   const [store] = useState(() => createSqlMockTestStorage());
-  const [stateManager] = useState(() => createSqlMockTestStateManager(store));
+  const client = useMemo(() => progress(uid), [uid]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -94,39 +94,28 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
     onActiveTestChange?.(false);
   }, [onActiveTestChange]);
 
-  // Load per-UID state; clear in-memory store cache on sign-out
   useEffect(() => {
-    let cancelled = false;
-    if (!uid) {
-      stateManager.clear();
-      return undefined;
-    }
-    store
-      .load(uid)
-      .then((rec) => {
-        if (!cancelled && rec) {
-          const next = stateManager.hydrate(uid, rec);
-          setLoadedForUid(uid);
-          setPersistedState(next);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          const next = stateManager.hydrate(uid, emptyMockTestState(uid));
-          setLoadedForUid(uid);
-          setPersistedState(next);
-        }
+    if (!client) return;
+    let alive = true;
+    let scheduled = false;
+    const stop = observe(client, 'summary', (key) => {
+      if (scheduled || !/^[dsfnr]_/.test(key)) return;
+      scheduled = true;
+      queueMicrotask(() => {
+        scheduled = false;
+        if (!alive) return;
+        setLoadedForUid(uid);
+        setPersistedState(databaseView(client));
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [uid, store, stateManager]);
+    });
+    Promise.all([store.load(uid), client.ready]).then(([record]) => {
+      if (alive) importTests(client, record, new Set(testsIndex.mid.flatMap(c => c.questions.map(q => q.id))));
+    });
+    return () => { alive = false; stop(); };
+  }, [client, uid, store]);
 
   const applyMutation = (action) => {
-    if (!uid) return;
-    const { next } = stateManager.update(uid, action);
-    setLoadedForUid(uid);
-    setPersistedState(next);
+    if (client) changeTest(client, action, term === 'mid');
   };
 
   const handleChangeDraft = (qId, value) => {
@@ -535,6 +524,22 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
     [allQuestions, effectiveActiveQuestionId]
   );
   const activeQuestion = activeIndex >= 0 ? allQuestions[activeIndex] : null;
+  const draftGroup = term === 'mid' ? activeQuestion?._categoryId : activeQuestion?.id;
+  useEffect(() => {
+    if (!draftGroup || !client) return;
+    const ids = term === 'mid'
+      ? testsIndex.mid.find(c => c.id === draftGroup)?.questions.map(q => q.id) || []
+      : [draftGroup];
+    const refresh = () => ids.forEach(id => client.refresh('d_' + id));
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      client.flush();
+    };
+  }, [client, draftGroup, term]);
   const activeSourceKey = activeQuestion?._sourceKey || null;
   const isActiveSetLoaded = Boolean(!activeSourceKey || loadedSetsByKey[activeSourceKey]);
 

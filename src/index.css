@@ -7552,3 +7552,27 @@ body.theme-amber {
     padding: 0.65rem 0.85rem;
   }
 }
+
+.zc-progress-sync, .zc-progress-sync button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.zc-progress-sync button {
+  min-height: 32px;
+  min-width: 28px;
+  justify-content: center;
+  padding: 2px;
+  background: transparent;
+  border: 0;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.zc-progress-sync button:focus-visible {
+  outline: 2px solid var(--text-primary);
+}
+@media (max-width: 1200px) {
+  .zc-progress-sync span { display: none; }
+}

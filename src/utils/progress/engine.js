@@ -45,7 +45,7 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
           continue;
         }
         if (conflict) {
-          const copy = { ...edit, key: 'conflict_' + edit.id, pending: false };
+          const copy = { ...edit, originalKey: key, key: 'conflict_' + edit.id, pending: false };
           rows.set(copy.key, copy);
           await persist(copy);
           if (cacheError) break;

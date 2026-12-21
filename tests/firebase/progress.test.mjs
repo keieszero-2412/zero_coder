@@ -16,3 +16,17 @@ test('draft based on another revision is preserved, not overwritten',()=>{
   assert.equal(decide(v(4,'A'),v(5,'B'),-1,true).conflict,true);
   assert.equal(decide(v(4,'A'),v(5,'B','4'),-1,true).write,true);
 });
+
+test('Database handles non-string submissions, reset and absolute failures',async()=>{
+  const { databaseView, changeTest } = await import('../../src/utils/progress/database.js');
+  const m=new Map();
+  const client={rows:m,put:(k,v)=>m.set(k,v),value:k=>m.get(k)};
+  changeTest(client,{type:'set_draft',questionId:'q',value:['b','a']},true);
+  assert.deepEqual(databaseView(client).draftsByQuestion.q,['b','a']);
+  changeTest(client,{type:'mark_solved',questionId:'q'},true);
+  changeTest(client,{type:'reset_drafts',questionIds:['q']},true);
+  assert.equal(databaseView(client).draftsByQuestion.q,undefined);
+  assert.equal(databaseView(client).solvedByQuestion.q,true);
+  changeTest(client,{type:'increment_failed_check',questionId:'q'});
+  assert.equal(databaseView(client).failedChecksByQuestion.q,1);
+});

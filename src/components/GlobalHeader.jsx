@@ -1,3 +1,4 @@
+import { ProgressSync } from './ProgressSync';
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -1136,6 +1137,7 @@ export function GlobalHeader() {
 
       {/* Region C — Utilities: [Global Search] [Admin/Notifications] [Feedback] [Settings] [About] [Profile/Status] [Logout] */}
       <div className="header-right-wrapper global-header-right zc-hdr-utilities">
+        {currentUser?.uid && <ProgressSync key={currentUser.uid} uid={currentUser.uid} />}
         {currentUser && (
           <div className="dashboard-user-controls">
             {/* Single Global Search Entry Point */}
