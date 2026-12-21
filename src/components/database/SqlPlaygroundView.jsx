@@ -37,7 +37,7 @@ import '../../styles/sql-playground.css';
 
 export function SqlPlaygroundView() {
   const { settings } = useSettings();
-  const ws = useSqlWorkspace();
+  const ws = useSqlWorkspace({ syncPlayground: true });
   const editorViewRef = useRef(null);
   const actionsWrapRef = useRef(null);
   const splitBodyRef = useRef(null);

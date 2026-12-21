@@ -1,3 +1,5 @@
+import { progress, observe } from '../utils/progress/client';
+import { importWorkspace, playgroundView } from '../utils/progress/playground';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { createSqlEngineAdapter } from '../utils/sql/sqlEngineAdapter';
@@ -59,6 +61,7 @@ export async function startParallelDatasetLoad({ fetchDataset, adapterInit, isCu
 }
 
 export function useSqlWorkspace({
+  syncPlayground = false,
   datasetClient = sqlDatasetClient,
   workspaceStorage = sqlWorkspaceStorage,
   createAdapter = createSqlEngineAdapter,
@@ -73,9 +76,25 @@ export function useSqlWorkspace({
   const querySeqRef = useRef(0);
   const stateRef = useRef(rawState);
 
+  const client = useMemo(() => syncPlayground ? progress(currentUid) : null, [syncPlayground, currentUid]);
+  const [overlay, setOverlay] = useState(null);
   useEffect(() => {
-    stateRef.current = rawState;
-  }, [rawState]);
+    if (!client) return;
+    let live = true;
+    let scheduled = false;
+    const stop = observe(client, 'playground', key => {
+      if (scheduled || !key.startsWith('p_')) return;
+      scheduled = true;
+      queueMicrotask(() => {
+        scheduled = false;
+        if (live) setOverlay({ client, ...playgroundView(client) });
+      });
+    });
+    Promise.all([client.ready, workspaceStorage.loadWorkspace(currentUid)]).then(([, record]) => {
+      if (live) importWorkspace(client, record);
+    });
+    return () => { live = false; stop(); };
+  }, [client, currentUid, workspaceStorage]);
 
   const getAdapter = useCallback(() => {
     if (!adapterRef.current) {
@@ -95,9 +114,14 @@ export function useSqlWorkspace({
   }, []);
 
   const state = useMemo(() => {
-    if (rawState.ownerUid === currentUid) return rawState;
-    return makeEmptyOwnerState(currentUid);
-  }, [rawState, currentUid]);
+    const local = rawState.ownerUid === currentUid ? rawState : makeEmptyOwnerState(currentUid);
+    if (!client || overlay?.client !== client) return local;
+    return { ...local, editorTextByDb: { ...local.editorTextByDb, ...overlay.editorTextByDb }, savedQueries: overlay.savedQueries };
+  }, [rawState, currentUid, overlay, client]);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   const loadDatabaseInternal = useCallback(
     async ({ uid, dbEntry, seq, isCancelActive = true }) => {
@@ -258,6 +282,7 @@ export function useSqlWorkspace({
     (nextSql) => {
       if (!currentUid) return;
       const dbId = stateRef.current.activeDbId || DEFAULT_ACTIVE_DB_ID;
+      client?.put('p_editor-' + dbId, nextSql.slice(0, 200000), { delay: 2000 });
       setRawState((prev) => {
         if (prev.ownerUid !== currentUid) return prev;
         const nextEditorByDb = { ...prev.editorTextByDb, [dbId]: nextSql };
@@ -272,19 +297,20 @@ export function useSqlWorkspace({
         return { ...prev, editorTextByDb: nextEditorByDb };
       });
     },
-    [currentUid, workspaceStorage]
+    [currentUid, workspaceStorage, client]
   );
 
   const selectDatabase = useCallback(
     async (dbId) => {
       if (!currentUid) return;
+      client?.flush();
       const target = stateRef.current.catalog.find((d) => d.id === dbId);
       if (!target) return;
       const seq = ++sessionSeqRef.current;
       querySeqRef.current += 1;
       await loadDatabaseInternal({ uid: currentUid, dbEntry: target, seq, isCancelActive: true });
     },
-    [currentUid, loadDatabaseInternal]
+    [currentUid, loadDatabaseInternal, client]
   );
 
   const refreshSchema = useCallback(async () => {
@@ -601,24 +627,29 @@ export function useSqlWorkspace({
   const saveNamedQuery = useCallback(
     async (title) => {
       if (!currentUid || !activeSql.trim()) return;
+      const id = 'saved-' + crypto.randomUUID();
       const updated = await workspaceStorage.saveNamedQuery(currentUid, {
+        id,
         dbId: stateRef.current.activeDbId,
         title,
         sql: activeSql,
         savedAt: Date.now(),
       });
+      const query = updated.savedQueries.find(item => item.id === id);
+      if (query) client?.put('p_query-' + id, JSON.stringify(query));
       setRawState((prev) => (prev.ownerUid === currentUid ? { ...prev, savedQueries: updated.savedQueries } : prev));
     },
-    [currentUid, activeSql, workspaceStorage]
+    [currentUid, activeSql, workspaceStorage, client]
   );
 
   const deleteSavedQuery = useCallback(
     async (id) => {
       if (!currentUid) return;
+      client?.put('p_query-' + id, null);
       const updated = await workspaceStorage.deleteSavedQuery(currentUid, id);
       setRawState((prev) => (prev.ownerUid === currentUid ? { ...prev, savedQueries: updated.savedQueries } : prev));
     },
-    [currentUid, workspaceStorage]
+    [currentUid, workspaceStorage, client]
   );
 
   return {
