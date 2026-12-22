@@ -335,6 +335,7 @@ test('P0b: short display labels, unchanged IDs/storage compatibility, and Progra
   const expectedMap = {
     'database-mock-test-1': 'Mock test 1',
     'database-test-1': 'Test 1',
+    'database-test-2': 'Test 2',
     'database-quiz-5': 'Quiz 5',
     'database-quiz-9': 'Quiz 9',
     'database-quiz-10': 'Quiz 10',

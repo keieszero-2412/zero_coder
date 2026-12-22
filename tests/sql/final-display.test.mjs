@@ -9,10 +9,10 @@ const data = name => JSON.parse(readFileSync(new URL('../../src/data/database/' 
 test('Final navigation groups retain all questions and follow surviving sections', () => {
   const sets = data('testsIndex').final.map(c => ({...c, items: c.questions}));
   assert.deepEqual(finalGroups(sets).map(g => [g.label,g.count]), [
-    ['Mock Test',15], ['Test',10], ['Quiz',55], ['Gen',50], ['Exercise',82],
+    ['Mock Test',15], ['Test',21], ['Quiz',55], ['Gen',50], ['Exercise',82],
   ]);
   assert.deepEqual(sets.map(finalSetLabel), [
-    'Mock Test 1', 'Test 1', 'Quiz 5 - Basic SELECT', 'Quiz 9 - CTE', 'Quiz 10 - JOIN',
+    'Mock Test 1', 'Test 1', 'Test 2', 'Quiz 5 - Basic SELECT', 'Quiz 9 - CTE', 'Quiz 10 - JOIN',
     'Quiz 11 - Aggregate Functions', 'Quiz 12 - Window Functions',
     'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1 - Basic SELECT',
     'Exercise 2', 'Exercise 3', 'Exercise Lecture 10', 'Exercise Lecture 11 - JOIN', 'Exercise Lecture 12',
@@ -58,7 +58,7 @@ test('4ebbc10: Lecture parts and table classes are identical for all 66 prompts'
   assert.deepEqual(differences, []);
 });
 
-test('Mock Test 1 and Test 1: exact emphasis, bilingual parity and original text', () => {
+test('Mock Test 1, Test 1 and Test 2: exact emphasis, bilingual parity and original text', () => {
   const expected = [
     ['giảm dần|5', 'DESC|5'], ['ListPrice|giảm dần|5', 'ListPrice|DESC|5'],
     ['giảm dần|5', 'DESC|5'], ['5', '5'], ['5', '5'], ['5', '5'],
@@ -76,9 +76,13 @@ test('Mock Test 1 and Test 1: exact emphasis, bilingual parity and original text
     ['08/06/2025|không dùng để tính', '2025-06-08|ignore it in the calculation'],
     ['giảm dần|CustomerKey|10', 'DESC|CustomerKey|10'],
     ['giảm dần|CustomerID|NULL', 'DESC|CustomerID|NULL'],
+    ['', ''], ['khác nhau', 'distinct'], ['Giữ NULL', 'Keep NULL'], ['', ''],
+    ['Không lấy danh mục gốc', 'Exclude top-level categories'], ['', ''],
+    ['giảm dần|SalesPerson', 'DESC|SalesPerson'], ['bằng 0|giảm dần|SalesPerson', 'as 0|DESC|SalesPerson'],
+    ...Array(3).fill(['2 chữ số thập phân|giảm dần|Name', '2 decimal places|DESC|Name']),
   ];
-  const questions = [...data('mockTest1').questions, ...data('test1').questions];
-  assert.equal(new Set(questions.map(q => q.id)).size, 25);
+  const questions = ['mockTest1', 'test1', 'test2'].flatMap(name => data(name).questions);
+  assert.equal(new Set(questions.map(q => q.id)).size, 36);
   const zero = [];
   questions.forEach((q, i) => {
     const counts = ['promptVn', 'promptEn'].map((field, j) => {
@@ -95,11 +99,12 @@ test('Mock Test 1 and Test 1: exact emphasis, bilingual parity and original text
     });
     assert.equal(counts[0], counts[1], q.id);
   });
-  assert.deepEqual(zero, ['db-test1-q03:promptVn', 'db-test1-q03:promptEn']);
+  assert.deepEqual(zero, ['db-test1-q03', 'db-test2-q01', 'db-test2-q04', 'db-test2-q06']
+    .flatMap(id => [id + ':promptVn', id + ':promptEn']));
 });
 
 test('all round 1 tie-breaks refer to the last occurrence and use inline code', () => {
-  const questions = [...data('mockTest1').questions, ...data('test1').questions];
+  const questions = ['mockTest1', 'test1', 'test2'].flatMap(name => data(name).questions);
   assert.deepEqual(Object.keys(mockTestHighlights), questions.map(q => q.id));
   let ties = 0;
   for (const q of questions) for (const field of ['promptVn', 'promptEn']) {
@@ -118,7 +123,7 @@ test('all round 1 tie-breaks refer to the last occurrence and use inline code', 
       assert.ok(parts.some(p => p.code && p.text === table && isPromptTable(q.id, p.text)), table);
     }
   }
-  assert.equal(ties, 14);
+  assert.equal(ties, 24);
 });
 
 test('literal boundaries, bilingual occurrence counters and raw backticks', () => {

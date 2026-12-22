@@ -9,6 +9,7 @@ const DB_DIR = path.join(ROOT, 'src/data/database');
 const FINAL_SOURCE_FILES = [
   'mockTest1.json',
   'test1.json',
+  'test2.json',
   'quiz5.json',
   'quiz9.json',
   'quiz10.json',

@@ -10,7 +10,7 @@ const data = name => JSON.parse(readFileSync(new URL('../../src/data/database/' 
 test('all highlight declarations are literal source text at the requested occurrence', () => {
   const definitions = { ...exerciseHighlights, ...mockTestHighlights, ...quizHighlights };
   const questions = [...data('finalExercises').sets.flatMap(s => s.questions),
-    ...data('mockTest1').questions, ...data('test1').questions,
+    ...data('mockTest1').questions, ...data('test1').questions, ...data('test2').questions,
     ...data('testsIndex').final.filter(s => /^database-(gen-)?quiz-/.test(s.id))
       .flatMap(s => data(s.sourceKey.replace(/\.json$/, '')).questions)];
   assert.deepEqual(Object.keys(definitions).sort(), questions.map(q => q.id).sort());

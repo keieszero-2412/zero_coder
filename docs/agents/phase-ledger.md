@@ -1,5 +1,14 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final — thêm Test 2 từ bài tập Drive (22/12/2026, nhánh test-2-drive từ b6aede5)
+
+- Chủ dự án duyệt 11 câu còn thiếu vào bộ mới `database-test-2`, yêu cầu có highlight và Check như các đề hiện có. Q1–2 dùng adventureworksdw2019, Q3–11 dùng adventureworks. Final tăng từ 212 lên 223 câu, 19 bộ. testsIndex.json giữ nguyên 18 bộ cũ và thứ tự, chỉ thêm bộ mới. Không đổi comparator, transpiler, Worker, rules hay Mid-term.
+- Red 10 test FAIL trước khi thêm dữ liệu. Green `node --test tests/sql/*.test.mjs` 135/135, `tests/{ai,regression,editor}` và `tests/firebase/progress*` 81/81, đều với VITE_APP_ENV=local-emulator VITE_USE_FIREBASE_EMULATOR=true. Mỗi câu có truy vấn SQLite viết riêng để đối chiếu, một truy vấn sai phải FAIL và kiểm tra thứ tự khi bằng giá trị.
+- Truy vấn đối chiếu phát hiện sai số số thực làm đảo hai sản phẩm cùng doanh thu 6560,19 ở Q9, Q10. Q9–Q11 dùng ROUND(SUM(LineTotal), 2) và đề ghi rõ làm tròn 2 chữ số thập phân. Đây là khác biệt so với lời đề đã duyệt.
+- E2E SQL lượt 1 FAIL ở assertion HTTP cuối vì Vite trả 504 Outdated Optimize Dep khi cache dependency còn trống, khối Test 2 đã PASS. Lượt 2 chạy lại cùng mã nguồn với cache có sẵn PASS toàn bộ, đỉnh 5 request SQL/phút. Khối Test 2 kiểm đủ 11 câu xen kẽ desktop và 390×844: highlight, không tràn ngang, Check sai FAIL, Check đúng PASS, Solved còn khi mở tab mới.
+- Lint 0 lỗi, 114 cảnh báo. Build local-benchmark ra thư mục tạm PASS.
+- GitNexus NOT RUN (không có CLI trong môi trường này), đã đối chiếu caller và diff thủ công. SQL Server NOT VERIFIED. Q11 bỏ điều kiện ListPrice vẫn ra cùng 8 dòng nên Check không phát hiện được lỗi đó. Staging và Production NOT RUN. Chủ dự án duyệt commit và đẩy nhánh riêng test-2-drive, chưa duyệt main hay deploy.
+
 ## Database Final — nghiệm thu sau tối ưu Q11 (21/12/2026)
 
 - PASS trên working tree khớp af08429 trước khi ghi mục này. Đối chiếu bash .local/zerocoder-4tasks/verify-local.sh với verify.agOeOo4l/sql1.log, sql2.log, sql3.log. SQL E2E 3/3 liên tiếp, đỉnh SQL 6/5/6 request mỗi phút, không thấy HTTP 429 hoặc Vite 504. Có 72 ảnh Quiz 9 Q1 và Gen 1 Q1 trên 6 theme, 360 và 1280 px trong ba lượt.

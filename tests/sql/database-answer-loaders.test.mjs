@@ -9,6 +9,7 @@ import {
 test('Phase A: registry loads sample answers for Mock Test 1, Quiz 5, and Exercise 1-3 lazily', async () => {
   const samples = [
     { examId: 'database-mock-test-1', questionId: 'db-mock1-q01', expectedSnippet: 'FROM SalesLT.Product' },
+    { examId: 'database-test-2', questionId: 'db-test2-q08', expectedSnippet: 'LEFT JOIN SalesLT.SalesOrderHeader' },
     { examId: 'database-quiz-5', questionId: 'db-quiz5-q01', expectedSnippet: 'ORDER BY Color ASC, ListPrice DESC' },
     { examId: 'database-exercise-1', questionId: 'db-ex1-q01', expectedSnippet: 'FROM SalesLT.Customer' },
     { examId: 'database-exercise-2', questionId: 'db-ex2-q01', expectedSnippet: 'FROM dbo.DimProduct' },

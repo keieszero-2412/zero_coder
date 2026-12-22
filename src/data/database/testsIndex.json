@@ -167,6 +167,80 @@
       ]
     },
     {
+      "id": "database-test-2",
+      "title": "Test 2 - JOIN and Aggregate Practice",
+      "kind": "sql",
+      "sourceKey": "test2.json",
+      "questions": [
+        {
+          "id": "db-test2-q01",
+          "title": "Test 2 · Question 1",
+          "summary": "Từ dbo.DimCustomer, đếm số khách hàng. Trả về một cột CustomerCount.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q02",
+          "title": "Test 2 · Question 2",
+          "summary": "Từ dbo.FactInternetSales, xét khách có CustomerKey từ 11000 đến 11099. Với mỗi khách và mỗi năm của OrderDate, đếm số SalesOrderNumber khác nhau. Trả về CustomerKey, OrderYear, Ord",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q03",
+          "title": "Test 2 · Question 3",
+          "summary": "Lấy mọi địa chỉ của khách hàng có CompanyName là Modular Cycle Systems. Trả về CompanyName, AddressType, AddressLine1, AddressLine2, City, StateProvince, PostalCode, CountryRegion.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q04",
+          "title": "Test 2 · Question 4",
+          "summary": "Lấy các dòng hàng trong đơn của khách có CustomerID = 30072. Trả về OrderQty, Name, ListPrice. Xếp theo SalesOrderDetailID tăng dần.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q05",
+          "title": "Test 2 · Question 5",
+          "summary": "Tự nối SalesLT.ProductCategory để lấy từng danh mục con cùng danh mục cha. Trả về ParentCategory, SubCategory. Không lấy danh mục gốc. Xếp theo ParentCategory rồi SubCategory tăng ",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q06",
+          "title": "Test 2 · Question 6",
+          "summary": "Với mỗi sản phẩm, lấy danh mục cha, danh mục con và tên sản phẩm. Trả về ParentCategory, SubCategory, ProductName. Xếp tăng dần lần lượt theo ba cột này.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q07",
+          "title": "Test 2 · Question 7",
+          "summary": "Tính tổng SubTotal các đơn của khách do từng SalesPerson phụ trách. Chỉ lấy nhân viên có đơn hàng. Trả về SalesPerson, SalesRevenue. Xếp theo SalesRevenue giảm dần, rồi SalesPerson",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q08",
+          "title": "Test 2 · Question 8",
+          "summary": "Tính tổng SubTotal các đơn của khách do từng SalesPerson phụ trách, giữ mọi SalesPerson trong SalesLT.Customer. Nhân viên chưa có đơn hiển thị SalesRevenue bằng 0. Trả về SalesPers",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q09",
+          "title": "Test 2 · Question 9",
+          "summary": "Tính tổng LineTotal theo tên sản phẩm (Name). Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue giảm dần, rồi Name tăng dần.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q10",
+          "title": "Test 2 · Question 10",
+          "summary": "Tính tổng LineTotal theo tên sản phẩm (Name), chỉ xét sản phẩm có ListPrice lớn hơn 1000. Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue",
+          "isBonus": false
+        },
+        {
+          "id": "db-test2-q11",
+          "title": "Test 2 · Question 11",
+          "summary": "Tính tổng LineTotal theo tên sản phẩm (Name), chỉ xét sản phẩm có ListPrice lớn hơn 1000. Chỉ giữ sản phẩm có tổng này lớn hơn 20000. Trả về Name và TotalRevenue là tổng làm tròn đ",
+          "isBonus": false
+        }
+      ]
+    },
+    {
       "id": "database-quiz-5",
       "title": "Quiz 5 - AdventureWorks SalesLT SQL Practice",
       "kind": "sql",

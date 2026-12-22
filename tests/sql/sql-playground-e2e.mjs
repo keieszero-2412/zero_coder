@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { getDestinationUrl } from '../../src/utils/termRouting.js';
 import { EXERCISE_2_ANSWERS } from '../../src/data/database/exercise2Answers.js';
+import { TEST_2_ANSWERS } from '../../src/data/database/test2Answers.js';
 import { LECTURE_12_EXERCISE_ANSWERS } from '../../src/data/database/lecture12ExerciseAnswers.js';
 import { LECTURE_11_EXERCISE_ANSWERS } from '../../src/data/database/lecture11ExerciseAnswers.js';
 import { LECTURE_10_EXERCISE_ANSWERS } from '../../src/data/database/lecture10ExerciseAnswers.js';
@@ -1307,7 +1308,7 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 212, 'Final Term must render 200 existing items and 12 Lecture 12 exercises');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 223, 'Final Term must render 212 existing items and 11 Test 2 questions');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
@@ -1317,7 +1318,7 @@ async function main() {
     );
     const dbNav = page.getByTestId('db-tests-category-nav');
     assert.deepEqual(await dbNav.locator('.category-nav-count').allTextContents(),
-      ['(212)', '(15)', '(10)', '(55)', '(50)', '(82)']);
+      ['(223)', '(15)', '(21)', '(55)', '(50)', '(82)']);
     const search = page.getByLabel('Filter Database Test questions');
     await search.fill('Window Functions');
     await page.locator('#db-cat-section-database-quiz-12').waitFor();
@@ -1336,7 +1337,7 @@ async function main() {
           return { id: section.id, sideBySide: first.left > heading.right, columns: getComputedStyle(section).gridTemplateColumns.split(' ').length };
         })
       );
-      assert.equal(layouts.length, 18);
+      assert.equal(layouts.length, 19);
       for (const layout of layouts) {
         assert.equal(layout.sideBySide, width >= 1024, layout.id + ' at ' + width);
         assert.equal(layout.columns, width >= 1024 ? 2 : 1);
@@ -1429,7 +1430,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 212, 'Clicking All pill must keep all 212 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 223, 'Clicking All pill must keep all 223 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1994,7 +1995,7 @@ async function main() {
     // Exercise 1 pilot: a single Check grades both SQL parts, and Run remains exploratory.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
-    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 212 Solved/);
+    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 223 Solved/);
     const openPilotQuestion = async (id) => {
       console.log('[E2E] Opening pilot question', id);
       const item = page.getByTestId(`db-test-item-${id}`);
@@ -2260,6 +2261,41 @@ ORDER BY Monetary DESC, Recency ASC, CustomerKey;`);
     );
     await benchmarkMobileCheck('Lecture 12 customer orders', 3523);
     await page.setViewportSize(originalPilotViewport);
+
+    // Test 2: every question highlights its prompt, rejects an empty result and passes Check in the browser.
+    const test2Emphasis = [0, 1, 1, 0, 1, 0, 2, 3, 3, 3, 3];
+    for (const [i, [qid, sql]] of Object.entries(TEST_2_ANSWERS).entries()) {
+      await page.setViewportSize(i % 2 ? { width: 390, height: 844 } : originalPilotViewport);
+      await page.getByTestId('db-test-back-btn').click();
+      await openPilotQuestion(qid);
+      for (const lang of ['vn', 'en']) {
+        const prompt = page.getByTestId('db-test-prompt-' + lang);
+        assert.ok(await prompt.locator('code').count() > 0, qid + ' code spans');
+        assert.equal(await prompt.locator('strong:not(.zc-db-lang-tag)').count(), test2Emphasis[i], qid + ' emphasis');
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, qid + ' overflow');
+      await setPilotSql('SELECT 1 AS WrongColumn;');
+      await pilotCheck.click();
+      await page.waitForSelector('[data-testid="db-test-check-verdict"].is-fail');
+      assert.equal(await pilotSolved.count(), 0, qid);
+      if (phaseEScreenshotDir) await page.screenshot({ path: join(phaseEScreenshotDir, qid + '-fail.png') });
+      await setPilotSql(sql);
+      await pilotCheck.click();
+      await page.waitForSelector('[data-testid="db-test-check-verdict"].is-pass');
+      await pilotSolved.waitFor();
+      if (phaseEScreenshotDir) await page.screenshot({ path: join(phaseEScreenshotDir, qid + '-pass.png') });
+    }
+    await page.setViewportSize(originalPilotViewport);
+    const freshTab = await page.context().newPage();
+    try {
+      await freshTab.goto(BASE_URL + getDestinationUrl('database', 'final', 'tests'));
+      await freshTab.waitForFunction(() => document.querySelectorAll(
+        '#db-cat-section-database-test-2 .problem-list-icon svg[stroke="var(--accent-primary)"]').length === 11,
+      null, { timeout: 15000 });
+    } finally {
+      await freshTab.close();
+    }
+    console.log('[E2E] Test 2 PASS (11 questions, highlight, wrong and correct Check, solved in a fresh tab)');
 
     // Exercise 3: local Run/USE, rollup answer unlock, and the two-part fixed-date exercise.
     await page.getByTestId('db-test-back-btn').click();

@@ -1,0 +1,4099 @@
+{
+  "id": "database-test-2",
+  "title": "Test 2 - JOIN and Aggregate Practice",
+  "term": "final",
+  "databaseId": "adventureworks",
+  "sourceFile": "Google Drive: Bài tập",
+  "sourceQuestionCount": 11,
+  "engineDisclaimer": "Queries run on AdventureWorks DW 2019 or AdventureWorks LT as indicated for each question.",
+  "questions": [
+    {
+      "id": "db-test2-q01",
+      "number": 1,
+      "title": "Test 2 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Từ dbo.DimCustomer, đếm số khách hàng. Trả về một cột CustomerCount.",
+      "promptVn": "Từ dbo.DimCustomer, đếm số khách hàng. Trả về một cột CustomerCount.",
+      "promptEn": "From dbo.DimCustomer, count the customers. Return one column, CustomerCount.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "dbo.DimCustomer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerKey"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "CustomerCount"
+          ],
+          "rows": [
+            [
+              18484
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerCount"
+        ],
+        "rows": [
+          [
+            18484
+          ]
+        ]
+      },
+      "source": "Practice 1.sql"
+    },
+    {
+      "id": "db-test2-q02",
+      "number": 2,
+      "title": "Test 2 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Từ dbo.FactInternetSales, xét khách có CustomerKey từ 11000 đến 11099. Với mỗi khách và mỗi năm của OrderDate, đếm số SalesOrderNumber khác nhau. Trả về CustomerKey, OrderYear, OrderCount. Xếp theo CustomerKey rồi OrderYear tăng dần.",
+      "promptVn": "Từ dbo.FactInternetSales, xét khách có CustomerKey từ 11000 đến 11099. Với mỗi khách và mỗi năm của OrderDate, đếm số SalesOrderNumber khác nhau. Trả về CustomerKey, OrderYear, OrderCount. Xếp theo CustomerKey rồi OrderYear tăng dần.",
+      "promptEn": "From dbo.FactInternetSales, consider customers with CustomerKey from 11000 to 11099. For each customer and year of OrderDate, count distinct SalesOrderNumber values. Return CustomerKey, OrderYear, OrderCount. Order by CustomerKey ASC, then OrderYear ASC.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "dbo.FactInternetSales"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerKey",
+            "OrderDate",
+            "SalesOrderNumber"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "CustomerKey",
+            "OrderYear",
+            "OrderCount"
+          ],
+          "rows": [
+            [
+              11000,
+              2011,
+              1
+            ],
+            [
+              11000,
+              2013,
+              2
+            ],
+            [
+              11001,
+              2011,
+              1
+            ],
+            [
+              11001,
+              2013,
+              2
+            ],
+            [
+              11002,
+              2011,
+              1
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerKey",
+          "OrderYear",
+          "OrderCount"
+        ],
+        "rows": [
+          [
+            11000,
+            2011,
+            1
+          ],
+          [
+            11000,
+            2013,
+            2
+          ],
+          [
+            11001,
+            2011,
+            1
+          ],
+          [
+            11001,
+            2013,
+            2
+          ],
+          [
+            11002,
+            2011,
+            1
+          ],
+          [
+            11002,
+            2012,
+            1
+          ],
+          [
+            11002,
+            2013,
+            1
+          ],
+          [
+            11003,
+            2010,
+            1
+          ],
+          [
+            11003,
+            2013,
+            2
+          ],
+          [
+            11004,
+            2011,
+            1
+          ],
+          [
+            11004,
+            2013,
+            2
+          ],
+          [
+            11005,
+            2010,
+            1
+          ],
+          [
+            11005,
+            2013,
+            2
+          ],
+          [
+            11006,
+            2011,
+            1
+          ],
+          [
+            11006,
+            2012,
+            1
+          ],
+          [
+            11006,
+            2013,
+            1
+          ],
+          [
+            11007,
+            2011,
+            1
+          ],
+          [
+            11007,
+            2013,
+            2
+          ],
+          [
+            11008,
+            2011,
+            1
+          ],
+          [
+            11008,
+            2013,
+            2
+          ],
+          [
+            11009,
+            2011,
+            1
+          ],
+          [
+            11009,
+            2013,
+            2
+          ],
+          [
+            11010,
+            2011,
+            1
+          ],
+          [
+            11010,
+            2013,
+            2
+          ],
+          [
+            11011,
+            2010,
+            1
+          ],
+          [
+            11011,
+            2013,
+            2
+          ],
+          [
+            11012,
+            2013,
+            2
+          ],
+          [
+            11013,
+            2013,
+            1
+          ],
+          [
+            11013,
+            2014,
+            1
+          ],
+          [
+            11014,
+            2013,
+            2
+          ],
+          [
+            11015,
+            2013,
+            1
+          ],
+          [
+            11016,
+            2013,
+            1
+          ],
+          [
+            11017,
+            2011,
+            1
+          ],
+          [
+            11017,
+            2013,
+            2
+          ],
+          [
+            11018,
+            2011,
+            1
+          ],
+          [
+            11018,
+            2013,
+            2
+          ],
+          [
+            11019,
+            2013,
+            15
+          ],
+          [
+            11019,
+            2014,
+            2
+          ],
+          [
+            11020,
+            2012,
+            1
+          ],
+          [
+            11021,
+            2013,
+            1
+          ],
+          [
+            11022,
+            2013,
+            1
+          ],
+          [
+            11023,
+            2013,
+            1
+          ],
+          [
+            11023,
+            2014,
+            1
+          ],
+          [
+            11024,
+            2013,
+            2
+          ],
+          [
+            11025,
+            2011,
+            1
+          ],
+          [
+            11025,
+            2013,
+            2
+          ],
+          [
+            11026,
+            2011,
+            1
+          ],
+          [
+            11026,
+            2013,
+            2
+          ],
+          [
+            11027,
+            2011,
+            1
+          ],
+          [
+            11027,
+            2013,
+            2
+          ],
+          [
+            11028,
+            2011,
+            1
+          ],
+          [
+            11028,
+            2013,
+            2
+          ],
+          [
+            11029,
+            2011,
+            1
+          ],
+          [
+            11029,
+            2013,
+            2
+          ],
+          [
+            11030,
+            2011,
+            1
+          ],
+          [
+            11030,
+            2013,
+            2
+          ],
+          [
+            11031,
+            2011,
+            1
+          ],
+          [
+            11031,
+            2013,
+            2
+          ],
+          [
+            11032,
+            2011,
+            1
+          ],
+          [
+            11032,
+            2013,
+            2
+          ],
+          [
+            11033,
+            2011,
+            1
+          ],
+          [
+            11033,
+            2013,
+            2
+          ],
+          [
+            11034,
+            2011,
+            1
+          ],
+          [
+            11034,
+            2013,
+            2
+          ],
+          [
+            11035,
+            2011,
+            1
+          ],
+          [
+            11035,
+            2013,
+            2
+          ],
+          [
+            11036,
+            2013,
+            1
+          ],
+          [
+            11037,
+            2013,
+            1
+          ],
+          [
+            11038,
+            2011,
+            1
+          ],
+          [
+            11038,
+            2013,
+            2
+          ],
+          [
+            11039,
+            2011,
+            1
+          ],
+          [
+            11039,
+            2013,
+            2
+          ],
+          [
+            11040,
+            2013,
+            1
+          ],
+          [
+            11041,
+            2013,
+            1
+          ],
+          [
+            11042,
+            2013,
+            2
+          ],
+          [
+            11043,
+            2013,
+            2
+          ],
+          [
+            11044,
+            2011,
+            1
+          ],
+          [
+            11044,
+            2013,
+            2
+          ],
+          [
+            11045,
+            2013,
+            2
+          ],
+          [
+            11046,
+            2011,
+            1
+          ],
+          [
+            11046,
+            2013,
+            2
+          ],
+          [
+            11047,
+            2011,
+            1
+          ],
+          [
+            11047,
+            2013,
+            2
+          ],
+          [
+            11048,
+            2011,
+            1
+          ],
+          [
+            11048,
+            2013,
+            2
+          ],
+          [
+            11049,
+            2013,
+            2
+          ],
+          [
+            11050,
+            2011,
+            1
+          ],
+          [
+            11050,
+            2013,
+            2
+          ],
+          [
+            11051,
+            2013,
+            1
+          ],
+          [
+            11051,
+            2014,
+            1
+          ],
+          [
+            11052,
+            2011,
+            1
+          ],
+          [
+            11052,
+            2013,
+            2
+          ],
+          [
+            11053,
+            2013,
+            1
+          ],
+          [
+            11054,
+            2011,
+            1
+          ],
+          [
+            11054,
+            2013,
+            2
+          ],
+          [
+            11055,
+            2011,
+            1
+          ],
+          [
+            11055,
+            2013,
+            2
+          ],
+          [
+            11056,
+            2011,
+            1
+          ],
+          [
+            11056,
+            2013,
+            2
+          ],
+          [
+            11057,
+            2011,
+            1
+          ],
+          [
+            11057,
+            2013,
+            2
+          ],
+          [
+            11058,
+            2011,
+            1
+          ],
+          [
+            11058,
+            2013,
+            2
+          ],
+          [
+            11059,
+            2013,
+            3
+          ],
+          [
+            11060,
+            2011,
+            1
+          ],
+          [
+            11060,
+            2013,
+            2
+          ],
+          [
+            11061,
+            2011,
+            1
+          ],
+          [
+            11061,
+            2012,
+            1
+          ],
+          [
+            11061,
+            2013,
+            1
+          ],
+          [
+            11062,
+            2013,
+            1
+          ],
+          [
+            11063,
+            2013,
+            1
+          ],
+          [
+            11064,
+            2013,
+            1
+          ],
+          [
+            11065,
+            2013,
+            1
+          ],
+          [
+            11065,
+            2014,
+            1
+          ],
+          [
+            11066,
+            2013,
+            2
+          ],
+          [
+            11067,
+            2013,
+            1
+          ],
+          [
+            11067,
+            2014,
+            1
+          ],
+          [
+            11068,
+            2013,
+            3
+          ],
+          [
+            11069,
+            2011,
+            1
+          ],
+          [
+            11069,
+            2013,
+            2
+          ],
+          [
+            11070,
+            2011,
+            1
+          ],
+          [
+            11070,
+            2013,
+            2
+          ],
+          [
+            11071,
+            2013,
+            3
+          ],
+          [
+            11072,
+            2011,
+            1
+          ],
+          [
+            11072,
+            2013,
+            2
+          ],
+          [
+            11073,
+            2013,
+            3
+          ],
+          [
+            11074,
+            2013,
+            3
+          ],
+          [
+            11075,
+            2011,
+            1
+          ],
+          [
+            11075,
+            2013,
+            2
+          ],
+          [
+            11076,
+            2011,
+            1
+          ],
+          [
+            11076,
+            2012,
+            1
+          ],
+          [
+            11076,
+            2013,
+            1
+          ],
+          [
+            11077,
+            2011,
+            1
+          ],
+          [
+            11077,
+            2013,
+            2
+          ],
+          [
+            11078,
+            2013,
+            16
+          ],
+          [
+            11078,
+            2014,
+            1
+          ],
+          [
+            11079,
+            2013,
+            2
+          ],
+          [
+            11079,
+            2014,
+            1
+          ],
+          [
+            11080,
+            2011,
+            1
+          ],
+          [
+            11080,
+            2013,
+            2
+          ],
+          [
+            11081,
+            2013,
+            2
+          ],
+          [
+            11082,
+            2013,
+            2
+          ],
+          [
+            11083,
+            2013,
+            2
+          ],
+          [
+            11084,
+            2013,
+            2
+          ],
+          [
+            11085,
+            2013,
+            1
+          ],
+          [
+            11085,
+            2014,
+            1
+          ],
+          [
+            11086,
+            2013,
+            2
+          ],
+          [
+            11087,
+            2013,
+            2
+          ],
+          [
+            11088,
+            2013,
+            2
+          ],
+          [
+            11089,
+            2012,
+            1
+          ],
+          [
+            11089,
+            2013,
+            1
+          ],
+          [
+            11090,
+            2011,
+            1
+          ],
+          [
+            11090,
+            2013,
+            2
+          ],
+          [
+            11091,
+            2013,
+            26
+          ],
+          [
+            11091,
+            2014,
+            2
+          ],
+          [
+            11092,
+            2011,
+            1
+          ],
+          [
+            11092,
+            2013,
+            2
+          ],
+          [
+            11093,
+            2011,
+            1
+          ],
+          [
+            11093,
+            2013,
+            2
+          ],
+          [
+            11094,
+            2013,
+            2
+          ],
+          [
+            11094,
+            2014,
+            1
+          ],
+          [
+            11095,
+            2011,
+            1
+          ],
+          [
+            11095,
+            2013,
+            2
+          ],
+          [
+            11096,
+            2011,
+            1
+          ],
+          [
+            11096,
+            2013,
+            2
+          ],
+          [
+            11097,
+            2011,
+            1
+          ],
+          [
+            11097,
+            2013,
+            2
+          ],
+          [
+            11098,
+            2013,
+            3
+          ],
+          [
+            11099,
+            2011,
+            1
+          ],
+          [
+            11099,
+            2013,
+            2
+          ]
+        ]
+      },
+      "source": "Practice 1.sql"
+    },
+    {
+      "id": "db-test2-q03",
+      "number": 3,
+      "title": "Test 2 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy mọi địa chỉ của khách hàng có CompanyName là Modular Cycle Systems. Trả về CompanyName, AddressType, AddressLine1, AddressLine2, City, StateProvince, PostalCode, CountryRegion. Giữ NULL ở AddressLine2. Xếp theo AddressType tăng dần.",
+      "promptVn": "Lấy mọi địa chỉ của khách hàng có CompanyName là Modular Cycle Systems. Trả về CompanyName, AddressType, AddressLine1, AddressLine2, City, StateProvince, PostalCode, CountryRegion. Giữ NULL ở AddressLine2. Xếp theo AddressType tăng dần.",
+      "promptEn": "List every address of the customer whose CompanyName is Modular Cycle Systems. Return CompanyName, AddressType, AddressLine1, AddressLine2, City, StateProvince, PostalCode, CountryRegion. Keep NULL in AddressLine2. Order by AddressType ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.CustomerAddress",
+            "SalesLT.Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CompanyName",
+            "AddressType",
+            "AddressLine1",
+            "AddressLine2",
+            "City",
+            "StateProvince",
+            "PostalCode",
+            "CountryRegion"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "CompanyName",
+            "AddressType",
+            "AddressLine1",
+            "AddressLine2",
+            "City",
+            "StateProvince",
+            "PostalCode",
+            "CountryRegion"
+          ],
+          "rows": [
+            [
+              "Modular Cycle Systems",
+              "Main Office",
+              "800 Interchange Blvd.",
+              "Suite 2501",
+              "Austin",
+              "Texas",
+              "78701",
+              "United States"
+            ],
+            [
+              "Modular Cycle Systems",
+              "Shipping",
+              "165 North Main",
+              null,
+              "Austin",
+              "Texas",
+              "78701",
+              "United States"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CompanyName",
+          "AddressType",
+          "AddressLine1",
+          "AddressLine2",
+          "City",
+          "StateProvince",
+          "PostalCode",
+          "CountryRegion"
+        ],
+        "rows": [
+          [
+            "Modular Cycle Systems",
+            "Main Office",
+            "800 Interchange Blvd.",
+            "Suite 2501",
+            "Austin",
+            "Texas",
+            "78701",
+            "United States"
+          ],
+          [
+            "Modular Cycle Systems",
+            "Shipping",
+            "165 North Main",
+            null,
+            "Austin",
+            "Texas",
+            "78701",
+            "United States"
+          ]
+        ]
+      },
+      "source": "Bai thuc hanh so 03.pdf"
+    },
+    {
+      "id": "db-test2-q04",
+      "number": 4,
+      "title": "Test 2 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Lấy các dòng hàng trong đơn của khách có CustomerID = 30072. Trả về OrderQty, Name, ListPrice. Xếp theo SalesOrderDetailID tăng dần.",
+      "promptVn": "Lấy các dòng hàng trong đơn của khách có CustomerID = 30072. Trả về OrderQty, Name, ListPrice. Xếp theo SalesOrderDetailID tăng dần.",
+      "promptEn": "List the order lines of the customer with CustomerID = 30072. Return OrderQty, Name, ListPrice. Order by SalesOrderDetailID ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderHeader",
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "OrderQty",
+            "Name",
+            "ListPrice",
+            "SalesOrderDetailID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "OrderQty",
+            "Name",
+            "ListPrice"
+          ],
+          "rows": [
+            [
+              1,
+              "Rear Brakes",
+              106.5
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "OrderQty",
+          "Name",
+          "ListPrice"
+        ],
+        "rows": [
+          [
+            1,
+            "Rear Brakes",
+            106.5
+          ]
+        ]
+      },
+      "source": "Bai thuc hanh so 03.pdf"
+    },
+    {
+      "id": "db-test2-q05",
+      "number": 5,
+      "title": "Test 2 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tự nối SalesLT.ProductCategory để lấy từng danh mục con cùng danh mục cha. Trả về ParentCategory, SubCategory. Không lấy danh mục gốc. Xếp theo ParentCategory rồi SubCategory tăng dần.",
+      "promptVn": "Tự nối SalesLT.ProductCategory để lấy từng danh mục con cùng danh mục cha. Trả về ParentCategory, SubCategory. Không lấy danh mục gốc. Xếp theo ParentCategory rồi SubCategory tăng dần.",
+      "promptEn": "Self-join SalesLT.ProductCategory to pair each subcategory with its parent. Return ParentCategory, SubCategory. Exclude top-level categories. Order by ParentCategory ASC, then SubCategory ASC.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "SalesLT.ProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductCategoryID",
+            "ParentProductCategoryID",
+            "Name"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "ParentCategory",
+            "SubCategory"
+          ],
+          "rows": [
+            [
+              "Accessories",
+              "Bike Racks"
+            ],
+            [
+              "Accessories",
+              "Bike Stands"
+            ],
+            [
+              "Accessories",
+              "Bottles and Cages"
+            ],
+            [
+              "Accessories",
+              "Cleaners"
+            ],
+            [
+              "Accessories",
+              "Fenders"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ParentCategory",
+          "SubCategory"
+        ],
+        "rows": [
+          [
+            "Accessories",
+            "Bike Racks"
+          ],
+          [
+            "Accessories",
+            "Bike Stands"
+          ],
+          [
+            "Accessories",
+            "Bottles and Cages"
+          ],
+          [
+            "Accessories",
+            "Cleaners"
+          ],
+          [
+            "Accessories",
+            "Fenders"
+          ],
+          [
+            "Accessories",
+            "Helmets"
+          ],
+          [
+            "Accessories",
+            "Hydration Packs"
+          ],
+          [
+            "Accessories",
+            "Lights"
+          ],
+          [
+            "Accessories",
+            "Locks"
+          ],
+          [
+            "Accessories",
+            "Panniers"
+          ],
+          [
+            "Accessories",
+            "Pumps"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes"
+          ],
+          [
+            "Bikes",
+            "Road Bikes"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes"
+          ],
+          [
+            "Clothing",
+            "Bib-Shorts"
+          ],
+          [
+            "Clothing",
+            "Caps"
+          ],
+          [
+            "Clothing",
+            "Gloves"
+          ],
+          [
+            "Clothing",
+            "Jerseys"
+          ],
+          [
+            "Clothing",
+            "Shorts"
+          ],
+          [
+            "Clothing",
+            "Socks"
+          ],
+          [
+            "Clothing",
+            "Tights"
+          ],
+          [
+            "Clothing",
+            "Vests"
+          ],
+          [
+            "Components",
+            "Bottom Brackets"
+          ],
+          [
+            "Components",
+            "Brakes"
+          ],
+          [
+            "Components",
+            "Chains"
+          ],
+          [
+            "Components",
+            "Cranksets"
+          ],
+          [
+            "Components",
+            "Derailleurs"
+          ],
+          [
+            "Components",
+            "Forks"
+          ],
+          [
+            "Components",
+            "Handlebars"
+          ],
+          [
+            "Components",
+            "Headsets"
+          ],
+          [
+            "Components",
+            "Mountain Frames"
+          ],
+          [
+            "Components",
+            "Pedals"
+          ],
+          [
+            "Components",
+            "Road Frames"
+          ],
+          [
+            "Components",
+            "Saddles"
+          ],
+          [
+            "Components",
+            "Touring Frames"
+          ],
+          [
+            "Components",
+            "Wheels"
+          ]
+        ]
+      },
+      "source": "Ans Btap thực hành số 3.sql"
+    },
+    {
+      "id": "db-test2-q06",
+      "number": 6,
+      "title": "Test 2 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Với mỗi sản phẩm, lấy danh mục cha, danh mục con và tên sản phẩm. Trả về ParentCategory, SubCategory, ProductName. Xếp tăng dần lần lượt theo ba cột này.",
+      "promptVn": "Với mỗi sản phẩm, lấy danh mục cha, danh mục con và tên sản phẩm. Trả về ParentCategory, SubCategory, ProductName. Xếp tăng dần lần lượt theo ba cột này.",
+      "promptEn": "For each product, return its parent category, subcategory and name as ParentCategory, SubCategory, ProductName. Order by these three columns in turn, all ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.ProductCategory",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductCategoryID",
+            "ParentProductCategoryID",
+            "Name"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "ParentCategory",
+            "SubCategory",
+            "ProductName"
+          ],
+          "rows": [
+            [
+              "Accessories",
+              "Bike Racks",
+              "Hitch Rack - 4-Bike"
+            ],
+            [
+              "Accessories",
+              "Bike Stands",
+              "All-Purpose Bike Stand"
+            ],
+            [
+              "Accessories",
+              "Bottles and Cages",
+              "Mountain Bottle Cage"
+            ],
+            [
+              "Accessories",
+              "Bottles and Cages",
+              "Road Bottle Cage"
+            ],
+            [
+              "Accessories",
+              "Bottles and Cages",
+              "Water Bottle - 30 oz."
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ParentCategory",
+          "SubCategory",
+          "ProductName"
+        ],
+        "rows": [
+          [
+            "Accessories",
+            "Bike Racks",
+            "Hitch Rack - 4-Bike"
+          ],
+          [
+            "Accessories",
+            "Bike Stands",
+            "All-Purpose Bike Stand"
+          ],
+          [
+            "Accessories",
+            "Bottles and Cages",
+            "Mountain Bottle Cage"
+          ],
+          [
+            "Accessories",
+            "Bottles and Cages",
+            "Road Bottle Cage"
+          ],
+          [
+            "Accessories",
+            "Bottles and Cages",
+            "Water Bottle - 30 oz."
+          ],
+          [
+            "Accessories",
+            "Cleaners",
+            "Bike Wash - Dissolver"
+          ],
+          [
+            "Accessories",
+            "Fenders",
+            "Fender Set - Mountain"
+          ],
+          [
+            "Accessories",
+            "Helmets",
+            "Sport-100 Helmet, Black"
+          ],
+          [
+            "Accessories",
+            "Helmets",
+            "Sport-100 Helmet, Blue"
+          ],
+          [
+            "Accessories",
+            "Helmets",
+            "Sport-100 Helmet, Red"
+          ],
+          [
+            "Accessories",
+            "Hydration Packs",
+            "Hydration Pack - 70 oz."
+          ],
+          [
+            "Accessories",
+            "Lights",
+            "Headlights - Dual-Beam"
+          ],
+          [
+            "Accessories",
+            "Lights",
+            "Headlights - Weatherproof"
+          ],
+          [
+            "Accessories",
+            "Lights",
+            "Taillights - Battery-Powered"
+          ],
+          [
+            "Accessories",
+            "Locks",
+            "Cable Lock"
+          ],
+          [
+            "Accessories",
+            "Panniers",
+            "Touring-Panniers, Large"
+          ],
+          [
+            "Accessories",
+            "Pumps",
+            "Minipump"
+          ],
+          [
+            "Accessories",
+            "Pumps",
+            "Mountain Pump"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "HL Mountain Tire"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "HL Road Tire"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "LL Mountain Tire"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "LL Road Tire"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "ML Mountain Tire"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "ML Road Tire"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "Mountain Tire Tube"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "Patch Kit/8 Patches"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "Road Tire Tube"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "Touring Tire"
+          ],
+          [
+            "Accessories",
+            "Tires and Tubes",
+            "Touring Tire Tube"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Black, 38"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Black, 42"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Black, 44"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Black, 48"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Silver, 38"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Silver, 42"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Silver, 44"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-100 Silver, 48"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-200 Black, 38"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-200 Black, 42"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-200 Black, 46"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-200 Silver, 38"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-200 Silver, 42"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-200 Silver, 46"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-300 Black, 38"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-300 Black, 40"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-300 Black, 44"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-300 Black, 48"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-400-W Silver, 38"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-400-W Silver, 40"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-400-W Silver, 42"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-400-W Silver, 46"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Black, 40"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Black, 42"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Black, 44"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Black, 48"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Black, 52"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Silver, 40"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Silver, 42"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Silver, 44"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Silver, 48"
+          ],
+          [
+            "Bikes",
+            "Mountain Bikes",
+            "Mountain-500 Silver, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-150 Red, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-150 Red, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-150 Red, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-150 Red, 56"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-150 Red, 62"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Black, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Black, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Black, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Black, 58"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Red, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Red, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Red, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-250 Red, 58"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-350-W Yellow, 40"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-350-W Yellow, 42"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-350-W Yellow, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-350-W Yellow, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-450 Red, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-450 Red, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-450 Red, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-450 Red, 58"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-450 Red, 60"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-550-W Yellow, 38"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-550-W Yellow, 40"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-550-W Yellow, 42"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-550-W Yellow, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-550-W Yellow, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Black, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Black, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Black, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Black, 58"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Black, 60"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Black, 62"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Red, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Red, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Red, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Red, 58"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Red, 60"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-650 Red, 62"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-750 Black, 44"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-750 Black, 48"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-750 Black, 52"
+          ],
+          [
+            "Bikes",
+            "Road Bikes",
+            "Road-750 Black, 58"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Blue, 46"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Blue, 50"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Blue, 54"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Blue, 60"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Yellow, 46"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Yellow, 50"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Yellow, 54"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-1000 Yellow, 60"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-2000 Blue, 46"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-2000 Blue, 50"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-2000 Blue, 54"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-2000 Blue, 60"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Blue, 44"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Blue, 50"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Blue, 54"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Blue, 58"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Blue, 62"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Yellow, 44"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Yellow, 50"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Yellow, 54"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Yellow, 58"
+          ],
+          [
+            "Bikes",
+            "Touring Bikes",
+            "Touring-3000 Yellow, 62"
+          ],
+          [
+            "Clothing",
+            "Bib-Shorts",
+            "Men's Bib-Shorts, L"
+          ],
+          [
+            "Clothing",
+            "Bib-Shorts",
+            "Men's Bib-Shorts, M"
+          ],
+          [
+            "Clothing",
+            "Bib-Shorts",
+            "Men's Bib-Shorts, S"
+          ],
+          [
+            "Clothing",
+            "Caps",
+            "AWC Logo Cap"
+          ],
+          [
+            "Clothing",
+            "Gloves",
+            "Full-Finger Gloves, L"
+          ],
+          [
+            "Clothing",
+            "Gloves",
+            "Full-Finger Gloves, M"
+          ],
+          [
+            "Clothing",
+            "Gloves",
+            "Full-Finger Gloves, S"
+          ],
+          [
+            "Clothing",
+            "Gloves",
+            "Half-Finger Gloves, L"
+          ],
+          [
+            "Clothing",
+            "Gloves",
+            "Half-Finger Gloves, M"
+          ],
+          [
+            "Clothing",
+            "Gloves",
+            "Half-Finger Gloves, S"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Long-Sleeve Logo Jersey, L"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Long-Sleeve Logo Jersey, M"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Long-Sleeve Logo Jersey, S"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Long-Sleeve Logo Jersey, XL"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Short-Sleeve Classic Jersey, L"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Short-Sleeve Classic Jersey, M"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Short-Sleeve Classic Jersey, S"
+          ],
+          [
+            "Clothing",
+            "Jerseys",
+            "Short-Sleeve Classic Jersey, XL"
+          ],
+          [
+            "Clothing",
+            "Shorts",
+            "Men's Sports Shorts, L"
+          ],
+          [
+            "Clothing",
+            "Shorts",
+            "Men's Sports Shorts, M"
+          ],
+          [
+            "Clothing",
+            "Shorts",
+            "Men's Sports Shorts, S"
+          ],
+          [
+            "Clothing",
+            "Shorts",
+            "Men's Sports Shorts, XL"
+          ],
+          [
+            "Clothing",
+            "Shorts",
+            "Women's Mountain Shorts, L"
+          ],
+          [
+            "Clothing",
+            "Shorts",
+            "Women's Mountain Shorts, M"
+          ],
+          [
+            "Clothing",
+            "Shorts",
+            "Women's Mountain Shorts, S"
+          ],
+          [
+            "Clothing",
+            "Socks",
+            "Mountain Bike Socks, L"
+          ],
+          [
+            "Clothing",
+            "Socks",
+            "Mountain Bike Socks, M"
+          ],
+          [
+            "Clothing",
+            "Socks",
+            "Racing Socks, L"
+          ],
+          [
+            "Clothing",
+            "Socks",
+            "Racing Socks, M"
+          ],
+          [
+            "Clothing",
+            "Tights",
+            "Women's Tights, L"
+          ],
+          [
+            "Clothing",
+            "Tights",
+            "Women's Tights, M"
+          ],
+          [
+            "Clothing",
+            "Tights",
+            "Women's Tights, S"
+          ],
+          [
+            "Clothing",
+            "Vests",
+            "Classic Vest, L"
+          ],
+          [
+            "Clothing",
+            "Vests",
+            "Classic Vest, M"
+          ],
+          [
+            "Clothing",
+            "Vests",
+            "Classic Vest, S"
+          ],
+          [
+            "Components",
+            "Bottom Brackets",
+            "HL Bottom Bracket"
+          ],
+          [
+            "Components",
+            "Bottom Brackets",
+            "LL Bottom Bracket"
+          ],
+          [
+            "Components",
+            "Bottom Brackets",
+            "ML Bottom Bracket"
+          ],
+          [
+            "Components",
+            "Brakes",
+            "Front Brakes"
+          ],
+          [
+            "Components",
+            "Brakes",
+            "Rear Brakes"
+          ],
+          [
+            "Components",
+            "Chains",
+            "Chain"
+          ],
+          [
+            "Components",
+            "Cranksets",
+            "HL Crankset"
+          ],
+          [
+            "Components",
+            "Cranksets",
+            "LL Crankset"
+          ],
+          [
+            "Components",
+            "Cranksets",
+            "ML Crankset"
+          ],
+          [
+            "Components",
+            "Derailleurs",
+            "Front Derailleur"
+          ],
+          [
+            "Components",
+            "Derailleurs",
+            "Rear Derailleur"
+          ],
+          [
+            "Components",
+            "Forks",
+            "HL Fork"
+          ],
+          [
+            "Components",
+            "Forks",
+            "LL Fork"
+          ],
+          [
+            "Components",
+            "Forks",
+            "ML Fork"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "HL Mountain Handlebars"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "HL Road Handlebars"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "HL Touring Handlebars"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "LL Mountain Handlebars"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "LL Road Handlebars"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "LL Touring Handlebars"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "ML Mountain Handlebars"
+          ],
+          [
+            "Components",
+            "Handlebars",
+            "ML Road Handlebars"
+          ],
+          [
+            "Components",
+            "Headsets",
+            "HL Headset"
+          ],
+          [
+            "Components",
+            "Headsets",
+            "LL Headset"
+          ],
+          [
+            "Components",
+            "Headsets",
+            "ML Headset"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Black, 38"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Black, 42"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Black, 44"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Black, 46"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Black, 48"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Silver, 38"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Silver, 42"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Silver, 44"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Silver, 46"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "HL Mountain Frame - Silver, 48"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Black, 40"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Black, 42"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Black, 44"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Black, 48"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Black, 52"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Silver, 40"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Silver, 42"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Silver, 44"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Silver, 48"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "LL Mountain Frame - Silver, 52"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame - Black, 38"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame - Black, 40"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame - Black, 44"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame - Black, 48"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame-W - Silver, 38"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame-W - Silver, 40"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame-W - Silver, 42"
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            "ML Mountain Frame-W - Silver, 46"
+          ],
+          [
+            "Components",
+            "Pedals",
+            "HL Mountain Pedal"
+          ],
+          [
+            "Components",
+            "Pedals",
+            "HL Road Pedal"
+          ],
+          [
+            "Components",
+            "Pedals",
+            "LL Mountain Pedal"
+          ],
+          [
+            "Components",
+            "Pedals",
+            "LL Road Pedal"
+          ],
+          [
+            "Components",
+            "Pedals",
+            "ML Mountain Pedal"
+          ],
+          [
+            "Components",
+            "Pedals",
+            "ML Road Pedal"
+          ],
+          [
+            "Components",
+            "Pedals",
+            "Touring Pedal"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Black, 44"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Black, 48"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Black, 52"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Black, 58"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Black, 62"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Red, 44"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Red, 48"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Red, 52"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Red, 56"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Red, 58"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "HL Road Frame - Red, 62"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Black, 44"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Black, 48"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Black, 52"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Black, 58"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Black, 60"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Black, 62"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Red, 44"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Red, 48"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Red, 52"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Red, 58"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Red, 60"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "LL Road Frame - Red, 62"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame - Red, 44"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame - Red, 48"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame - Red, 52"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame - Red, 58"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame - Red, 60"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame-W - Yellow, 38"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame-W - Yellow, 40"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame-W - Yellow, 42"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame-W - Yellow, 44"
+          ],
+          [
+            "Components",
+            "Road Frames",
+            "ML Road Frame-W - Yellow, 48"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "HL Mountain Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "HL Road Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "HL Touring Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "LL Mountain Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "LL Road Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "LL Touring Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "ML Mountain Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "ML Road Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Saddles",
+            "ML Touring Seat/Saddle"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Blue, 46"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Blue, 50"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Blue, 54"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Blue, 60"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Yellow, 46"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Yellow, 50"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Yellow, 54"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "HL Touring Frame - Yellow, 60"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Blue, 44"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Blue, 50"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Blue, 54"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Blue, 58"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Blue, 62"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Yellow, 44"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Yellow, 50"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Yellow, 54"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Yellow, 58"
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            "LL Touring Frame - Yellow, 62"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "HL Mountain Front Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "HL Mountain Rear Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "HL Road Front Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "HL Road Rear Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "LL Mountain Front Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "LL Mountain Rear Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "LL Road Front Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "LL Road Rear Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "ML Mountain Front Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "ML Mountain Rear Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "ML Road Front Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "ML Road Rear Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "Touring Front Wheel"
+          ],
+          [
+            "Components",
+            "Wheels",
+            "Touring Rear Wheel"
+          ]
+        ]
+      },
+      "source": "Ans Btap thực hành số 3.sql"
+    },
+    {
+      "id": "db-test2-q07",
+      "number": 7,
+      "title": "Test 2 · Question 7",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tổng SubTotal các đơn của khách do từng SalesPerson phụ trách. Chỉ lấy nhân viên có đơn hàng. Trả về SalesPerson, SalesRevenue. Xếp theo SalesRevenue giảm dần, rồi SalesPerson tăng dần.",
+      "promptVn": "Tính tổng SubTotal các đơn của khách do từng SalesPerson phụ trách. Chỉ lấy nhân viên có đơn hàng. Trả về SalesPerson, SalesRevenue. Xếp theo SalesRevenue giảm dần, rồi SalesPerson tăng dần.",
+      "promptEn": "Sum the SubTotal of orders placed by each SalesPerson's customers. Include only salespeople with orders. Return SalesPerson, SalesRevenue. Order by SalesRevenue DESC, then SalesPerson ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesPerson",
+            "CustomerID",
+            "SubTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "SalesPerson",
+            "SalesRevenue"
+          ],
+          "rows": [
+            [
+              "adventure-works\\jae0",
+              518096.4336
+            ],
+            [
+              "adventure-works\\linda3",
+              209219.8286
+            ],
+            [
+              "adventure-works\\shu0",
+              138116.8549
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesPerson",
+          "SalesRevenue"
+        ],
+        "rows": [
+          [
+            "adventure-works\\jae0",
+            518096.4336
+          ],
+          [
+            "adventure-works\\linda3",
+            209219.8286
+          ],
+          [
+            "adventure-works\\shu0",
+            138116.8549
+          ]
+        ]
+      },
+      "source": "Ans Btap thực hành số 3.sql"
+    },
+    {
+      "id": "db-test2-q08",
+      "number": 8,
+      "title": "Test 2 · Question 8",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tổng SubTotal các đơn của khách do từng SalesPerson phụ trách, giữ mọi SalesPerson trong SalesLT.Customer. Nhân viên chưa có đơn hiển thị SalesRevenue bằng 0. Trả về SalesPerson, SalesRevenue. Xếp theo SalesRevenue giảm dần, rồi SalesPerson tăng dần.",
+      "promptVn": "Tính tổng SubTotal các đơn của khách do từng SalesPerson phụ trách, giữ mọi SalesPerson trong SalesLT.Customer. Nhân viên chưa có đơn hiển thị SalesRevenue bằng 0. Trả về SalesPerson, SalesRevenue. Xếp theo SalesRevenue giảm dần, rồi SalesPerson tăng dần.",
+      "promptEn": "Sum the SubTotal of orders placed by each SalesPerson's customers, keeping every SalesPerson in SalesLT.Customer. Show SalesRevenue as 0 for those without orders. Return SalesPerson, SalesRevenue. Order by SalesRevenue DESC, then SalesPerson ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.Customer",
+            "SalesLT.SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesPerson",
+            "CustomerID",
+            "SubTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "SalesPerson",
+            "SalesRevenue"
+          ],
+          "rows": [
+            [
+              "adventure-works\\jae0",
+              518096.4336
+            ],
+            [
+              "adventure-works\\linda3",
+              209219.8286
+            ],
+            [
+              "adventure-works\\shu0",
+              138116.8549
+            ],
+            [
+              "adventure-works\\david8",
+              0
+            ],
+            [
+              "adventure-works\\garrett1",
+              0
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesPerson",
+          "SalesRevenue"
+        ],
+        "rows": [
+          [
+            "adventure-works\\jae0",
+            518096.4336
+          ],
+          [
+            "adventure-works\\linda3",
+            209219.8286
+          ],
+          [
+            "adventure-works\\shu0",
+            138116.8549
+          ],
+          [
+            "adventure-works\\david8",
+            0
+          ],
+          [
+            "adventure-works\\garrett1",
+            0
+          ],
+          [
+            "adventure-works\\jillian0",
+            0
+          ],
+          [
+            "adventure-works\\josé1",
+            0
+          ],
+          [
+            "adventure-works\\michael9",
+            0
+          ],
+          [
+            "adventure-works\\pamela0",
+            0
+          ]
+        ]
+      },
+      "source": "Ans Btap thực hành số 3.sql"
+    },
+    {
+      "id": "db-test2-q09",
+      "number": 9,
+      "title": "Test 2 · Question 9",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tổng LineTotal theo tên sản phẩm (Name). Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue giảm dần, rồi Name tăng dần.",
+      "promptVn": "Tính tổng LineTotal theo tên sản phẩm (Name). Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue giảm dần, rồi Name tăng dần.",
+      "promptEn": "Sum LineTotal by product Name. Return Name and TotalRevenue, the total rounded to 2 decimal places. Order by TotalRevenue DESC, then Name ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "LineTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "Name",
+            "TotalRevenue"
+          ],
+          "rows": [
+            [
+              "Touring-1000 Blue, 60",
+              37191.49
+            ],
+            [
+              "Mountain-200 Black, 42",
+              37178.84
+            ],
+            [
+              "Road-350-W Yellow, 48",
+              36486.24
+            ],
+            [
+              "Mountain-200 Black, 38",
+              35801.84
+            ],
+            [
+              "Touring-1000 Yellow, 60",
+              23413.47
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "TotalRevenue"
+        ],
+        "rows": [
+          [
+            "Touring-1000 Blue, 60",
+            37191.49
+          ],
+          [
+            "Mountain-200 Black, 42",
+            37178.84
+          ],
+          [
+            "Road-350-W Yellow, 48",
+            36486.24
+          ],
+          [
+            "Mountain-200 Black, 38",
+            35801.84
+          ],
+          [
+            "Touring-1000 Yellow, 60",
+            23413.47
+          ],
+          [
+            "Touring-1000 Blue, 50",
+            22887.07
+          ],
+          [
+            "Mountain-200 Silver, 42",
+            20879.91
+          ],
+          [
+            "Road-350-W Yellow, 40",
+            20411.88
+          ],
+          [
+            "Mountain-200 Black, 46",
+            19277.92
+          ],
+          [
+            "Road-350-W Yellow, 42",
+            18692.52
+          ],
+          [
+            "Mountain-200 Silver, 46",
+            18095.92
+          ],
+          [
+            "Road-250 Black, 44",
+            17592.12
+          ],
+          [
+            "Road-250 Black, 48",
+            17592.12
+          ],
+          [
+            "Touring-1000 Blue, 46",
+            17165.3
+          ],
+          [
+            "Touring-1000 Yellow, 46",
+            17165.3
+          ],
+          [
+            "Mountain-200 Silver, 38",
+            15311.93
+          ],
+          [
+            "Touring-2000 Blue, 54",
+            13120.38
+          ],
+          [
+            "HL Mountain Frame - Silver, 38",
+            13099.2
+          ],
+          [
+            "Road-550-W Yellow, 38",
+            12773.59
+          ],
+          [
+            "Road-250 Black, 52",
+            11728.08
+          ],
+          [
+            "Touring-3000 Blue, 50",
+            10244.43
+          ],
+          [
+            "HL Mountain Frame - Black, 42",
+            9717.12
+          ],
+          [
+            "Touring-3000 Yellow, 62",
+            8650.16
+          ],
+          [
+            "Touring-1000 Blue, 54",
+            8582.65
+          ],
+          [
+            "HL Mountain Frame - Silver, 46",
+            8187
+          ],
+          [
+            "Touring-3000 Yellow, 44",
+            8017.38
+          ],
+          [
+            "Touring-2000 Blue, 60",
+            7289.1
+          ],
+          [
+            "HL Touring Frame - Yellow, 60",
+            7228.15
+          ],
+          [
+            "Touring-1000 Yellow, 50",
+            7152.21
+          ],
+          [
+            "Road-750 Black, 48",
+            6803.87
+          ],
+          [
+            "Touring-3000 Blue, 54",
+            6681.15
+          ],
+          [
+            "Touring-2000 Blue, 46",
+            6560.19
+          ],
+          [
+            "Touring-2000 Blue, 50",
+            6560.19
+          ],
+          [
+            "Touring-1000 Yellow, 54",
+            5721.77
+          ],
+          [
+            "HL Mountain Frame - Black, 38",
+            5668.32
+          ],
+          [
+            "Road-550-W Yellow, 40",
+            5378.35
+          ],
+          [
+            "Road-550-W Yellow, 48",
+            5378.35
+          ],
+          [
+            "Road-750 Black, 52",
+            5183.9
+          ],
+          [
+            "HL Road Frame - Black, 44",
+            5153.4
+          ],
+          [
+            "Road-350-W Yellow, 44",
+            5102.97
+          ],
+          [
+            "HL Mountain Frame - Silver, 42",
+            4912.2
+          ],
+          [
+            "Road-750 Black, 58",
+            4859.91
+          ],
+          [
+            "Road-250 Black, 58",
+            4398.03
+          ],
+          [
+            "Road-250 Red, 58",
+            4398.03
+          ],
+          [
+            "ML Road Frame-W - Yellow, 44",
+            4282.78
+          ],
+          [
+            "ML Road Frame-W - Yellow, 48",
+            4282.78
+          ],
+          [
+            "HL Touring Frame - Blue, 54",
+            4216.42
+          ],
+          [
+            "Mountain-400-W Silver, 40",
+            4155.25
+          ],
+          [
+            "Mountain-400-W Silver, 46",
+            4155.25
+          ],
+          [
+            "Touring-3000 Yellow, 50",
+            4008.69
+          ],
+          [
+            "Mountain-500 Black, 48",
+            3887.93
+          ],
+          [
+            "Road-550-W Yellow, 42",
+            3361.47
+          ],
+          [
+            "Classic Vest, S",
+            3014.5
+          ],
+          [
+            "HL Touring Frame - Yellow, 54",
+            3011.73
+          ],
+          [
+            "HL Crankset",
+            2915.93
+          ],
+          [
+            "Touring-3000 Blue, 58",
+            2672.46
+          ],
+          [
+            "Touring-3000 Yellow, 54",
+            2672.46
+          ],
+          [
+            "ML Mountain Frame-W - Silver, 40",
+            2621.45
+          ],
+          [
+            "HL Road Frame - Red, 44",
+            2576.7
+          ],
+          [
+            "HL Road Frame - Red, 62",
+            2576.7
+          ],
+          [
+            "ML Mountain Frame-W - Silver, 42",
+            2402.99
+          ],
+          [
+            "Mountain-400-W Silver, 42",
+            2308.47
+          ],
+          [
+            "Hitch Rack - 4-Bike",
+            2304
+          ],
+          [
+            "Touring-3000 Blue, 44",
+            2227.05
+          ],
+          [
+            "LL Road Frame - Black, 52",
+            2225.65
+          ],
+          [
+            "Road-550-W Yellow, 44",
+            2016.88
+          ],
+          [
+            "Women's Mountain Shorts, S",
+            1956
+          ],
+          [
+            "Mountain-400-W Silver, 38",
+            1846.78
+          ],
+          [
+            "LL Road Frame - Black, 58",
+            1820.99
+          ],
+          [
+            "HL Touring Frame - Blue, 60",
+            1807.04
+          ],
+          [
+            "LL Mountain Frame - Black, 44",
+            1798.49
+          ],
+          [
+            "Short-Sleeve Classic Jersey, XL",
+            1783.69
+          ],
+          [
+            "Hydration Pack - 70 oz.",
+            1649.7
+          ],
+          [
+            "Mountain-500 Black, 44",
+            1619.97
+          ],
+          [
+            "Short-Sleeve Classic Jersey, L",
+            1566.38
+          ],
+          [
+            "Long-Sleeve Logo Jersey, L",
+            1463.83
+          ],
+          [
+            "ML Road Frame-W - Yellow, 38",
+            1427.59
+          ],
+          [
+            "LL Mountain Frame - Silver, 40",
+            1425.87
+          ],
+          [
+            "LL Mountain Frame - Silver, 44",
+            1425.87
+          ],
+          [
+            "LL Mountain Frame - Black, 42",
+            1348.87
+          ],
+          [
+            "Touring-3000 Blue, 62",
+            1336.23
+          ],
+          [
+            "Touring-3000 Yellow, 58",
+            1336.23
+          ],
+          [
+            "Classic Vest, M",
+            1295.4
+          ],
+          [
+            "LL Mountain Frame - Silver, 42",
+            1267.44
+          ],
+          [
+            "Mountain-500 Silver, 52",
+            1152.58
+          ],
+          [
+            "Women's Mountain Shorts, L",
+            1133.84
+          ],
+          [
+            "HL Bottom Bracket",
+            1093.41
+          ],
+          [
+            "LL Crankset",
+            1052.94
+          ],
+          [
+            "Sport-100 Helmet, Black",
+            1032
+          ],
+          [
+            "Short-Sleeve Classic Jersey, S",
+            1004.21
+          ],
+          [
+            "Mountain-500 Black, 40",
+            971.98
+          ],
+          [
+            "Mountain-500 Black, 42",
+            971.98
+          ],
+          [
+            "Mountain-500 Black, 52",
+            971.98
+          ],
+          [
+            "Road-750 Black, 44",
+            971.98
+          ],
+          [
+            "Mountain-500 Silver, 42",
+            813.59
+          ],
+          [
+            "Long-Sleeve Logo Jersey, M",
+            779.84
+          ],
+          [
+            "Front Brakes",
+            766.8
+          ],
+          [
+            "Sport-100 Helmet, Blue",
+            757.1
+          ],
+          [
+            "Mountain-500 Silver, 40",
+            745.79
+          ],
+          [
+            "Sport-100 Helmet, Red",
+            734.79
+          ],
+          [
+            "Front Derailleur",
+            713.62
+          ],
+          [
+            "ML Road Pedal",
+            707.83
+          ],
+          [
+            "HL Road Pedal",
+            680.32
+          ],
+          [
+            "HL Touring Frame - Blue, 50",
+            602.35
+          ],
+          [
+            "LL Touring Frame - Blue, 54",
+            600.16
+          ],
+          [
+            "LL Touring Frame - Yellow, 44",
+            600.16
+          ],
+          [
+            "LL Mountain Frame - Black, 48",
+            599.5
+          ],
+          [
+            "HL Mountain Pedal",
+            583.13
+          ],
+          [
+            "Rear Derailleur",
+            583.01
+          ],
+          [
+            "LL Road Pedal",
+            510.17
+          ],
+          [
+            "LL Mountain Frame - Silver, 52",
+            475.29
+          ],
+          [
+            "ML Mountain Handlebars",
+            445.82
+          ],
+          [
+            "Long-Sleeve Logo Jersey, XL",
+            419.92
+          ],
+          [
+            "Mountain-500 Silver, 48",
+            406.79
+          ],
+          [
+            "LL Touring Frame - Blue, 50",
+            400.1
+          ],
+          [
+            "LL Touring Frame - Yellow, 50",
+            400.1
+          ],
+          [
+            "Half-Finger Gloves, M",
+            382.04
+          ],
+          [
+            "ML Mountain Seat/Saddle",
+            375.74
+          ],
+          [
+            "LL Mountain Pedal",
+            291.53
+          ],
+          [
+            "HL Road Handlebars",
+            288.65
+          ],
+          [
+            "Half-Finger Gloves, L",
+            279.19
+          ],
+          [
+            "AWC Logo Cap",
+            277.36
+          ],
+          [
+            "Mountain-500 Silver, 44",
+            271.2
+          ],
+          [
+            "Racing Socks, L",
+            264.3
+          ],
+          [
+            "HL Touring Seat/Saddle",
+            252.67
+          ],
+          [
+            "Bike Wash - Dissolver",
+            251.88
+          ],
+          [
+            "LL Bottom Bracket",
+            226.76
+          ],
+          [
+            "ML Mountain Pedal",
+            223.52
+          ],
+          [
+            "HL Mountain Seat/Saddle",
+            221.09
+          ],
+          [
+            "HL Mountain Handlebars",
+            216.49
+          ],
+          [
+            "Women's Mountain Shorts, M",
+            209.97
+          ],
+          [
+            "LL Touring Frame - Yellow, 62",
+            200.05
+          ],
+          [
+            "LL Mountain Handlebars",
+            187.07
+          ],
+          [
+            "Half-Finger Gloves, S",
+            176.33
+          ],
+          [
+            "Water Bottle - 30 oz.",
+            158.21
+          ],
+          [
+            "LL Mountain Seat/Saddle",
+            97.63
+          ],
+          [
+            "Chain",
+            97.15
+          ],
+          [
+            "Racing Socks, M",
+            80.91
+          ],
+          [
+            "Rear Brakes",
+            63.9
+          ],
+          [
+            "HL Road Seat/Saddle",
+            63.17
+          ],
+          [
+            "HL Touring Handlebars",
+            54.94
+          ],
+          [
+            "Patch Kit/8 Patches",
+            27.48
+          ]
+        ]
+      },
+      "source": "Ans Btap thực hành số 3.sql"
+    },
+    {
+      "id": "db-test2-q10",
+      "number": 10,
+      "title": "Test 2 · Question 10",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tổng LineTotal theo tên sản phẩm (Name), chỉ xét sản phẩm có ListPrice lớn hơn 1000. Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue giảm dần, rồi Name tăng dần.",
+      "promptVn": "Tính tổng LineTotal theo tên sản phẩm (Name), chỉ xét sản phẩm có ListPrice lớn hơn 1000. Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue giảm dần, rồi Name tăng dần.",
+      "promptEn": "Sum LineTotal by product Name, only for products with ListPrice above 1000. Return Name and TotalRevenue, the total rounded to 2 decimal places. Order by TotalRevenue DESC, then Name ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ListPrice",
+            "LineTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "Name",
+            "TotalRevenue"
+          ],
+          "rows": [
+            [
+              "Touring-1000 Blue, 60",
+              37191.49
+            ],
+            [
+              "Mountain-200 Black, 42",
+              37178.84
+            ],
+            [
+              "Road-350-W Yellow, 48",
+              36486.24
+            ],
+            [
+              "Mountain-200 Black, 38",
+              35801.84
+            ],
+            [
+              "Touring-1000 Yellow, 60",
+              23413.47
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "TotalRevenue"
+        ],
+        "rows": [
+          [
+            "Touring-1000 Blue, 60",
+            37191.49
+          ],
+          [
+            "Mountain-200 Black, 42",
+            37178.84
+          ],
+          [
+            "Road-350-W Yellow, 48",
+            36486.24
+          ],
+          [
+            "Mountain-200 Black, 38",
+            35801.84
+          ],
+          [
+            "Touring-1000 Yellow, 60",
+            23413.47
+          ],
+          [
+            "Touring-1000 Blue, 50",
+            22887.07
+          ],
+          [
+            "Mountain-200 Silver, 42",
+            20879.91
+          ],
+          [
+            "Road-350-W Yellow, 40",
+            20411.88
+          ],
+          [
+            "Mountain-200 Black, 46",
+            19277.92
+          ],
+          [
+            "Road-350-W Yellow, 42",
+            18692.52
+          ],
+          [
+            "Mountain-200 Silver, 46",
+            18095.92
+          ],
+          [
+            "Road-250 Black, 44",
+            17592.12
+          ],
+          [
+            "Road-250 Black, 48",
+            17592.12
+          ],
+          [
+            "Touring-1000 Blue, 46",
+            17165.3
+          ],
+          [
+            "Touring-1000 Yellow, 46",
+            17165.3
+          ],
+          [
+            "Mountain-200 Silver, 38",
+            15311.93
+          ],
+          [
+            "Touring-2000 Blue, 54",
+            13120.38
+          ],
+          [
+            "HL Mountain Frame - Silver, 38",
+            13099.2
+          ],
+          [
+            "Road-550-W Yellow, 38",
+            12773.59
+          ],
+          [
+            "Road-250 Black, 52",
+            11728.08
+          ],
+          [
+            "HL Mountain Frame - Black, 42",
+            9717.12
+          ],
+          [
+            "Touring-1000 Blue, 54",
+            8582.65
+          ],
+          [
+            "HL Mountain Frame - Silver, 46",
+            8187
+          ],
+          [
+            "Touring-2000 Blue, 60",
+            7289.1
+          ],
+          [
+            "HL Touring Frame - Yellow, 60",
+            7228.15
+          ],
+          [
+            "Touring-1000 Yellow, 50",
+            7152.21
+          ],
+          [
+            "Touring-2000 Blue, 46",
+            6560.19
+          ],
+          [
+            "Touring-2000 Blue, 50",
+            6560.19
+          ],
+          [
+            "Touring-1000 Yellow, 54",
+            5721.77
+          ],
+          [
+            "HL Mountain Frame - Black, 38",
+            5668.32
+          ],
+          [
+            "Road-550-W Yellow, 40",
+            5378.35
+          ],
+          [
+            "Road-550-W Yellow, 48",
+            5378.35
+          ],
+          [
+            "HL Road Frame - Black, 44",
+            5153.4
+          ],
+          [
+            "Road-350-W Yellow, 44",
+            5102.97
+          ],
+          [
+            "HL Mountain Frame - Silver, 42",
+            4912.2
+          ],
+          [
+            "Road-250 Black, 58",
+            4398.03
+          ],
+          [
+            "Road-250 Red, 58",
+            4398.03
+          ],
+          [
+            "HL Touring Frame - Blue, 54",
+            4216.42
+          ],
+          [
+            "Road-550-W Yellow, 42",
+            3361.47
+          ],
+          [
+            "HL Touring Frame - Yellow, 54",
+            3011.73
+          ],
+          [
+            "HL Road Frame - Red, 44",
+            2576.7
+          ],
+          [
+            "HL Road Frame - Red, 62",
+            2576.7
+          ],
+          [
+            "Road-550-W Yellow, 44",
+            2016.88
+          ],
+          [
+            "HL Touring Frame - Blue, 60",
+            1807.04
+          ],
+          [
+            "HL Touring Frame - Blue, 50",
+            602.35
+          ]
+        ]
+      },
+      "source": "Ans Btap thực hành số 3.sql"
+    },
+    {
+      "id": "db-test2-q11",
+      "number": 11,
+      "title": "Test 2 · Question 11",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Tính tổng LineTotal theo tên sản phẩm (Name), chỉ xét sản phẩm có ListPrice lớn hơn 1000. Chỉ giữ sản phẩm có tổng này lớn hơn 20000. Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue giảm dần, rồi Name tăng dần.",
+      "promptVn": "Tính tổng LineTotal theo tên sản phẩm (Name), chỉ xét sản phẩm có ListPrice lớn hơn 1000. Chỉ giữ sản phẩm có tổng này lớn hơn 20000. Trả về Name và TotalRevenue là tổng làm tròn đến 2 chữ số thập phân. Xếp theo TotalRevenue giảm dần, rồi Name tăng dần.",
+      "promptEn": "Sum LineTotal by product Name, only for products with ListPrice above 1000. Keep only products whose total is above 20000. Return Name and TotalRevenue, the total rounded to 2 decimal places. Order by TotalRevenue DESC, then Name ASC.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "SalesLT.SalesOrderDetail",
+            "SalesLT.Product"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Name",
+            "ListPrice",
+            "LineTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 2",
+          "columns": [
+            "Name",
+            "TotalRevenue"
+          ],
+          "rows": [
+            [
+              "Touring-1000 Blue, 60",
+              37191.49
+            ],
+            [
+              "Mountain-200 Black, 42",
+              37178.84
+            ],
+            [
+              "Road-350-W Yellow, 48",
+              36486.24
+            ],
+            [
+              "Mountain-200 Black, 38",
+              35801.84
+            ],
+            [
+              "Touring-1000 Yellow, 60",
+              23413.47
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Name",
+          "TotalRevenue"
+        ],
+        "rows": [
+          [
+            "Touring-1000 Blue, 60",
+            37191.49
+          ],
+          [
+            "Mountain-200 Black, 42",
+            37178.84
+          ],
+          [
+            "Road-350-W Yellow, 48",
+            36486.24
+          ],
+          [
+            "Mountain-200 Black, 38",
+            35801.84
+          ],
+          [
+            "Touring-1000 Yellow, 60",
+            23413.47
+          ],
+          [
+            "Touring-1000 Blue, 50",
+            22887.07
+          ],
+          [
+            "Mountain-200 Silver, 42",
+            20879.91
+          ],
+          [
+            "Road-350-W Yellow, 40",
+            20411.88
+          ]
+        ]
+      },
+      "source": "Ans Btap thực hành số 3.sql"
+    }
+  ]
+}
