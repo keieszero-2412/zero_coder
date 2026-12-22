@@ -377,7 +377,7 @@ test('progress emulator quota by action, no network outside demo project', async
     }
     await measure('list',()=>client.refresh(),0);
     await measure('open',()=>client.refresh('d_q'),0);
-    await measure('first solve + activity',()=>client.put('s_q',true),course==='database'?1:2);
+    await measure('first solve + activity',()=>client.put('s_q',true),1);
     await measure('repeat solve',()=>client.put('s_q',true),0);
     await measure('flag',()=>client.put('f_q',true),1);
     await measure('unflag',()=>client.put('f_q',false),1);
@@ -398,4 +398,27 @@ test('progress emulator quota by action, no network outside demo project', async
     }
   }
   console.table(stats);
+});
+
+test('legacy solved fields move to programming_progress under the deployed rules', async()=>{
+  const { progressBackend } = await import('../../src/utils/progress/firestore.js');
+  const { createProgress } = await import('../../src/utils/progress/engine.js');
+  const { default: assert } = await import('node:assert/strict');
+  const uid = 'legacy_member';
+  const db = actor(uid, {accessCode:'Gray'});
+  const old = doc(db,'user_progress',uid);
+  await assertSucceeds(setDoc(old,{p1:true,'dot.id':true}));
+  const client = createProgress({
+    backend: progressBackend(db,uid,'programming',require('firebase/firestore')), active:()=>true, scope:uid,
+    cache:{readRows:async()=>[],saveRow:async()=>{}},
+  });
+  await client.refresh();
+  await client.flush();
+  for (let i = 0; client.status() === 'saving' && i < 500; i++) await new Promise(r=>setTimeout(r,20));
+  assert.equal(client.status(),'synced');
+  const cells = (await getDoc(doc(db,'programming_progress',uid))).data().cells;
+  assert.equal(cells.s_p1.value,true);
+  assert.equal(cells['s_dot.id'].value,true);
+  await client.refresh();
+  assert.deepEqual((await getDoc(old)).data(),{});
 });

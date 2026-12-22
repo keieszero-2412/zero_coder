@@ -17,6 +17,18 @@ function fixture() {
     getDocFromServer:read,
     serverTimestamp:()=>1,
     FieldPath:class { constructor(...parts){this.parts=parts;} },
+    deleteField:()=>undefined,
+    async updateDoc(path,...pairs){
+      if(faults.cleanup) throw Error('denied');
+      const next=structuredClone(docs.get(path));
+      for(let i=0;i<pairs.length;i+=2){
+        assert.equal(pairs[i].parts.length,1);
+        assert.equal(pairs[i+1],undefined);
+        delete next[pairs[i].parts[0]];
+      }
+      docs.set(path,next);
+      writes.push(path);
+    },
     runTransaction:(_,fn)=>fn({
       get: read,
       set(path,data,opts){
@@ -115,17 +127,59 @@ test('concurrent drafts keep both copies, conflict survives reload',async()=>{
   assert.equal(reload.value('d_q'),'one');
   assert.ok([...reload.rows.values()].some(r=>r.originalKey==='d_q' && r.value==='two'));
 });
-test('Programming preserves legacy solved fields and draft path',async()=>{
+test('Programming moves legacy solved fields only after the server holds the copy',async()=>{
   const {machine,docs}=fixture();
-  docs.set('demo/user_progress/alice',{first:true});
+  const old='demo/user_progress/alice';
+  docs.set(old,{first:true,'dot.id':true,off:false});
   const a=machine('a','alice','programming');
   await a.refresh(); await tick();
-  a.put('s_second',true); a.put('d_first','print(1)'); await tick();
-  assert.deepEqual(docs.get('demo/user_progress/alice'),{first:true,second:true});
-  assert.equal(docs.get('demo/code_drafts/alice_first').code,'print(1)');
-  assert.equal(docs.get('demo/programming_progress/alice').cells.s_first.value,true);
+  const cells=docs.get('demo/programming_progress/alice').cells;
+  assert.equal(cells.s_first.value,true);
+  assert.equal(cells['s_dot.id'].value,true);
+  assert.deepEqual(docs.get(old),{first:true,'dot.id':true,off:false});
+  await a.refresh();
+  assert.deepEqual(docs.get(old),{off:false});
+  const clean=machine('b','alice','programming');
+  await clean.refresh();
+  assert.equal(clean.value('s_first'),true);
+  assert.equal(clean.value('s_dot.id'),true);
 });
-
+test('Programming stops writing the old collection and keeps the draft path',async()=>{
+  const {machine,docs}=fixture();
+  const a=machine('a','alice','programming');
+  await a.refresh();
+  a.put('s_second',true); a.put('d_first','print(1)'); await tick();
+  assert.equal(docs.get('demo/programming_progress/alice').cells.s_second.value,true);
+  assert.equal(docs.has('demo/user_progress/alice'),false);
+  assert.equal(docs.get('demo/code_drafts/alice_first').code,'print(1)');
+});
+test('A solve from a tab on the old version is moved on the next read',async()=>{
+  const {machine,docs}=fixture();
+  const old='demo/user_progress/alice';
+  const a=machine('a','alice','programming');
+  docs.set(old,{first:true});
+  await a.refresh(); await tick(); await a.refresh();
+  docs.set(old,{first:true,late:true});
+  await a.refresh(); await tick();
+  assert.deepEqual(docs.get(old),{late:true});
+  await a.refresh();
+  assert.deepEqual(docs.get(old),{});
+  assert.equal(docs.get('demo/programming_progress/alice').cells.s_late.value,true);
+});
+test('A failed cleanup keeps the old data, does not block reading, and is retried',async()=>{
+  const {machine,docs,faults}=fixture();
+  const old='demo/user_progress/alice';
+  docs.set(old,{first:true});
+  const a=machine('a','alice','programming');
+  await a.refresh(); await tick();
+  faults.cleanup=true;
+  await a.refresh();
+  assert.equal(a.status(),'synced');
+  assert.deepEqual(docs.get(old),{first:true});
+  faults.cleanup=false;
+  await a.refresh();
+  assert.deepEqual(docs.get(old),{});
+});
 test('failed write remains visible after a successful read, retry drains pending edit',async()=>{
   const {machine}=fixture();
   const a=machine('a');
@@ -189,7 +243,7 @@ test('mock SDK operation counts per action, excluding retries and rules',async()
     }
     await check('list',()=>a.refresh(),[course==='database'?1:2,0]);
     await check('open draft',()=>a.refresh('d_1'),[1,0]);
-    await check('solve + activity',()=>a.put('s_1',true),[1,course==='database'?1:2]);
+    await check('solve + activity',()=>a.put('s_1',true),[1,1]);
     await check('repeat solve',()=>a.put('s_1',true),[0,0]);
     await check('flag',()=>a.put('f_1',true),[1,1]);
     await check('unflag',()=>a.put('f_1',false),[1,1]);
