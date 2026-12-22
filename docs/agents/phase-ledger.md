@@ -2008,3 +2008,9 @@ Mid-term dùng bộ chấm riêng. db-quiz3-q11, db-quiz3-q12, db-quiz3-q21 ch�
 - PASS: Red 13 lỗi rồi Green 32/32 test progress, 212/212 node test (0 skip), rules emulator 16/16, lint 0 lỗi 114 cảnh báo (bằng trước sửa), build local-benchmark, SQL Playground E2E gồm ca mới kho cũ chậm 1000 ms. Chạy nâng cấp thật 94d477a sang bản này cùng origin và profile trên Chromium + emulator PASS 7/7.
 - Không sửa: đáp án Mid-term dạng mảng/object ở 94d477a chưa từng được lưu nên không khôi phục được, không phải lỗi mới. Check sai của dữ liệu cũ vẫn theo máy ghi trước.
 - Giới hạn: nếu rollback về frontend cũ rồi nâng cấp lại, dữ liệu làm trong lúc rollback không tự nhập vì đã có dấu, nhưng vẫn còn trong kho cũ. Trình duyệt từng mở 3936b5b (chỉ Staging) có thể sinh một lần bản xung đột cho draft đã sửa. Safari, máy thật, Staging, Production NOT VERIFIED.
+
+### Đồng bộ tiến độ | Chuyển rồi dọn user_progress | local
+- Owner yêu cầu 23/12/2026 01:13 VN: tự chép sang chỗ mới rồi xoá dữ liệu ở field cũ. Baseline 9cfab36. GitNexus NOT RUN (môi trường không có CLI), rà caller thủ công: progressBackend ← client.js và test, user_progress chỉ còn dùng trong firestore.js và rules.
+- Khi đọc tổng hợp Programming, field cũ chỉ bị xoá nếu bản trong programming_progress vừa đọc từ server đã là true. Field chưa chép được nhập như trước và dọn ở lần đọc sau. Lỗi khi dọn không chặn việc đọc. App thôi ghi vào user_progress. firestore.rules không đổi, document rỗng được giữ vì rules cấm xoá document.
+- PASS local: Red 4 lỗi rồi Green, rules emulator 17/17 (gồm ca chuyển mới), lint 0 lỗi 114 cảnh báo, build local-benchmark. Node test 192 đạt, 23 lỗi trùng danh sách với baseline (thiếu .local/sql-dbs), 3 bỏ qua.
+- Giới hạn: sau khi dọn, rollback về 94d477a sẽ thiếu câu đã giải. Mốc rollback an toàn là 9cfab36 hoặc b6aede5. Người chưa mở lại Programming vẫn còn dữ liệu ở user_progress. Staging, Production NOT VERIFIED.

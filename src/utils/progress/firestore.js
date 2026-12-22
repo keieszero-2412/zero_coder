@@ -1,4 +1,4 @@
-import { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp, FieldPath } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp, FieldPath, updateDoc, deleteField } from 'firebase/firestore';
 import { decide } from './resolve.js';
 
 function unpack(data) {
@@ -7,10 +7,10 @@ function unpack(data) {
   return data;
 }
 
-const firestore = { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp, FieldPath };
+const firestore = { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp, FieldPath, updateDoc, deleteField };
 
 export function progressBackend(db, uid, course, sdk = firestore) {
-  const { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp, FieldPath } = sdk;
+  const { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp, FieldPath, updateDoc, deleteField } = sdk;
   const summary = doc(db, course + '_progress', uid);
   const programming = course === 'programming';
   let lastActivity = 0;
@@ -25,6 +25,13 @@ export function progressBackend(db, uid, course, sdk = firestore) {
       const cells = snapshot?.cells || {};
       if (programming) {
         const legacy = (await getDocFromServer(solved)).data() || {};
+        // Both documents were just read from the server, so a field is dropped from the
+        // old one only when its copy is stored. The rest is imported below and dropped
+        // on a later read. A failed cleanup is harmless and runs again next time.
+        const moved = Object.keys(legacy).filter(key => legacy[key] === true && cells['s_' + key]?.value === true);
+        if (moved.length) {
+          await updateDoc(solved, ...moved.flatMap(key => [new FieldPath(key), deleteField()])).catch(() => {});
+        }
         for (const [key, value] of Object.entries(legacy)) {
           if (value === true) cells['s_' + key] ??= { value, at: 0, id: 'legacy' };
         }
@@ -67,7 +74,6 @@ export function progressBackend(db, uid, course, sdk = firestore) {
             fields.push('lastActiveAt');
           }
           tx.set(ref, patch, { mergeFields: fields });
-          if (programming && at && key.startsWith('s_')) tx.set(solved, { [qid]: true }, { merge: true });
         }
         return { write: true, remote: cell, activity: touch ? at : previous };
       });
