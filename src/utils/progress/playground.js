@@ -1,12 +1,15 @@
 import { MAX_SAVED_QUERIES, sanitizeWorkspaceRecord } from '../sql/sqlWorkspaceDb.js';
 
-export function importWorkspace(client, record) {
-  for (const [id, sql] of Object.entries(record.editorTextByDb)) {
-    client.put('p_editor-' + id, sql, { legacy: true });
-  }
-  for (const query of record.savedQueries) {
-    client.put('p_query-' + query.id, JSON.stringify(query), { legacy: true });
-  }
+// Untouched sample SQL is not user work: skip it instead of reporting a conflict.
+export function importWorkspace(client, load, samples) {
+  return client.importOnce('playground', async () => {
+    const record = await load();
+    return [
+      ...Object.entries(record.editorTextByDb).filter(([id, sql]) => sql !== samples[id])
+        .map(([id, sql]) => ({ key: 'p_editor-' + id, value: sql })),
+      ...record.savedQueries.map(query => ({ key: 'p_query-' + query.id, value: JSON.stringify(query) })),
+    ].map(edit => ({ ...edit, midterm: false }));
+  });
 }
 
 export function playgroundView(client) {

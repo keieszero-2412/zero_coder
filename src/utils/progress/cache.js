@@ -37,3 +37,19 @@ export async function saveRow(scope, row, ack) {
     tx.onabort = () => reject(tx.error);
   });
 }
+
+// One transaction, so an interrupted import leaves nothing behind. A field that is
+// already on disk (for example from another tab) is newer than the import.
+export async function saveRows(scope, rows) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('fields', 'readwrite');
+    const store = tx.objectStore('fields');
+    for (const row of rows) {
+      const req = store.getKey([scope, row.key]);
+      req.onsuccess = () => { if (req.result === undefined) store.put(row, [scope, row.key]); };
+    }
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error);
+  });
+}

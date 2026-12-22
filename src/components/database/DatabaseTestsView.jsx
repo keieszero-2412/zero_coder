@@ -108,9 +108,8 @@ export function DatabaseTestsView({ term = 'final', onActiveTestChange } = {}) {
         setPersistedState(databaseView(client));
       });
     });
-    Promise.all([store.load(uid), client.ready]).then(([record]) => {
-      if (alive) importTests(client, record, new Set(testsIndex.mid.flatMap(c => c.questions.map(q => q.id))));
-    });
+    importTests(client, () => store.load(uid, { strict: true }),
+      new Set(testsIndex.mid.flatMap(c => c.questions.map(q => q.id))));
     return () => { alive = false; stop(); };
   }, [client, uid, store]);
 

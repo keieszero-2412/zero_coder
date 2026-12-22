@@ -90,9 +90,7 @@ export function useSqlWorkspace({
         if (live) setOverlay({ client, ...playgroundView(client) });
       });
     });
-    Promise.all([client.ready, workspaceStorage.loadWorkspace(currentUid)]).then(([, record]) => {
-      if (live) importWorkspace(client, record);
-    });
+    importWorkspace(client, () => workspaceStorage.loadWorkspace(currentUid, { strict: true }), INITIAL_SQL_BY_DB);
     return () => { live = false; stop(); };
   }, [client, currentUid, workspaceStorage]);
 

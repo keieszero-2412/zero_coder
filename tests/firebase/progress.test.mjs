@@ -34,13 +34,14 @@ test('Database handles non-string submissions, reset and absolute failures',asyn
 test('Playground imports only editors and saved queries and preserves deletion',async()=>{
   const { importWorkspace, playgroundView } = await import('../../src/utils/progress/playground.js');
   const rows=new Map();
-  const client={rows,put:(k,v)=>{if(!rows.has(k))rows.set(k,v)},value:k=>rows.get(k)};
+  const client={rows,value:k=>rows.get(k),
+    importOnce:async(_,load)=>{for(const edit of await load()) if(!rows.has(edit.key))rows.set(edit.key,edit.value)}};
   const old={editorTextByDb:{db:'select 1'},savedQueries:[{id:'x',dbId:'db',sql:'select 2',savedAt:1}],queryHistory:[{sql:'secret'}]};
-  importWorkspace(client,old);
+  await importWorkspace(client,async()=>old,{});
   assert.equal(rows.size,2);
   assert.equal(playgroundView(client).savedQueries[0].sql,'select 2');
   rows.set('p_query-x',null);
-  importWorkspace(client,old);
+  await importWorkspace(client,async()=>old,{});
   assert.deepEqual(playgroundView(client),{editorTextByDb:{db:'select 1'},savedQueries:[]});
 });
 

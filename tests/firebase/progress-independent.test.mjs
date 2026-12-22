@@ -4,9 +4,13 @@ import assert from 'node:assert/strict';
 import { setImmediate as tick } from 'node:timers/promises';
 import { createProgress } from '../../src/utils/progress/engine.js';
 import { progressBackend } from '../../src/utils/progress/firestore.js';
+import { databaseView, importTests } from '../../src/utils/progress/database.js';
+import { importWorkspace, playgroundView } from '../../src/utils/progress/playground.js';
+import { createSqlMockTestStorage } from '../../src/utils/sql/sqlMockTestStore.js';
+import { createSqlWorkspaceStorage } from '../../src/utils/sql/sqlWorkspaceDb.js';
 
 function fixture() {
-  const docs = new Map(), disk = new Map(), writes = [], reads = [];
+  const docs = new Map(), disk = new Map(), writes = [], reads = [], faults = {};
   const read = key => { reads.push(key); return {data:()=>structuredClone(docs.get(key))}; };
   const sdk = {
     doc: (...parts)=>parts.join('/'),
@@ -38,10 +42,16 @@ function fixture() {
     const cache = {
       async readRows(s){ return [...(disk.get(s)?.values() || [])].map(x=>structuredClone(x)); },
       async saveRow(s,row){ if(!disk.has(s))disk.set(s,new Map()); disk.get(s).set(row.key,structuredClone(row)); },
+      // Same contract as cache.js: all rows or none, fields already on disk win.
+      async saveRows(s,rows){
+        if(faults.save) throw Error('disk');
+        if(!disk.has(s))disk.set(s,new Map());
+        for(const row of rows) if(!disk.get(s).has(row.key)) disk.get(s).set(row.key,structuredClone(row));
+      },
     };
     return {backend,online,...createProgress({backend,cache,scope:scope+uid+course,active:()=>online.active})};
   }
-  return {machine,docs,writes,reads};
+  return {machine,docs,writes,reads,disk,faults};
 }
 const event=(key,value,at,base='')=>({key,value,at,id:'op'+at,base,midterm:true});
 
@@ -194,3 +204,180 @@ test('mock SDK operation counts per action, excluding retries and rules',async()
     }
   }
 });
+
+// Upgrade from 94d477a. "old" is the record kept by the previous IndexedDB store.
+const old=(drafts={},solved=[],flags=[],failed={})=>({draftsByQuestion:drafts,failedChecksByQuestion:failed,
+  solvedByQuestion:Object.fromEntries(solved.map(id=>[id,true])),flaggedByQuestion:Object.fromEntries(flags.map(id=>[id,true]))});
+const upgrade=(client,record,mid=[])=>importTests(client,async()=>record,new Set(mid));
+const copies=client=>[...client.rows.values()].filter(r=>r.key.startsWith('conflict_')).map(r=>[r.originalKey,r.value]);
+const settle=async()=>{ for(let i=0;i<5;i++) await tick(); };
+
+test('T1 old store fills an empty Firestore with every field',async()=>{
+  const {machine,docs}=fixture();
+  const a=machine('a');
+  await upgrade(a,old({q:'select 1'},['s1'],['f1'],{n1:4})); await settle();
+  const cells=docs.get('demo/database_progress/alice').cells;
+  assert.deepEqual(Object.fromEntries(Object.entries(cells).map(([k,v])=>[k,v.value])),{s_s1:true,f_f1:true,n_n1:4});
+  assert.equal(docs.get('demo/database_progress/alice/drafts/q').value,'"select 1"');
+  assert.equal(a.status(),'synced');
+  assert.equal(JSON.stringify([...docs]).includes('imported_'),false);
+  assert.deepEqual(Object.keys(databaseView(a).draftsByQuestion),['q']);
+});
+test('T2 two old stores merge to the union of solved questions',async()=>{
+  const {machine}=fixture();
+  const a=machine('a'),b=machine('b');
+  await upgrade(a,old({},['q1','q3'])); await settle();
+  await upgrade(b,old({},['q2','q3'])); await settle();
+  await a.refresh(); await b.refresh();
+  for(const m of [a,b]) assert.deepEqual(Object.keys(databaseView(m).solvedByQuestion).sort(),['q1','q2','q3']);
+});
+for(const [name,cloudFirst] of [['T3 old store first',false],['T4 cloud first',true]]){
+  test(name+': different draft keeps cloud plus exactly one conflict copy',async()=>{
+    const {machine}=fixture();
+    const a=machine('a'),b=machine('b');
+    await upgrade(a,old({q:'A',same:'S'})); await settle();
+    if(cloudFirst){ await b.refresh('d_q'); await b.refresh('d_same'); }
+    await upgrade(b,old({q:'B',same:'S'})); await settle();
+    assert.equal(b.value('d_q'),'"A"');
+    assert.deepEqual(copies(b),[['d_q','"B"']]);
+    const again=machine('b'); await again.ready;
+    assert.deepEqual(copies(again),[['d_q','"B"']]);
+  });
+}
+test('T5 editing after the upgrade never creates a false conflict on reopen',async()=>{
+  const {machine}=fixture();
+  const record=old({q:'old'});
+  let b=machine('b');
+  await upgrade(b,record); await settle();
+  b.put('d_q','"new"'); await settle();
+  for(let i=0;i<3;i++){
+    b=machine('b');
+    await upgrade(b,record); await b.refresh('d_q'); await settle();
+    assert.equal(b.value('d_q'),'"new"');
+    assert.deepEqual(copies(b),[]);
+  }
+});
+test('T6 interrupted import leaves no trace, next open imports everything once',async()=>{
+  const {machine,disk,faults}=fixture();
+  const a=machine('a'); await upgrade(a,old({q:'A'})); await settle();
+  const record=old({q:'B',r:'R'},['s']);
+  const broken=machine('b'); await broken.refresh('d_q');
+  faults.save=true;
+  await upgrade(broken,record);
+  assert.equal(broken.status(),'error');
+  assert.equal([...disk.get('balicedatabase').keys()].some(key=>key!=='d_q'),false);
+  assert.equal(broken.rows.has('imported_tests'),false);
+  faults.save=false;
+  const b=machine('b');
+  await upgrade(b,record); await settle();
+  assert.equal(b.value('d_r'),'"R"'); assert.equal(b.value('s_s'),true);
+  assert.deepEqual(copies(b),[['d_q','"B"']]);
+  // Retry in the same page works too.
+  broken.retry(); await settle();
+  assert.equal(broken.rows.has('imported_tests'),true);
+  assert.deepEqual(copies(broken),[['d_q','"B"']]);
+});
+test('T7 text typed while the old store is loading stays in the editor',async()=>{
+  const {machine}=fixture();
+  const a=machine('a'); await a.ready;
+  let release;
+  const running=importTests(a,()=>new Promise(r=>{release=r}),new Set());
+  await tick();
+  a.put('d_q','"typing"',{delay:2000});
+  release(old({q:'old'}));
+  await running; await a.flush(); await settle();
+  assert.equal(a.value('d_q'),'"typing"');
+  assert.deepEqual(copies(a),[['d_q','"old"']]);
+});
+test('T8 first open offline, reopen, reconnect uploads the old data',async()=>{
+  const {machine,writes,docs}=fixture();
+  const a=machine('a'); a.online.active=false;
+  await upgrade(a,old({q:'A'},['s'])); await settle();
+  assert.equal(writes.length,0);
+  const reopened=machine('a');
+  await reopened.ready; await settle();
+  assert.equal(docs.get('demo/database_progress/alice/drafts/q').value,'"A"');
+  assert.equal(docs.get('demo/database_progress/alice').cells.s_s.value,true);
+});
+test('T9 each UID imports its own record and keeps its own marker',async()=>{
+  const {machine}=fixture();
+  const alice=machine('pc','alice'),bob=machine('pc','bob');
+  await upgrade(alice,old({q:'alice'})); await settle();
+  await bob.ready;
+  assert.equal(bob.rows.has('imported_tests'),false);
+  await upgrade(bob,old({q:'bob'})); await settle();
+  assert.equal(alice.value('d_q'),'"alice"'); assert.equal(bob.value('d_q'),'"bob"');
+  assert.deepEqual([...copies(alice),...copies(bob)],[]);
+});
+for(const cloudFirst of [false,true]){
+  test('T10 Playground keeps both editors and same-ID queries, ignores samples, cloud first '+cloudFirst,async()=>{
+    const {machine}=fixture();
+    const query=sql=>({id:'x',dbId:'db',title:'t',sql,savedAt:1});
+    const samples={db:'sample',other:'sample 2'};
+    const load=(client,db,sql)=>importWorkspace(client,async()=>({editorTextByDb:{db,other:'sample 2'},savedQueries:[query(sql)]}),samples);
+    const a=machine('a'),b=machine('b'),c=machine('c');
+    a.backend.readPlayground=b.backend.readPlayground=c.backend.readPlayground=async()=>Object.fromEntries(
+      (await Promise.all(['p_editor-db','p_query-x'].map(async k=>[k,await a.backend.readDraft(k)]))));
+    await load(a,'mine A','one'); await settle();
+    if(cloudFirst) await b.refresh('playground');
+    await load(b,'mine B','two'); await settle();
+    assert.equal(playgroundView(b).editorTextByDb.db,'mine A');
+    assert.equal(playgroundView(b).savedQueries[0].sql,'one');
+    assert.deepEqual(copies(b).map(x=>x[0]).sort(),['p_editor-db','p_query-x']);
+    if(cloudFirst) await c.refresh('playground');
+    await load(c,'sample','one'); await c.refresh('playground'); await settle();
+    assert.equal(playgroundView(c).editorTextByDb.db,'mine A');
+    assert.deepEqual(copies(c),[]);
+  });
+}
+for(const cloudFirst of [false,true,'draft only']){
+  test('T11 answers reset on another machine stay reset, cloud first '+cloudFirst,async()=>{
+    const {machine,docs}=fixture();
+    const a=machine('a'),b=machine('b'); await a.ready;
+    a.put('r_q',true); a.put('d_q',null,{midterm:true}); await settle();
+    if(cloudFirst===true) await b.refresh();
+    if(cloudFirst) await b.refresh('d_q');
+    await upgrade(b,old({q:'stale'},['q']),['q']); await settle();
+    await b.refresh(); await b.refresh('d_q');
+    assert.equal(b.value('d_q')??null,null);
+    assert.equal(docs.get('demo/database_progress/alice/drafts/q')?.value??null,null);
+    assert.deepEqual(copies(b),[]);
+  });
+}
+for(const [name,createStore,run] of [
+  ['tests',createSqlMockTestStorage,(c,s)=>importTests(c,()=>s.load('alice',{strict:true}),new Set())],
+  ['playground',createSqlWorkspaceStorage,(c,s)=>importWorkspace(c,()=>s.loadWorkspace('alice',{strict:true}),{})],
+]){
+  test('T12 unreadable old store shows an error, retry imports it: '+name,async()=>{
+    const {machine}=fixture();
+    let broken=true;
+    const record={uid:'alice',draftsByQuestion:{q:'A'},editorTextByDb:{db:'A'}};
+    const indexedDb={open(){
+      const req={};
+      queueMicrotask(()=>{
+        if(broken){ req.error=Error('read failed'); req.onerror(); return; }
+        req.result={close(){},transaction(){
+          const tx={objectStore:()=>({transaction:tx,get(){
+            const get={}; queueMicrotask(()=>{ get.result=record; get.onsuccess(); queueMicrotask(()=>tx.oncomplete?.()); }); return get;
+          }})};
+          return tx;
+        }};
+        req.onsuccess();
+      });
+      return req;
+    }};
+    const store=createStore({indexedDb});
+    const a=machine('a');
+    await run(a,store); await settle();
+    assert.equal(a.status(),'error');
+    assert.equal(a.rows.has('imported_'+name),false);
+    broken=false;
+    a.retry(); await settle(); await settle();
+    assert.equal(a.status(),'synced');
+    assert.equal(a.value(name==='tests'?'d_q':'p_editor-db'),name==='tests'?'"A"':'A');
+    // Other callers still get the forgiving behaviour.
+    broken=true;
+    const plain=await (name==='tests'?createStore({indexedDb}).load('alice'):createStore({indexedDb}).loadWorkspace('alice'));
+    assert.equal(plain.uid,'alice');
+  });
+}

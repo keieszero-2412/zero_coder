@@ -17,14 +17,19 @@ export function databaseView(client) {
   return result;
 }
 
-export function importTests(client, record, midIds) {
-  for (const [prefix, map] of Object.entries(maps)) {
-    for (const [id, value] of Object.entries(record[map] || {})) {
-      if (client.rows.has('r_' + id) && (prefix === 'd' || prefix === 's')) continue;
-      client.put(prefix + '_' + id, prefix === 'd' ? JSON.stringify(value) : value,
-        { legacy: true, midterm: midIds.has(id) });
+export function importTests(client, load, midIds) {
+  return client.importOnce('tests', async () => {
+    const record = await load();
+    const edits = [];
+    for (const [prefix, map] of Object.entries(maps)) {
+      for (const [id, value] of Object.entries(record[map] || {})) {
+        if (client.rows.has('r_' + id) && (prefix === 'd' || prefix === 's')) continue;
+        edits.push({ key: prefix + '_' + id, value: prefix === 'd' ? JSON.stringify(value) : value,
+          midterm: midIds.has(id) });
+      }
     }
-  }
+    return edits;
+  });
 }
 
 export function changeTest(client, action, midterm) {

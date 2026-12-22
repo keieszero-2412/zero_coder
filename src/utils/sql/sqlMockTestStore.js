@@ -265,7 +265,8 @@ export function createSqlMockTestStorage({ indexedDb = typeof indexedDB !== 'und
   const saveQueuesByUid = new Map();
 
   return {
-    async load(uid) {
+    // strict: report an unreadable store instead of treating it as empty.
+    async load(uid, { strict = false } = {}) {
       assertValidUid(uid);
       if (!indexedDb) {
         return memoryFallback.get(uid) || emptyMockTestState(uid);
@@ -281,7 +282,8 @@ export function createSqlMockTestStorage({ indexedDb = typeof indexedDB !== 'und
         db.close();
         if (!rec) return memoryFallback.get(uid) || emptyMockTestState(uid);
         return sanitizeMockTestRecord(uid, rec);
-      } catch {
+      } catch (error) {
+        if (strict) throw error;
         return memoryFallback.get(uid) || emptyMockTestState(uid);
       }
     },

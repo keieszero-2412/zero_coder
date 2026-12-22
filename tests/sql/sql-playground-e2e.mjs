@@ -12,6 +12,7 @@ import { LECTURE_11_EXERCISE_ANSWERS } from '../../src/data/database/lecture11Ex
 import { LECTURE_10_EXERCISE_ANSWERS } from '../../src/data/database/lecture10ExerciseAnswers.js';
 import { EXERCISE_3_ANSWERS } from '../../src/data/database/exercise3Answers.js';
 import { computeLineDiff } from '../../src/utils/aiCodeStaging.js';
+import { SQL_MOCK_TEST_DB_NAME, SQL_MOCK_TEST_STORE } from '../../src/utils/sql/sqlMockTestStore.js';
 import { SQL_WORKSPACE_DB_NAME, SQL_WORKSPACE_STORE } from '../../src/utils/sql/sqlWorkspaceDb.js';
 import { resolveLocalWranglerCli, seedLocalSqlR2 } from '../../tools/sql/upload-local-r2.mjs';
 
@@ -1899,6 +1900,63 @@ async function main() {
         ?.textContent.includes('offline_smoke;'));
     } finally {
       await second.close();
+    }
+
+    // Upgrade from 94d477a on a slow disk: the cloud draft arrives before the old store.
+    const upgraded = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      await upgraded.route('**/*', route => LOOPBACK_HOSTS.has(new URL(route.request().url()).hostname)
+        ? route.continue() : route.abort('blockedbyclient'));
+      const old = await upgraded.newPage();
+      old.setDefaultTimeout(20000);
+      await old.goto(BASE_URL + '/auth');
+      await old.fill('input[type="email"]', USER_BLUE_2.email);
+      await old.click('button[type="submit"]');
+      await old.fill('input[type="password"]', PASSWORD);
+      await old.click('button[type="submit"]');
+      await old.getByTestId('home-course-card-database').waitFor();
+      await old.evaluate(({ name, store, uid }) => new Promise((resolve, reject) => {
+        const req = indexedDB.open(name, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(store, { keyPath: 'uid' });
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction(store, 'readwrite');
+          tx.objectStore(store).put({ uid, draftsByQuestion: { 'db-mock1-q01': 'SELECT 1 AS old_store;' },
+            solvedByQuestion: {}, flaggedByQuestion: {}, failedChecksByQuestion: {}, updatedAt: 1 });
+          tx.oncomplete = () => { req.result.close(); resolve(); };
+          tx.onabort = () => reject(tx.error);
+        };
+      }), { name: SQL_MOCK_TEST_DB_NAME, store: SQL_MOCK_TEST_STORE, uid: USER_BLUE_2.uid });
+      await old.addInitScript(name => {
+        const open = indexedDB.open.bind(indexedDB);
+        IDBFactory.prototype.open = (...args) => {
+          if (args[0] !== name) return open(...args);
+          const slow = {};
+          setTimeout(() => {
+            const req = open(...args);
+            for (const type of ['onsuccess', 'onerror', 'onupgradeneeded']) {
+              req[type] = event => { slow.result = req.readyState === 'done' && !req.error ? req.result : undefined; slow.error = req.error; slow[type]?.(event); };
+            }
+          }, 1000);
+          return slow;
+        };
+      }, SQL_MOCK_TEST_DB_NAME);
+      const download = old.getByRole('button', { name: 'Download conflicting drafts' });
+      for (let visit = 0; visit < 2; visit += 1) {
+        await old.goto(BASE_URL + getDestinationUrl('database', 'final', 'tests'));
+        await old.getByTestId('db-test-item-db-mock1-q01').click();
+        await old.waitForFunction(() => document.querySelector('[data-testid="db-mock-test-workspace"] .cm-content')
+          ?.textContent.includes('offline_smoke;'));
+        await download.waitFor();
+        await old.waitForTimeout(1500);
+        const saved = old.waitForEvent('download');
+        await download.click();
+        const copies = JSON.parse(readFileSync(await (await saved).path(), 'utf8'));
+        assert.deepEqual(copies.map(c => [c.originalKey, c.value]), [['d_db-mock1-q01', '"SELECT 1 AS old_store;"']]);
+      }
+      console.log('[E2E] Upgrade conflict copy PASS (slow old store, reopened once)');
+    } finally {
+      await upgraded.close();
     }
 
     // Verify Q15 shows Claude-authored reference answer verbatim after 3 failed Checks, Copy works, editor & Solved unchanged

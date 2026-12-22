@@ -1,5 +1,18 @@
 import { newer } from './resolve.js';
 
+// Old records carry no time (at = 0). A key built from question and content makes
+// a second tab or a retried import land on the same copy.
+function conflictCopy(edit) {
+  let id = edit.id;
+  if (!edit.at) {
+    let hash = 0;
+    const text = String(edit.value);
+    for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) >>> 0;
+    id = [edit.key, text.length, hash.toString(36)].join('_');
+  }
+  return { ...edit, originalKey: edit.key, key: 'conflict_' + id, pending: false };
+}
+
 export function createProgress({ backend, scope, cache, active, notify = () => {} }) {
   const rows = new Map();
   const listeners = new Set();
@@ -9,6 +22,8 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
   const readErrors = new Set();
   const writeErrors = new Set();
   let cacheError = false;
+  const importing = new Map();
+  const importErrors = new Map();
   let reading = 0;
   const clocks = new Map();
   const emit = key => {
@@ -54,7 +69,7 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
           continue;
         }
         if (conflict) {
-          const copy = { ...edit, originalKey: key, key: 'conflict_' + edit.id, pending: false };
+          const copy = conflictCopy(edit);
           rows.set(copy.key, copy);
           await persist(copy);
           if (cacheError) break;
@@ -127,16 +142,60 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
       else flush(key);
     });
   }
+  // The previous stores keep stale values after the upgrade, so each source is
+  // imported once. Rows and marker share one cache transaction: all or nothing.
+  async function runImport(source, load) {
+    const marker = { key: 'imported_' + source, value: true, at: 0, id: 'import', pending: false };
+    reading++;
+    notify();
+    try {
+      await ready;
+      if (rows.has(marker.key)) return;
+      if (cacheError) throw new Error('Progress cache is unavailable.');
+      const added = [];
+      for (const edit of await load()) {
+        const old = rows.get(edit.key);
+        // null means reset or deleted on purpose.
+        if (old && (!/^[dp]_/.test(edit.key) || old.value === null || old.value === edit.value)) continue;
+        const row = { ...edit, at: 0, id: crypto.randomUUID(), base: '', pending: true };
+        added.push(old ? conflictCopy(row) : row);
+      }
+      for (const row of added) rows.set(row.key, row);
+      for (const row of added) emit(row.key);
+      try {
+        await cache.saveRows(scope, [...added, marker]);
+      } catch (error) {
+        for (const row of added) if (rows.get(row.key) === row) rows.delete(row.key);
+        throw error;
+      }
+      rows.set(marker.key, marker);
+      importErrors.delete(source);
+      for (const row of added) if (rows.get(row.key) === row && row.pending) readyKeys.add(row.key);
+    } catch {
+      importErrors.set(source, load);
+    } finally {
+      reading--;
+      notify();
+    }
+    drain();
+  }
+  function importOnce(source, load) {
+    if (!importing.has(source)) {
+      importing.set(source, runImport(source, load).finally(() => importing.delete(source)));
+    }
+    return importing.get(source);
+  }
   function value(key) {
     const cell = rows.get(key);
     if (key.startsWith('d_') && (rows.get('r_' + key.slice(2))?.at ?? -1) >= cell?.at) return null;
     return cell?.value;
   }
   return {
-    rows, value, put, flush, refresh, ready,
+    rows, value, put, flush, refresh, ready, importOnce,
     retry() {
       flush();
       for (const type of readErrors) refresh(type);
+      for (const [source, load] of importErrors) importOnce(source, load);
     },
     subscribe(fn) {
       listeners.add(fn);
@@ -144,7 +203,7 @@ export function createProgress({ backend, scope, cache, active, notify = () => {
       return () => listeners.delete(fn);
     },
     status() {
-      if (cacheError || readErrors.size || writeErrors.size) return 'error';
+      if (cacheError || readErrors.size || writeErrors.size || importErrors.size) return 'error';
       if (busy || reading || [...rows.values()].some(row => row.pending)) return 'saving';
       return 'synced';
     },

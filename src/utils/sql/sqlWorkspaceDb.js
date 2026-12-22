@@ -146,7 +146,8 @@ export function createSqlWorkspaceStorage({
     }
   }
 
-  async function loadWorkspace(uid) {
+  // strict: report an unreadable store instead of treating it as empty.
+  async function loadWorkspace(uid, { strict = false } = {}) {
     assertValidUid(uid);
     try {
       const dbResult = await withStore('readonly', (store, resolve, reject) => {
@@ -163,7 +164,8 @@ export function createSqlWorkspaceStorage({
         return box;
       });
       if (dbResult) return dbResult;
-    } catch {
+    } catch (error) {
+      if (strict) throw error;
       // Fall back cleanly to per-UID memory store
     }
     const mem = memoryFallback.get(uid);
