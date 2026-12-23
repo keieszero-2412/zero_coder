@@ -103,6 +103,7 @@ export function SettingsModal({ onClose }) {
                 <button 
                   key={t.id}
                   className={`button-secondary ${activeTheme === t.id ? 'active-setting' : ''}`}
+                  aria-pressed={activeTheme === t.id}
                   onClick={() => selectTheme(t)}
                   style={{ 
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
@@ -122,9 +123,9 @@ export function SettingsModal({ onClose }) {
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
                 <Snowflake size={16} /> Holiday Decorations
               </label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div role="group" aria-label="Holiday Decorations" style={{ display: 'flex', gap: '0.5rem' }}>
                 {[true, false].map(on => (
-                  <button key={String(on)} className={`button-secondary ${decorOn === on ? 'active-setting' : ''}`} onClick={() => updateSetting('festiveDecor', on)} style={{ flex: 1, borderColor: decorOn === on ? 'var(--accent-primary)' : '' }}>{on ? 'On' : 'Off'}</button>
+                  <button key={String(on)} aria-pressed={decorOn === on} className={`button-secondary ${decorOn === on ? 'active-setting' : ''}`} onClick={() => updateSetting('festiveDecor', on)} style={{ flex: 1, borderColor: decorOn === on ? 'var(--accent-primary)' : '' }}>{on ? 'On' : 'Off'}</button>
                 ))}
               </div>
             </div>
