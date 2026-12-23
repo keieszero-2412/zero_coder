@@ -1,6 +1,24 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
+import { christmasIntroDue, markChristmasIntroShown } from '../utils/christmasSeason';
+
+// Sends each account to the home page once during the season, with the Christmas theme on.
+function ChristmasIntro({ uid, children }) {
+  const { settings, updateSetting } = useSettings();
+  const { pathname, search } = useLocation();
+  const due = christmasIntroDue(uid);
+  const atHome = pathname === '/' && !search;
+
+  useEffect(() => {
+    if (!due || !atHome) return;
+    markChristmasIntroShown(uid);
+    if (settings.christmas === 'off') updateSetting('christmas', undefined);
+  }, [due, atHome, uid, settings.christmas, updateSetting]);
+
+  return due && !atHome ? <Navigate to="/" replace /> : children;
+}
 
 export function ProtectedRoute({ children }) {
   const { currentUser, loading } = useAuth();
@@ -25,5 +43,5 @@ export function ProtectedRoute({ children }) {
     return <Navigate to="/unauthorized" replace />;
   }
 
-  return children;
+  return <ChristmasIntro uid={currentUser.uid}>{children}</ChristmasIntro>;
 }

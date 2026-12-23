@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { festiveDecorEnabled, isChristmasSeason, resolveTheme } from '../../src/utils/christmasSeason.js';
+import { christmasIntroDue, festiveDecorEnabled, isChristmasSeason, markChristmasIntroShown, resolveTheme } from '../../src/utils/christmasSeason.js';
 
 const IN_SEASON = new Date(2026, 11, 25, 10);
-const AFTER = new Date(2027, 0, 2);
+const AFTER = new Date(2027, 0, 1);
 
-test('christmas window opens 23 Dec 2026 and closes after 1 Jan 2027, local time', () => {
+test('christmas window opens 23 Dec 2026 and closes after 31 Dec 2026, local time', () => {
   assert.equal(isChristmasSeason(new Date(2026, 11, 22, 23, 59, 59)), false);
   assert.equal(isChristmasSeason(new Date(2026, 11, 23)), true);
-  assert.equal(isChristmasSeason(new Date(2027, 0, 1, 23, 59, 59)), true);
+  assert.equal(isChristmasSeason(new Date(2026, 11, 31, 23, 59, 59)), true);
   assert.equal(isChristmasSeason(AFTER), false);
   assert.equal(isChristmasSeason(new Date(2027, 11, 25)), false);
 });
@@ -37,4 +37,26 @@ test('the saved theme comes back after the season without being rewritten', () =
 test('decorations are on by default and can be turned off', () => {
   assert.equal(festiveDecorEnabled({}, IN_SEASON), true);
   assert.equal(festiveDecorEnabled({ festiveDecor: false }, IN_SEASON), false);
+});
+
+test('the welcome visit happens once per account and only in season', () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  try {
+    assert.equal(christmasIntroDue('u1', AFTER), false);
+    assert.equal(christmasIntroDue(undefined, IN_SEASON), false);
+    assert.equal(christmasIntroDue('u1', IN_SEASON), true);
+    markChristmasIntroShown('u1');
+    assert.equal(christmasIntroDue('u1', IN_SEASON), false);
+    assert.equal(christmasIntroDue('u2', IN_SEASON), true);
+    assert.equal(store.size, 1);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('blocked storage never repeats the welcome within one visit', () => {
+  assert.equal(christmasIntroDue('u3', IN_SEASON), true);
+  markChristmasIntroShown('u3');
+  assert.equal(christmasIntroDue('u3', IN_SEASON), false);
 });
