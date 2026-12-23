@@ -1,0 +1,186 @@
+/* Christmas 2026. Light + dark variants and home decorations. Safe to delete after the season. */
+body.theme-christmas-light {
+  color-scheme: light;
+  --bg-base: #f4f7fa;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f9fbfc;
+  --bg-surface-highlight: #e6edf2;
+  --text-primary: #1f2a30;
+  --text-secondary: #4a5a63;
+  --text-tertiary: #5b6b74;
+  --border-color: #d3dde4;
+  --accent-primary: #b3202e;
+  --accent-primary-hover: #8f1622;
+  --btn-primary-bg: #b3202e;
+  --btn-primary-bg-hover: #9c1a27;
+  --btn-primary-bg-active: #8f1622;
+  --btn-primary-glow: rgba(179, 32, 46, 0.25);
+  --btn-primary-glow-hover: rgba(179, 32, 46, 0.4);
+  --accent-secondary: #4f46e5;
+  --text-on-accent: #ffffff;
+  --error: #b42318;
+  --success: #0b7a4b;
+  --code-color: var(--accent-primary);
+  --code-bg: var(--bg-surface-highlight);
+  --syntax-keyword: #b3202e;
+  --syntax-function: #1d5fa8;
+  --syntax-builtin: #7a3e9d;
+  --syntax-string: #0b6b45;
+  --syntax-number: #a3416b;
+  --syntax-atom: #9a4a00;
+  --syntax-comment: #5b6b74;
+  --syntax-operator: #4a5a63;
+  --syntax-punct: #1f2a30;
+  --cm-fg: var(--text-primary);
+  --cm-keyword: #b3202e;
+  --cm-string: #0b6b45;
+  --cm-variable: var(--text-primary);
+  --cm-function: #1d5fa8;
+  --cm-number: #a3416b;
+  --cm-comment: #5b6b74;
+  --cm-operator: #4a5a63;
+  --cm-property: #7a3e9d;
+  --cm-selection: color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  --cm-activeLine: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  --cm-gutter-fg: var(--text-tertiary);
+}
+body.theme-christmas-light .glass-panel {
+  background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(60, 30, 30, 0.1); box-shadow: 0 4px 14px rgba(70, 30, 30, 0.06);
+}
+body.theme-christmas-light .button-secondary { background: rgba(120, 20, 30, 0.04); color: var(--text-primary); border-color: rgba(60, 30, 30, 0.16); }
+body.theme-christmas-light .button-secondary:hover { background: rgba(120, 20, 30, 0.08); border-color: rgba(60, 30, 30, 0.24); }
+body.theme-christmas-light .button-secondary:active { background: rgba(120, 20, 30, 0.12); }
+body.theme-christmas-light :is(.header-title, .dashboard-logo, .workspace-header-top) img,
+body.theme-christmas-light .about-btn-logo { filter: invert(1) opacity(0.85); }
+body.theme-christmas-light .score-display.partial { color: #92400e; border-color: rgba(146, 64, 14, 0.3); }
+body.theme-christmas-light .badge.pass { color: #065f46; }
+body.theme-christmas-light .zc-ai-review-shell {
+  --zc-diff-add-bg: color-mix(in srgb, #059669 14%, transparent); --zc-diff-add-fg: #065f46;
+  --zc-diff-rem-bg: color-mix(in srgb, #dc2626 14%, transparent); --zc-diff-rem-fg: #991b1b;
+  --zc-diff-warn-fg: #92400e; --zc-diff-warn-border: #b45309;
+}
+body.theme-christmas-light .zc-db-cs-view {
+  --db-cs-accent-bg: var(--accent-primary); --db-cs-accent-fg: var(--text-on-accent);
+  --db-cs-control-border: #6b7a83; --db-cs-focus-ring: #8f1622; --db-cs-cmd-border: rgba(179, 32, 46, 0.35);
+}
+body.theme-christmas-light .zc-db-tests-view {
+  --db-test-accent-bg: var(--accent-primary); --db-test-accent-fg: var(--text-on-accent);
+  --db-test-pass-fg: #065f46; --db-test-pass-border: #065f46;
+  --db-test-fail-fg: #991b1b; --db-test-fail-border: #dc2626;
+  --db-test-warn-fg: #92400e; --db-test-warn-border: #b45309;
+  --db-test-control-border: #6b7a83; --db-test-focus-ring: #8f1622; --sql-splitter-grip: #57656d;
+}
+body.theme-christmas-light .zc-sql-playground {
+  --sql-primary-bg: var(--accent-primary); --sql-primary-fg: var(--text-on-accent);
+  --sql-warn-fg: #92400e; --sql-warn-border: #b45309; --sql-danger-fg: #991b1b; --sql-danger-border: #dc2626;
+  --sql-control-border: #6b7a83; --sql-focus-ring: #8f1622; --sql-splitter-grip: #57656d;
+}
+body.theme-christmas-light .zc-ai-review-btn.is-accept { color: var(--text-on-accent); }
+body.theme-christmas-dark {
+  color-scheme: dark;
+  --bg-base: #0c1836;
+  --bg-surface: #13224a;
+  --bg-surface-elevated: #1a2c5c;
+  --bg-surface-highlight: #25397a;
+  --text-primary: #f5f8ff;
+  --text-secondary: #b9c7e6;
+  --text-tertiary: #9babd0;
+  --border-color: #2c4180;
+  --accent-primary: #ff8a94;
+  --accent-primary-hover: #ffa9b0;
+  --btn-primary-bg: #ff8a94;
+  --btn-primary-bg-hover: #ffa9b0;
+  --btn-primary-bg-active: #f2737e;
+  --btn-primary-glow: rgba(255, 138, 148, 0.28);
+  --btn-primary-glow-hover: rgba(255, 169, 176, 0.42);
+  --accent-secondary: #a5b4fc;
+  --text-on-accent: #2a060b;
+  --error: #ffb27a;
+  --success: #4ade9f;
+  --code-color: var(--accent-primary);
+  --code-bg: var(--bg-surface-highlight);
+  --syntax-keyword: #ff9ca5;
+  --syntax-function: #8ecbff;
+  --syntax-builtin: #cdb8ff;
+  --syntax-string: #9be7c1;
+  --syntax-number: #ffd37a;
+  --syntax-atom: #ffb27a;
+  --syntax-comment: #9babd0;
+  --syntax-operator: #b9c7e6;
+  --syntax-punct: #dfe7fa;
+  --cm-fg: var(--text-primary);
+  --cm-keyword: #ff9ca5;
+  --cm-string: #9be7c1;
+  --cm-variable: var(--text-primary);
+  --cm-function: #8ecbff;
+  --cm-number: #ffd37a;
+  --cm-comment: #9babd0;
+  --cm-operator: #b9c7e6;
+  --cm-property: #cdb8ff;
+  --cm-selection: color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  --cm-activeLine: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  --cm-gutter-fg: var(--text-tertiary);
+}
+body.theme-christmas-dark .glass-panel { background: rgba(19, 34, 74, 0.82); border-color: rgba(245, 248, 255, 0.08); }
+body.theme-christmas-dark .button-primary { text-shadow: none; }
+body.theme-christmas-dark .zc-db-cs-view {
+  --db-cs-accent-bg: var(--accent-primary); --db-cs-accent-fg: var(--text-on-accent);
+  --db-cs-control-border: #8296c4; --db-cs-focus-ring: #ffa9b0; --db-cs-cmd-border: rgba(255, 138, 148, 0.42);
+}
+body.theme-christmas-dark .zc-db-tests-view {
+  --db-test-accent-bg: var(--accent-primary); --db-test-accent-fg: var(--text-on-accent);
+  --db-test-pass-fg: #4ade9f; --db-test-pass-border: #4ade9f;
+  --db-test-fail-fg: #ffb27a; --db-test-fail-border: #ff9a5c;
+  --db-test-warn-fg: #ffd37a; --db-test-warn-border: #f0b84a;
+  --db-test-control-border: #8296c4; --db-test-focus-ring: #ffa9b0; --sql-splitter-grip: #9babd0;
+}
+body.theme-christmas-dark .zc-sql-playground {
+  --sql-primary-bg: var(--accent-primary); --sql-primary-fg: var(--text-on-accent);
+  --sql-warn-fg: #ffd37a; --sql-warn-border: #f0b84a; --sql-danger-fg: #ffb27a; --sql-danger-border: #ff9a5c;
+  --sql-control-border: #8296c4; --sql-focus-ring: #ffa9b0; --sql-splitter-grip: #9babd0;
+}
+body.theme-christmas-dark .zc-ai-review-btn.is-accept { color: var(--text-on-accent); }
+
+/* decoration */
+.zc-minimal-home { isolation: isolate; }
+.zc-festive-decor {
+  --fx-sky: none; --fx-flake: #ffffff; --fx-snow: #eef5fa; --fx-pine: #2b7a57;
+  --fx-forest: color-mix(in srgb, var(--text-primary) 10%, var(--bg-base));
+  position: fixed; inset: 50px 0 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; background: var(--fx-sky);
+}
+:is(body.theme-daylight, body.theme-blush, body.theme-amber) .zc-festive-decor { --fx-flake: color-mix(in srgb, var(--text-tertiary) 50%, var(--bg-base)); --fx-snow: #ffffff; }
+.zc-festive-lights {
+  position: absolute; inset: 0 0 auto; height: 30px; background-repeat: repeat-x; background-size: 200px 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 30'%3E%3Cpath d='M0 2Q50 22 100 2T200 2' stroke='%23638073' fill='none'/%3E%3Cpath d='M100 2Q150 22 200 2' stroke='%23638073' fill='none'/%3E%3Cg%3E%3Cellipse cx='20' cy='14' rx='3.6' ry='5' fill='%23d64550'/%3E%3Cellipse cx='50' cy='18' rx='3.6' ry='5' fill='%23e8b84a'/%3E%3Cellipse cx='80' cy='14' rx='3.6' ry='5' fill='%2334a56f'/%3E%3Cellipse cx='120' cy='14' rx='3.6' ry='5' fill='%235b9bd5'/%3E%3Cellipse cx='150' cy='18' rx='3.6' ry='5' fill='%23d64550'/%3E%3Cellipse cx='180' cy='14' rx='3.6' ry='5' fill='%23e8b84a'/%3E%3C/g%3E%3C/svg%3E");
+}
+.zc-festive-forest { position: absolute; inset: auto 0 34px; height: 150px; background: var(--fx-forest);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 118'%3E%3Cpath d='M40 118V106H12L30 82H20L36 58H28L46 28L64 58H56L72 82H62L80 106H52V118ZM150 118V110H130L143 92H136L148 74H142L156 50L170 74H164L176 92H169L182 110H162V118ZM262 118V102H226L250 70H238L258 40H248L270 2L292 40H282L302 70H290L314 102H278V118ZM366 118V109H344L359 89H351L364 69H357L372 44L387 69H380L393 89H385L400 109H378V118Z'/%3E%3C/svg%3E") bottom left/534px 150px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 118'%3E%3Cpath d='M40 118V106H12L30 82H20L36 58H28L46 28L64 58H56L72 82H62L80 106H52V118ZM150 118V110H130L143 92H136L148 74H142L156 50L170 74H164L176 92H169L182 110H162V118ZM262 118V102H226L250 70H238L258 40H248L270 2L292 40H282L302 70H290L314 102H278V118ZM366 118V109H344L359 89H351L364 69H357L372 44L387 69H380L393 89H385L400 109H378V118Z'/%3E%3C/svg%3E") bottom left/534px 150px repeat-x; }
+.zc-festive-ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 72px; fill: var(--fx-snow); }
+.zc-festive-tree { position: absolute; left: max(1vw, calc(50% - 690px)); bottom: 20px; height: 290px; }
+.zc-festive-snowman { position: absolute; right: max(150px, calc(50% - 560px)); bottom: 26px; height: 170px; }
+.zc-fx-pine { fill: var(--fx-pine); stroke: color-mix(in srgb, var(--fx-pine) 75%, #000); stroke-width: 1.5; }
+.zc-fx-snow, .zc-fx-body { fill: #ffffff; }
+.zc-fx-body { stroke: #cfdbe4; stroke-width: 1.5; }
+.zc-fx-garland { fill: none; stroke: #f6d27a; stroke-width: 3; stroke-linecap: round; }
+.zc-fx-star { fill: #ffd45e; filter: drop-shadow(0 0 7px rgba(255, 212, 94, 0.85)); }
+.zc-fx-bauble.is-r { fill: #e0404f; } .zc-fx-bauble.is-g { fill: #ffd45e; } .zc-fx-bauble.is-b { fill: #6db7f2; }
+.zc-fx-bauble { animation: zc-twinkle 3.2s ease-in-out infinite alternate; }
+.zc-fx-bauble:nth-of-type(even) { animation-delay: -1.6s; }
+.zc-festive-flake { position: absolute; top: -24px; border-radius: 50%; background: var(--fx-flake); opacity: .85; animation: zc-snow linear infinite; }
+.zc-festive-flake.is-star { border-radius: 0; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='1.8' stroke-linecap='round' fill='none'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 10.5l4-1-1-4M21 13.5l-4 1 1 4M3 13.5l4 1-1 4M21 10.5l-4-1 1-4'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='1.8' stroke-linecap='round' fill='none'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 10.5l4-1-1-4M21 13.5l-4 1 1 4M3 13.5l4 1-1 4M21 10.5l-4-1 1-4'/%3E%3C/svg%3E") center/contain no-repeat; }
+@keyframes zc-snow { to { transform: translate3d(28px, 105vh, 0) rotate(180deg); } }
+@keyframes zc-twinkle { to { opacity: .55; } }
+body.zc-festive .zc-command-header .header-title { position: relative; }
+body.zc-festive .zc-command-header .header-title::before {
+  content: ''; position: absolute; left: -6px; top: -10px; width: 19px; height: 14px; transform: rotate(-14deg); pointer-events: none;
+  background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 34'%3E%3Cpath d='M7 26C9 10 20 3 31 5C38 6 41 12 41 18C37 13 34 13 32 15L38 26Z' fill='%23d64550'/%3E%3Crect x='3' y='24' width='38' height='8' rx='4' fill='%23fff' stroke='%23c9d3ce'/%3E%3Ccircle cx='41' cy='19' r='4.5' fill='%23fff' stroke='%23c9d3ce'/%3E%3C/svg%3E");
+}
+body.theme-christmas-light .zc-festive-decor { --fx-sky: linear-gradient(#cfe2f0, #eaf2f8 70%); --fx-forest: #c3d9d6; --fx-snow: #ffffff; --fx-flake: #8fb1c8; }
+body.theme-christmas-dark .zc-festive-decor { --fx-sky: radial-gradient(circle at 84% 24%, #fdf6dc 0 34px, rgba(253, 246, 220, 0.16) 36px, transparent 150px), linear-gradient(#0a1431, #1d3470); --fx-forest: #26448a; --fx-pine: #2b8060; --fx-snow: #eaf2ff; }
+@media (max-width: 767px) {
+  body.theme-christmas-dark .zc-festive-decor { --fx-sky: linear-gradient(#0a1431, #1d3470); }
+  .zc-festive-flake:nth-of-type(2n) { display: none; }
+  .zc-festive-forest { height: 80px; bottom: 18px; -webkit-mask-size: 285px 80px; mask-size: 285px 80px; }
+  .zc-festive-ground { height: 40px; } .zc-festive-tree { height: 130px; bottom: 10px; left: 0; } .zc-festive-snowman { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .zc-festive-flake { display: none; } .zc-fx-bauble { animation: none; } }
