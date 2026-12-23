@@ -78,68 +78,73 @@ body.theme-christmas-light .zc-sql-playground {
 body.theme-christmas-light .zc-ai-review-btn.is-accept { color: var(--text-on-accent); }
 body.theme-christmas-dark {
   color-scheme: dark;
-  --bg-base: #0c1836;
-  --bg-surface: #13224a;
-  --bg-surface-elevated: #1a2c5c;
-  --bg-surface-highlight: #25397a;
-  --text-primary: #f5f8ff;
-  --text-secondary: #b9c7e6;
-  --text-tertiary: #9babd0;
-  --border-color: #2c4180;
-  --accent-primary: #ff8a94;
-  --accent-primary-hover: #ffa9b0;
-  --btn-primary-bg: #ff8a94;
-  --btn-primary-bg-hover: #ffa9b0;
-  --btn-primary-bg-active: #f2737e;
-  --btn-primary-glow: rgba(255, 138, 148, 0.28);
-  --btn-primary-glow-hover: rgba(255, 169, 176, 0.42);
+  --bg-base: #0f1115;
+  --bg-surface: #1a1d24;
+  --bg-surface-elevated: #22262f;
+  --bg-surface-highlight: #2d323d;
+  --text-primary: #f5f7fa;
+  --text-secondary: #a3adbb;
+  --text-tertiary: #919cac;
+  --border-color: #343a46;
+  --accent-primary: #ff8088;
+  --accent-primary-hover: #ff9aa0;
+  --btn-primary-bg: #c5303d;
+  --btn-primary-bg-hover: #cf3946;
+  --btn-primary-bg-active: #a82632;
+  --btn-primary-glow: rgba(197, 48, 61, 0.28);
+  --btn-primary-glow-hover: rgba(207, 57, 70, 0.4);
   --accent-secondary: #a5b4fc;
   --text-on-accent: #2a060b;
   --error: #ffb27a;
   --success: #4ade9f;
-  --code-color: var(--accent-primary);
+  --code-color: #ffb3b8;
   --code-bg: var(--bg-surface-highlight);
-  --syntax-keyword: #ff9ca5;
-  --syntax-function: #8ecbff;
-  --syntax-builtin: #cdb8ff;
-  --syntax-string: #9be7c1;
-  --syntax-number: #ffd37a;
+  --syntax-keyword: #93c5fd;
+  --syntax-function: #c4b5fd;
+  --syntax-builtin: #7dd3fc;
+  --syntax-string: #86d9a8;
+  --syntax-number: #fcd34d;
   --syntax-atom: #ffb27a;
-  --syntax-comment: #9babd0;
-  --syntax-operator: #b9c7e6;
-  --syntax-punct: #dfe7fa;
+  --syntax-comment: #919cac;
+  --syntax-operator: #a3adbb;
+  --syntax-punct: #dfe4ea;
   --cm-fg: var(--text-primary);
-  --cm-keyword: #ff9ca5;
-  --cm-string: #9be7c1;
+  --cm-keyword: var(--syntax-keyword);
+  --cm-string: var(--syntax-string);
   --cm-variable: var(--text-primary);
-  --cm-function: #8ecbff;
-  --cm-number: #ffd37a;
-  --cm-comment: #9babd0;
-  --cm-operator: #b9c7e6;
-  --cm-property: #cdb8ff;
+  --cm-function: var(--syntax-function);
+  --cm-number: var(--syntax-number);
+  --cm-comment: var(--syntax-comment);
+  --cm-operator: var(--syntax-operator);
+  --cm-property: var(--syntax-builtin);
   --cm-selection: color-mix(in srgb, var(--accent-primary) 20%, transparent);
   --cm-activeLine: color-mix(in srgb, var(--text-primary) 4%, transparent);
   --cm-gutter-fg: var(--text-tertiary);
 }
-body.theme-christmas-dark .glass-panel { background: rgba(19, 34, 74, 0.82); border-color: rgba(245, 248, 255, 0.08); }
-body.theme-christmas-dark .button-primary { text-shadow: none; }
+body.theme-christmas-dark .glass-panel { background: rgba(26, 29, 36, 0.8); border-color: rgba(255, 255, 255, 0.07); }
+/* --text-on-accent stays dark for the pink accent; solid red fills need white text */
+body.theme-christmas-dark :is(.button-primary, .button-ai, .segmented-pill-btn.active, .zc-cs-pill.active, .zc-cp-filter-pill.active) { color: #ffffff; text-shadow: none; }
+body.theme-christmas-dark :is(.zc-pdf-btn-primary, .zc-pdf-btn.active, .zc-ai-review-btn.is-accept) { background: var(--btn-primary-bg); border-color: var(--btn-primary-bg); color: #ffffff; }
 body.theme-christmas-dark .zc-db-cs-view {
-  --db-cs-accent-bg: var(--accent-primary); --db-cs-accent-fg: var(--text-on-accent);
-  --db-cs-control-border: #8296c4; --db-cs-focus-ring: #ffa9b0; --db-cs-cmd-border: rgba(255, 138, 148, 0.42);
+  --db-cs-accent-bg: var(--btn-primary-bg); --db-cs-accent-fg: #ffffff;
+  --db-cs-control-border: #737e8f; --db-cs-focus-ring: #ff8088; --db-cs-cmd-border: rgba(255, 128, 136, 0.42);
 }
 body.theme-christmas-dark .zc-db-tests-view {
-  --db-test-accent-bg: var(--accent-primary); --db-test-accent-fg: var(--text-on-accent);
+  --db-test-accent-bg: var(--btn-primary-bg); --db-test-accent-fg: #ffffff;
   --db-test-pass-fg: #4ade9f; --db-test-pass-border: #4ade9f;
   --db-test-fail-fg: #ffb27a; --db-test-fail-border: #ff9a5c;
   --db-test-warn-fg: #ffd37a; --db-test-warn-border: #f0b84a;
-  --db-test-control-border: #8296c4; --db-test-focus-ring: #ffa9b0; --sql-splitter-grip: #9babd0;
+  --db-test-control-border: #737e8f; --db-test-focus-ring: #ff8088; --sql-splitter-grip: #919cac;
 }
 body.theme-christmas-dark .zc-sql-playground {
-  --sql-primary-bg: var(--accent-primary); --sql-primary-fg: var(--text-on-accent);
+  --sql-primary-bg: var(--btn-primary-bg); --sql-primary-fg: #ffffff;
   --sql-warn-fg: #ffd37a; --sql-warn-border: #f0b84a; --sql-danger-fg: #ffb27a; --sql-danger-border: #ff9a5c;
-  --sql-control-border: #8296c4; --sql-focus-ring: #ffa9b0; --sql-splitter-grip: #9babd0;
+  --sql-control-border: #737e8f; --sql-focus-ring: #ff8088; --sql-splitter-grip: #919cac;
 }
-body.theme-christmas-dark .zc-ai-review-btn.is-accept { color: var(--text-on-accent); }
+
+:is(body.theme-christmas-light, body.theme-christmas-dark) .zc-cs-search-input::placeholder { color: var(--text-tertiary); opacity: 1; }
+/* the access code colour is set inline and too pale on white */
+body.theme-christmas-light .zc-command-header .zc-profile-code-text { filter: brightness(0.75); }
 
 /* decoration */
 .zc-minimal-home { isolation: isolate; }
@@ -176,9 +181,9 @@ body.zc-festive .zc-command-header .header-title::before {
   background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 34'%3E%3Cpath d='M7 26C9 10 20 3 31 5C38 6 41 12 41 18C37 13 34 13 32 15L38 26Z' fill='%23d64550'/%3E%3Crect x='3' y='24' width='38' height='8' rx='4' fill='%23fff' stroke='%23c9d3ce'/%3E%3Ccircle cx='41' cy='19' r='4.5' fill='%23fff' stroke='%23c9d3ce'/%3E%3C/svg%3E");
 }
 body.theme-christmas-light .zc-festive-decor { --fx-sky: linear-gradient(#cfe2f0, #eaf2f8 70%); --fx-forest: #c3d9d6; --fx-snow: #ffffff; --fx-flake: #8fb1c8; }
-body.theme-christmas-dark .zc-festive-decor { --fx-sky: radial-gradient(circle at 84% 24%, #fdf6dc 0 34px, rgba(253, 246, 220, 0.16) 36px, transparent 150px), linear-gradient(#0a1431, #1d3470); --fx-forest: #26448a; --fx-pine: #2b8060; --fx-snow: #eaf2ff; }
+body.theme-christmas-dark .zc-festive-decor { --fx-sky: radial-gradient(circle at 88% 17%, #f7f1de 0 26px, rgba(247, 241, 222, 0.1) 28px, transparent 130px), linear-gradient(#0d0f14, #1d2532); --fx-forest: #29323f; --fx-pine: #2c7a5b; --fx-snow: #dfe7f0; }
 @media (max-width: 767px) {
-  body.theme-christmas-dark .zc-festive-decor { --fx-sky: linear-gradient(#0a1431, #1d3470); }
+  body.theme-christmas-dark .zc-festive-decor { --fx-sky: linear-gradient(#0d0f14, #1d2532); }
   .zc-festive-flake:nth-of-type(2n) { display: none; }
   .zc-festive-forest { height: 80px; bottom: 18px; -webkit-mask-size: 285px 80px; mask-size: 285px 80px; }
   .zc-festive-ground { height: 40px; } .zc-festive-tree { height: 130px; bottom: 10px; left: 0; } .zc-festive-snowman { display: none; }
