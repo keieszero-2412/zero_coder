@@ -2014,3 +2014,9 @@ Mid-term dùng bộ chấm riêng. db-quiz3-q11, db-quiz3-q12, db-quiz3-q21 ch�
 - Khi đọc tổng hợp Programming, field cũ chỉ bị xoá nếu bản trong programming_progress vừa đọc từ server đã là true. Field chưa chép được nhập như trước và dọn ở lần đọc sau. Lỗi khi dọn không chặn việc đọc. App thôi ghi vào user_progress. firestore.rules không đổi, document rỗng được giữ vì rules cấm xoá document.
 - PASS local: Red 4 lỗi rồi Green, rules emulator 17/17 (gồm ca chuyển mới), lint 0 lỗi 114 cảnh báo, build local-benchmark. Node test 192 đạt, 23 lỗi trùng danh sách với baseline (thiếu .local/sql-dbs), 3 bỏ qua.
 - Giới hạn: sau khi dọn, rollback về 94d477a sẽ thiếu câu đã giải. Mốc rollback an toàn là 9cfab36 hoặc b6aede5. Người chưa mở lại Programming vẫn còn dữ liệu ở user_progress. Staging, Production NOT VERIFIED.
+
+## 23/12/2026 | Theme Giáng sinh | local
+- Owner duyệt triển khai 23/12/2026. Baseline 43ba820 sạch. Đã chốt: bật cho mọi người đã đăng nhập, bản sáng cho Daylight/Blush/Amber, bản tối cho Midnight/Oceanic/Carbon. GitNexus NOT RUN (môi trường không có CLI), rà caller thủ công: `settings.theme` chỉ được đọc ở SettingsContext, SettingsModal và `getCodeTheme` (bỏ qua tham số).
+- Hiện từ 23/12/2026 đến hết 01/01/2027 theo giờ máy. `zerocoder_settings.theme` không bị ghi đè, lựa chọn Giáng sinh nằm ở `christmas` và `festiveDecor`, nên hết dịp hoặc rollback là về theme cũ. Gỡ sau dịp lễ: `christmas.css`, `FestiveDecor.jsx`, `christmasSeason.js` và các chỗ gọi.
+- PASS local (Chromium, đăng nhập giả): Red rồi Green 5/5 test mới; 6 theme cũ giống từng pixel ở trang chủ và Database Cheatsheet khi tắt Giáng sinh; header không đổi ở 375/768/1280/1440 px; bấm được thẻ khóa học và Notes; Check đúng/sai chạy bằng Pyodide thật, phân biệt bằng chữ và biểu tượng.
+- NOT VERIFIED: Firebase thật, Safari, máy thật, SQL Playground có dữ liệu, PDF, Admin, AI diff, Staging, Production.

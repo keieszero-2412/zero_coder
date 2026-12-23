@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { resolveTheme, festiveDecorEnabled } from '../utils/christmasSeason';
 
 const SettingsContext = createContext();
 
@@ -36,7 +37,8 @@ export function SettingsProvider({ children }) {
     if (!currentUser) {
       document.body.classList.add('theme-midnight');
     } else {
-      document.body.classList.add(`theme-${settings.theme}`);
+      document.body.classList.add(`theme-${resolveTheme(settings)}`);
+      document.body.classList.toggle('zc-festive', festiveDecorEnabled(settings));
     }
   }, [settings, currentUser]);
 
