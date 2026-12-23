@@ -10,6 +10,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { DatabaseChunkErrorBoundary } from './components/database/DatabaseChunkErrorBoundary';
 import { EnvironmentBanner } from './components/EnvironmentBanner';
 import './index.css';
+import './styles/christmas.css';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Workspace = lazy(() => import('./pages/Workspace').then((m) => ({ default: m.Workspace })));

@@ -23,6 +23,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { FestiveDecor } from '../components/FestiveDecor';
 import { SOLE_ADMIN_UID } from '../utils/accessPolicy';
 import { SettingsModal } from '../components/SettingsModal';
 import { CheatsheetModal } from '../components/CheatsheetModal';
@@ -1288,6 +1289,7 @@ export function Dashboard() {
              MODE 1: MINIMAL HOME PAGE (ONLY GLOBAL SEARCH + 2 COURSE CARDS)
              ============================================================ */
           <div className="zc-minimal-home" data-testid="zc-minimal-home">
+            <FestiveDecor />
             <div className="zc-home-hero">
               <div className="zc-home-terminal-tag">
                 <span className="zc-ws-prompt">$</span>

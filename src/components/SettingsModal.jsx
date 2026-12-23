@@ -1,10 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Moon, Sun, Monitor, Type, Code } from 'lucide-react';
+import { X, Moon, Sun, Monitor, Type, Code, TreePine, Snowflake } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
+import { isChristmasSeason, resolveTheme, festiveDecorEnabled } from '../utils/christmasSeason';
 
 export function SettingsModal({ onClose }) {
   const { settings, updateSetting } = useSettings();
+  const inSeason = isChristmasSeason();
+  const activeTheme = resolveTheme(settings);
+  const decorOn = festiveDecorEnabled(settings);
+  const selectTheme = (t) => {
+    if (t.christmas) {
+      updateSetting('christmas', t.christmas);
+      return;
+    }
+    if (inSeason) updateSetting('christmas', 'off');
+    updateSetting('theme', t.id);
+  };
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -82,24 +94,41 @@ export function SettingsModal({ onClose }) {
                 { id: 'blush', name: 'Blush', isLight: true },
                 { id: 'oceanic', name: 'Oceanic', isLight: false },
                 { id: 'carbon', name: 'Carbon', isLight: false },
-                { id: 'amber', name: 'Amber', isLight: true }
+                { id: 'amber', name: 'Amber', isLight: true },
+                ...(inSeason ? [
+                  { id: 'christmas-light', name: 'Xmas Light', isLight: true, christmas: 'light' },
+                  { id: 'christmas-dark', name: 'Xmas Dark', isLight: false, christmas: 'dark' }
+                ] : [])
               ].map(t => (
                 <button 
                   key={t.id}
-                  className={`button-secondary ${settings.theme === t.id ? 'active-setting' : ''}`}
-                  onClick={() => updateSetting('theme', t.id)}
+                  className={`button-secondary ${activeTheme === t.id ? 'active-setting' : ''}`}
+                  onClick={() => selectTheme(t)}
                   style={{ 
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                    borderColor: settings.theme === t.id ? 'var(--accent-primary)' : '',
+                    borderColor: activeTheme === t.id ? 'var(--accent-primary)' : '',
                     padding: '0.5rem'
                   }}
                 >
-                  {t.isLight ? <Sun size={14} /> : <Moon size={14} />}
+                  {t.christmas ? <TreePine size={14} /> : t.isLight ? <Sun size={14} /> : <Moon size={14} />}
                   {t.name}
                 </button>
               ))}
             </div>
           </div>
+
+          {inSeason && (
+            <div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                <Snowflake size={16} /> Holiday Decorations
+              </label>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                {[true, false].map(on => (
+                  <button key={String(on)} className={`button-secondary ${decorOn === on ? 'active-setting' : ''}`} onClick={() => updateSetting('festiveDecor', on)} style={{ flex: 1, borderColor: decorOn === on ? 'var(--accent-primary)' : '' }}>{on ? 'On' : 'Off'}</button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Editor Font Size */}
           <div>
