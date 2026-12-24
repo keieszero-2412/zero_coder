@@ -1,0 +1,1024 @@
+{
+  "id": "database-test-7",
+  "title": "Test 7 - Practice Exam 5",
+  "term": "final",
+  "databaseId": "adventureworksdw2019",
+  "sourceFile": "Đề luyện 5",
+  "sourceQuestionCount": 6,
+  "engineDisclaimer": "Queries run on AdventureWorks DW 2019 or AdventureWorks LT as indicated for each question.",
+  "questions": [
+    {
+      "id": "db-test7-q01",
+      "number": 1,
+      "title": "Test 7 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Mức lương cao thứ ba của phòng Production. Phòng Nhân sự cần danh sách người đang hưởng mức lương giờ cao thứ ba trong phòng Production.",
+      "promptVn": "Mức lương cao thứ ba của phòng Production (1 điểm). Phòng Nhân sự cần danh sách người đang hưởng mức lương giờ cao thứ ba trong phòng Production.\n- Chỉ xét nhân viên đang làm (Status = 'Current') thuộc phòng Production.\n- Mức cao thứ ba tính trên các giá trị BaseRate khác nhau. Lấy mọi nhân viên có đúng mức đó.\n- Hiển thị EmployeeKey, FirstName, LastName, Title, BaseRate. Sắp xếp LastName, FirstName, rồi EmployeeKey tăng dần.\n- Trả về đúng thứ tự cột: EmployeeKey, FirstName, LastName, Title, BaseRate.",
+      "promptEn": "Third highest pay level in Production (1 point). HR needs the people on the third highest hourly pay level in the Production department.\n- Consider current employees (Status = 'Current') in the Production department.\n- The third highest level is counted over distinct BaseRate values. Take every employee on exactly that level.\n- Show EmployeeKey, FirstName, LastName, Title, BaseRate. Sort by LastName, FirstName, then EmployeeKey ascending.\n- Return the columns in this order: EmployeeKey, FirstName, LastName, Title, BaseRate.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimEmployee"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "EmployeeKey",
+            "FirstName",
+            "LastName",
+            "Title",
+            "BaseRate",
+            "DepartmentName",
+            "Status"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 7",
+          "columns": [
+            "EmployeeKey",
+            "FirstName",
+            "LastName",
+            "Title",
+            "BaseRate"
+          ],
+          "rows": [
+            [
+              244,
+              "Eric",
+              "Brown",
+              "Production Technician - WC40",
+              15
+            ],
+            [
+              172,
+              "Rob",
+              "Caron",
+              "Production Technician - WC40",
+              15
+            ],
+            [
+              176,
+              "Baris",
+              "Cetinok",
+              "Production Technician - WC40",
+              15
+            ],
+            [
+              253,
+              "Patrick",
+              "Cook",
+              "Production Technician - WC40",
+              15
+            ],
+            [
+              95,
+              "Ryan",
+              "Cornelsen",
+              "Production Technician - WC40",
+              15
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "EmployeeKey",
+          "FirstName",
+          "LastName",
+          "Title",
+          "BaseRate"
+        ],
+        "rows": [
+          [
+            244,
+            "Eric",
+            "Brown",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            172,
+            "Rob",
+            "Caron",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            176,
+            "Baris",
+            "Cetinok",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            253,
+            "Patrick",
+            "Cook",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            95,
+            "Ryan",
+            "Cornelsen",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            261,
+            "Jack",
+            "Creasey",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            233,
+            "Mihail",
+            "Frintu",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            226,
+            "Brian",
+            "Goldstein",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            190,
+            "Nicole",
+            "Holliday",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            240,
+            "Sandeep",
+            "Kaliyath",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            29,
+            "Paul",
+            "Komosinski",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            119,
+            "Frank",
+            "Lee",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            58,
+            "Kevin",
+            "Liu",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            141,
+            "Brian",
+            "Lloyd",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            219,
+            "Gabe",
+            "Mares",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            250,
+            "Frank",
+            "Martinez",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            33,
+            "Alejandro",
+            "McGuel",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            70,
+            "Shammi",
+            "Mohamed",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            194,
+            "Ken",
+            "Myer",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            108,
+            "Paula",
+            "Nartker",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            93,
+            "Lorraine",
+            "Nay",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            47,
+            "Fred",
+            "Northup",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            156,
+            "Tawana",
+            "Nusbaum",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            83,
+            "Rajesh",
+            "Patel",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            102,
+            "Michael",
+            "Rothkugel",
+            "Production Technician - WC40",
+            15
+          ],
+          [
+            65,
+            "Gary",
+            "Yukish",
+            "Production Technician - WC40",
+            15
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 5",
+        "questionNumber": 1
+      }
+    },
+    {
+      "id": "db-test7-q02",
+      "number": 2,
+      "title": "Test 7 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Khách theo thập niên sinh. Nhóm nghiên cứu thị trường muốn mô tả khách hàng theo thế hệ.",
+      "promptVn": "Khách theo thập niên sinh (1 điểm). Nhóm nghiên cứu thị trường muốn mô tả khách hàng theo thế hệ.\n- Tạo BirthDecade là thập niên sinh dạng số, ví dụ sinh năm 1978 là 1970.\n- Theo thập niên, tính Customers, HouseOwnerPct (phần trăm có HouseOwnerFlag = '1', làm tròn 1 chữ số) và AvgCars (NumberCarsOwned trung bình, làm tròn 2 chữ số).\n- Chỉ giữ thập niên có từ 100 khách. Sắp xếp BirthDecade tăng dần.\n- Trả về đúng thứ tự cột: BirthDecade, Customers, HouseOwnerPct, AvgCars.",
+      "promptEn": "Birth decades of our customers (1 point). The market research team wants to describe customers by generation.\n- Create BirthDecade, the birth decade as a number. For example, someone born in 1978 belongs to 1970.\n- By decade, compute Customers, HouseOwnerPct (percentage with HouseOwnerFlag = '1', rounded to 1 decimal place) and AvgCars (average NumberCarsOwned, rounded to 2 decimal places).\n- Keep only decades with at least 100 customers. Sort by BirthDecade ascending.\n- Return the columns in this order: BirthDecade, Customers, HouseOwnerPct, AvgCars.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimCustomer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "BirthDate",
+            "HouseOwnerFlag",
+            "NumberCarsOwned"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 7",
+          "columns": [
+            "BirthDecade",
+            "Customers",
+            "HouseOwnerPct",
+            "AvgCars"
+          ],
+          "rows": [
+            [
+              1930,
+              155,
+              72.3,
+              1.5
+            ],
+            [
+              1940,
+              1138,
+              76.4,
+              1.77
+            ],
+            [
+              1950,
+              2597,
+              71.8,
+              2.1
+            ],
+            [
+              1960,
+              4490,
+              71.1,
+              1.52
+            ],
+            [
+              1970,
+              6353,
+              68.2,
+              1.25
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "BirthDecade",
+          "Customers",
+          "HouseOwnerPct",
+          "AvgCars"
+        ],
+        "rows": [
+          [
+            1930,
+            155,
+            72.3,
+            1.5
+          ],
+          [
+            1940,
+            1138,
+            76.4,
+            1.77
+          ],
+          [
+            1950,
+            2597,
+            71.8,
+            2.1
+          ],
+          [
+            1960,
+            4490,
+            71.1,
+            1.52
+          ],
+          [
+            1970,
+            6353,
+            68.2,
+            1.25
+          ],
+          [
+            1980,
+            3719,
+            56.8,
+            1.42
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 5",
+        "questionNumber": 2
+      }
+    },
+    {
+      "id": "db-test7-q03",
+      "number": 3,
+      "title": "Test 7 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Khách quay lại sau một năm vắng. Bộ phận CRM muốn đếm số khách mua năm 2011, bỏ hẳn năm 2012, rồi quay lại mua năm 2013.",
+      "promptVn": "Khách quay lại sau một năm vắng (2 điểm). Bộ phận CRM muốn đếm số khách mua năm 2011, bỏ hẳn năm 2012, rồi quay lại mua năm 2013.\n- Tìm khách có đơn Internet trong năm 2011 và năm 2013 nhưng không có đơn nào trong năm 2012.\n- Theo nước (EnglishCountryRegionName, trả về tên cột Country), tính ReturningCustomers và Revenue2013 (tổng SalesAmount năm 2013 của nhóm khách này, làm tròn 2 chữ số).\n- Sắp xếp ReturningCustomers giảm dần, rồi Country tăng dần.\n- Trả về đúng thứ tự cột: Country, ReturningCustomers, Revenue2013.",
+      "promptEn": "Customers who came back after a year away (2 points). CRM wants to count customers who bought in 2011, skipped all of 2012 and came back in 2013.\n- Find customers with Internet orders in 2011 and in 2013 but no order in 2012.\n- By country (EnglishCountryRegionName, returned as Country), compute ReturningCustomers and Revenue2013 (sum of 2013 SalesAmount from these customers, rounded to 2 decimal places).\n- Sort by ReturningCustomers descending, then Country ascending.\n- Return the columns in this order: Country, ReturningCustomers, Revenue2013.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactInternetSales",
+            "DimCustomer",
+            "DimGeography"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerKey",
+            "SalesAmount",
+            "OrderDate",
+            "GeographyKey",
+            "EnglishCountryRegionName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 7",
+          "columns": [
+            "Country",
+            "ReturningCustomers",
+            "Revenue2013"
+          ],
+          "rows": [
+            [
+              "Australia",
+              769,
+              1700276.69
+            ],
+            [
+              "United States",
+              576,
+              1104630.36
+            ],
+            [
+              "United Kingdom",
+              172,
+              545438.29
+            ],
+            [
+              "Germany",
+              163,
+              382589.11
+            ],
+            [
+              "France",
+              125,
+              373003.22
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Country",
+          "ReturningCustomers",
+          "Revenue2013"
+        ],
+        "rows": [
+          [
+            "Australia",
+            769,
+            1700276.69
+          ],
+          [
+            "United States",
+            576,
+            1104630.36
+          ],
+          [
+            "United Kingdom",
+            172,
+            545438.29
+          ],
+          [
+            "Germany",
+            163,
+            382589.11
+          ],
+          [
+            "France",
+            125,
+            373003.22
+          ],
+          [
+            "Canada",
+            120,
+            170328.55
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 5",
+        "questionNumber": 3
+      }
+    },
+    {
+      "id": "db-test7-q04",
+      "number": 4,
+      "title": "Test 7 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Độ phủ khách hàng theo nước. Quản lý kinh doanh muốn biết ở mỗi nước có bao nhiêu khách đã mua hàng và bao nhiêu khách chưa mua.",
+      "promptVn": "Độ phủ khách hàng theo nước (2 điểm). Quản lý kinh doanh muốn biết ở mỗi nước có bao nhiêu khách đã mua hàng và bao nhiêu khách chưa mua.\n- Xếp khách vào nước theo địa chỉ 'Main Office'.\n- Theo CountryRegion, tính Customers, WithOrders, WithoutOrders, OrderedPct (phần trăm khách đã mua, làm tròn 1 chữ số) và Revenue (tổng SubTotal, làm tròn 2 chữ số, không có thì 0).\n- Viết sao cho vẫn đúng nếu một khách có nhiều đơn.\n- Sắp xếp Revenue giảm dần, rồi CountryRegion tăng dần.\n- Trả về đúng thứ tự cột: CountryRegion, Customers, WithOrders, WithoutOrders, OrderedPct, Revenue.",
+      "promptEn": "Customer coverage by country (2 points). The sales manager wants to know how many customers in each country have ordered and how many have not.\n- Assign customers to a country by their 'Main Office' address.\n- By CountryRegion, compute Customers, WithOrders, WithoutOrders, OrderedPct (percentage of customers who have ordered, rounded to 1 decimal place) and Revenue (sum of SubTotal, rounded to 2 decimal places, 0 when none).\n- Write it so that it stays correct if a customer has several orders.\n- Sort by Revenue descending, then CountryRegion ascending.\n- Return the columns in this order: CountryRegion, Customers, WithOrders, WithoutOrders, OrderedPct, Revenue.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "CustomerAddress",
+            "Address",
+            "SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "AddressID",
+            "AddressType",
+            "CountryRegion",
+            "SubTotal"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 7",
+          "columns": [
+            "CountryRegion",
+            "Customers",
+            "WithOrders",
+            "WithoutOrders",
+            "OrderedPct",
+            "Revenue"
+          ],
+          "rows": [
+            [
+              "United Kingdom",
+              38,
+              14,
+              24,
+              36.8,
+              518096.43
+            ],
+            [
+              "United States",
+              263,
+              18,
+              245,
+              6.8,
+              347336.68
+            ],
+            [
+              "Canada",
+              106,
+              0,
+              106,
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CountryRegion",
+          "Customers",
+          "WithOrders",
+          "WithoutOrders",
+          "OrderedPct",
+          "Revenue"
+        ],
+        "rows": [
+          [
+            "United Kingdom",
+            38,
+            14,
+            24,
+            36.8,
+            518096.43
+          ],
+          [
+            "United States",
+            263,
+            18,
+            245,
+            6.8,
+            347336.68
+          ],
+          [
+            "Canada",
+            106,
+            0,
+            106,
+            0,
+            0
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 5",
+        "questionNumber": 4
+      }
+    },
+    {
+      "id": "db-test7-q05",
+      "number": 5,
+      "title": "Test 7 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Ba mức tổng theo kênh và khoảng giá. Ban Giám đốc cần một bảng doanh thu năm 2013 theo kênh và khoảng đơn giá, kèm tổng từng kênh và tổng chung.",
+      "promptVn": "Ba mức tổng theo kênh và khoảng giá (2 điểm). Ban Giám đốc cần một bảng doanh thu năm 2013 theo kênh và khoảng đơn giá, kèm tổng từng kênh và tổng chung.\n- PriceTier theo UnitPrice của dòng đơn: 'Low' dưới 100, 'Mid' từ 100 đến dưới 1.000, 'High' từ 1.000.\n- Dòng chi tiết theo Channel ('Internet', 'Reseller') và PriceTier: OrderLines, Revenue (làm tròn 2 chữ số).\n- Thêm dòng tổng mỗi kênh (PriceTier = 'All tiers') và một dòng tổng chung (Channel = 'All channels', PriceTier = 'All tiers').\n- Trong mỗi kênh xếp Low, Mid, High rồi tới dòng tổng. Tổng chung ở cuối.\n- Trả về đúng thứ tự cột: Channel, PriceTier, OrderLines, Revenue.",
+      "promptEn": "Three total levels by channel and price tier (2 points). Management needs a 2013 revenue table by channel and unit price range, with a total per channel and an overall total.\n- PriceTier follows the UnitPrice of the order line: 'Low' below 100, 'Mid' from 100 to below 1,000, 'High' from 1,000.\n- Detail rows are by Channel ('Internet', 'Reseller') and PriceTier: OrderLines, Revenue (rounded to 2 decimal places).\n- Add a total row per channel (PriceTier = 'All tiers') and one overall total row (Channel = 'All channels', PriceTier = 'All tiers').\n- Within each channel, order Low, Mid, High and then the total row. The overall total comes last.\n- Return the columns in this order: Channel, PriceTier, OrderLines, Revenue.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactInternetSales",
+            "FactResellerSales"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "UnitPrice",
+            "SalesAmount",
+            "OrderDate"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 7",
+          "columns": [
+            "Channel",
+            "PriceTier",
+            "OrderLines",
+            "Revenue"
+          ],
+          "rows": [
+            [
+              "Internet",
+              "Low",
+              42550,
+              917404.98
+            ],
+            [
+              "Internet",
+              "Mid",
+              3533,
+              1926839.44
+            ],
+            [
+              "Internet",
+              "High",
+              6718,
+              13507305.92
+            ],
+            [
+              "Internet",
+              "All tiers",
+              52801,
+              16351550.34
+            ],
+            [
+              "Reseller",
+              "Low",
+              12429,
+              1709993.47
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Channel",
+          "PriceTier",
+          "OrderLines",
+          "Revenue"
+        ],
+        "rows": [
+          [
+            "Internet",
+            "Low",
+            42550,
+            917404.98
+          ],
+          [
+            "Internet",
+            "Mid",
+            3533,
+            1926839.44
+          ],
+          [
+            "Internet",
+            "High",
+            6718,
+            13507305.92
+          ],
+          [
+            "Internet",
+            "All tiers",
+            52801,
+            16351550.34
+          ],
+          [
+            "Reseller",
+            "Low",
+            12429,
+            1709993.47
+          ],
+          [
+            "Reseller",
+            "Mid",
+            11684,
+            13458236.76
+          ],
+          [
+            "Reseller",
+            "High",
+            4427,
+            18406603.93
+          ],
+          [
+            "Reseller",
+            "All tiers",
+            28540,
+            33574834.16
+          ],
+          [
+            "All channels",
+            "All tiers",
+            81341,
+            49926384.5
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 5",
+        "questionNumber": 5
+      }
+    },
+    {
+      "id": "db-test7-q06",
+      "number": 6,
+      "title": "Test 7 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Nhân viên có đạt chỉ tiêu không. Giám đốc kinh doanh so chỉ tiêu cả năm 2012 của từng nhân viên với doanh thu đại lý thực tế.",
+      "promptVn": "Nhân viên có đạt chỉ tiêu không (2 điểm). Giám đốc kinh doanh so chỉ tiêu cả năm 2012 của từng nhân viên với doanh thu đại lý thực tế.\n- QuotaTotal: tổng SalesAmountQuota năm 2012 (CalendarYear) theo EmployeeKey trong FactSalesQuota.\n- ActualTotal: tổng SalesAmount trong FactResellerSales năm 2012 của nhân viên đó, chưa bán được gì thì 0.\n- Tính AchievedPct (thực tế chia chỉ tiêu, phần trăm, làm tròn 1 chữ số) và Result: 'Met' nếu từ 90% trở lên, 'Near' nếu từ 75% đến dưới 90%, còn lại 'Below'.\n- Hiển thị EmployeeKey, FullName (FirstName và LastName), QuotaTotal, ActualTotal (làm tròn 2 chữ số), AchievedPct, Result. Giữ mọi nhân viên có chỉ tiêu, sắp xếp AchievedPct giảm dần, rồi EmployeeKey tăng dần.\n- Trả về đúng thứ tự cột: EmployeeKey, FullName, QuotaTotal, ActualTotal, AchievedPct, Result.",
+      "promptEn": "Did the sales staff reach their quota (2 points). The sales director compares each employee's full-year 2012 quota with actual reseller revenue.\n- QuotaTotal: sum of SalesAmountQuota for 2012 (CalendarYear) by EmployeeKey in FactSalesQuota.\n- ActualTotal: sum of SalesAmount in FactResellerSales in 2012 for that employee, 0 if nothing was sold.\n- Compute AchievedPct (actual divided by quota, as a percentage, rounded to 1 decimal place) and Result: 'Met' from 90%, 'Near' from 75% to below 90%, otherwise 'Below'.\n- Show EmployeeKey, FullName (FirstName and LastName), QuotaTotal, ActualTotal (rounded to 2 decimal places), AchievedPct, Result. Keep every employee with a quota, sorted by AchievedPct descending, then EmployeeKey ascending.\n- Return the columns in this order: EmployeeKey, FullName, QuotaTotal, ActualTotal, AchievedPct, Result.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactSalesQuota",
+            "FactResellerSales",
+            "DimEmployee"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "EmployeeKey",
+            "CalendarYear",
+            "SalesAmountQuota",
+            "SalesAmount",
+            "OrderDate",
+            "FirstName",
+            "LastName"
+          ]
+        },
+        {
+          "label": "Nối chuỗi",
+          "text": "Nối bằng || hoặc CONCAT đều được chấm đúng. CONCAT và CONCAT_WS chỉ có từ SQLite 3.44, trên bản cũ hơn (như 3.41) sẽ báo lỗi, khi đó dùng ||."
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 7",
+          "columns": [
+            "EmployeeKey",
+            "FullName",
+            "QuotaTotal",
+            "ActualTotal",
+            "AchievedPct",
+            "Result"
+          ],
+          "rows": [
+            [
+              287,
+              "Shu Ito",
+              2773000,
+              2560198.79,
+              92.3,
+              "Met"
+            ],
+            [
+              282,
+              "Linda Mitchell",
+              4415000,
+              4052371.44,
+              91.8,
+              "Met"
+            ],
+            [
+              291,
+              "Jae Pak",
+              4985000,
+              4239149.48,
+              85,
+              "Near"
+            ],
+            [
+              283,
+              "Jillian Carson",
+              4731000,
+              4001528.03,
+              84.6,
+              "Near"
+            ],
+            [
+              284,
+              "Garrett Vargas",
+              1493000,
+              1235717.27,
+              82.8,
+              "Near"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "EmployeeKey",
+          "FullName",
+          "QuotaTotal",
+          "ActualTotal",
+          "AchievedPct",
+          "Result"
+        ],
+        "rows": [
+          [
+            287,
+            "Shu Ito",
+            2773000,
+            2560198.79,
+            92.3,
+            "Met"
+          ],
+          [
+            282,
+            "Linda Mitchell",
+            4415000,
+            4052371.44,
+            91.8,
+            "Met"
+          ],
+          [
+            291,
+            "Jae Pak",
+            4985000,
+            4239149.48,
+            85,
+            "Near"
+          ],
+          [
+            283,
+            "Jillian Carson",
+            4731000,
+            4001528.03,
+            84.6,
+            "Near"
+          ],
+          [
+            284,
+            "Garrett Vargas",
+            1493000,
+            1235717.27,
+            82.8,
+            "Near"
+          ],
+          [
+            285,
+            "Tsvi Reiter",
+            2740000,
+            2204939.76,
+            80.5,
+            "Near"
+          ],
+          [
+            286,
+            "Pamela Ansman-Wolfe",
+            959000,
+            759643.58,
+            79.2,
+            "Near"
+          ],
+          [
+            289,
+            "David Campbell",
+            1407000,
+            1112145.07,
+            79,
+            "Near"
+          ],
+          [
+            281,
+            "Michael Blythe",
+            4822000,
+            3756927.39,
+            77.9,
+            "Near"
+          ],
+          [
+            288,
+            "José Saraiva",
+            2038000,
+            1305184.27,
+            64,
+            "Below"
+          ],
+          [
+            290,
+            "Amy Alberts",
+            342000,
+            216565.22,
+            63.3,
+            "Below"
+          ],
+          [
+            272,
+            "Stephen Jiang",
+            582000,
+            342332.71,
+            58.8,
+            "Below"
+          ],
+          [
+            292,
+            "Ranjit Varkey Chudukatil",
+            2292000,
+            1346241.73,
+            58.7,
+            "Below"
+          ],
+          [
+            293,
+            "Tete Mensa-Annan",
+            1422000,
+            834533.47,
+            58.7,
+            "Below"
+          ],
+          [
+            295,
+            "Rachel Valdez",
+            728000,
+            176328.6,
+            24.2,
+            "Below"
+          ],
+          [
+            296,
+            "Lynn Tsoflias",
+            478000,
+            49824.71,
+            10.4,
+            "Below"
+          ],
+          [
+            294,
+            "Syed Abbas",
+            132000,
+            0,
+            0,
+            "Below"
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 5",
+        "questionNumber": 6
+      }
+    }
+  ]
+}

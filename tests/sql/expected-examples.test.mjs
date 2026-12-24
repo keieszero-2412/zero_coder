@@ -14,7 +14,7 @@ for (const file of readdirSync(dir).filter(name => name.endsWith('.json'))) {
         const preview = /^db-(?:quiz12|gen912(?:-[2-5])?)-q\d{2}-r2$/.test(question.id)
           && /Limit 10\.$/.test(question.promptEn);
         if (preview) assert.equal(rows.length, 10, question.id);
-        assert.deepEqual(question.examples[0].rows, preview || ['test1.json', 'test2.json'].includes(file) ? rows.slice(0, 5) : rows, question.id);
+        assert.deepEqual(question.examples[0].rows, preview || /^test\d+\.json$/.test(file) ? rows.slice(0, 5) : rows, question.id);
       }
       return question;
     });

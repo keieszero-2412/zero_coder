@@ -7,6 +7,11 @@ export const DATABASE_SET_SHORT_LABELS = Object.freeze({
   'database-mock-test-1': 'Mock test 1',
   'database-test-1': 'Test 1',
   'database-test-2': 'Test 2',
+  'database-test-3': 'Test 3',
+  'database-test-4': 'Test 4',
+  'database-test-5': 'Test 5',
+  'database-test-6': 'Test 6',
+  'database-test-7': 'Test 7',
   'database-quiz-5': 'Quiz 5',
   'database-quiz-9': 'Quiz 9',
   'database-quiz-10': 'Quiz 10',
@@ -49,6 +54,11 @@ export function getShortDatabaseSetLabel(setId, fallbackTitle = '') {
 // Final list only. Workspace AI context and Mid-term retain their short labels.
 const finalLabels = {
   'database-mock-test-1': 'Mock Test 1',
+  'database-test-3': 'Test 3 - Đề luyện 1',
+  'database-test-4': 'Test 4 - Đề luyện 2',
+  'database-test-5': 'Test 5 - Đề luyện 3',
+  'database-test-6': 'Test 6 - Đề luyện 4',
+  'database-test-7': 'Test 7 - Đề luyện 5',
   'database-quiz-5': 'Quiz 5 - Basic SELECT',
   'database-quiz-9': 'Quiz 9 - CTE',
   'database-quiz-10': 'Quiz 10 - JOIN',

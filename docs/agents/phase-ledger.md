@@ -1,5 +1,12 @@
 # ZeroCoder sequential phase ledger
 
+## Database Final: thêm Test 3 đến Test 7, 5 đề luyện (24/12/2026, từ 7e96ce6)
+
+- Chủ dự án yêu cầu đưa 5 đề luyện, mỗi đề 6 câu, lên ZeroCoder để web tự chấm. Bộ mới `database-test-3` đến `database-test-7`, id câu `db-test3-q01` đến `db-test7-q06`. Câu 4 của Test 3, Test 5 và Test 7 dùng adventureworks, còn lại dùng adventureworksdw2019. Final tăng từ 223 lên 253 câu, 24 bộ. testsIndex.json giữ nguyên 19 bộ cũ, chỉ thêm bộ mới sau Test 2. Không đổi comparator, transpiler, store tiến độ, Worker, rules hay Mid-term.
+- Đáp án là SQLite thuần, nối chuỗi bằng ||, không dùng hàm mới hơn 3.41. Check nhận cả ||, CONCAT và CONCAT_WS. Năm câu có nối chuỗi ghi chú CONCAT cần SQLite 3.44.
+- Môi trường này không cài package của dự án, nên test chạy với bộ thay thế @sqlite.org/sqlite-wasm viết trên node:sqlite và bản dựng lại hai database từ dữ liệu công khai của Microsoft, không phải file dataset của web. `tests/sql/practice-tests.test.mjs` 3/3 PASS: 30 đáp án, thứ tự khi bằng giá trị, CONCAT, CONCAT_WS và một truy vấn sai mỗi câu. Các test SQL, ai, regression, editor khác cho cùng số PASS/FAIL như HEAD gốc trong cùng môi trường, trừ phần thêm mới.
+- NOT RUN: lint, build, E2E, các test cần SQLite WASM thật (final-exercise, final-lecture, multi-output, client storage), GitNexus. NOT VERIFIED: dataset thật của web, Staging, Production. Đã sửa số câu trong E2E nhưng chưa chạy E2E. Chủ dự án yêu cầu đưa 5 đề lên web và không cần cài package để chạy thử.
+
 ## Database Final — thêm Test 2 từ bài tập Drive (22/12/2026, nhánh test-2-drive từ b6aede5)
 
 - Chủ dự án duyệt 11 câu còn thiếu vào bộ mới `database-test-2`, yêu cầu có highlight và Check như các đề hiện có. Q1–2 dùng adventureworksdw2019, Q3–11 dùng adventureworks. Final tăng từ 212 lên 223 câu, 19 bộ. testsIndex.json giữ nguyên 18 bộ cũ và thứ tự, chỉ thêm bộ mới. Không đổi comparator, transpiler, Worker, rules hay Mid-term.

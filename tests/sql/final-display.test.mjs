@@ -6,13 +6,16 @@ import { mockTestHighlights } from '../../src/utils/sql/mockTestHighlights.js';
 import { isPromptTable, lectureParts, promptParts } from '../../src/utils/sql/lectureHighlights.js';
 
 const data = name => JSON.parse(readFileSync(new URL('../../src/data/database/' + name + '.json', import.meta.url)));
+const mockAndTests = ['mockTest1', ...[1, 2, 3, 4, 5, 6, 7].map(n => 'test' + n)];
 test('Final navigation groups retain all questions and follow surviving sections', () => {
   const sets = data('testsIndex').final.map(c => ({...c, items: c.questions}));
   assert.deepEqual(finalGroups(sets).map(g => [g.label,g.count]), [
-    ['Mock Test',15], ['Test',21], ['Quiz',55], ['Gen',50], ['Exercise',82],
+    ['Mock Test',15], ['Test',51], ['Quiz',55], ['Gen',50], ['Exercise',82],
   ]);
   assert.deepEqual(sets.map(finalSetLabel), [
-    'Mock Test 1', 'Test 1', 'Test 2', 'Quiz 5 - Basic SELECT', 'Quiz 9 - CTE', 'Quiz 10 - JOIN',
+    'Mock Test 1', 'Test 1', 'Test 2',
+    'Test 3 - Đề luyện 1', 'Test 4 - Đề luyện 2', 'Test 5 - Đề luyện 3', 'Test 6 - Đề luyện 4', 'Test 7 - Đề luyện 5',
+    'Quiz 5 - Basic SELECT', 'Quiz 9 - CTE', 'Quiz 10 - JOIN',
     'Quiz 11 - Aggregate Functions', 'Quiz 12 - Window Functions',
     'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Exercise 1 - Basic SELECT',
     'Exercise 2', 'Exercise 3', 'Exercise Lecture 10', 'Exercise Lecture 11 - JOIN', 'Exercise Lecture 12',
@@ -58,7 +61,7 @@ test('4ebbc10: Lecture parts and table classes are identical for all 66 prompts'
   assert.deepEqual(differences, []);
 });
 
-test('Mock Test 1, Test 1 and Test 2: exact emphasis, bilingual parity and original text', () => {
+test('Mock Test 1 and Test 1 to Test 7: exact emphasis, bilingual parity and original text', () => {
   const expected = [
     ['giảm dần|5', 'DESC|5'], ['ListPrice|giảm dần|5', 'ListPrice|DESC|5'],
     ['giảm dần|5', 'DESC|5'], ['5', '5'], ['5', '5'], ['5', '5'],
@@ -80,9 +83,40 @@ test('Mock Test 1, Test 1 and Test 2: exact emphasis, bilingual parity and origi
     ['Không lấy danh mục gốc', 'Exclude top-level categories'], ['', ''],
     ['giảm dần|SalesPerson', 'DESC|SalesPerson'], ['bằng 0|giảm dần|SalesPerson', 'as 0|DESC|SalesPerson'],
     ...Array(3).fill(['2 chữ số thập phân|giảm dần|Name', '2 decimal places|DESC|Name']),
+    // Practice exams 1-5 (Test 3 to Test 7).
+    ['chỉ có một dấu cách|giảm dần', 'exactly one space|descending'],
+    ['để trống|giảm dần', 'empty|descending'],
+    ['đơn hàng khác nhau|trung bình mỗi đơn|giảm dần', 'distinct orders|average revenue per order|descending'],
+    ['vẫn phải có một dòng|giảm dần', 'must still have one row|descending'],
+    ['trên 5%|tổng của mọi nhóm|giảm dần', 'above 5%|total of all groups|descending'],
+    ['giảm dần|làm tròn lên|một dòng', 'descending|rounded up|one row'],
+    ['để trống|giảm dần', 'empty|descending'],
+    ['tuổi tròn|dưới 19', 'completed years|below 19'],
+    ['đúng một dòng|thứ tự trong ngày', 'Exactly one row|order of the day'],
+    ["'Subtotal'|'Grand total'|dòng cuối cùng", "'Subtotal'|'Grand total'|last row"],
+    ['ở mọi thời điểm|500 trở lên|giảm dần', 'at any time|at least 500|descending'],
+    ['giảm dần|không bị nhảy số|hai hạng đầu', 'descending|no gap|first two ranks'],
+    ['không có MiddleName|giảm dần', 'no MiddleName|descending'],
+    ['từ hai StateProvinceName khác nhau trở lên|giảm dần', 'two or more different StateProvinceName|descending'],
+    ["mọi khuyến mãi trừ 'No Discount'|ghi 0|giảm dần", "every promotion except 'No Discount'|writing 0|descending"],
+    ['Mỗi khách một dòng|đứng trước', 'One row per customer|come first'],
+    ['Đổi cân nặng về gram|làm tròn lên|ProductKey nhỏ hơn', 'Convert weights to grams|rounded up|smaller ProductKey'],
+    ['ít nhất một nhân viên|từ 10 nhân viên trực tiếp|giảm dần', 'at least one report|10 or more direct reports|descending'],
+    ['thứ 11 đến 20|giảm dần', 'levels 11 to 20|descending'],
+    ['từ 1.000 khách mới', 'at least 1,000 new customers'],
+    ['kể cả phân nhóm chưa bán được gì|giảm dần', 'including those that never sold anything|descending'],
+    ['cả đơn|10 đơn|SalesOrderNumber nhỏ hơn', 'whole order|10 orders|smaller SalesOrderNumber'],
+    ['trung bình mỗi khách|lớn hơn 6 lần|giảm dần', 'average spending per customer|more than 6 times|descending'],
+    ['tháng trước|để NULL', 'previous month|stays NULL'],
+    ['cao thứ ba|giá trị BaseRate khác nhau', 'third highest|distinct BaseRate values'],
+    ['dạng số|từ 100 khách', 'as a number|at least 100 customers'],
+    ['không có đơn nào trong năm 2012|giảm dần', 'no order in 2012|descending'],
+    ['một khách có nhiều đơn|giảm dần', 'a customer has several orders|descending'],
+    ['Low, Mid, High|ở cuối', 'Low, Mid, High|comes last'],
+    ['Giữ mọi nhân viên có chỉ tiêu|giảm dần', 'Keep every employee with a quota|descending'],
   ];
-  const questions = ['mockTest1', 'test1', 'test2'].flatMap(name => data(name).questions);
-  assert.equal(new Set(questions.map(q => q.id)).size, 36);
+  const questions = mockAndTests.flatMap(name => data(name).questions);
+  assert.equal(new Set(questions.map(q => q.id)).size, 66);
   const zero = [];
   questions.forEach((q, i) => {
     const counts = ['promptVn', 'promptEn'].map((field, j) => {
@@ -104,7 +138,7 @@ test('Mock Test 1, Test 1 and Test 2: exact emphasis, bilingual parity and origi
 });
 
 test('all round 1 tie-breaks refer to the last occurrence and use inline code', () => {
-  const questions = ['mockTest1', 'test1', 'test2'].flatMap(name => data(name).questions);
+  const questions = mockAndTests.flatMap(name => data(name).questions);
   assert.deepEqual(Object.keys(mockTestHighlights), questions.map(q => q.id));
   let ties = 0;
   for (const q of questions) for (const field of ['promptVn', 'promptEn']) {

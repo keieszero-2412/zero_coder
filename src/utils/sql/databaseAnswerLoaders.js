@@ -22,6 +22,26 @@ export const DATABASE_ANSWER_LOADERS = Object.freeze({
     const { TEST_2_ANSWERS } = await import('../../data/database/test2Answers.js');
     return TEST_2_ANSWERS;
   },
+  'database-test-3': async () => {
+    const { TEST_3_ANSWERS } = await import('../../data/database/test3Answers.js');
+    return TEST_3_ANSWERS;
+  },
+  'database-test-4': async () => {
+    const { TEST_4_ANSWERS } = await import('../../data/database/test4Answers.js');
+    return TEST_4_ANSWERS;
+  },
+  'database-test-5': async () => {
+    const { TEST_5_ANSWERS } = await import('../../data/database/test5Answers.js');
+    return TEST_5_ANSWERS;
+  },
+  'database-test-6': async () => {
+    const { TEST_6_ANSWERS } = await import('../../data/database/test6Answers.js');
+    return TEST_6_ANSWERS;
+  },
+  'database-test-7': async () => {
+    const { TEST_7_ANSWERS } = await import('../../data/database/test7Answers.js');
+    return TEST_7_ANSWERS;
+  },
   'database-quiz-5': async () => {
     const { QUIZ_5_ANSWERS } = await import('../../data/database/quiz5Answers.js');
     return QUIZ_5_ANSWERS;

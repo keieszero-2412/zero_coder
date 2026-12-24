@@ -1,0 +1,1287 @@
+{
+  "id": "database-test-3",
+  "title": "Test 3 - Practice Exam 1",
+  "term": "final",
+  "databaseId": "adventureworksdw2019",
+  "sourceFile": "Đề luyện 1",
+  "sourceQuestionCount": 6,
+  "engineDisclaimer": "Queries run on AdventureWorks DW 2019 or AdventureWorks LT as indicated for each question.",
+  "questions": [
+    {
+      "id": "db-test3-q01",
+      "number": 1,
+      "title": "Test 3 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Danh sách mời họp khối kỹ thuật. Phòng Nhân sự mời nhân viên khối kỹ thuật họp kế hoạch, ưu tiên người lương cao hoặc còn nhiều giờ phép.",
+      "promptVn": "Danh sách mời họp khối kỹ thuật (1 điểm). Phòng Nhân sự mời nhân viên khối kỹ thuật họp kế hoạch, ưu tiên người lương cao hoặc còn nhiều giờ phép.\n- Chỉ lấy nhân viên đang làm (Status = 'Current') thuộc phòng Engineering, Tool Design hoặc Research and Development.\n- Trong số đó, giữ người có BaseRate từ 42 trở lên hoặc VacationHours từ 40 trở lên.\n- Hiển thị EmployeeKey, FullName, Title, DepartmentName, BaseRate, VacationHours. FullName ghép FirstName, MiddleName (nếu có) và LastName, giữa các phần chỉ có một dấu cách.\n- Sắp xếp BaseRate giảm dần, rồi EmployeeKey tăng dần.\n- Trả về đúng thứ tự cột: EmployeeKey, FullName, Title, DepartmentName, BaseRate, VacationHours.",
+      "promptEn": "Engineering meeting list (1 point). HR is inviting engineering staff to a planning meeting and wants people with high pay or plenty of vacation hours left.\n- Keep only current employees (Status = 'Current') in the Engineering, Tool Design or Research and Development departments.\n- Among them, keep people whose BaseRate is at least 42 or whose VacationHours is at least 40.\n- Show EmployeeKey, FullName, Title, DepartmentName, BaseRate, VacationHours. FullName joins FirstName, MiddleName (if any) and LastName with exactly one space between parts.\n- Sort by BaseRate descending, then EmployeeKey ascending.\n- Return the columns in this order: EmployeeKey, FullName, Title, DepartmentName, BaseRate, VacationHours.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimEmployee"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "EmployeeKey",
+            "FirstName",
+            "LastName",
+            "MiddleName",
+            "Title",
+            "BaseRate",
+            "VacationHours",
+            "DepartmentName",
+            "Status"
+          ]
+        },
+        {
+          "label": "Nối chuỗi",
+          "text": "Nối bằng || hoặc CONCAT đều được chấm đúng. CONCAT và CONCAT_WS chỉ có từ SQLite 3.44, trên bản cũ hơn (như 3.41) sẽ báo lỗi, khi đó dùng ||."
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 3",
+          "columns": [
+            "EmployeeKey",
+            "FullName",
+            "Title",
+            "DepartmentName",
+            "BaseRate",
+            "VacationHours"
+          ],
+          "rows": [
+            [
+              14,
+              "Terri Lee Duffy",
+              "Vice President of Engineering",
+              "Engineering",
+              63.4615,
+              1
+            ],
+            [
+              162,
+              "Dylan A Miller",
+              "Research and Development Manager",
+              "Research and Development",
+              50.4808,
+              61
+            ],
+            [
+              3,
+              "Roberto Tamburello",
+              "Engineering Manager",
+              "Engineering",
+              43.2692,
+              2
+            ],
+            [
+              221,
+              "Michael Raheem",
+              "Research and Development Manager",
+              "Research and Development",
+              42.4808,
+              16
+            ],
+            [
+              81,
+              "Diane L Margheim",
+              "Research and Development Engineer",
+              "Research and Development",
+              40.8654,
+              62
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "EmployeeKey",
+          "FullName",
+          "Title",
+          "DepartmentName",
+          "BaseRate",
+          "VacationHours"
+        ],
+        "rows": [
+          [
+            14,
+            "Terri Lee Duffy",
+            "Vice President of Engineering",
+            "Engineering",
+            63.4615,
+            1
+          ],
+          [
+            162,
+            "Dylan A Miller",
+            "Research and Development Manager",
+            "Research and Development",
+            50.4808,
+            61
+          ],
+          [
+            3,
+            "Roberto Tamburello",
+            "Engineering Manager",
+            "Engineering",
+            43.2692,
+            2
+          ],
+          [
+            221,
+            "Michael Raheem",
+            "Research and Development Manager",
+            "Research and Development",
+            42.4808,
+            16
+          ],
+          [
+            81,
+            "Diane L Margheim",
+            "Research and Development Engineer",
+            "Research and Development",
+            40.8654,
+            62
+          ],
+          [
+            117,
+            "Gigi N Matthew",
+            "Research and Development Engineer",
+            "Research and Development",
+            40.8654,
+            63
+          ],
+          [
+            5,
+            "Rob Walters",
+            "Senior Tool Designer",
+            "Tool Design",
+            29.8462,
+            48
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 1",
+        "questionNumber": 1
+      }
+    },
+    {
+      "id": "db-test3-q02",
+      "number": 2,
+      "title": "Test 3 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Tình trạng mua hàng của đại lý. Phòng Kinh doanh muốn biết mỗi loại hình đại lý còn bao nhiêu nơi đang mua hàng.",
+      "promptVn": "Tình trạng mua hàng của đại lý (1 điểm). Phòng Kinh doanh muốn biết mỗi loại hình đại lý còn bao nhiêu nơi đang mua hàng.\n- Tạo cột ResellerStatus: 'Never ordered' nếu FirstOrderYear để trống, 'Inactive' nếu LastOrderYear trước 2013, còn lại là 'Active'.\n- Theo BusinessType và ResellerStatus, tính ResellerCount và AvgEmployees (số nhân viên trung bình, làm tròn 1 chữ số thập phân).\n- Sắp xếp theo BusinessType tăng dần, rồi ResellerCount giảm dần.\n- Trả về đúng thứ tự cột: BusinessType, ResellerStatus, ResellerCount, AvgEmployees.",
+      "promptEn": "Reseller purchasing status (1 point). Sales wants to know how many resellers of each business type are still buying.\n- Create ResellerStatus: 'Never ordered' if FirstOrderYear is empty, 'Inactive' if LastOrderYear is before 2013, otherwise 'Active'.\n- By BusinessType and ResellerStatus, compute ResellerCount and AvgEmployees (average number of employees, rounded to 1 decimal place).\n- Sort by BusinessType ascending, then ResellerCount descending.\n- Return the columns in this order: BusinessType, ResellerStatus, ResellerCount, AvgEmployees.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimReseller"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "BusinessType",
+            "NumberEmployees",
+            "FirstOrderYear",
+            "LastOrderYear"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 3",
+          "columns": [
+            "BusinessType",
+            "ResellerStatus",
+            "ResellerCount",
+            "AvgEmployees"
+          ],
+          "rows": [
+            [
+              "Specialty Bike Shop",
+              "Active",
+              152,
+              34.1
+            ],
+            [
+              "Specialty Bike Shop",
+              "Inactive",
+              48,
+              35.3
+            ],
+            [
+              "Specialty Bike Shop",
+              "Never ordered",
+              31,
+              32.8
+            ],
+            [
+              "Value Added Reseller",
+              "Active",
+              165,
+              11.8
+            ],
+            [
+              "Value Added Reseller",
+              "Inactive",
+              51,
+              11.9
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "BusinessType",
+          "ResellerStatus",
+          "ResellerCount",
+          "AvgEmployees"
+        ],
+        "rows": [
+          [
+            "Specialty Bike Shop",
+            "Active",
+            152,
+            34.1
+          ],
+          [
+            "Specialty Bike Shop",
+            "Inactive",
+            48,
+            35.3
+          ],
+          [
+            "Specialty Bike Shop",
+            "Never ordered",
+            31,
+            32.8
+          ],
+          [
+            "Value Added Reseller",
+            "Active",
+            165,
+            11.8
+          ],
+          [
+            "Value Added Reseller",
+            "Inactive",
+            51,
+            11.9
+          ],
+          [
+            "Value Added Reseller",
+            "Never ordered",
+            22,
+            10.5
+          ],
+          [
+            "Warehouse",
+            "Active",
+            172,
+            76.5
+          ],
+          [
+            "Warehouse",
+            "Inactive",
+            47,
+            75.3
+          ],
+          [
+            "Warehouse",
+            "Never ordered",
+            13,
+            79.9
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 1",
+        "questionNumber": 2
+      }
+    },
+    {
+      "id": "db-test3-q03",
+      "number": 3,
+      "title": "Test 3 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Doanh thu đại lý theo quý và khu vực. Phòng Tài chính cần xem quý nào, khu vực nào có đơn hàng đại lý giá trị lớn.",
+      "promptVn": "Doanh thu đại lý theo quý và khu vực (2 điểm). Phòng Tài chính cần xem quý nào, khu vực nào có đơn hàng đại lý giá trị lớn.\n- Xét đơn đặt trong năm 2012 và 2013, lấy năm và quý từ DimDate theo OrderDateKey.\n- Theo CalendarYear, CalendarQuarter và SalesTerritoryGroup, tính Orders (số đơn hàng khác nhau), Revenue (tổng SalesAmount) và AvgOrderValue (doanh thu trung bình mỗi đơn), hai cột tiền làm tròn 2 chữ số.\n- Chỉ giữ nhóm có ít nhất 30 đơn và doanh thu trung bình mỗi đơn trên 20.000.\n- Sắp xếp theo năm, quý tăng dần, rồi Revenue giảm dần.\n- Trả về đúng thứ tự cột: CalendarYear, CalendarQuarter, SalesTerritoryGroup, Orders, Revenue, AvgOrderValue.",
+      "promptEn": "Reseller revenue by quarter and territory (2 points). Finance wants to see which quarters and territories have high-value reseller orders.\n- Consider orders placed in 2012 and 2013. Take the year and quarter from DimDate through OrderDateKey.\n- By CalendarYear, CalendarQuarter and SalesTerritoryGroup, compute Orders (number of distinct orders), Revenue (sum of SalesAmount) and AvgOrderValue (average revenue per order). Round both money columns to 2 decimal places.\n- Keep only groups with at least 30 orders and an average revenue per order above 20,000.\n- Sort by year and quarter ascending, then Revenue descending.\n- Return the columns in this order: CalendarYear, CalendarQuarter, SalesTerritoryGroup, Orders, Revenue, AvgOrderValue.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactResellerSales",
+            "DimDate",
+            "DimSalesTerritory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "OrderDateKey",
+            "SalesTerritoryKey",
+            "SalesOrderNumber",
+            "SalesAmount",
+            "DateKey",
+            "CalendarQuarter",
+            "CalendarYear",
+            "SalesTerritoryGroup"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 3",
+          "columns": [
+            "CalendarYear",
+            "CalendarQuarter",
+            "SalesTerritoryGroup",
+            "Orders",
+            "Revenue",
+            "AvgOrderValue"
+          ],
+          "rows": [
+            [
+              2012,
+              1,
+              "North America",
+              288,
+              7351982.04,
+              25527.72
+            ],
+            [
+              2012,
+              1,
+              "Europe",
+              35,
+              936722.08,
+              26763.49
+            ],
+            [
+              2012,
+              2,
+              "North America",
+              277,
+              5901288.45,
+              21304.29
+            ],
+            [
+              2012,
+              4,
+              "North America",
+              282,
+              6578524.93,
+              23328.1
+            ],
+            [
+              2012,
+              4,
+              "Europe",
+              41,
+              905926.28,
+              22095.76
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CalendarYear",
+          "CalendarQuarter",
+          "SalesTerritoryGroup",
+          "Orders",
+          "Revenue",
+          "AvgOrderValue"
+        ],
+        "rows": [
+          [
+            2012,
+            1,
+            "North America",
+            288,
+            7351982.04,
+            25527.72
+          ],
+          [
+            2012,
+            1,
+            "Europe",
+            35,
+            936722.08,
+            26763.49
+          ],
+          [
+            2012,
+            2,
+            "North America",
+            277,
+            5901288.45,
+            21304.29
+          ],
+          [
+            2012,
+            4,
+            "North America",
+            282,
+            6578524.93,
+            23328.1
+          ],
+          [
+            2012,
+            4,
+            "Europe",
+            41,
+            905926.28,
+            22095.76
+          ],
+          [
+            2013,
+            1,
+            "North America",
+            326,
+            7732234.26,
+            23718.51
+          ],
+          [
+            2013,
+            1,
+            "Europe",
+            101,
+            2354026.01,
+            23307.19
+          ],
+          [
+            2013,
+            2,
+            "Europe",
+            90,
+            1989196.42,
+            22102.18
+          ],
+          [
+            2013,
+            4,
+            "Europe",
+            77,
+            1679054.06,
+            21805.9
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 1",
+        "questionNumber": 3
+      }
+    },
+    {
+      "id": "db-test3-q04",
+      "number": 4,
+      "title": "Test 3 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Khách California và các đơn trên 10.000. Quản lý vùng cần danh sách đầy đủ khách hàng ở California, kèm các đơn lớn nếu có.",
+      "promptVn": "Khách California và các đơn trên 10.000 (2 điểm). Quản lý vùng cần danh sách đầy đủ khách hàng ở California, kèm các đơn lớn nếu có.\n- Lấy mọi khách có địa chỉ loại 'Main Office' ở StateProvince = 'California'.\n- Ghép thêm các đơn có TotalDue trên 10.000 của khách đó. Khách không có đơn nào như vậy vẫn phải có một dòng.\n- Hiển thị CustomerID, CompanyName, City, SalesOrderID, TotalDue và OrderNote ('Big order' nếu có đơn, 'No big order' nếu không).\n- Khách có đơn lớn đứng trước, TotalDue giảm dần. Khách không có đơn lớn ở cuối, xếp theo CompanyName rồi CustomerID tăng dần.\n- Trả về đúng thứ tự cột: CustomerID, CompanyName, City, SalesOrderID, TotalDue, OrderNote.",
+      "promptEn": "California customers and orders above 10,000 (2 points). The regional manager needs a complete list of California customers, with their big orders if any.\n- Take every customer with a 'Main Office' address where StateProvince = 'California'.\n- Attach that customer's orders with TotalDue above 10,000. A customer without such an order must still have one row.\n- Show CustomerID, CompanyName, City, SalesOrderID, TotalDue and OrderNote ('Big order' if there is an order, 'No big order' if not).\n- Customers with a big order come first, by TotalDue descending. Customers without one come last, by CompanyName then CustomerID ascending.\n- Return the columns in this order: CustomerID, CompanyName, City, SalesOrderID, TotalDue, OrderNote.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "Customer",
+            "CustomerAddress",
+            "Address",
+            "SalesOrderHeader"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "CompanyName",
+            "AddressID",
+            "AddressType",
+            "City",
+            "StateProvince",
+            "SalesOrderID",
+            "TotalDue"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 3",
+          "columns": [
+            "CustomerID",
+            "CompanyName",
+            "City",
+            "SalesOrderID",
+            "TotalDue",
+            "OrderNote"
+          ],
+          "rows": [
+            [
+              29957,
+              "Eastside Department Store",
+              "Union City",
+              71783,
+              92663.5609,
+              "Big order"
+            ],
+            [
+              29929,
+              "Many Bikes Store",
+              "Fullerton",
+              71902,
+              81834.9826,
+              "Big order"
+            ],
+            [
+              29660,
+              "Extreme Riding Supplies",
+              "Sherman Oaks",
+              71796,
+              63686.2708,
+              "Big order"
+            ],
+            [
+              29938,
+              "Trailblazing Sports",
+              "Cerritos",
+              71845,
+              45992.3665,
+              "Big order"
+            ],
+            [
+              29485,
+              "Professional Sales and Service",
+              "Van Nuys",
+              71782,
+              43962.7901,
+              "Big order"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "CompanyName",
+          "City",
+          "SalesOrderID",
+          "TotalDue",
+          "OrderNote"
+        ],
+        "rows": [
+          [
+            29957,
+            "Eastside Department Store",
+            "Union City",
+            71783,
+            92663.5609,
+            "Big order"
+          ],
+          [
+            29929,
+            "Many Bikes Store",
+            "Fullerton",
+            71902,
+            81834.9826,
+            "Big order"
+          ],
+          [
+            29660,
+            "Extreme Riding Supplies",
+            "Sherman Oaks",
+            71796,
+            63686.2708,
+            "Big order"
+          ],
+          [
+            29938,
+            "Trailblazing Sports",
+            "Cerritos",
+            71845,
+            45992.3665,
+            "Big order"
+          ],
+          [
+            29485,
+            "Professional Sales and Service",
+            "Van Nuys",
+            71782,
+            43962.7901,
+            "Big order"
+          ],
+          [
+            29638,
+            "Aerobic Exercise Company",
+            "Camarillo",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29853,
+            "Affordable Sports Equipment",
+            "Lake Elsinore",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30012,
+            "Alpine Ski House",
+            "Elk Grove",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29489,
+            "Area Bike Accessories",
+            "Modesto",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29757,
+            "Basic Sports Equipment",
+            "Baldwin Park",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29998,
+            "Bicycle Merchandise Warehouse",
+            "Santa Monica",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29784,
+            "Big-Time Bike Store",
+            "Camarillo",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29809,
+            "Bike World",
+            "San Ramon",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29568,
+            "Coalition Bike Company",
+            "El Segundo",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29793,
+            "Commercial Sporting Goods",
+            "Modesto",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29982,
+            "Discount Tours",
+            "Daly City",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29805,
+            "Distant Inn",
+            "Milpitas",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29686,
+            "Distinctive Store",
+            "Barstow",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29573,
+            "Economy Bikes Company",
+            "Bell Gardens",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30063,
+            "Eighth Bike Store",
+            "El Segundo",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30027,
+            "Engineered Bike Systems",
+            "Oxnard",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30110,
+            "Exercise Center",
+            "San Jose",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29525,
+            "Extended Bike Sales",
+            "City Of Commerce",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29716,
+            "Farthermost Bike Shop",
+            "Carson",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29914,
+            "Finish and Sealant Products",
+            "San Bruno",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29650,
+            "Fitness Cycling",
+            "Whittier",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29662,
+            "Fleet Bikes",
+            "Stockton",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29584,
+            "Futuristic Bikes",
+            "Culver City",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29562,
+            "Golf and Cycle Store",
+            "La Mesa",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29847,
+            "Good Toys",
+            "Auburn",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29865,
+            "Highway Bike Shop",
+            "Simi Valley",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29799,
+            "Locks Company",
+            "Visalia",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29598,
+            "Mechanical Products Ltd.",
+            "San Diego",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30022,
+            "Metropolitan Manufacturing",
+            "El Cajon",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29815,
+            "Metropolitan Sports Supply",
+            "Fremont",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29944,
+            "More Bikes!",
+            "Santa Ana",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29919,
+            "Mountain Bike Center",
+            "Newark",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29560,
+            "Number 1 Supply",
+            "Escondido",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29623,
+            "Outdoor Sporting Goods",
+            "Lakewood",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29703,
+            "Preferred Bikes",
+            "Ontario",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29696,
+            "Principal Bike Company",
+            "Upland",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30094,
+            "Quantity Discounts",
+            "Sacramento",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29522,
+            "Resale Services",
+            "Culver City",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29763,
+            "Retail Cycle Shop",
+            "Eureka",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29768,
+            "Riding Excursions",
+            "Irvine",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29631,
+            "Rural Department Store",
+            "Pleasanton",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29889,
+            "Separate Parts Corporation",
+            "Monrovia",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29834,
+            "Small Bike Shop",
+            "El Segundo",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30056,
+            "Sparkling Paint and Finishes",
+            "San Ysidro",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29975,
+            "Sports Products Store",
+            "Santa Ana",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29901,
+            "Sturdy Toys",
+            "Gilroy",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30116,
+            "Technical Parts Manufacturing",
+            "Ontario",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29781,
+            "The Bicycle Accessories Company",
+            "Alhambra",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29788,
+            "The New Bike Store",
+            "Hanford",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30089,
+            "Thrifty Parts and Sales",
+            "Oxnard",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30069,
+            "Trendy Department Stores",
+            "Fontana",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29673,
+            "Two Wheels Cycle Store",
+            "San Francisco",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29871,
+            "Vale Riding Supplies",
+            "Canoga Park",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30047,
+            "Valley Bicycle Distributors",
+            "Citrus Heights",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29682,
+            "Vehicle Shop",
+            "Redlands",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29893,
+            "Weekend Bike Tours",
+            "San Jose",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29641,
+            "Westside Plaza",
+            "Sand City",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30052,
+            "Wheel Gallery",
+            "San Mateo",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            30100,
+            "Wire Baskets and Parts",
+            "Orange",
+            null,
+            null,
+            "No big order"
+          ],
+          [
+            29565,
+            "World Bike Discount Store",
+            "Trabuco Canyon",
+            null,
+            null,
+            "No big order"
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 1",
+        "questionNumber": 4
+      }
+    },
+    {
+      "id": "db-test3-q05",
+      "number": 5,
+      "title": "Test 3 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Cơ cấu doanh thu theo nhóm màu. Bộ phận Thiết kế muốn biết nhóm màu nào đóng góp đáng kể vào doanh thu Internet năm 2013.",
+      "promptVn": "Cơ cấu doanh thu theo nhóm màu (2 điểm). Bộ phận Thiết kế muốn biết nhóm màu nào đóng góp đáng kể vào doanh thu Internet năm 2013.\n- Gộp Color thành ColorGroup: Black và Grey là 'Dark'; Silver và Silver/Black là 'Metallic'; giá trị 'NA' là 'No color'; các màu còn lại là 'Bright'.\n- Theo ColorGroup, tính ProductsSold (số sản phẩm khác nhau đã bán), Revenue (làm tròn 2 chữ số) và RevenuePct (phần trăm trên tổng doanh thu cả năm 2013, làm tròn 2 chữ số).\n- Chỉ giữ nhóm chiếm trên 5% tổng doanh thu. Mẫu số vẫn là tổng của mọi nhóm.\n- Sắp xếp theo Revenue giảm dần.\n- Trả về đúng thứ tự cột: ColorGroup, ProductsSold, Revenue, RevenuePct.",
+      "promptEn": "Revenue share by color group (2 points). Design wants to know which color groups contribute a meaningful share of 2013 Internet revenue.\n- Group Color into ColorGroup: Black and Grey are 'Dark'; Silver and Silver/Black are 'Metallic'; the value 'NA' is 'No color'; all other colors are 'Bright'.\n- By ColorGroup, compute ProductsSold (number of distinct products sold), Revenue (rounded to 2 decimal places) and RevenuePct (percentage of total 2013 revenue, rounded to 2 decimal places).\n- Keep only groups above 5% of total revenue. The denominator is still the total of all groups.\n- Sort by Revenue descending.\n- Return the columns in this order: ColorGroup, ProductsSold, Revenue, RevenuePct.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactInternetSales",
+            "DimProduct"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductKey",
+            "SalesAmount",
+            "OrderDate",
+            "Color"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 3",
+          "columns": [
+            "ColorGroup",
+            "ProductsSold",
+            "Revenue",
+            "RevenuePct"
+          ],
+          "rows": [
+            [
+              "Bright",
+              48,
+              7237367.44,
+              44.26
+            ],
+            [
+              "Dark",
+              23,
+              5323950.35,
+              32.56
+            ],
+            [
+              "Metallic",
+              13,
+              3376952.2,
+              20.65
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ColorGroup",
+          "ProductsSold",
+          "Revenue",
+          "RevenuePct"
+        ],
+        "rows": [
+          [
+            "Bright",
+            48,
+            7237367.44,
+            44.26
+          ],
+          [
+            "Dark",
+            23,
+            5323950.35,
+            32.56
+          ],
+          [
+            "Metallic",
+            13,
+            3376952.2,
+            20.65
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 1",
+        "questionNumber": 5
+      }
+    },
+    {
+      "id": "db-test3-q06",
+      "number": 6,
+      "title": "Test 3 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "10% khách chi nhiều nhất mang về bao nhiêu. Ban Giám đốc muốn biết doanh thu Internet năm 2013 phụ thuộc vào nhóm khách lớn đến mức nào.",
+      "promptVn": "10% khách chi nhiều nhất mang về bao nhiêu (2 điểm). Ban Giám đốc muốn biết doanh thu Internet năm 2013 phụ thuộc vào nhóm khách lớn đến mức nào.\n- CTE thứ nhất: tổng chi tiêu (Spend) của từng CustomerKey trong năm 2013.\n- CTE thứ hai: xếp hạng khách theo Spend giảm dần, bằng nhau thì CustomerKey nhỏ hơn đứng trước, kèm tổng số khách.\n- Lấy đúng 10% số khách đứng đầu, làm tròn lên. Trả về một dòng: TopCustomers, TopRevenue, TotalRevenue, RevenueSharePct (các số tiền và phần trăm làm tròn 2 chữ số).\n- Trả về đúng thứ tự cột: TopCustomers, TopRevenue, TotalRevenue, RevenueSharePct.",
+      "promptEn": "What the top 10% of customers bring in (2 points). Management wants to know how much 2013 Internet revenue depends on big spenders.\n- First CTE: total spending (Spend) of each CustomerKey in 2013.\n- Second CTE: rank customers by Spend descending, with the smaller CustomerKey first on ties, together with the total number of customers.\n- Take exactly the top 10% of customers, rounded up. Return one row: TopCustomers, TopRevenue, TotalRevenue, RevenueSharePct (money and percentage rounded to 2 decimal places).\n- Return the columns in this order: TopCustomers, TopRevenue, TotalRevenue, RevenueSharePct.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "FactInternetSales"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerKey",
+            "SalesAmount",
+            "OrderDate"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 3",
+          "columns": [
+            "TopCustomers",
+            "TopRevenue",
+            "TotalRevenue",
+            "RevenueSharePct"
+          ],
+          "rows": [
+            [
+              1743,
+              6136232.84,
+              16351550.34,
+              37.53
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "TopCustomers",
+          "TopRevenue",
+          "TotalRevenue",
+          "RevenueSharePct"
+        ],
+        "rows": [
+          [
+            1743,
+            6136232.84,
+            16351550.34,
+            37.53
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 1",
+        "questionNumber": 6
+      }
+    }
+  ]
+}

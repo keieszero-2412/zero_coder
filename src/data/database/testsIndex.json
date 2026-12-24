@@ -241,6 +241,226 @@
       ]
     },
     {
+      "id": "database-test-3",
+      "title": "Test 3 - Practice Exam 1",
+      "kind": "sql",
+      "sourceKey": "test3.json",
+      "questions": [
+        {
+          "id": "db-test3-q01",
+          "title": "Test 3 · Question 1",
+          "summary": "Danh sách mời họp khối kỹ thuật. Phòng Nhân sự mời nhân viên khối kỹ thuật họp kế hoạch, ưu tiên người lương cao hoặc còn nhiều giờ phép.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test3-q02",
+          "title": "Test 3 · Question 2",
+          "summary": "Tình trạng mua hàng của đại lý. Phòng Kinh doanh muốn biết mỗi loại hình đại lý còn bao nhiêu nơi đang mua hàng.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test3-q03",
+          "title": "Test 3 · Question 3",
+          "summary": "Doanh thu đại lý theo quý và khu vực. Phòng Tài chính cần xem quý nào, khu vực nào có đơn hàng đại lý giá trị lớn.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test3-q04",
+          "title": "Test 3 · Question 4",
+          "summary": "Khách California và các đơn trên 10.000. Quản lý vùng cần danh sách đầy đủ khách hàng ở California, kèm các đơn lớn nếu có.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test3-q05",
+          "title": "Test 3 · Question 5",
+          "summary": "Cơ cấu doanh thu theo nhóm màu. Bộ phận Thiết kế muốn biết nhóm màu nào đóng góp đáng kể vào doanh thu Internet năm 2013.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test3-q06",
+          "title": "Test 3 · Question 6",
+          "summary": "10% khách chi nhiều nhất mang về bao nhiêu. Ban Giám đốc muốn biết doanh thu Internet năm 2013 phụ thuộc vào nhóm khách lớn đến mức nào.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-test-4",
+      "title": "Test 4 - Practice Exam 2",
+      "kind": "sql",
+      "sourceKey": "test4.json",
+      "questions": [
+        {
+          "id": "db-test4-q01",
+          "title": "Test 4 · Question 1",
+          "summary": "Sản phẩm thiếu thông tin cân nặng. Nhóm dữ liệu cần biết dòng sản phẩm nào thiếu thông tin cân nặng nhiều nhất.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test4-q02",
+          "title": "Test 4 · Question 2",
+          "summary": "Nhân viên vào làm khi còn rất trẻ. Phòng Nhân sự rà soát hồ sơ những người được tuyển khi chưa đủ 19 tuổi.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test4-q03",
+          "title": "Test 4 · Question 3",
+          "summary": "Tổng đài: ngày thường và ngày lễ. Quản lý tổng đài muốn so tải công việc giữa ngày thường và ngày lễ trên cùng một dòng cho mỗi ca.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test4-q04",
+          "title": "Test 4 · Question 4",
+          "summary": "Báo cáo ba mức tổng theo khu vực. Ban Giám đốc cần một bảng duy nhất: doanh thu từng nước, tổng từng khu vực và tổng toàn công ty.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test4-q05",
+          "title": "Test 4 · Question 5",
+          "summary": "Hàng đại lý mua nhiều mà web chưa từng bán. Bộ phận Thương mại điện tử tìm sản phẩm bán tốt cho đại lý nhưng chưa từng bán trên Internet để đưa lên web.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test4-q06",
+          "title": "Test 4 · Question 6",
+          "summary": "Hai mức giá cao nhất của mỗi danh mục. Bộ phận Định giá muốn xem các mức giá niêm yết cao nhất có thực sự bán được trên Internet năm 2013 không.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-test-5",
+      "title": "Test 5 - Practice Exam 3",
+      "kind": "sql",
+      "sourceKey": "test5.json",
+      "questions": [
+        {
+          "id": "db-test5-q01",
+          "title": "Test 5 · Question 1",
+          "summary": "Tách tên đăng nhập từ email. Bộ phận CRM cần danh sách khách mới tháng 12/2013 để tạo tài khoản, tên đăng nhập là phần trước dấu @.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test5-q02",
+          "title": "Test 5 · Question 2",
+          "summary": "Thành phố trùng tên. Bộ phận Giao hàng hay nhầm các thành phố trùng tên ở nhiều bang của cùng một nước.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test5-q03",
+          "title": "Test 5 · Question 3",
+          "summary": "Khuyến mãi nào không ai dùng. Phòng Marketing rà soát mọi chương trình khuyến mãi trên kênh Internet trong năm 2013, kể cả chương trình không có đơn nào.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test5-q04",
+          "title": "Test 5 · Question 4",
+          "summary": "Giao hàng tới đâu. Bộ phận Giao hàng cần đúng một địa chỉ nhận hàng cho mỗi khách ở bang Washington.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test5-q05",
+          "title": "Test 5 · Question 5",
+          "summary": "10% sản phẩm nặng nhất của từng dòng. Bộ phận Kho cần nhóm sản phẩm nặng nhất trong mỗi dòng để tính phí vận chuyển. Cân nặng trong bảng có hai đơn vị khác nhau.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test5-q06",
+          "title": "Test 5 · Question 6",
+          "summary": "Quản lý và nhân viên dưới quyền. Phòng Nhân sự muốn tìm những quản lý có nhân viên trực tiếp lương cao hơn mình.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-test-6",
+      "title": "Test 6 - Practice Exam 4",
+      "kind": "sql",
+      "sourceKey": "test6.json",
+      "questions": [
+        {
+          "id": "db-test6-q01",
+          "title": "Test 6 · Question 1",
+          "summary": "Trang 2 của các mức giá. Trang web hiển thị bộ lọc giá, mỗi trang 10 mức giá khác nhau, từ cao xuống thấp.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test6-q02",
+          "title": "Test 6 · Question 2",
+          "summary": "Khách mới theo năm. Phòng Marketing muốn xem cơ cấu khách mới thay đổi ra sao qua các năm.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test6-q03",
+          "title": "Test 6 · Question 3",
+          "summary": "Phân nhóm phụ tùng và phụ kiện, kể cả nhóm không bán được. Bộ phận Mua hàng muốn rà soát mọi phân nhóm của hai danh mục Components và Accessories trên kênh Internet.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test6-q04",
+          "title": "Test 6 · Question 4",
+          "summary": "Đơn mua xe đỏ kèm mũ bảo hiểm. Bộ phận Bán chéo muốn xem các đơn vừa có xe đạp màu đỏ vừa có mũ bảo hiểm.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test6-q05",
+          "title": "Test 6 · Question 5",
+          "summary": "Khách chi vượt trội so với nước mình. Bộ phận Chăm sóc khách hàng muốn tìm khách chi nhiều hơn hẳn mức trung bình ở nước họ.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test6-q06",
+          "title": "Test 6 · Question 6",
+          "summary": "Hai kênh theo tháng và mức tăng trưởng. Phòng Kế hoạch cần bảng theo tháng của năm 2013 để thấy tháng nào sụt giảm và do kênh nào.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
+      "id": "database-test-7",
+      "title": "Test 7 - Practice Exam 5",
+      "kind": "sql",
+      "sourceKey": "test7.json",
+      "questions": [
+        {
+          "id": "db-test7-q01",
+          "title": "Test 7 · Question 1",
+          "summary": "Mức lương cao thứ ba của phòng Production. Phòng Nhân sự cần danh sách người đang hưởng mức lương giờ cao thứ ba trong phòng Production.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test7-q02",
+          "title": "Test 7 · Question 2",
+          "summary": "Khách theo thập niên sinh. Nhóm nghiên cứu thị trường muốn mô tả khách hàng theo thế hệ.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test7-q03",
+          "title": "Test 7 · Question 3",
+          "summary": "Khách quay lại sau một năm vắng. Bộ phận CRM muốn đếm số khách mua năm 2011, bỏ hẳn năm 2012, rồi quay lại mua năm 2013.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test7-q04",
+          "title": "Test 7 · Question 4",
+          "summary": "Độ phủ khách hàng theo nước. Quản lý kinh doanh muốn biết ở mỗi nước có bao nhiêu khách đã mua hàng và bao nhiêu khách chưa mua.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test7-q05",
+          "title": "Test 7 · Question 5",
+          "summary": "Ba mức tổng theo kênh và khoảng giá. Ban Giám đốc cần một bảng doanh thu năm 2013 theo kênh và khoảng đơn giá, kèm tổng từng kênh và tổng chung.",
+          "isBonus": false
+        },
+        {
+          "id": "db-test7-q06",
+          "title": "Test 7 · Question 6",
+          "summary": "Nhân viên có đạt chỉ tiêu không. Giám đốc kinh doanh so chỉ tiêu cả năm 2012 của từng nhân viên với doanh thu đại lý thực tế.",
+          "isBonus": false
+        }
+      ]
+    },
+    {
       "id": "database-quiz-5",
       "title": "Quiz 5 - AdventureWorks SalesLT SQL Practice",
       "kind": "sql",

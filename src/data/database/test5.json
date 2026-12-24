@@ -1,0 +1,1510 @@
+{
+  "id": "database-test-5",
+  "title": "Test 5 - Practice Exam 3",
+  "term": "final",
+  "databaseId": "adventureworksdw2019",
+  "sourceFile": "Đề luyện 3",
+  "sourceQuestionCount": 6,
+  "engineDisclaimer": "Queries run on AdventureWorks DW 2019 or AdventureWorks LT as indicated for each question.",
+  "questions": [
+    {
+      "id": "db-test5-q01",
+      "number": 1,
+      "title": "Test 5 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Tách tên đăng nhập từ email. Bộ phận CRM cần danh sách khách mới tháng 12/2013 để tạo tài khoản, tên đăng nhập là phần trước dấu @.",
+      "promptVn": "Tách tên đăng nhập từ email (1 điểm). Bộ phận CRM cần danh sách khách mới tháng 12/2013 để tạo tài khoản, tên đăng nhập là phần trước dấu @.\n- Lấy khách có DateFirstPurchase trong tháng 12/2013, YearlyIncome từ 130.000 trở lên và không có MiddleName.\n- Hiển thị CustomerKey, FirstName, LastName, Username (phần EmailAddress trước dấu @), YearlyIncome, DateFirstPurchase.\n- Sắp xếp YearlyIncome giảm dần, rồi CustomerKey tăng dần.\n- Trả về đúng thứ tự cột: CustomerKey, FirstName, LastName, Username, YearlyIncome, DateFirstPurchase.",
+      "promptEn": "Usernames from email addresses (1 point). CRM needs the new customers of December 2013 to create accounts. The username is the part before the @ sign.\n- Take customers whose DateFirstPurchase is in December 2013, whose YearlyIncome is at least 130,000 and who have no MiddleName.\n- Show CustomerKey, FirstName, LastName, Username (the part of EmailAddress before the @ sign), YearlyIncome, DateFirstPurchase.\n- Sort by YearlyIncome descending, then CustomerKey ascending.\n- Return the columns in this order: CustomerKey, FirstName, LastName, Username, YearlyIncome, DateFirstPurchase.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimCustomer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerKey",
+            "FirstName",
+            "MiddleName",
+            "LastName",
+            "EmailAddress",
+            "YearlyIncome",
+            "DateFirstPurchase"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 5",
+          "columns": [
+            "CustomerKey",
+            "FirstName",
+            "LastName",
+            "Username",
+            "YearlyIncome",
+            "DateFirstPurchase"
+          ],
+          "rows": [
+            [
+              24402,
+              "Devin",
+              "Alexander",
+              "devin56",
+              170000,
+              "2013-12-18"
+            ],
+            [
+              24541,
+              "Janet",
+              "Sheperdigian",
+              "janet3",
+              170000,
+              "2013-12-18"
+            ],
+            [
+              26404,
+              "Trisha",
+              "Wu",
+              "trisha1",
+              170000,
+              "2013-12-22"
+            ],
+            [
+              27305,
+              "Terry",
+              "Nara",
+              "terry19",
+              170000,
+              "2013-12-15"
+            ],
+            [
+              28884,
+              "Sheila",
+              "Suarez",
+              "sheila17",
+              170000,
+              "2013-12-18"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerKey",
+          "FirstName",
+          "LastName",
+          "Username",
+          "YearlyIncome",
+          "DateFirstPurchase"
+        ],
+        "rows": [
+          [
+            24402,
+            "Devin",
+            "Alexander",
+            "devin56",
+            170000,
+            "2013-12-18"
+          ],
+          [
+            24541,
+            "Janet",
+            "Sheperdigian",
+            "janet3",
+            170000,
+            "2013-12-18"
+          ],
+          [
+            26404,
+            "Trisha",
+            "Wu",
+            "trisha1",
+            170000,
+            "2013-12-22"
+          ],
+          [
+            27305,
+            "Terry",
+            "Nara",
+            "terry19",
+            170000,
+            "2013-12-15"
+          ],
+          [
+            28884,
+            "Sheila",
+            "Suarez",
+            "sheila17",
+            170000,
+            "2013-12-18"
+          ],
+          [
+            19055,
+            "Garrett",
+            "Bailey",
+            "garrett20",
+            160000,
+            "2013-12-10"
+          ],
+          [
+            19939,
+            "Alvin",
+            "Wang",
+            "alvin2",
+            160000,
+            "2013-12-09"
+          ],
+          [
+            18375,
+            "Michelle",
+            "Morris",
+            "michelle19",
+            150000,
+            "2013-12-20"
+          ],
+          [
+            18819,
+            "Miranda",
+            "Bennett",
+            "miranda1",
+            150000,
+            "2013-12-05"
+          ],
+          [
+            21824,
+            "Warren",
+            "She",
+            "warren36",
+            150000,
+            "2013-12-10"
+          ],
+          [
+            23599,
+            "Mackenzie",
+            "Roberts",
+            "mackenzie27",
+            150000,
+            "2013-12-16"
+          ],
+          [
+            13412,
+            "Rafael",
+            "Zhao",
+            "rafael11",
+            130000,
+            "2013-12-09"
+          ],
+          [
+            16648,
+            "Rachel",
+            "Coleman",
+            "rachel53",
+            130000,
+            "2013-12-10"
+          ],
+          [
+            18406,
+            "Zachary",
+            "Ross",
+            "zachary2",
+            130000,
+            "2013-12-24"
+          ],
+          [
+            18818,
+            "Lucas",
+            "Torres",
+            "lucas76",
+            130000,
+            "2013-12-20"
+          ],
+          [
+            18850,
+            "Ethan",
+            "Hughes",
+            "ethan8",
+            130000,
+            "2013-12-05"
+          ],
+          [
+            19898,
+            "Desiree",
+            "Serrano",
+            "desiree13",
+            130000,
+            "2013-12-20"
+          ],
+          [
+            20364,
+            "Anna",
+            "Jackson",
+            "anna49",
+            130000,
+            "2013-12-21"
+          ],
+          [
+            21506,
+            "Randall",
+            "Gutierrez",
+            "randall12",
+            130000,
+            "2013-12-18"
+          ],
+          [
+            21827,
+            "Mallory",
+            "Gutierrez",
+            "mallory18",
+            130000,
+            "2013-12-19"
+          ],
+          [
+            21828,
+            "Megan",
+            "Gonzales",
+            "megan65",
+            130000,
+            "2013-12-11"
+          ],
+          [
+            22720,
+            "Jonathan",
+            "Alexander",
+            "jonathan18",
+            130000,
+            "2013-12-26"
+          ],
+          [
+            23617,
+            "Kara",
+            "She",
+            "kara1",
+            130000,
+            "2013-12-07"
+          ],
+          [
+            24221,
+            "Heidi",
+            "Perez",
+            "heidi24",
+            130000,
+            "2013-12-05"
+          ],
+          [
+            24533,
+            "Blake",
+            "Long",
+            "blake57",
+            130000,
+            "2013-12-30"
+          ],
+          [
+            26206,
+            "Kurt",
+            "She",
+            "kurt0",
+            130000,
+            "2013-12-23"
+          ],
+          [
+            26593,
+            "Eduardo",
+            "Campbell",
+            "eduardo40",
+            130000,
+            "2013-12-18"
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 3",
+        "questionNumber": 1
+      }
+    },
+    {
+      "id": "db-test5-q02",
+      "number": 2,
+      "title": "Test 5 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Thành phố trùng tên. Bộ phận Giao hàng hay nhầm các thành phố trùng tên ở nhiều bang của cùng một nước.",
+      "promptVn": "Thành phố trùng tên (1 điểm). Bộ phận Giao hàng hay nhầm các thành phố trùng tên ở nhiều bang của cùng một nước.\n- Tìm các cặp nước và thành phố mà City xuất hiện ở từ hai StateProvinceName khác nhau trở lên.\n- Hiển thị EnglishCountryRegionName, City, StateCount (số bang hoặc tỉnh khác nhau) và PostalCodeCount (số PostalCode khác nhau).\n- Sắp xếp StateCount giảm dần, rồi EnglishCountryRegionName và City tăng dần.\n- Trả về đúng thứ tự cột: EnglishCountryRegionName, City, StateCount, PostalCodeCount.",
+      "promptEn": "Cities that share a name (1 point). Shipping keeps mixing up cities with the same name in several states of one country.\n- Find country and city pairs where City appears in two or more different StateProvinceName values.\n- Show EnglishCountryRegionName, City, StateCount (number of distinct states or provinces) and PostalCodeCount (number of distinct PostalCode values).\n- Sort by StateCount descending, then EnglishCountryRegionName and City ascending.\n- Return the columns in this order: EnglishCountryRegionName, City, StateCount, PostalCodeCount.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimGeography"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "City",
+            "StateProvinceName",
+            "EnglishCountryRegionName",
+            "PostalCode"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 5",
+          "columns": [
+            "EnglishCountryRegionName",
+            "City",
+            "StateCount",
+            "PostalCodeCount"
+          ],
+          "rows": [
+            [
+              "Germany",
+              "Berlin",
+              5,
+              9
+            ],
+            [
+              "Germany",
+              "München",
+              4,
+              2
+            ],
+            [
+              "France",
+              "Saint Ouen",
+              3,
+              3
+            ],
+            [
+              "Canada",
+              "Vancouver",
+              2,
+              2
+            ],
+            [
+              "Germany",
+              "Augsburg",
+              2,
+              2
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "EnglishCountryRegionName",
+          "City",
+          "StateCount",
+          "PostalCodeCount"
+        ],
+        "rows": [
+          [
+            "Germany",
+            "Berlin",
+            5,
+            9
+          ],
+          [
+            "Germany",
+            "München",
+            4,
+            2
+          ],
+          [
+            "France",
+            "Saint Ouen",
+            3,
+            3
+          ],
+          [
+            "Canada",
+            "Vancouver",
+            2,
+            2
+          ],
+          [
+            "Germany",
+            "Augsburg",
+            2,
+            2
+          ],
+          [
+            "Germany",
+            "Bonn",
+            2,
+            2
+          ],
+          [
+            "Germany",
+            "Frankfurt",
+            2,
+            2
+          ],
+          [
+            "Germany",
+            "Frankfurt am Main",
+            2,
+            4
+          ],
+          [
+            "Germany",
+            "Hamburg",
+            2,
+            2
+          ],
+          [
+            "Germany",
+            "Paderborn",
+            2,
+            2
+          ],
+          [
+            "United States",
+            "Burbank",
+            2,
+            2
+          ],
+          [
+            "United States",
+            "Columbus",
+            2,
+            2
+          ],
+          [
+            "United States",
+            "Florence",
+            2,
+            2
+          ],
+          [
+            "United States",
+            "Hillsboro",
+            2,
+            2
+          ],
+          [
+            "United States",
+            "Holland",
+            2,
+            2
+          ],
+          [
+            "United States",
+            "Medford",
+            2,
+            2
+          ],
+          [
+            "United States",
+            "Monroe",
+            2,
+            1
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 3",
+        "questionNumber": 2
+      }
+    },
+    {
+      "id": "db-test5-q03",
+      "number": 3,
+      "title": "Test 5 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Khuyến mãi nào không ai dùng. Phòng Marketing rà soát mọi chương trình khuyến mãi trên kênh Internet trong năm 2013, kể cả chương trình không có đơn nào.",
+      "promptVn": "Khuyến mãi nào không ai dùng (2 điểm). Phòng Marketing rà soát mọi chương trình khuyến mãi trên kênh Internet trong năm 2013, kể cả chương trình không có đơn nào.\n- Lấy mọi khuyến mãi trừ 'No Discount' (PromotionKey = 1).\n- Với mỗi khuyến mãi, tính OrderLines (số dòng đơn Internet năm 2013) và Revenue (làm tròn 2 chữ số), không có thì ghi 0.\n- Thêm UsageStatus: 'Used' nếu có dòng đơn, 'Not used' nếu không.\n- Hiển thị PromotionKey, EnglishPromotionName, OrderLines, Revenue, UsageStatus. Sắp xếp Revenue giảm dần, rồi PromotionKey tăng dần.\n- Trả về đúng thứ tự cột: PromotionKey, EnglishPromotionName, OrderLines, Revenue, UsageStatus.",
+      "promptEn": "Promotions nobody used (2 points). Marketing is reviewing every promotion on the Internet channel in 2013, including those without any order.\n- Take every promotion except 'No Discount' (PromotionKey = 1).\n- For each promotion, compute OrderLines (number of Internet order lines in 2013) and Revenue (rounded to 2 decimal places), writing 0 when there are none.\n- Add UsageStatus: 'Used' if there are order lines, 'Not used' if not.\n- Show PromotionKey, EnglishPromotionName, OrderLines, Revenue, UsageStatus. Sort by Revenue descending, then PromotionKey ascending.\n- Return the columns in this order: PromotionKey, EnglishPromotionName, OrderLines, Revenue, UsageStatus.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "DimPromotion",
+            "FactInternetSales"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "PromotionKey",
+            "EnglishPromotionName",
+            "SalesOrderNumber",
+            "SalesAmount",
+            "OrderDate"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 5",
+          "columns": [
+            "PromotionKey",
+            "EnglishPromotionName",
+            "OrderLines",
+            "Revenue",
+            "UsageStatus"
+          ],
+          "rows": [
+            [
+              2,
+              "Volume Discount 11 to 14",
+              1747,
+              1182965.15,
+              "Used"
+            ],
+            [
+              14,
+              "Touring-1000 Promotion",
+              13,
+              30992.91,
+              "Used"
+            ],
+            [
+              13,
+              "Touring-3000 Promotion",
+              20,
+              14847,
+              "Used"
+            ],
+            [
+              3,
+              "Volume Discount 15 to 24",
+              0,
+              0,
+              "Not used"
+            ],
+            [
+              4,
+              "Volume Discount 25 to 40",
+              0,
+              0,
+              "Not used"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "PromotionKey",
+          "EnglishPromotionName",
+          "OrderLines",
+          "Revenue",
+          "UsageStatus"
+        ],
+        "rows": [
+          [
+            2,
+            "Volume Discount 11 to 14",
+            1747,
+            1182965.15,
+            "Used"
+          ],
+          [
+            14,
+            "Touring-1000 Promotion",
+            13,
+            30992.91,
+            "Used"
+          ],
+          [
+            13,
+            "Touring-3000 Promotion",
+            20,
+            14847,
+            "Used"
+          ],
+          [
+            3,
+            "Volume Discount 15 to 24",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            4,
+            "Volume Discount 25 to 40",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            5,
+            "Volume Discount 41 to 60",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            6,
+            "Volume Discount over 60",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            7,
+            "Mountain-100 Clearance Sale",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            8,
+            "Sport Helmet Discount-2002",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            9,
+            "Road-650 Overstock",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            10,
+            "Mountain Tire Sale",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            11,
+            "Sport Helmet Discount-2003",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            12,
+            "LL Road Frame Sale",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            15,
+            "Half-Price Pedal Sale",
+            0,
+            0,
+            "Not used"
+          ],
+          [
+            16,
+            "Mountain-500 Silver Clearance Sale",
+            0,
+            0,
+            "Not used"
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 3",
+        "questionNumber": 3
+      }
+    },
+    {
+      "id": "db-test5-q04",
+      "number": 4,
+      "title": "Test 5 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworks",
+      "summary": "Giao hàng tới đâu. Bộ phận Giao hàng cần đúng một địa chỉ nhận hàng cho mỗi khách ở bang Washington.",
+      "promptVn": "Giao hàng tới đâu (2 điểm). Bộ phận Giao hàng cần đúng một địa chỉ nhận hàng cho mỗi khách ở bang Washington.\n- Lấy mọi khách có địa chỉ 'Main Office' ở StateProvince = 'Washington'.\n- Nếu khách có thêm địa chỉ loại 'Shipping' thì giao tới đó, không thì giao tới Main Office.\n- Mỗi khách một dòng: CustomerID, CompanyName, DeliveryAddress (AddressLine1), DeliveryCity (City), AddressSource ('Shipping' hoặc 'Main Office').\n- Khách dùng địa chỉ Shipping đứng trước, sau đó xếp theo CustomerID tăng dần.\n- Trả về đúng thứ tự cột: CustomerID, CompanyName, DeliveryAddress, DeliveryCity, AddressSource.",
+      "promptEn": "Where to deliver (2 points). Shipping needs exactly one delivery address for each customer in the state of Washington.\n- Take every customer with a 'Main Office' address where StateProvince = 'Washington'.\n- If the customer also has a 'Shipping' address, deliver there; otherwise deliver to the Main Office.\n- One row per customer: CustomerID, CompanyName, DeliveryAddress (AddressLine1), DeliveryCity (City), AddressSource ('Shipping' or 'Main Office').\n- Customers using a Shipping address come first, then sort by CustomerID ascending.\n- Return the columns in this order: CustomerID, CompanyName, DeliveryAddress, DeliveryCity, AddressSource.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "Customer",
+            "CustomerAddress",
+            "Address"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerID",
+            "CompanyName",
+            "AddressID",
+            "AddressType",
+            "AddressLine1",
+            "City",
+            "StateProvince"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 5",
+          "columns": [
+            "CustomerID",
+            "CompanyName",
+            "DeliveryAddress",
+            "DeliveryCity",
+            "AddressSource"
+          ],
+          "rows": [
+            [
+              29545,
+              "Center Cycle Shop",
+              "1318 Lasalle Street",
+              "Bothell",
+              "Shipping"
+            ],
+            [
+              29559,
+              "Safe Cycles Shop",
+              "2681 Eagle Peak",
+              "Bellevue",
+              "Shipping"
+            ],
+            [
+              29816,
+              "Progressive Sports",
+              "7943 Walnut Ave",
+              "Renton",
+              "Shipping"
+            ],
+            [
+              30018,
+              "All Cycle Shop",
+              "8713 Yosemite Ct.",
+              "Bothell",
+              "Shipping"
+            ],
+            [
+              29571,
+              "Moderately-Priced Bikes Store",
+              "67 Rainer Ave S",
+              "Renton",
+              "Main Office"
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "CustomerID",
+          "CompanyName",
+          "DeliveryAddress",
+          "DeliveryCity",
+          "AddressSource"
+        ],
+        "rows": [
+          [
+            29545,
+            "Center Cycle Shop",
+            "1318 Lasalle Street",
+            "Bothell",
+            "Shipping"
+          ],
+          [
+            29559,
+            "Safe Cycles Shop",
+            "2681 Eagle Peak",
+            "Bellevue",
+            "Shipping"
+          ],
+          [
+            29816,
+            "Progressive Sports",
+            "7943 Walnut Ave",
+            "Renton",
+            "Shipping"
+          ],
+          [
+            30018,
+            "All Cycle Shop",
+            "8713 Yosemite Ct.",
+            "Bothell",
+            "Shipping"
+          ],
+          [
+            29571,
+            "Moderately-Priced Bikes Store",
+            "67 Rainer Ave S",
+            "Renton",
+            "Main Office"
+          ],
+          [
+            29580,
+            "Latest Sports Equipment",
+            "4251 First Avenue",
+            "Seattle",
+            "Main Office"
+          ],
+          [
+            29582,
+            "Raw Materials Inc",
+            "Bldg. 9n/99298",
+            "Redmond",
+            "Main Office"
+          ],
+          [
+            29606,
+            "Fifth Bike Store",
+            "2502 Evergreen Ste E",
+            "Everett",
+            "Main Office"
+          ],
+          [
+            29611,
+            "Alternative Vehicles",
+            "3307 Evergreen Blvd",
+            "Washougal",
+            "Main Office"
+          ],
+          [
+            29617,
+            "Thorough Parts and Repair Services",
+            "S Sound Ctr Suite 25300",
+            "Lacey",
+            "Main Office"
+          ],
+          [
+            29622,
+            "Metro Cycle Shop",
+            "2507 Pacific Ave S",
+            "Tacoma",
+            "Main Office"
+          ],
+          [
+            29632,
+            "Sports Commodities",
+            "253950 N.E. 178th Place",
+            "Woodinville",
+            "Main Office"
+          ],
+          [
+            29643,
+            "Outstanding Cycles",
+            "North 93270 Newport Highway",
+            "Spokane",
+            "Main Office"
+          ],
+          [
+            29689,
+            "Friendly Bike Shop",
+            "750 Lakeway Dr",
+            "Bellingham",
+            "Main Office"
+          ],
+          [
+            29695,
+            "Rugged Bikes",
+            "48995 Evergreen Wy.",
+            "Everett",
+            "Main Office"
+          ],
+          [
+            29719,
+            "Racing Bike Outlet",
+            "225 South 314th Street",
+            "Federal Way",
+            "Main Office"
+          ],
+          [
+            29742,
+            "Vast Bike Sales and Rental",
+            "Lewis County Mall",
+            "Chehalis",
+            "Main Office"
+          ],
+          [
+            29747,
+            "The Bike Shop",
+            "3250 South Meridian",
+            "Puyallup",
+            "Main Office"
+          ],
+          [
+            29753,
+            "Coho Sports",
+            "705 SE Mall Parkway",
+            "Everett",
+            "Main Office"
+          ],
+          [
+            29773,
+            "A Bike Store",
+            "2251 Elliot Avenue",
+            "Seattle",
+            "Main Office"
+          ],
+          [
+            29775,
+            "Two Bike Shops",
+            "35525-9th Street Sw",
+            "Puyallup",
+            "Main Office"
+          ],
+          [
+            29787,
+            "Year-Round Sports",
+            "2583 Se 272nd St",
+            "Kent",
+            "Main Office"
+          ],
+          [
+            29810,
+            "Central Discount Store",
+            "259826 Russell Rd. South",
+            "Kent",
+            "Main Office"
+          ],
+          [
+            29843,
+            "Running and Cycling Gear",
+            "No. 60 Bellis Fair Parkway",
+            "Bellingham",
+            "Main Office"
+          ],
+          [
+            29858,
+            "Synthetic Materials Manufacturing",
+            "3390 South 23rd St.",
+            "Tacoma",
+            "Main Office"
+          ],
+          [
+            29867,
+            "Roving Sports",
+            "4927 S Meridian Ave Ste D",
+            "Puyallup",
+            "Main Office"
+          ],
+          [
+            29873,
+            "Certified Bicycle Supply",
+            "2345 West Spencer Road",
+            "Lynnwood",
+            "Main Office"
+          ],
+          [
+            29885,
+            "Sure & Reliable Sporting Goods",
+            "7990 Ocean Beach Hwy.",
+            "Longview",
+            "Main Office"
+          ],
+          [
+            29890,
+            "Basic Bike Company",
+            "15 East Main",
+            "Port Orchard",
+            "Main Office"
+          ],
+          [
+            29898,
+            "Capable Sales and Service",
+            "765 Delridge Way Sw",
+            "Seattle",
+            "Main Office"
+          ],
+          [
+            29907,
+            "Fitness Supplies",
+            "755 W Washington Ave Ste D",
+            "Sequim",
+            "Main Office"
+          ],
+          [
+            29915,
+            "Finer Parts Shop",
+            "2526a Tri-Lake Blvd Ne",
+            "Kirkland",
+            "Main Office"
+          ],
+          [
+            29925,
+            "Outdoor Sports Supply",
+            "Great Northwestern",
+            "North Bend",
+            "Main Office"
+          ],
+          [
+            29942,
+            "Authorized Bike Sales and Rental",
+            "490 Ne 4th St",
+            "Renton",
+            "Main Office"
+          ],
+          [
+            29953,
+            "Front Sporting Goods",
+            "257700 Ne 76th Street",
+            "Redmond",
+            "Main Office"
+          ],
+          [
+            29981,
+            "Official Parts Shop",
+            "9905 Three Rivers Drive",
+            "Kelso",
+            "Main Office"
+          ],
+          [
+            29991,
+            "City Manufacturing",
+            "3025 E Waterway Blvd",
+            "Shelton",
+            "Main Office"
+          ],
+          [
+            29997,
+            "Closeout Boutique",
+            "1050 Oak Street",
+            "Seattle",
+            "Main Office"
+          ],
+          [
+            30024,
+            "Riding Associates",
+            "2528 Meridian E",
+            "Puyallup",
+            "Main Office"
+          ],
+          [
+            30051,
+            "Honest Repair Service",
+            "Three Rivers Mall",
+            "Kelso",
+            "Main Office"
+          ],
+          [
+            30064,
+            "Demand Distributors",
+            "25102 Springwater",
+            "Wenatchee",
+            "Main Office"
+          ],
+          [
+            30071,
+            "Travel Sports",
+            "755 Nw Grandstand",
+            "Issaquah",
+            "Main Office"
+          ],
+          [
+            30080,
+            "Wingtip Toys",
+            "755 Columbia Ctr Blvd",
+            "Kennewick",
+            "Main Office"
+          ],
+          [
+            30112,
+            "Mail-Order Outlet",
+            "409 S. Main Ste. 25",
+            "Ellensburg",
+            "Main Office"
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 3",
+        "questionNumber": 4
+      }
+    },
+    {
+      "id": "db-test5-q05",
+      "number": 5,
+      "title": "Test 5 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "10% sản phẩm nặng nhất của từng dòng. Bộ phận Kho cần nhóm sản phẩm nặng nhất trong mỗi dòng để tính phí vận chuyển. Cân nặng trong bảng có hai đơn vị khác nhau.",
+      "promptVn": "10% sản phẩm nặng nhất của từng dòng (2 điểm). Bộ phận Kho cần nhóm sản phẩm nặng nhất trong mỗi dòng để tính phí vận chuyển. Cân nặng trong bảng có hai đơn vị khác nhau.\n- Chỉ xét thành phẩm (FinishedGoodsFlag = 1) đang bán (Status = 'Current'), có Weight và ProductLine khác NULL.\n- Đổi cân nặng về gram (WeightGram): đơn vị LB nhân 453,592, đơn vị G giữ nguyên. Đơn vị nằm ở cột WeightUnitMeasureCode.\n- Trong từng ProductLine, lấy 10% số sản phẩm nặng nhất, làm tròn lên. Bằng nhau thì ProductKey nhỏ hơn đứng trước.\n- Hiển thị ProductLine, ProductKey, EnglishProductName, WeightGram (làm tròn 1 chữ số), WeightRank. Sắp xếp theo ProductLine rồi WeightRank.\n- Trả về đúng thứ tự cột: ProductLine, ProductKey, EnglishProductName, WeightGram, WeightRank.",
+      "promptEn": "Heaviest 10% of each product line (2 points). The warehouse needs the heaviest products in each line to estimate shipping. Weights in the table use two different units.\n- Consider finished goods (FinishedGoodsFlag = 1) that are on sale (Status = 'Current') with Weight and ProductLine not NULL.\n- Convert weights to grams (WeightGram): multiply LB by 453.592, keep G as is. The unit is in WeightUnitMeasureCode.\n- Within each ProductLine, take the heaviest 10% of products, rounded up. On ties the smaller ProductKey comes first.\n- Show ProductLine, ProductKey, EnglishProductName, WeightGram (rounded to 1 decimal place), WeightRank. Sort by ProductLine, then WeightRank.\n- Return the columns in this order: ProductLine, ProductKey, EnglishProductName, WeightGram, WeightRank.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimProduct"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductKey",
+            "WeightUnitMeasureCode",
+            "EnglishProductName",
+            "FinishedGoodsFlag",
+            "Weight",
+            "ProductLine",
+            "Status"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 5",
+          "columns": [
+            "ProductLine",
+            "ProductKey",
+            "EnglishProductName",
+            "WeightGram",
+            "WeightRank"
+          ],
+          "rows": [
+            [
+              "M ",
+              595,
+              "Mountain-500 Silver, 52",
+              13009,
+              1
+            ],
+            [
+              "M ",
+              600,
+              "Mountain-500 Black, 52",
+              13009,
+              2
+            ],
+            [
+              "M ",
+              594,
+              "Mountain-500 Silver, 48",
+              12891.1,
+              3
+            ],
+            [
+              "M ",
+              599,
+              "Mountain-500 Black, 48",
+              12891.1,
+              4
+            ],
+            [
+              "M ",
+              593,
+              "Mountain-500 Silver, 44",
+              12759.5,
+              5
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductLine",
+          "ProductKey",
+          "EnglishProductName",
+          "WeightGram",
+          "WeightRank"
+        ],
+        "rows": [
+          [
+            "M ",
+            595,
+            "Mountain-500 Silver, 52",
+            13009,
+            1
+          ],
+          [
+            "M ",
+            600,
+            "Mountain-500 Black, 52",
+            13009,
+            2
+          ],
+          [
+            "M ",
+            594,
+            "Mountain-500 Silver, 48",
+            12891.1,
+            3
+          ],
+          [
+            "M ",
+            599,
+            "Mountain-500 Black, 48",
+            12891.1,
+            4
+          ],
+          [
+            "M ",
+            593,
+            "Mountain-500 Silver, 44",
+            12759.5,
+            5
+          ],
+          [
+            "R ",
+            584,
+            "Road-750 Black, 58",
+            9430.2,
+            1
+          ],
+          [
+            "R ",
+            606,
+            "Road-750 Black, 52",
+            9262.3,
+            2
+          ],
+          [
+            "R ",
+            605,
+            "Road-750 Black, 48",
+            9130.8,
+            3
+          ],
+          [
+            "R ",
+            604,
+            "Road-750 Black, 44",
+            8967.5,
+            4
+          ],
+          [
+            "R ",
+            390,
+            "Road-550-W Yellow, 48",
+            8473.1,
+            5
+          ],
+          [
+            "T ",
+            567,
+            "Touring-3000 Blue, 62",
+            13607.8,
+            1
+          ],
+          [
+            "T ",
+            572,
+            "Touring-3000 Yellow, 62",
+            13607.8,
+            2
+          ],
+          [
+            "T ",
+            566,
+            "Touring-3000 Blue, 58",
+            13562.4,
+            3
+          ],
+          [
+            "T ",
+            571,
+            "Touring-3000 Yellow, 58",
+            13512.5,
+            4
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 3",
+        "questionNumber": 5
+      }
+    },
+    {
+      "id": "db-test5-q06",
+      "number": 6,
+      "title": "Test 5 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Quản lý và nhân viên dưới quyền. Phòng Nhân sự muốn tìm những quản lý có nhân viên trực tiếp lương cao hơn mình.",
+      "promptVn": "Quản lý và nhân viên dưới quyền (2 điểm). Phòng Nhân sự muốn tìm những quản lý có nhân viên trực tiếp lương cao hơn mình.\n- ParentEmployeeKey là EmployeeKey của quản lý trực tiếp. Chỉ xét nhân viên và quản lý đang làm (Status = 'Current').\n- Theo từng quản lý: ManagerKey (EmployeeKey của quản lý), ManagerName (FirstName và LastName), ManagerTitle, ManagerRate (BaseRate), DirectReports (số nhân viên trực tiếp), AvgReportRate (lương trung bình của họ, làm tròn 2 chữ số), HigherPaidReports (số nhân viên có BaseRate cao hơn quản lý).\n- Chỉ giữ quản lý có ít nhất một nhân viên lương cao hơn mình, hoặc có từ 10 nhân viên trực tiếp trở lên.\n- Sắp xếp HigherPaidReports giảm dần, DirectReports giảm dần, rồi ManagerKey tăng dần.\n- Trả về đúng thứ tự cột: ManagerKey, ManagerName, ManagerTitle, ManagerRate, DirectReports, AvgReportRate, HigherPaidReports.",
+      "promptEn": "Managers and their direct reports (2 points). HR wants to find managers with direct reports who are paid more than they are.\n- ParentEmployeeKey is the EmployeeKey of the direct manager. Consider only current employees and current managers (Status = 'Current').\n- For each manager: ManagerKey (the manager's EmployeeKey), ManagerName (FirstName and LastName), ManagerTitle, ManagerRate (BaseRate), DirectReports (number of direct reports), AvgReportRate (their average pay, rounded to 2 decimal places), HigherPaidReports (number of reports whose BaseRate is higher than the manager's).\n- Keep only managers with at least one report paid more than they are, or with 10 or more direct reports.\n- Sort by HigherPaidReports descending, DirectReports descending, then ManagerKey ascending.\n- Return the columns in this order: ManagerKey, ManagerName, ManagerTitle, ManagerRate, DirectReports, AvgReportRate, HigherPaidReports.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimEmployee"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "EmployeeKey",
+            "ParentEmployeeKey",
+            "FirstName",
+            "LastName",
+            "Title",
+            "BaseRate",
+            "Status"
+          ]
+        },
+        {
+          "label": "Nối chuỗi",
+          "text": "Nối bằng || hoặc CONCAT đều được chấm đúng. CONCAT và CONCAT_WS chỉ có từ SQLite 3.44, trên bản cũ hơn (như 3.41) sẽ báo lỗi, khi đó dùng ||."
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 5",
+          "columns": [
+            "ManagerKey",
+            "ManagerName",
+            "ManagerTitle",
+            "ManagerRate",
+            "DirectReports",
+            "AvgReportRate",
+            "HigherPaidReports"
+          ],
+          "rows": [
+            [
+              23,
+              "Peter Krebs",
+              "Production Control Manager",
+              24.5192,
+              24,
+              24.86,
+              22
+            ],
+            [
+              3,
+              "Roberto Tamburello",
+              "Engineering Manager",
+              43.2692,
+              7,
+              34.76,
+              1
+            ],
+            [
+              188,
+              "Jack Richins",
+              "Production Supervisor - WC30",
+              25,
+              13,
+              9.5,
+              0
+            ],
+            [
+              18,
+              "Jo Brown",
+              "Production Supervisor - WC60",
+              25,
+              12,
+              12.45,
+              0
+            ],
+            [
+              40,
+              "Jinghao Liu",
+              "Production Supervisor - WC50",
+              25,
+              12,
+              11,
+              0
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ManagerKey",
+          "ManagerName",
+          "ManagerTitle",
+          "ManagerRate",
+          "DirectReports",
+          "AvgReportRate",
+          "HigherPaidReports"
+        ],
+        "rows": [
+          [
+            23,
+            "Peter Krebs",
+            "Production Control Manager",
+            24.5192,
+            24,
+            24.86,
+            22
+          ],
+          [
+            3,
+            "Roberto Tamburello",
+            "Engineering Manager",
+            43.2692,
+            7,
+            34.76,
+            1
+          ],
+          [
+            188,
+            "Jack Richins",
+            "Production Supervisor - WC30",
+            25,
+            13,
+            9.5,
+            0
+          ],
+          [
+            18,
+            "Jo Brown",
+            "Production Supervisor - WC60",
+            25,
+            12,
+            12.45,
+            0
+          ],
+          [
+            40,
+            "Jinghao Liu",
+            "Production Supervisor - WC50",
+            25,
+            12,
+            11,
+            0
+          ],
+          [
+            214,
+            "Brenda Diaz",
+            "Production Supervisor - WC40",
+            25,
+            12,
+            15,
+            0
+          ],
+          [
+            111,
+            "Eric Gubbels",
+            "Production Supervisor - WC20",
+            25,
+            10,
+            14,
+            0
+          ],
+          [
+            272,
+            "Stephen Jiang",
+            "North American Sales Manager",
+            48.101,
+            10,
+            23.08,
+            0
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 3",
+        "questionNumber": 6
+      }
+    }
+  ]
+}
