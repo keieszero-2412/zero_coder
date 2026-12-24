@@ -1,0 +1,928 @@
+{
+  "id": "database-test-4",
+  "title": "Test 4 - Practice Exam 2",
+  "term": "final",
+  "databaseId": "adventureworksdw2019",
+  "sourceFile": "Đề luyện 2",
+  "sourceQuestionCount": 6,
+  "engineDisclaimer": "Queries run on AdventureWorks DW 2019 or AdventureWorks LT as indicated for each question.",
+  "questions": [
+    {
+      "id": "db-test4-q01",
+      "number": 1,
+      "title": "Test 4 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Sản phẩm thiếu thông tin cân nặng. Nhóm dữ liệu cần biết dòng sản phẩm nào thiếu thông tin cân nặng nhiều nhất.",
+      "promptVn": "Sản phẩm thiếu thông tin cân nặng (1 điểm). Nhóm dữ liệu cần biết dòng sản phẩm nào thiếu thông tin cân nặng nhiều nhất.\n- Chỉ xét thành phẩm (FinishedGoodsFlag = 1).\n- Theo ProductLine (để trống thì ghi 'Other'), tính TotalProducts, WithWeight (số sản phẩm có Weight) và MissingPct (phần trăm thiếu Weight, làm tròn 1 chữ số thập phân).\n- Sắp xếp MissingPct giảm dần, rồi TotalProducts giảm dần.\n- Trả về đúng thứ tự cột: ProductLine, TotalProducts, WithWeight, MissingPct.",
+      "promptEn": "Products missing weight data (1 point). The data team needs to know which product lines lack weight information the most.\n- Consider finished goods only (FinishedGoodsFlag = 1).\n- By ProductLine (write 'Other' when it is empty), compute TotalProducts, WithWeight (number of products that have Weight) and MissingPct (percentage without Weight, rounded to 1 decimal place).\n- Sort by MissingPct descending, then TotalProducts descending.\n- Return the columns in this order: ProductLine, TotalProducts, WithWeight, MissingPct.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimProduct"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FinishedGoodsFlag",
+            "Weight",
+            "ProductLine"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 4",
+          "columns": [
+            "ProductLine",
+            "TotalProducts",
+            "WithWeight",
+            "MissingPct"
+          ],
+          "rows": [
+            [
+              "S ",
+              54,
+              0,
+              100
+            ],
+            [
+              "Other",
+              17,
+              10,
+              41.2
+            ],
+            [
+              "M ",
+              112,
+              81,
+              27.7
+            ],
+            [
+              "T ",
+              52,
+              40,
+              23.1
+            ],
+            [
+              "R ",
+              162,
+              144,
+              11.1
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductLine",
+          "TotalProducts",
+          "WithWeight",
+          "MissingPct"
+        ],
+        "rows": [
+          [
+            "S ",
+            54,
+            0,
+            100
+          ],
+          [
+            "Other",
+            17,
+            10,
+            41.2
+          ],
+          [
+            "M ",
+            112,
+            81,
+            27.7
+          ],
+          [
+            "T ",
+            52,
+            40,
+            23.1
+          ],
+          [
+            "R ",
+            162,
+            144,
+            11.1
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 2",
+        "questionNumber": 1
+      }
+    },
+    {
+      "id": "db-test4-q02",
+      "number": 2,
+      "title": "Test 4 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Nhân viên vào làm khi còn rất trẻ. Phòng Nhân sự rà soát hồ sơ những người được tuyển khi chưa đủ 19 tuổi.",
+      "promptVn": "Nhân viên vào làm khi còn rất trẻ (1 điểm). Phòng Nhân sự rà soát hồ sơ những người được tuyển khi chưa đủ 19 tuổi.\n- Tính AgeAtHire là tuổi tròn tại ngày tuyển dụng: chưa tới sinh nhật trong năm tuyển thì trừ 1.\n- Chỉ giữ nhân viên có AgeAtHire dưới 19.\n- Hiển thị EmployeeKey, FullName (FirstName và LastName), BirthDate, HireDate, AgeAtHire.\n- Sắp xếp theo AgeAtHire, rồi EmployeeKey tăng dần.\n- Trả về đúng thứ tự cột: EmployeeKey, FullName, BirthDate, HireDate, AgeAtHire.",
+      "promptEn": "Employees hired very young (1 point). HR is reviewing the files of people hired before they turned 19.\n- Compute AgeAtHire as completed years of age on the hire date: subtract 1 if the birthday had not yet come in the hire year.\n- Keep only employees whose AgeAtHire is below 19.\n- Show EmployeeKey, FullName (FirstName and LastName), BirthDate, HireDate, AgeAtHire.\n- Sort by AgeAtHire, then EmployeeKey ascending.\n- Return the columns in this order: EmployeeKey, FullName, BirthDate, HireDate, AgeAtHire.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimEmployee"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "EmployeeKey",
+            "FirstName",
+            "LastName",
+            "HireDate",
+            "BirthDate"
+          ]
+        },
+        {
+          "label": "Nối chuỗi",
+          "text": "Nối bằng || hoặc CONCAT đều được chấm đúng. CONCAT và CONCAT_WS chỉ có từ SQLite 3.44, trên bản cũ hơn (như 3.41) sẽ báo lỗi, khi đó dùng ||."
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 4",
+          "columns": [
+            "EmployeeKey",
+            "FullName",
+            "BirthDate",
+            "HireDate",
+            "AgeAtHire"
+          ],
+          "rows": [
+            [
+              123,
+              "Angela Barbariol",
+              "1990-12-29",
+              "2008-08-20",
+              17
+            ],
+            [
+              178,
+              "Steve Masters",
+              "1990-11-04",
+              "2008-09-15",
+              17
+            ],
+            [
+              39,
+              "Simon Rapier",
+              "1989-12-15",
+              "2008-07-08",
+              18
+            ],
+            [
+              41,
+              "Michael Hines",
+              "1989-12-15",
+              "2008-07-09",
+              18
+            ],
+            [
+              56,
+              "Tengiz Kharatishvili",
+              "1989-11-26",
+              "2008-07-16",
+              18
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "EmployeeKey",
+          "FullName",
+          "BirthDate",
+          "HireDate",
+          "AgeAtHire"
+        ],
+        "rows": [
+          [
+            123,
+            "Angela Barbariol",
+            "1990-12-29",
+            "2008-08-20",
+            17
+          ],
+          [
+            178,
+            "Steve Masters",
+            "1990-11-04",
+            "2008-09-15",
+            17
+          ],
+          [
+            39,
+            "Simon Rapier",
+            "1989-12-15",
+            "2008-07-08",
+            18
+          ],
+          [
+            41,
+            "Michael Hines",
+            "1989-12-15",
+            "2008-07-09",
+            18
+          ],
+          [
+            56,
+            "Tengiz Kharatishvili",
+            "1989-11-26",
+            "2008-07-16",
+            18
+          ],
+          [
+            102,
+            "Michael Rothkugel",
+            "1990-08-04",
+            "2008-08-10",
+            18
+          ],
+          [
+            118,
+            "Paul Singh",
+            "1990-06-04",
+            "2008-08-17",
+            18
+          ],
+          [
+            139,
+            "Kathie Flood",
+            "1990-06-01",
+            "2008-08-27",
+            18
+          ],
+          [
+            159,
+            "Alex Nayberg",
+            "1989-11-11",
+            "2008-09-08",
+            18
+          ],
+          [
+            163,
+            "Shane Kim",
+            "1989-12-22",
+            "2008-09-08",
+            18
+          ],
+          [
+            176,
+            "Baris Cetinok",
+            "1990-05-07",
+            "2008-09-15",
+            18
+          ],
+          [
+            183,
+            "Chad Niswonger",
+            "1990-03-04",
+            "2008-09-18",
+            18
+          ],
+          [
+            199,
+            "Jimmy Bischoff",
+            "1990-06-01",
+            "2008-09-26",
+            18
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 2",
+        "questionNumber": 2
+      }
+    },
+    {
+      "id": "db-test4-q03",
+      "number": 3,
+      "title": "Test 4 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Tổng đài: ngày thường và ngày lễ. Quản lý tổng đài muốn so tải công việc giữa ngày thường và ngày lễ trên cùng một dòng cho mỗi ca.",
+      "promptVn": "Tổng đài: ngày thường và ngày lễ (2 điểm). Quản lý tổng đài muốn so tải công việc giữa ngày thường và ngày lễ trên cùng một dòng cho mỗi ca.\n- Theo Shift, tính WeekdayAvgCalls và HolidayAvgCalls: số cuộc gọi trung bình mỗi ngày của WageType 'weekday' và 'holiday', làm tròn 1 chữ số.\n- Tính HolidayDiffPct: ngày lễ cao hơn hay thấp hơn ngày thường bao nhiêu phần trăm, làm tròn 1 chữ số.\n- Mỗi ca đúng một dòng, xếp theo thứ tự trong ngày: AM, PM1, PM2, midnight.\n- Trả về đúng thứ tự cột: Shift, WeekdayAvgCalls, HolidayAvgCalls, HolidayDiffPct.",
+      "promptEn": "Call center: weekdays and holidays (2 points). The call center manager wants to compare weekday and holiday workload on one row per shift.\n- By Shift, compute WeekdayAvgCalls and HolidayAvgCalls: average calls per day for WageType 'weekday' and 'holiday', rounded to 1 decimal place.\n- Compute HolidayDiffPct: how many percent holidays are above or below weekdays, rounded to 1 decimal place.\n- Exactly one row per shift, in the order of the day: AM, PM1, PM2, midnight.\n- Return the columns in this order: Shift, WeekdayAvgCalls, HolidayAvgCalls, HolidayDiffPct.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "FactCallCenter"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "WageType",
+            "Shift",
+            "Calls"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 4",
+          "columns": [
+            "Shift",
+            "WeekdayAvgCalls",
+            "HolidayAvgCalls",
+            "HolidayDiffPct"
+          ],
+          "rows": [
+            [
+              "AM",
+              330.4,
+              313.5,
+              -5.1
+            ],
+            [
+              "PM1",
+              415.5,
+              428.6,
+              3.2
+            ],
+            [
+              "PM2",
+              516.1,
+              505.6,
+              -2
+            ],
+            [
+              "midnight",
+              168.4,
+              226.3,
+              34.3
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Shift",
+          "WeekdayAvgCalls",
+          "HolidayAvgCalls",
+          "HolidayDiffPct"
+        ],
+        "rows": [
+          [
+            "AM",
+            330.4,
+            313.5,
+            -5.1
+          ],
+          [
+            "PM1",
+            415.5,
+            428.6,
+            3.2
+          ],
+          [
+            "PM2",
+            516.1,
+            505.6,
+            -2
+          ],
+          [
+            "midnight",
+            168.4,
+            226.3,
+            34.3
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 2",
+        "questionNumber": 3
+      }
+    },
+    {
+      "id": "db-test4-q04",
+      "number": 4,
+      "title": "Test 4 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Báo cáo ba mức tổng theo khu vực. Ban Giám đốc cần một bảng duy nhất: doanh thu từng nước, tổng từng khu vực và tổng toàn công ty.",
+      "promptVn": "Báo cáo ba mức tổng theo khu vực (2 điểm). Ban Giám đốc cần một bảng duy nhất: doanh thu từng nước, tổng từng khu vực và tổng toàn công ty.\n- Xét kênh đại lý năm 2013. Dòng chi tiết theo SalesTerritoryGroup và SalesTerritoryCountry.\n- Thêm dòng tổng từng khu vực, ghi 'Subtotal' ở cột nước.\n- Thêm dòng tổng toàn công ty, ghi 'Grand total' ở cột khu vực và 'All' ở cột nước.\n- Trả về TerritoryGroup, Country, Revenue (làm tròn 2 chữ số). Xếp theo khu vực; trong mỗi khu vực, các nước theo tên rồi tới dòng Subtotal; Grand total ở dòng cuối cùng.\n- Trả về đúng thứ tự cột: TerritoryGroup, Country, Revenue.",
+      "promptEn": "Three-level territory report (2 points). Management needs a single table: revenue per country, a total per territory group and a company total.\n- Consider the reseller channel in 2013. Detail rows are by SalesTerritoryGroup and SalesTerritoryCountry.\n- Add a total row for each territory group, with 'Subtotal' in the country column.\n- Add a company total row, with 'Grand total' in the territory column and 'All' in the country column.\n- Return TerritoryGroup, Country, Revenue (rounded to 2 decimal places). Sort by territory group; within a group, countries by name and then the Subtotal row; Grand total is the last row.\n- Return the columns in this order: TerritoryGroup, Country, Revenue.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactResellerSales",
+            "DimSalesTerritory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesTerritoryKey",
+            "SalesAmount",
+            "OrderDate",
+            "SalesTerritoryCountry",
+            "SalesTerritoryGroup"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 4",
+          "columns": [
+            "TerritoryGroup",
+            "Country",
+            "Revenue"
+          ],
+          "rows": [
+            [
+              "Europe",
+              "France",
+              3124052.15
+            ],
+            [
+              "Europe",
+              "Germany",
+              1803947.47
+            ],
+            [
+              "Europe",
+              "United Kingdom",
+              2720032.38
+            ],
+            [
+              "Europe",
+              "Subtotal",
+              7648031.99
+            ],
+            [
+              "North America",
+              "Canada",
+              5181903.39
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "TerritoryGroup",
+          "Country",
+          "Revenue"
+        ],
+        "rows": [
+          [
+            "Europe",
+            "France",
+            3124052.15
+          ],
+          [
+            "Europe",
+            "Germany",
+            1803947.47
+          ],
+          [
+            "Europe",
+            "United Kingdom",
+            2720032.38
+          ],
+          [
+            "Europe",
+            "Subtotal",
+            7648031.99
+          ],
+          [
+            "North America",
+            "Canada",
+            5181903.39
+          ],
+          [
+            "North America",
+            "United States",
+            19200388.11
+          ],
+          [
+            "North America",
+            "Subtotal",
+            24382291.5
+          ],
+          [
+            "Pacific",
+            "Australia",
+            1544510.66
+          ],
+          [
+            "Pacific",
+            "Subtotal",
+            1544510.66
+          ],
+          [
+            "Grand total",
+            "All",
+            33574834.16
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 2",
+        "questionNumber": 4
+      }
+    },
+    {
+      "id": "db-test4-q05",
+      "number": 5,
+      "title": "Test 4 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Hàng đại lý mua nhiều mà web chưa từng bán. Bộ phận Thương mại điện tử tìm sản phẩm bán tốt cho đại lý nhưng chưa từng bán trên Internet để đưa lên web.",
+      "promptVn": "Hàng đại lý mua nhiều mà web chưa từng bán (2 điểm). Bộ phận Thương mại điện tử tìm sản phẩm bán tốt cho đại lý nhưng chưa từng bán trên Internet để đưa lên web.\n- Xét số lượng đại lý mua trong năm 2013.\n- Chỉ giữ sản phẩm chưa có dòng bán nào trong FactInternetSales ở mọi thời điểm.\n- Hiển thị ProductKey, EnglishProductName, EnglishProductSubcategoryName, ResellerQty (tổng OrderQuantity) và ResellerRevenue (làm tròn 2 chữ số).\n- Chỉ giữ sản phẩm có ResellerQty từ 500 trở lên. Sắp xếp ResellerQty giảm dần, rồi ProductKey tăng dần.\n- Trả về đúng thứ tự cột: ProductKey, EnglishProductName, EnglishProductSubcategoryName, ResellerQty, ResellerRevenue.",
+      "promptEn": "Reseller favorites never sold online (2 points). E-commerce is looking for products that sell well to resellers but were never sold on the Internet, to add them to the site.\n- Consider reseller quantities in 2013.\n- Keep only products with no sales row in FactInternetSales at any time.\n- Show ProductKey, EnglishProductName, EnglishProductSubcategoryName, ResellerQty (sum of OrderQuantity) and ResellerRevenue (rounded to 2 decimal places).\n- Keep only products with ResellerQty of at least 500. Sort by ResellerQty descending, then ProductKey ascending.\n- Return the columns in this order: ProductKey, EnglishProductName, EnglishProductSubcategoryName, ResellerQty, ResellerRevenue.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactResellerSales",
+            "FactInternetSales",
+            "DimProduct",
+            "DimProductSubcategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductKey",
+            "OrderQuantity",
+            "SalesAmount",
+            "OrderDate",
+            "ProductSubcategoryKey",
+            "EnglishProductName",
+            "EnglishProductSubcategoryName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 4",
+          "columns": [
+            "ProductKey",
+            "EnglishProductName",
+            "EnglishProductSubcategoryName",
+            "ResellerQty",
+            "ResellerRevenue"
+          ],
+          "rows": [
+            [
+              511,
+              "ML Mountain Frame-W - Silver, 40",
+              "Mountain Frames",
+              805,
+              175291.71
+            ],
+            [
+              545,
+              "LL Road Pedal",
+              "Pedals",
+              777,
+              18876.44
+            ],
+            [
+              552,
+              "Front Derailleur",
+              "Derailleurs",
+              759,
+              41519.99
+            ],
+            [
+              559,
+              "Chain",
+              "Chains",
+              734,
+              8891.95
+            ],
+            [
+              544,
+              "HL Mountain Pedal",
+              "Pedals",
+              733,
+              35524.71
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ProductKey",
+          "EnglishProductName",
+          "EnglishProductSubcategoryName",
+          "ResellerQty",
+          "ResellerRevenue"
+        ],
+        "rows": [
+          [
+            511,
+            "ML Mountain Frame-W - Silver, 40",
+            "Mountain Frames",
+            805,
+            175291.71
+          ],
+          [
+            545,
+            "LL Road Pedal",
+            "Pedals",
+            777,
+            18876.44
+          ],
+          [
+            552,
+            "Front Derailleur",
+            "Derailleurs",
+            759,
+            41519.99
+          ],
+          [
+            559,
+            "Chain",
+            "Chains",
+            734,
+            8891.95
+          ],
+          [
+            544,
+            "HL Mountain Pedal",
+            "Pedals",
+            733,
+            35524.71
+          ],
+          [
+            555,
+            "Front Brakes",
+            "Brakes",
+            725,
+            46209.71
+          ],
+          [
+            400,
+            "ML Mountain Handlebars",
+            "Handlebars",
+            660,
+            24469.45
+          ],
+          [
+            547,
+            "HL Road Pedal",
+            "Pedals",
+            618,
+            30031.09
+          ],
+          [
+            546,
+            "ML Road Pedal",
+            "Pedals",
+            605,
+            22538.67
+          ],
+          [
+            524,
+            "LL Mountain Frame - Silver, 42",
+            "Mountain Frames",
+            582,
+            91914.22
+          ],
+          [
+            512,
+            "ML Mountain Frame-W - Silver, 42",
+            "Mountain Frames",
+            574,
+            125392.6
+          ],
+          [
+            558,
+            "HL Crankset",
+            "Cranksets",
+            568,
+            137867.02
+          ],
+          [
+            434,
+            "ML Road Frame-W - Yellow, 44",
+            "Road Frames",
+            567,
+            202361.17
+          ],
+          [
+            532,
+            "LL Mountain Frame - Black, 44",
+            "Mountain Frames",
+            562,
+            84142.36
+          ],
+          [
+            287,
+            "LL Road Frame - Black, 52",
+            "Road Frames",
+            519,
+            104775.87
+          ],
+          [
+            496,
+            "HL Touring Frame - Yellow, 54",
+            "Touring Frames",
+            516,
+            308811.95
+          ],
+          [
+            603,
+            "HL Bottom Bracket",
+            "Bottom Brackets",
+            509,
+            37103.05
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 2",
+        "questionNumber": 5
+      }
+    },
+    {
+      "id": "db-test4-q06",
+      "number": 6,
+      "title": "Test 4 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Hai mức giá cao nhất của mỗi danh mục. Bộ phận Định giá muốn xem các mức giá niêm yết cao nhất có thực sự bán được trên Internet năm 2013 không.",
+      "promptVn": "Hai mức giá cao nhất của mỗi danh mục (2 điểm). Bộ phận Định giá muốn xem các mức giá niêm yết cao nhất có thực sự bán được trên Internet năm 2013 không.\n- CTE thứ nhất: mỗi sản phẩm bán trong năm 2013, lấy danh mục, ListPrice, Units (tổng OrderQuantity) và Revenue.\n- CTE thứ hai: trong từng danh mục, đánh hạng PriceRank theo ListPrice giảm dần. Sản phẩm cùng giá thì cùng hạng, hạng kế tiếp không bị nhảy số.\n- Lấy hai hạng đầu. Theo danh mục và hạng, trả về tên danh mục (Category), ListPrice, ProductCount, TotalUnits, TotalRevenue (làm tròn 2 chữ số).\n- Sắp xếp theo tên danh mục, rồi PriceRank tăng dần.\n- Trả về đúng thứ tự cột: Category, PriceRank, ListPrice, ProductCount, TotalUnits, TotalRevenue.",
+      "promptEn": "Two highest price levels in each category (2 points). Pricing wants to see whether the highest list prices really sold on the Internet in 2013.\n- First CTE: for each product sold in 2013, get its category, ListPrice, Units (sum of OrderQuantity) and Revenue.\n- Second CTE: within each category, assign PriceRank by ListPrice descending. Products with the same price share a rank and the next rank has no gap.\n- Keep the first two ranks. By category and rank, return the category name as Category, ListPrice, ProductCount, TotalUnits, TotalRevenue (rounded to 2 decimal places).\n- Sort by category name, then PriceRank ascending.\n- Return the columns in this order: Category, PriceRank, ListPrice, ProductCount, TotalUnits, TotalRevenue.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactInternetSales",
+            "DimProduct",
+            "DimProductSubcategory",
+            "DimProductCategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductKey",
+            "OrderQuantity",
+            "SalesAmount",
+            "OrderDate",
+            "ProductSubcategoryKey",
+            "ListPrice",
+            "ProductCategoryKey",
+            "EnglishProductCategoryName"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 4",
+          "columns": [
+            "Category",
+            "PriceRank",
+            "ListPrice",
+            "ProductCount",
+            "TotalUnits",
+            "TotalRevenue"
+          ],
+          "rows": [
+            [
+              "Accessories",
+              1,
+              159,
+              1,
+              237,
+              37683
+            ],
+            [
+              "Accessories",
+              2,
+              120,
+              1,
+              308,
+              36960
+            ],
+            [
+              "Bikes",
+              1,
+              2443.35,
+              5,
+              695,
+              1698128.25
+            ],
+            [
+              "Bikes",
+              2,
+              2384.07,
+              8,
+              1249,
+              2977703.43
+            ],
+            [
+              "Clothing",
+              1,
+              69.99,
+              3,
+              963,
+              67400.37
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Category",
+          "PriceRank",
+          "ListPrice",
+          "ProductCount",
+          "TotalUnits",
+          "TotalRevenue"
+        ],
+        "rows": [
+          [
+            "Accessories",
+            1,
+            159,
+            1,
+            237,
+            37683
+          ],
+          [
+            "Accessories",
+            2,
+            120,
+            1,
+            308,
+            36960
+          ],
+          [
+            "Bikes",
+            1,
+            2443.35,
+            5,
+            695,
+            1698128.25
+          ],
+          [
+            "Bikes",
+            2,
+            2384.07,
+            8,
+            1249,
+            2977703.43
+          ],
+          [
+            "Clothing",
+            1,
+            69.99,
+            3,
+            963,
+            67400.37
+          ],
+          [
+            "Clothing",
+            2,
+            63.5,
+            3,
+            531,
+            33718.5
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 2",
+        "questionNumber": 6
+      }
+    }
+  ]
+}

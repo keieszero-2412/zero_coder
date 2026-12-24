@@ -25,7 +25,7 @@ test('Exercise 3: twelve questions grade on the real SQL worker and preserve the
   assert.ok(exercise.questions.every((q) => q.mode !== 'practice' && q.keyStatus === 'verified-key'));
   const testIndex = JSON.parse(read('../../src/data/database/testsIndex.json'));
   const finalQuestions = testIndex.final.filter(({ id }) => !id.startsWith('database-lecture-')).flatMap(({ questions }) => questions);
-  assert.equal(finalQuestions.length, 190);
+  assert.equal(finalQuestions.length, 220);
   assert.ok(finalQuestions.every((q) => q.mode !== 'practice' && q.graded !== false && q.status !== 'inactive'));
   const wasm = fileURLToPath(new URL(import.meta.resolve('@sqlite.org/sqlite-wasm/sqlite3.wasm')));
   const hooks = registerHooks({

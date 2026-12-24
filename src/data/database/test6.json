@@ -1,0 +1,1323 @@
+{
+  "id": "database-test-6",
+  "title": "Test 6 - Practice Exam 4",
+  "term": "final",
+  "databaseId": "adventureworksdw2019",
+  "sourceFile": "Đề luyện 4",
+  "sourceQuestionCount": 6,
+  "engineDisclaimer": "Queries run on AdventureWorks DW 2019 or AdventureWorks LT as indicated for each question.",
+  "questions": [
+    {
+      "id": "db-test6-q01",
+      "number": 1,
+      "title": "Test 6 · Question 1",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Trang 2 của các mức giá. Trang web hiển thị bộ lọc giá, mỗi trang 10 mức giá khác nhau, từ cao xuống thấp.",
+      "promptVn": "Trang 2 của các mức giá (1 điểm). Trang web hiển thị bộ lọc giá, mỗi trang 10 mức giá khác nhau, từ cao xuống thấp.\n- Chỉ xét thành phẩm đang bán (FinishedGoodsFlag = 1, Status = 'Current').\n- Trả về trang 2, tức mức giá ListPrice khác nhau thứ 11 đến 20.\n- Hiển thị ListPrice và ProductCount (số sản phẩm ở mức giá đó), ListPrice giảm dần.\n- Trả về đúng thứ tự cột: ListPrice, ProductCount.",
+      "promptEn": "Page 2 of the price levels (1 point). The website shows a price filter with 10 different price levels per page, from high to low.\n- Consider finished goods on sale (FinishedGoodsFlag = 1, Status = 'Current').\n- Return page 2, that is distinct ListPrice levels 11 to 20.\n- Show ListPrice and ProductCount (number of products at that price), ListPrice descending.\n- Return the columns in this order: ListPrice, ProductCount.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimProduct"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "FinishedGoodsFlag",
+            "ListPrice",
+            "Status"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 6",
+          "columns": [
+            "ListPrice",
+            "ProductCount"
+          ],
+          "rows": [
+            [
+              1003.91,
+              8
+            ],
+            [
+              769.49,
+              4
+            ],
+            [
+              742.35,
+              10
+            ],
+            [
+              594.83,
+              5
+            ],
+            [
+              564.99,
+              5
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "ListPrice",
+          "ProductCount"
+        ],
+        "rows": [
+          [
+            1003.91,
+            8
+          ],
+          [
+            769.49,
+            4
+          ],
+          [
+            742.35,
+            10
+          ],
+          [
+            594.83,
+            5
+          ],
+          [
+            564.99,
+            5
+          ],
+          [
+            539.99,
+            9
+          ],
+          [
+            404.99,
+            1
+          ],
+          [
+            364.09,
+            4
+          ],
+          [
+            337.22,
+            6
+          ],
+          [
+            333.42,
+            10
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 4",
+        "questionNumber": 1
+      }
+    },
+    {
+      "id": "db-test6-q02",
+      "number": 2,
+      "title": "Test 6 · Question 2",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Khách mới theo năm. Phòng Marketing muốn xem cơ cấu khách mới thay đổi ra sao qua các năm.",
+      "promptVn": "Khách mới theo năm (1 điểm). Phòng Marketing muốn xem cơ cấu khách mới thay đổi ra sao qua các năm.\n- Theo năm của DateFirstPurchase (FirstYear), tính NewCustomers, FemalePct (phần trăm khách có Gender = 'F', làm tròn 1 chữ số) và AvgIncome (YearlyIncome trung bình, làm tròn đến đơn vị).\n- Chỉ giữ năm có từ 1.000 khách mới trở lên.\n- Sắp xếp theo năm tăng dần.\n- Trả về đúng thứ tự cột: FirstYear, NewCustomers, FemalePct, AvgIncome.",
+      "promptEn": "New customers by year (1 point). Marketing wants to see how the mix of new customers changed over the years.\n- By the year of DateFirstPurchase (FirstYear), compute NewCustomers, FemalePct (percentage of customers with Gender = 'F', rounded to 1 decimal place) and AvgIncome (average YearlyIncome, rounded to the unit).\n- Keep only years with at least 1,000 new customers.\n- Sort by year ascending.\n- Return the columns in this order: FirstYear, NewCustomers, FemalePct, AvgIncome.",
+      "metadataBullets": [
+        {
+          "label": "Table",
+          "codes": [
+            "DimCustomer"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "Gender",
+            "YearlyIncome",
+            "DateFirstPurchase"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 6",
+          "columns": [
+            "FirstYear",
+            "NewCustomers",
+            "FemalePct",
+            "AvgIncome"
+          ],
+          "rows": [
+            [
+              "2011",
+              2216,
+              50.1,
+              60492
+            ],
+            [
+              "2012",
+              3225,
+              50.6,
+              60158
+            ],
+            [
+              "2013",
+              12523,
+              48.9,
+              56007
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "FirstYear",
+          "NewCustomers",
+          "FemalePct",
+          "AvgIncome"
+        ],
+        "rows": [
+          [
+            "2011",
+            2216,
+            50.1,
+            60492
+          ],
+          [
+            "2012",
+            3225,
+            50.6,
+            60158
+          ],
+          [
+            "2013",
+            12523,
+            48.9,
+            56007
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 4",
+        "questionNumber": 2
+      }
+    },
+    {
+      "id": "db-test6-q03",
+      "number": 3,
+      "title": "Test 6 · Question 3",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Phân nhóm phụ tùng và phụ kiện, kể cả nhóm không bán được. Bộ phận Mua hàng muốn rà soát mọi phân nhóm của hai danh mục Components và Accessories trên kênh Internet.",
+      "promptVn": "Phân nhóm phụ tùng và phụ kiện, kể cả nhóm không bán được (2 điểm). Bộ phận Mua hàng muốn rà soát mọi phân nhóm của hai danh mục Components và Accessories trên kênh Internet.\n- Lấy mọi phân nhóm thuộc Components hoặc Accessories, kể cả phân nhóm chưa bán được gì.\n- Hiển thị EnglishProductCategoryName, EnglishProductSubcategoryName, ProductCount (số sản phẩm trong phân nhóm), SoldProducts (số sản phẩm từng bán trên Internet) và Revenue (làm tròn 2 chữ số, không có thì 0).\n- Sắp xếp Revenue giảm dần, rồi EnglishProductSubcategoryName tăng dần.\n- Trả về đúng thứ tự cột: EnglishProductCategoryName, EnglishProductSubcategoryName, ProductCount, SoldProducts, Revenue.",
+      "promptEn": "Component and accessory subcategories, sold or not (2 points). Purchasing is reviewing every subcategory of Components and Accessories on the Internet channel.\n- Take every subcategory of Components or Accessories, including those that never sold anything.\n- Show EnglishProductCategoryName, EnglishProductSubcategoryName, ProductCount (number of products in the subcategory), SoldProducts (number of products ever sold on the Internet) and Revenue (rounded to 2 decimal places, 0 when none).\n- Sort by Revenue descending, then EnglishProductSubcategoryName ascending.\n- Return the columns in this order: EnglishProductCategoryName, EnglishProductSubcategoryName, ProductCount, SoldProducts, Revenue.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "DimProductCategory",
+            "DimProductSubcategory",
+            "DimProduct",
+            "FactInternetSales"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductCategoryKey",
+            "EnglishProductCategoryName",
+            "ProductSubcategoryKey",
+            "EnglishProductSubcategoryName",
+            "ProductKey",
+            "SalesAmount"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 6",
+          "columns": [
+            "EnglishProductCategoryName",
+            "EnglishProductSubcategoryName",
+            "ProductCount",
+            "SoldProducts",
+            "Revenue"
+          ],
+          "rows": [
+            [
+              "Accessories",
+              "Tires and Tubes",
+              11,
+              11,
+              245529.32
+            ],
+            [
+              "Accessories",
+              "Helmets",
+              9,
+              3,
+              225335.6
+            ],
+            [
+              "Accessories",
+              "Bottles and Cages",
+              3,
+              3,
+              56798.19
+            ],
+            [
+              "Accessories",
+              "Fenders",
+              1,
+              1,
+              46619.58
+            ],
+            [
+              "Accessories",
+              "Hydration Packs",
+              1,
+              1,
+              40307.67
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "EnglishProductCategoryName",
+          "EnglishProductSubcategoryName",
+          "ProductCount",
+          "SoldProducts",
+          "Revenue"
+        ],
+        "rows": [
+          [
+            "Accessories",
+            "Tires and Tubes",
+            11,
+            11,
+            245529.32
+          ],
+          [
+            "Accessories",
+            "Helmets",
+            9,
+            3,
+            225335.6
+          ],
+          [
+            "Accessories",
+            "Bottles and Cages",
+            3,
+            3,
+            56798.19
+          ],
+          [
+            "Accessories",
+            "Fenders",
+            1,
+            1,
+            46619.58
+          ],
+          [
+            "Accessories",
+            "Hydration Packs",
+            1,
+            1,
+            40307.67
+          ],
+          [
+            "Accessories",
+            "Bike Stands",
+            1,
+            1,
+            39591
+          ],
+          [
+            "Accessories",
+            "Bike Racks",
+            1,
+            1,
+            39360
+          ],
+          [
+            "Accessories",
+            "Cleaners",
+            1,
+            1,
+            7218.6
+          ],
+          [
+            "Components",
+            "Bottom Brackets",
+            3,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Brakes",
+            2,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Chains",
+            1,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Cranksets",
+            3,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Derailleurs",
+            2,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Forks",
+            3,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Handlebars",
+            14,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Headsets",
+            3,
+            0,
+            0
+          ],
+          [
+            "Accessories",
+            "Lights",
+            3,
+            0,
+            0
+          ],
+          [
+            "Accessories",
+            "Locks",
+            1,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Mountain Frames",
+            40,
+            0,
+            0
+          ],
+          [
+            "Accessories",
+            "Panniers",
+            1,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Pedals",
+            7,
+            0,
+            0
+          ],
+          [
+            "Accessories",
+            "Pumps",
+            2,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Road Frames",
+            70,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Saddles",
+            9,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Touring Frames",
+            18,
+            0,
+            0
+          ],
+          [
+            "Components",
+            "Wheels",
+            14,
+            0,
+            0
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 4",
+        "questionNumber": 3
+      }
+    },
+    {
+      "id": "db-test6-q04",
+      "number": 4,
+      "title": "Test 6 · Question 4",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Đơn mua xe đỏ kèm mũ bảo hiểm. Bộ phận Bán chéo muốn xem các đơn vừa có xe đạp màu đỏ vừa có mũ bảo hiểm.",
+      "promptVn": "Đơn mua xe đỏ kèm mũ bảo hiểm (2 điểm). Bộ phận Bán chéo muốn xem các đơn vừa có xe đạp màu đỏ vừa có mũ bảo hiểm.\n- Xét đơn Internet năm 2013. Đơn phải có ít nhất một xe đạp (ProductCategoryKey = 1) có Color là Red và ít nhất một sản phẩm thuộc phân nhóm 'Helmets'.\n- Với mỗi đơn, hiển thị SalesOrderNumber, CustomerKey, LineCount (số dòng của cả đơn) và OrderTotal (tổng SalesAmount của cả đơn, làm tròn 2 chữ số).\n- Chỉ lấy 10 đơn có OrderTotal lớn nhất, bằng nhau thì SalesOrderNumber nhỏ hơn đứng trước.\n- Trả về đúng thứ tự cột: SalesOrderNumber, CustomerKey, LineCount, OrderTotal.",
+      "promptEn": "Red bikes bought with a helmet (2 points). Cross-selling wants the orders that contain both a red bike and a helmet.\n- Consider Internet orders in 2013. An order must have at least one bike (ProductCategoryKey = 1) whose Color is Red and at least one product in the 'Helmets' subcategory.\n- For each order, show SalesOrderNumber, CustomerKey, LineCount (number of lines in the whole order) and OrderTotal (sum of SalesAmount over the whole order, rounded to 2 decimal places).\n- Take only the 10 orders with the largest OrderTotal. On ties the smaller SalesOrderNumber comes first.\n- Return the columns in this order: SalesOrderNumber, CustomerKey, LineCount, OrderTotal.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactInternetSales",
+            "DimProduct",
+            "DimProductSubcategory"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "ProductKey",
+            "CustomerKey",
+            "SalesOrderNumber",
+            "SalesAmount",
+            "OrderDate",
+            "ProductSubcategoryKey",
+            "Color",
+            "EnglishProductSubcategoryName",
+            "ProductCategoryKey"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 6",
+          "columns": [
+            "SalesOrderNumber",
+            "CustomerKey",
+            "LineCount",
+            "OrderTotal"
+          ],
+          "rows": [
+            [
+              "SO71504",
+              16551,
+              6,
+              2589.41
+            ],
+            [
+              "SO72704",
+              22201,
+              5,
+              2568.92
+            ],
+            [
+              "SO73910",
+              16790,
+              5,
+              2564.92
+            ],
+            [
+              "SO56319",
+              19555,
+              3,
+              2532.33
+            ],
+            [
+              "SO68015",
+              21944,
+              3,
+              2532.33
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "SalesOrderNumber",
+          "CustomerKey",
+          "LineCount",
+          "OrderTotal"
+        ],
+        "rows": [
+          [
+            "SO71504",
+            16551,
+            6,
+            2589.41
+          ],
+          [
+            "SO72704",
+            22201,
+            5,
+            2568.92
+          ],
+          [
+            "SO73910",
+            16790,
+            5,
+            2564.92
+          ],
+          [
+            "SO56319",
+            19555,
+            3,
+            2532.33
+          ],
+          [
+            "SO68015",
+            21944,
+            3,
+            2532.33
+          ],
+          [
+            "SO56444",
+            16416,
+            3,
+            2528.33
+          ],
+          [
+            "SO57515",
+            20412,
+            3,
+            2528.33
+          ],
+          [
+            "SO65069",
+            18268,
+            5,
+            2523.92
+          ],
+          [
+            "SO69300",
+            21570,
+            5,
+            2523.92
+          ],
+          [
+            "SO73724",
+            16559,
+            5,
+            2523.92
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 4",
+        "questionNumber": 4
+      }
+    },
+    {
+      "id": "db-test6-q05",
+      "number": 5,
+      "title": "Test 6 · Question 5",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Khách chi vượt trội so với nước mình. Bộ phận Chăm sóc khách hàng muốn tìm khách chi nhiều hơn hẳn mức trung bình ở nước họ.",
+      "promptVn": "Khách chi vượt trội so với nước mình (2 điểm). Bộ phận Chăm sóc khách hàng muốn tìm khách chi nhiều hơn hẳn mức trung bình ở nước họ.\n- CTE thứ nhất: tổng chi tiêu Internet toàn thời gian (Spend) của từng khách, kèm nước (EnglishCountryRegionName, trả về tên cột Country).\n- CTE thứ hai: thêm CountryAvg, chi tiêu trung bình mỗi khách trong cùng nước.\n- Giữ khách có Spend lớn hơn 6 lần CountryAvg của nước mình.\n- Hiển thị Country, CustomerKey, FullName (FirstName và LastName), Spend, CountryAvg, TimesAvg (Spend chia CountryAvg), ba cột số làm tròn 2 chữ số. Sắp xếp theo TimesAvg đã làm tròn giảm dần, rồi CustomerKey tăng dần.\n- Trả về đúng thứ tự cột: Country, CustomerKey, FullName, Spend, CountryAvg, TimesAvg.",
+      "promptEn": "Customers who far outspend their country (2 points). Customer care wants to find customers who spend far more than the average in their country.\n- First CTE: total all-time Internet spending (Spend) of each customer, with the country (EnglishCountryRegionName, returned as Country).\n- Second CTE: add CountryAvg, the average spending per customer in the same country.\n- Keep customers whose Spend is more than 6 times their country's CountryAvg.\n- Show Country, CustomerKey, FullName (FirstName and LastName), Spend, CountryAvg, TimesAvg (Spend divided by CountryAvg), with the three numeric columns rounded to 2 decimal places. Sort by the rounded TimesAvg descending, then CustomerKey ascending.\n- Return the columns in this order: Country, CustomerKey, FullName, Spend, CountryAvg, TimesAvg.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactInternetSales",
+            "DimCustomer",
+            "DimGeography"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "CustomerKey",
+            "SalesAmount",
+            "GeographyKey",
+            "FirstName",
+            "LastName",
+            "EnglishCountryRegionName"
+          ]
+        },
+        {
+          "label": "Nối chuỗi",
+          "text": "Nối bằng || hoặc CONCAT đều được chấm đúng. CONCAT và CONCAT_WS chỉ có từ SQLite 3.44, trên bản cũ hơn (như 3.41) sẽ báo lỗi, khi đó dùng ||."
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 6",
+          "columns": [
+            "Country",
+            "CustomerKey",
+            "FullName",
+            "Spend",
+            "CountryAvg",
+            "TimesAvg"
+          ],
+          "rows": [
+            [
+              "France",
+              12132,
+              "Kaitlyn Henderson",
+              13294.27,
+              1460.78,
+              9.1
+            ],
+            [
+              "France",
+              12301,
+              "Nichole Nara",
+              13295.38,
+              1460.78,
+              9.1
+            ],
+            [
+              "France",
+              12131,
+              "Randall Dominguez",
+              13265.99,
+              1460.78,
+              9.08
+            ],
+            [
+              "France",
+              12308,
+              "Margaret He",
+              13269.27,
+              1460.78,
+              9.08
+            ],
+            [
+              "France",
+              12300,
+              "Adriana Gonzalez",
+              13242.7,
+              1460.78,
+              9.07
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "Country",
+          "CustomerKey",
+          "FullName",
+          "Spend",
+          "CountryAvg",
+          "TimesAvg"
+        ],
+        "rows": [
+          [
+            "France",
+            12132,
+            "Kaitlyn Henderson",
+            13294.27,
+            1460.78,
+            9.1
+          ],
+          [
+            "France",
+            12301,
+            "Nichole Nara",
+            13295.38,
+            1460.78,
+            9.1
+          ],
+          [
+            "France",
+            12131,
+            "Randall Dominguez",
+            13265.99,
+            1460.78,
+            9.08
+          ],
+          [
+            "France",
+            12308,
+            "Margaret He",
+            13269.27,
+            1460.78,
+            9.08
+          ],
+          [
+            "France",
+            12300,
+            "Adriana Gonzalez",
+            13242.7,
+            1460.78,
+            9.07
+          ],
+          [
+            "France",
+            12321,
+            "Rosa Hu",
+            13215.65,
+            1460.78,
+            9.05
+          ],
+          [
+            "France",
+            12124,
+            "Brandi Gill",
+            13195.64,
+            1460.78,
+            9.03
+          ],
+          [
+            "France",
+            12307,
+            "Brad She",
+            13173.19,
+            1460.78,
+            9.02
+          ],
+          [
+            "France",
+            12296,
+            "Francisco Sara",
+            13164.64,
+            1460.78,
+            9.01
+          ],
+          [
+            "France",
+            11433,
+            "Maurice Shan",
+            12909.67,
+            1460.78,
+            8.84
+          ],
+          [
+            "France",
+            11439,
+            "Janet Munoz",
+            12489.17,
+            1460.78,
+            8.55
+          ],
+          [
+            "France",
+            11241,
+            "Lisa Cai",
+            11469.19,
+            1460.78,
+            7.85
+          ],
+          [
+            "France",
+            11417,
+            "Lacey Zheng",
+            11248.46,
+            1460.78,
+            7.7
+          ],
+          [
+            "France",
+            11420,
+            "Jordan Turner",
+            11200.77,
+            1460.78,
+            7.67
+          ],
+          [
+            "France",
+            11242,
+            "Larry Munoz",
+            11068.01,
+            1460.78,
+            7.58
+          ],
+          [
+            "France",
+            12655,
+            "Larry Vazquez",
+            10899.62,
+            1460.78,
+            7.46
+          ],
+          [
+            "France",
+            13263,
+            "Kate Anand",
+            10872.06,
+            1460.78,
+            7.44
+          ],
+          [
+            "France",
+            12323,
+            "Lawrence Alonso",
+            10836.9,
+            1460.78,
+            7.42
+          ],
+          [
+            "France",
+            12333,
+            "Terrance Rodriguez",
+            10829.22,
+            1460.78,
+            7.41
+          ],
+          [
+            "France",
+            12650,
+            "Aaron Wright",
+            10813.63,
+            1460.78,
+            7.4
+          ],
+          [
+            "France",
+            12332,
+            "Andres Nara",
+            10789.53,
+            1460.78,
+            7.39
+          ],
+          [
+            "France",
+            12631,
+            "Clarence Gao",
+            10799.52,
+            1460.78,
+            7.39
+          ],
+          [
+            "France",
+            12632,
+            "Bonnie Nath",
+            10793.27,
+            1460.78,
+            7.39
+          ],
+          [
+            "France",
+            13405,
+            "Ethan Bryant",
+            10778.61,
+            1460.78,
+            7.38
+          ],
+          [
+            "France",
+            11425,
+            "Ariana Gray",
+            10528.63,
+            1460.78,
+            7.21
+          ],
+          [
+            "France",
+            11429,
+            "Marco Lopez",
+            10468.38,
+            1460.78,
+            7.17
+          ],
+          [
+            "France",
+            14186,
+            "Katrina Tang",
+            9796.32,
+            1460.78,
+            6.71
+          ],
+          [
+            "France",
+            13592,
+            "Gabriella Collins",
+            9695.73,
+            1460.78,
+            6.64
+          ],
+          [
+            "France",
+            13605,
+            "Gerrit Straatsma",
+            9614.73,
+            1460.78,
+            6.58
+          ],
+          [
+            "France",
+            14185,
+            "Frank Vazquez",
+            9523,
+            1460.78,
+            6.52
+          ],
+          [
+            "Germany",
+            11245,
+            "Ricky Vazquez",
+            10580.35,
+            1626.02,
+            6.51
+          ],
+          [
+            "Germany",
+            11237,
+            "Clarence Anand",
+            10566.38,
+            1626.02,
+            6.5
+          ],
+          [
+            "Germany",
+            11246,
+            "Latasha Rubio",
+            10575.33,
+            1626.02,
+            6.5
+          ],
+          [
+            "France",
+            13575,
+            "Alicia Shen",
+            9458.18,
+            1460.78,
+            6.47
+          ],
+          [
+            "France",
+            13577,
+            "Theodore Torres",
+            9450.32,
+            1460.78,
+            6.47
+          ],
+          [
+            "France",
+            14192,
+            "Ronald Kapoor",
+            9451.91,
+            1460.78,
+            6.47
+          ],
+          [
+            "France",
+            14200,
+            "Colleen Goel",
+            9421.91,
+            1460.78,
+            6.45
+          ],
+          [
+            "France",
+            13595,
+            "Cole Stewart",
+            9390.53,
+            1460.78,
+            6.43
+          ],
+          [
+            "France",
+            11432,
+            "Dominique Prasad",
+            9330.2,
+            1460.78,
+            6.39
+          ],
+          [
+            "Germany",
+            11428,
+            "Deanna Perez",
+            9954.26,
+            1626.02,
+            6.12
+          ],
+          [
+            "Germany",
+            11427,
+            "Desiree Dominguez",
+            9917.99,
+            1626.02,
+            6.1
+          ],
+          [
+            "Germany",
+            11431,
+            "Bryant Garcia",
+            9912.98,
+            1626.02,
+            6.1
+          ],
+          [
+            "Germany",
+            11423,
+            "Jasmine Stewart",
+            9904.97,
+            1626.02,
+            6.09
+          ],
+          [
+            "Germany",
+            11249,
+            "Cindy Patel",
+            9890.27,
+            1626.02,
+            6.08
+          ],
+          [
+            "Germany",
+            11412,
+            "Sydney Bryant",
+            9879.96,
+            1626.02,
+            6.08
+          ],
+          [
+            "Germany",
+            11421,
+            "Amy Sun",
+            9780.04,
+            1626.02,
+            6.01
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 4",
+        "questionNumber": 5
+      }
+    },
+    {
+      "id": "db-test6-q06",
+      "number": 6,
+      "title": "Test 6 · Question 6",
+      "isBonus": false,
+      "databaseId": "adventureworksdw2019",
+      "summary": "Hai kênh theo tháng và mức tăng trưởng. Phòng Kế hoạch cần bảng theo tháng của năm 2013 để thấy tháng nào sụt giảm và do kênh nào.",
+      "promptVn": "Hai kênh theo tháng và mức tăng trưởng (2 điểm). Phòng Kế hoạch cần bảng theo tháng của năm 2013 để thấy tháng nào sụt giảm và do kênh nào.\n- Mỗi tháng của năm 2013 một dòng: MonthNo (số từ 1 đến 12), InternetSales, ResellerSales (tháng không có đơn thì 0), TotalSales.\n- Thêm PrevTotal (tổng tháng trước) và GrowthPct (phần trăm tăng so với tháng trước, làm tròn 1 chữ số). Tháng 1 để NULL.\n- Các cột tiền làm tròn 2 chữ số. Sắp xếp theo MonthNo.\n- Trả về đúng thứ tự cột: MonthNo, InternetSales, ResellerSales, TotalSales, PrevTotal, GrowthPct.",
+      "promptEn": "Two channels by month and growth (2 points). Planning needs a monthly table for 2013 to see which months dropped and which channel caused it.\n- One row per month of 2013: MonthNo (a number from 1 to 12), InternetSales, ResellerSales (0 for a month without orders), TotalSales.\n- Add PrevTotal (total of the previous month) and GrowthPct (percentage growth over the previous month, rounded to 1 decimal place). Month 1 stays NULL.\n- Round the money columns to 2 decimal places. Sort by MonthNo.\n- Return the columns in this order: MonthNo, InternetSales, ResellerSales, TotalSales, PrevTotal, GrowthPct.",
+      "metadataBullets": [
+        {
+          "label": "Tables",
+          "codes": [
+            "FactInternetSales",
+            "FactResellerSales"
+          ]
+        },
+        {
+          "label": "Attributes",
+          "codes": [
+            "SalesAmount",
+            "OrderDate"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "caption": "Test 6",
+          "columns": [
+            "MonthNo",
+            "InternetSales",
+            "ResellerSales",
+            "TotalSales",
+            "PrevTotal",
+            "GrowthPct"
+          ],
+          "rows": [
+            [
+              1,
+              857689.91,
+              4212971.51,
+              5070661.42,
+              null,
+              null
+            ],
+            [
+              2,
+              771348.74,
+              4047574.04,
+              4818922.78,
+              5070661.42,
+              -5
+            ],
+            [
+              3,
+              1049907.39,
+              2282115.88,
+              3332023.27,
+              4818922.78,
+              -30.9
+            ],
+            [
+              4,
+              1046022.77,
+              3483161.4,
+              4529184.17,
+              3332023.27,
+              35.9
+            ],
+            [
+              5,
+              1284592.93,
+              3510948.73,
+              4795541.66,
+              4529184.17,
+              5.9
+            ]
+          ]
+        }
+      ],
+      "starterCode": "",
+      "orderSensitive": true,
+      "keyStatus": "verified",
+      "expectedResultSet": {
+        "columns": [
+          "MonthNo",
+          "InternetSales",
+          "ResellerSales",
+          "TotalSales",
+          "PrevTotal",
+          "GrowthPct"
+        ],
+        "rows": [
+          [
+            1,
+            857689.91,
+            4212971.51,
+            5070661.42,
+            null,
+            null
+          ],
+          [
+            2,
+            771348.74,
+            4047574.04,
+            4818922.78,
+            5070661.42,
+            -5
+          ],
+          [
+            3,
+            1049907.39,
+            2282115.88,
+            3332023.27,
+            4818922.78,
+            -30.9
+          ],
+          [
+            4,
+            1046022.77,
+            3483161.4,
+            4529184.17,
+            3332023.27,
+            35.9
+          ],
+          [
+            5,
+            1284592.93,
+            3510948.73,
+            4795541.66,
+            4529184.17,
+            5.9
+          ],
+          [
+            6,
+            1643177.78,
+            1662547.32,
+            3305725.1,
+            4795541.66,
+            -31.1
+          ],
+          [
+            7,
+            1371675.81,
+            2699300.79,
+            4070976.6,
+            3305725.1,
+            23.1
+          ],
+          [
+            8,
+            1551065.56,
+            2738653.62,
+            4289719.18,
+            4070976.6,
+            5.4
+          ],
+          [
+            9,
+            1447495.69,
+            2206725.22,
+            3654220.91,
+            4289719.18,
+            -14.8
+          ],
+          [
+            10,
+            1673293.41,
+            3314600.78,
+            4987894.19,
+            3654220.91,
+            36.5
+          ],
+          [
+            11,
+            1780920.06,
+            3416234.85,
+            5197154.91,
+            4987894.19,
+            4.2
+          ],
+          [
+            12,
+            1874360.29,
+            0,
+            1874360.29,
+            5197154.91,
+            -63.9
+          ]
+        ]
+      },
+      "source": {
+        "file": "Đề luyện 4",
+        "questionNumber": 6
+      }
+    }
+  ]
+}

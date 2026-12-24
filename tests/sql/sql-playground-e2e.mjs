@@ -1308,7 +1308,7 @@ async function main() {
     await page.goto(`${BASE_URL}${getDestinationUrl('database', 'final', 'tests')}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="database-tests-view"]', { timeout: 15000 });
     assert.equal(await page.locator('[data-testid^="db-test-item-db-mock1-"]').count(), 15, 'Mock Test 1 must render all 15 questions');
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 223, 'Final Term must render 212 existing items and 11 Test 2 questions');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 253, 'Final Term must render 223 existing items and 30 practice exam questions');
     assert.equal(await page.locator('.zc-db-test-disclaimer, .zc-db-test-notice').count(), 0, 'Final-term Tests must have 0 notice/disclaimer banner');
     assert.equal((await page.locator('[data-testid="database-tests-view"]').innerText()).includes('Hỗ trợ'), false, 'Final-term must not contain Hỗ trợ');
     // Verify P0b/P0d/P0e horizontal pill bar, D5 order, sticky 0px gap, opaque bg (dark + light), and click-to-scroll
@@ -1318,7 +1318,7 @@ async function main() {
     );
     const dbNav = page.getByTestId('db-tests-category-nav');
     assert.deepEqual(await dbNav.locator('.category-nav-count').allTextContents(),
-      ['(223)', '(15)', '(21)', '(55)', '(50)', '(82)']);
+      ['(253)', '(15)', '(51)', '(55)', '(50)', '(82)']);
     const search = page.getByLabel('Filter Database Test questions');
     await search.fill('Window Functions');
     await page.locator('#db-cat-section-database-quiz-12').waitFor();
@@ -1337,7 +1337,7 @@ async function main() {
           return { id: section.id, sideBySide: first.left > heading.right, columns: getComputedStyle(section).gridTemplateColumns.split(' ').length };
         })
       );
-      assert.equal(layouts.length, 19);
+      assert.equal(layouts.length, 24);
       for (const layout of layouts) {
         assert.equal(layout.sideBySide, width >= 1024, layout.id + ' at ' + width);
         assert.equal(layout.columns, width >= 1024 ? 2 : 1);
@@ -1430,7 +1430,7 @@ async function main() {
       const scrollEl = document.querySelector('.zc-layout-scroll');
       return (scrollEl ? scrollEl.scrollTop : window.scrollY) <= 2;
     }, null, { timeout: 5000 });
-    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 223, 'Clicking All pill must keep all 223 items');
+    assert.equal(await page.locator('[data-testid^="db-test-item-"]').count(), 253, 'Clicking All pill must keep all 253 items');
     await runFixedSurfaceAudit(
       'db-tests-list',
       ['.category-sticky-heading', '.problem-list-title', '.problem-list-desc', '.zc-db-test-badge', '.zc-cs-pill.active'],
@@ -1995,7 +1995,7 @@ async function main() {
     // Exercise 1 pilot: a single Check grades both SQL parts, and Run remains exploratory.
     await page.click('[data-testid="db-test-back-btn"]');
     await page.waitForSelector('[data-testid="db-test-item-db-ex1-q07-v2"]', { timeout: 10000 });
-    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 223 Solved/);
+    assert.match(await page.locator('[data-testid="db-tests-solved-badge"]').innerText(), /\/ 253 Solved/);
     const openPilotQuestion = async (id) => {
       console.log('[E2E] Opening pilot question', id);
       const item = page.getByTestId(`db-test-item-${id}`);
