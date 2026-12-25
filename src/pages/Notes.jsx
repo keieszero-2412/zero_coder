@@ -42,6 +42,7 @@ import {
   withoutPlaceholders,
   rememberLastNote,
   pickNoteToReopen,
+  isBlankNote,
   loadLocalNotes,
   saveLocalNotes,
   syncNoteToFirestore,
@@ -289,6 +290,7 @@ export function Notes() {
 
   const selectedNote = notes.find((note) => note.id === selectedId) || pickNoteToReopen(currentUser?.uid, notes);
   currentNotesRef.current = { notes, id: selectedNote?.id };
+  const emptyNoteCount = useMemo(() => notes.filter((note) => !note.placeholder && isBlankNote(note)).length, [notes]);
   const overview = useMemo(() => {
     const tags = {}, sources = {}, courses = {}, lectures = {}, tests = {};
     notes.forEach((note) => {
@@ -1290,6 +1292,48 @@ export function Notes() {
     });
   };
 
+  const deleteEmptyNotes = () => {
+    const targetUid = currentUser?.uid || 'guest';
+    const targetRole = currentUser?.role;
+    const count = emptyNoteCount;
+    showConfirm(`Delete ${count} empty ${count === 1 ? 'note' : 'notes'}? Notes with a title, text, tags or images are kept. This cannot be undone.`, () => {
+      if (uidRef.current !== targetUid) return;
+      // Re-check now: a note may have been filled in or synced while the dialog was open.
+      const latestNotes = currentNotesRef.current?.notes || notes;
+      const removed = latestNotes.filter((note) => !note.placeholder && isBlankNote(note));
+      if (!removed.length) return;
+      const removedIds = new Set(removed.map((note) => note.id));
+      const remaining = latestNotes.filter((note) => !removedIds.has(note.id));
+      const next = remaining.length ? remaining : [makePlaceholderNote()];
+      const selected = next.find((note) => note.id === currentNotesRef.current?.id) || pickNoteToReopen(targetUid, next);
+      clearTimeout(saveTimerRef.current);
+      currentNotesRef.current = { notes: next, id: selected.id };
+      setNotes(next);
+      selectNote(selected.id);
+      persist(next, selected.id);
+
+      if (targetUid === 'guest' || targetRole === 'Unauthorized' || !db) {
+        showToast(`Deleted ${removed.length} empty ${removed.length === 1 ? 'note' : 'notes'}.`, 'success');
+        return;
+      }
+      void Promise.all(removed.map((note) => deleteNoteInFirestore(db, targetUid, note.id))).then((results) => {
+        if (uidRef.current !== targetUid) return;
+        const failed = removed.filter((_, index) => results[index]?.ok === false);
+        if (!failed.length) {
+          showToast(`Deleted ${removed.length} empty ${removed.length === 1 ? 'note' : 'notes'}.`, 'success');
+          return;
+        }
+        setNotes((curr) => {
+          const currentIds = new Set(curr.map((note) => note.id));
+          const restored = withoutPlaceholders([...curr, ...failed.filter((note) => !currentIds.has(note.id))]);
+          saveLocalNotes(targetUid, restored);
+          return restored;
+        });
+        showToast(`Could not delete ${failed.length} of ${removed.length} empty notes from server. They were restored.`, 'error');
+      });
+    });
+  };
+
   const syncAfterCommand = () => {
     saveEditorSelection();
     refreshToolbarState();
@@ -1364,6 +1408,7 @@ export function Notes() {
           </div>
           <label className="zc-notes-search"><span className="sr-only">Search notes</span><FileText size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notes…" /></label>
           <div className="zc-notes-list-toolbar"><span>{visibleNotes.length} {visibleNotes.length === 1 ? 'note' : 'notes'}</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort notes"><option value="updated">Last edited</option><option value="title">Title</option></select></div>
+          {emptyNoteCount > 0 && <button type="button" className="zc-notes-text-button danger zc-notes-clean-empty" onClick={deleteEmptyNotes}>Delete {emptyNoteCount} empty {emptyNoteCount === 1 ? 'note' : 'notes'}</button>}
           <div className="zc-notes-overview" aria-label="Notes Overview"><span className="zc-notes-overview-label">Overview</span><button type="button" className={!tagFilter && !sourceFilter ? 'active' : ''} onClick={() => { setTagFilter(''); setSourceFilter(''); }}>All <b>{notes.length}</b></button>{Object.entries(overview.sources).map(([source, count]) => <button type="button" key={source} className={sourceFilter === source ? 'active' : ''} onClick={() => { setSourceFilter(source); setTagFilter(''); }}>{source} <b>{count}</b></button>)}{Object.entries(overview.courses).slice(0, 3).map(([course, count]) => <button type="button" key={`course-${course}`} className={sourceFilter === course ? 'active' : ''} onClick={() => { setSourceFilter(course); setTagFilter(''); }}>{course} <b>{count}</b></button>)}{Object.entries(overview.lectures).slice(0, 3).map(([lecture, count]) => <button type="button" key={`lecture-${lecture}`} className={sourceFilter === lecture ? 'active' : ''} onClick={() => { setSourceFilter(lecture); setTagFilter(''); }}>Lecture {lecture} <b>{count}</b></button>)}{Object.entries(overview.tests).slice(0, 3).map(([test, count]) => <button type="button" key={`test-${test}`} className={sourceFilter === test ? 'active' : ''} onClick={() => { setSourceFilter(test); setTagFilter(''); }}>Test {test} <b>{count}</b></button>)}{Object.entries(overview.tags).slice(0, 5).map(([tag, count]) => <button type="button" key={tag} className={tagFilter === tag ? 'active' : ''} onClick={() => { setTagFilter(tag); setSourceFilter(''); }}>#{tag} <b>{count}</b></button>)}</div>
           <div className="zc-notes-list">
             {visibleNotes.map((note) => <button type="button" key={note.id} className={`zc-note-list-item ${note.id === selectedNote?.id ? 'selected' : ''}`} onClick={() => selectNote(note.id)}><strong>{note.title || 'Untitled note'}</strong><span>{formatDate(note.updatedAt)}</span><p>{note.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Empty note'}</p></button>)}

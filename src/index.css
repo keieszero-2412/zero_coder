@@ -486,6 +486,7 @@ body.theme-amber .button-secondary:active {
 }
 
 .zc-note-list-item {
+  flex-shrink: 0;
   width: 100%;
   padding: .75rem;
   border: 1px solid transparent;
@@ -1295,6 +1296,12 @@ body.theme-amber .button-secondary:active {
 
 .zc-notes-text-button.danger {
   color: var(--error);
+}
+
+.zc-notes-clean-empty {
+  align-self: flex-start;
+  min-height: 24px;
+  font-size: .75rem;
 }
 
 .zc-notes-source-edit {

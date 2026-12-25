@@ -430,6 +430,57 @@ async function main() {
       await freshContext.close();
     }
 
+    console.log('[Notes E2E] 7. Verify the one-time cleanup removes only empty notes...');
+    const seedNote = async (id, title, content) => {
+      const res = await fetch(`${FS_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${USER_A.uid}/notes/${id}`, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            id: { stringValue: id },
+            ownerUid: { stringValue: USER_A.uid },
+            title: { stringValue: title },
+            content: { stringValue: content },
+            tags: { arrayValue: {} },
+            source: { nullValue: null },
+            createdAt: { integerValue: '1' },
+            updatedAt: { integerValue: '1' },
+            revision: { integerValue: '1' },
+            imageIds: { arrayValue: {} },
+          },
+        }),
+      });
+      assert.equal(res.ok, true, `Seed note ${id} failed: ${await res.text()}`);
+    };
+    for (const n of [1, 2, 3]) await seedNote(`empty-${n}`, 'New note', '<p><br></p>');
+    await seedNote('untitled-with-text', 'New note', '<p>Keep me</p>');
+    const written = (await listCloudNotes(USER_A.uid)).filter((title) => title !== 'New note');
+    const cleanContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const cleanPage = await cleanContext.newPage();
+    await signIn(USER_A.email, cleanPage);
+    await openNotes(cleanPage);
+    await cleanPage.locator('.zc-notes-panel-controls button.zc-notes-library-toggle').click();
+    const cleanBtn = cleanPage.locator('.zc-notes-clean-empty');
+    await cleanBtn.waitFor({ state: 'visible', timeout: 5000 });
+    if (process.env.NOTES_E2E_SHOT) await cleanPage.screenshot({ path: process.env.NOTES_E2E_SHOT });
+    await cleanBtn.click();
+    await cleanPage.waitForSelector('[role="alertdialog"]', { timeout: 5000 });
+    await cleanPage.keyboard.press('Escape');
+    await cleanPage.waitForFunction(() => !document.querySelector('[role="alertdialog"]'), null, { timeout: 5000 });
+    assert.ok((await listCloudNotes(USER_A.uid)).length > written.length + 1, 'Cancelling must delete nothing');
+    await cleanBtn.click();
+    await cleanPage.waitForSelector('[role="alertdialog"]', { timeout: 5000 });
+    await cleanPage.keyboard.press('Enter');
+    await cleanBtn.waitFor({ state: 'detached', timeout: 10000 });
+    await cleanPage.locator('[role="status"]').filter({ hasText: /^Deleted \d+ empty/ }).waitFor({ state: 'visible', timeout: 10000 });
+    const afterClean = ['New note', ...written].sort();
+    assert.deepEqual(await listCloudNotes(USER_A.uid), afterClean, 'Cleanup must keep every note with content');
+    await cleanPage.reload({ waitUntil: 'domcontentloaded' });
+    await cleanPage.waitForSelector('button[aria-label="Open Notes"]', { timeout: 15000 });
+    await cleanPage.waitForTimeout(1500);
+    assert.deepEqual(await listCloudNotes(USER_A.uid), afterClean, 'Deleted empty notes must not return after reload');
+    await cleanContext.close();
+
     console.log('NOTES_PANEL_E2E: PASS');
   } finally {
     if (browser) await browser.close().catch(() => {});

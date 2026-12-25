@@ -2039,3 +2039,8 @@ Mid-term dùng bộ chấm riêng. db-quiz3-q11, db-quiz3-q12, db-quiz3-q21 ch�
 - Note tạm nay chỉ nằm trong bộ nhớ (`placeholder`) tới khi có sửa đổi. Note dùng gần nhất lưu theo uid ở localStorage `zerocoder_last_note_<uid>`; nếu không có thì mở note có nội dung sửa gần nhất. Note trống đã có trên cloud giữ nguyên.
 - PASS local (Chromium, Firebase Emulator): `notes-panel-e2e` bước 6 Red trên d91862c (mỗi trình duyệt mới thêm 1 note), Green sau khi sửa; `notes-reopen` 5/5.
 - NOT VERIFIED: Safari, máy thật, Staging, Production.
+
+### Notes | Nút dọn note trống | local
+- Owner yêu cầu 25/12/2026: thêm nút dọn hết note trống cũ. Thư viện Notes hiện "Delete N empty notes" khi có note trống; note có tiêu đề, chữ, tag hoặc ảnh được giữ. Có hỏi xác nhận, xóa mềm qua `deleteNoteInFirestore`, lỗi server thì khôi phục.
+- Dòng note trong thư viện không còn bị bóp dẹt khi có nhiều note (`flex-shrink: 0`).
+- PASS local (Chromium, Firebase Emulator): `notes-panel-e2e` bước 7, gồm hủy, xác nhận, giữ note có nội dung và không quay lại sau khi tải lại trang.
