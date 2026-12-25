@@ -2033,3 +2033,9 @@ Mid-term dùng bộ chấm riêng. db-quiz3-q11, db-quiz3-q12, db-quiz3-q21 ch�
 - Lần vào đầu: `ProtectedRoute` đưa về `/` một lần cho mỗi tài khoản trên mỗi trình duyệt, dấu ở localStorage `zerocoder_christmas_intro_2026:<uid>`. Ai đã tắt theme (`christmas: 'off'`) được bật lại đúng một lần này; công tắc trang trí giữ nguyên lựa chọn. Trình duyệt chặn localStorage không bị kẹt ở trang chủ.
 - PASS local (Chromium, đăng nhập giả): regression 27/27, editor 4/4, lint 0 lỗi 114 cảnh báo, build local-benchmark; đi thử lần 1 về trang chủ, lần 2 mở đúng link, 01/01/2027 về theme cũ. Impeccable 4.13.20 (`audit`, chạy ngoài repo): 5 trang x 2 theme x 1280/390 px và bảng Settings; đã sửa chữ gợi ý ô tìm kiếm, màu Code trên nền sáng và `aria-pressed`. Phần có sẵn của app chưa sửa: nhãn ACTIVE 10.88px, nút đóng Settings 20px, cheatsheet nhảy từ h2 sang h4.
 - NOT VERIFIED: Firebase thật, Safari, máy thật, SQL Playground có dữ liệu, PDF, Admin, AI diff, Staging, Production.
+
+## 25/12/2026 | Notes: mở lại đúng note cũ, không sinh note trống | local
+- Nguyên nhân: trình duyệt chưa có notes trong localStorage tạo một "New note" trống, chọn luôn note đó, rồi `pagehide`/migration đẩy nó lên Firestore. Mỗi trình duyệt mới hoặc lần xóa dữ liệu web thêm một note trống. Baseline d91862c. GitNexus NOT RUN (môi trường không có CLI), rà caller thủ công: `notesStorage` được dùng ở `Notes.jsx` và `legacyMigration.js`.
+- Note tạm nay chỉ nằm trong bộ nhớ (`placeholder`) tới khi có sửa đổi. Note dùng gần nhất lưu theo uid ở localStorage `zerocoder_last_note_<uid>`; nếu không có thì mở note có nội dung sửa gần nhất. Note trống đã có trên cloud giữ nguyên.
+- PASS local (Chromium, Firebase Emulator): `notes-panel-e2e` bước 6 Red trên d91862c (mỗi trình duyệt mới thêm 1 note), Green sau khi sửa; `notes-reopen` 5/5.
+- NOT VERIFIED: Safari, máy thật, Staging, Production.

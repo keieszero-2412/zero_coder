@@ -161,15 +161,15 @@ async function main() {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
 
-    const signIn = async (email) => {
-      await page.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded' });
-      await page.fill('input[type="email"]', email);
-      await page.click('button[type="submit"]');
-      await page.waitForSelector('input[type="password"]', { timeout: 15000 });
-      await page.fill('input[type="password"]', PASSWORD);
-      await page.click('button[type="submit"]');
-      await page.waitForSelector('[data-testid="home-course-card-database"]', { timeout: 15000 });
-      await page.waitForTimeout(1000);
+    const signIn = async (email, target = page) => {
+      await target.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded' });
+      await target.fill('input[type="email"]', email);
+      await target.click('button[type="submit"]');
+      await target.waitForSelector('input[type="password"]', { timeout: 15000 });
+      await target.fill('input[type="password"]', PASSWORD);
+      await target.click('button[type="submit"]');
+      await target.waitForSelector('[data-testid="home-course-card-database"]', { timeout: 15000 });
+      await target.waitForTimeout(1000);
     };
 
     const signOut = async () => {
@@ -388,6 +388,47 @@ async function main() {
     await page.waitForTimeout(300);
     const userBListText = await page.locator('.zc-notes-list').innerText();
     assert.equal(userBListText.includes('Alpha Database Note'), false, 'User B must not see User A notes');
+
+    console.log('[Notes E2E] 6. Verify a fresh browser reopens the existing note and never uploads an empty one...');
+    const listCloudNotes = async (uid) => {
+      const res = await fetch(`${FS_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${uid}/notes?pageSize=100`, { headers: { Authorization: 'Bearer owner' } });
+      assert.equal(res.ok, true, 'Failed to list notes in Emulator');
+      return ((await res.json()).documents || [])
+        .filter((d) => !d.fields.deleted?.booleanValue)
+        .map((d) => d.fields.title.stringValue)
+        .sort();
+    };
+    const openNotes = async (target) => {
+      await target.click('button[aria-label="Open Notes"]');
+      await target.waitForSelector('input[aria-label="Note title"]', { timeout: 5000 });
+      await target.waitForTimeout(800);
+      return target.locator('input[aria-label="Note title"]').inputValue();
+    };
+    const cloudBefore = await listCloudNotes(USER_A.uid);
+    for (let visit = 1; visit <= 2; visit++) {
+      const freshContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const freshPage = await freshContext.newPage();
+      await signIn(USER_A.email, freshPage);
+      assert.equal(await openNotes(freshPage), 'Alpha Database Note', `Fresh browser ${visit} must reopen the existing note`);
+      await freshPage.reload({ waitUntil: 'domcontentloaded' });
+      await freshPage.waitForSelector('button[aria-label="Open Notes"]', { timeout: 15000 });
+      await freshPage.waitForTimeout(1000);
+      assert.deepEqual(await listCloudNotes(USER_A.uid), cloudBefore, `Fresh browser ${visit} must not add notes`);
+
+      if (visit === 2) {
+        // The last note used wins over list order and over newer notes.
+        await openNotes(freshPage);
+        await freshPage.click('.zc-notes-panel-controls button[aria-label="Create a new note"]');
+        await freshPage.fill('input[aria-label="Note title"]', 'Gamma Newer Note');
+        await freshPage.waitForTimeout(800);
+        await freshPage.locator('.zc-notes-panel-controls button.zc-notes-library-toggle').click();
+        await freshPage.locator('.zc-note-list-item', { hasText: 'Alpha Database Note' }).click();
+        await freshPage.reload({ waitUntil: 'domcontentloaded' });
+        await freshPage.waitForSelector('button[aria-label="Open Notes"]', { timeout: 15000 });
+        assert.equal(await openNotes(freshPage), 'Alpha Database Note', 'Reload must reopen the last selected note');
+      }
+      await freshContext.close();
+    }
 
     console.log('NOTES_PANEL_E2E: PASS');
   } finally {

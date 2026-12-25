@@ -652,23 +652,65 @@ export function makeNote() {
   });
 }
 
+// Stand-in shown when an account has no notes loaded yet. It exists only in memory: storage and
+// sync ignore it until the user edits it, otherwise every fresh browser would leave an empty note behind.
+export function makePlaceholderNote() {
+  return { ...makeNote(), placeholder: true };
+}
+
+export function withoutPlaceholders(notes, keepId = null) {
+  const real = notes.filter((note) => !note.placeholder || note.id === keepId);
+  return real.length ? real : notes;
+}
+
+export function isBlankNote(note) {
+  const content = note?.content || '';
+  return (!note?.title || note.title === 'New note')
+    && !(note?.tags?.length)
+    && !/<(img|hr)\b/i.test(content)
+    && !content.replace(/<[^>]*>/g, '').replace(/&nbsp;|\u200B/g, ' ').trim();
+}
+
 export function noteStorageKey(uid) {
   return `${STORAGE_PREFIX}${uid || 'guest'}`;
+}
+
+// Separate prefix from STORAGE_PREFIX so it can never collide with a notes list key.
+const LAST_NOTE_PREFIX = 'zerocoder_last_note_';
+
+export function rememberLastNote(uid, noteId) {
+  try {
+    localStorage.setItem(`${LAST_NOTE_PREFIX}${uid || 'guest'}`, noteId);
+  } catch { /* best effort: reopening falls back to the latest edited note */ }
+}
+
+// The note to reopen: the last one used in this browser, else the latest edited note with content.
+export function pickNoteToReopen(uid, notes) {
+  let lastId = null;
+  try {
+    lastId = localStorage.getItem(`${LAST_NOTE_PREFIX}${uid || 'guest'}`);
+  } catch { /* storage unavailable */ }
+  const last = lastId && notes.find((note) => note.id === lastId);
+  if (last) return last;
+  const written = notes.filter((note) => !isBlankNote(note));
+  return (written.length ? written : notes)
+    .reduce((latest, note) => (!latest || note.updatedAt > latest.updatedAt ? note : latest), null);
 }
 
 export function loadLocalNotes(uid) {
   try {
     const raw = localStorage.getItem(noteStorageKey(uid));
     const notes = raw ? JSON.parse(raw) : [];
-    return Array.isArray(notes) && notes.length ? notes.map(normalizeNote).filter((n) => !n.deleted) : [makeNote()];
+    const saved = Array.isArray(notes) ? notes.map(normalizeNote).filter((n) => !n.deleted) : [];
+    return saved.length ? saved : [makePlaceholderNote()];
   } catch {
-    return [makeNote()];
+    return [makePlaceholderNote()];
   }
 }
 
 export function saveLocalNotes(uid, notes) {
   try {
-    localStorage.setItem(noteStorageKey(uid), JSON.stringify(notes));
+    localStorage.setItem(noteStorageKey(uid), JSON.stringify(notes.filter((note) => !note.placeholder)));
   } catch (err) {
     console.error('Failed to save notes locally:', err);
   }
