@@ -1,5 +1,13 @@
 # ZeroCoder sequential phase ledger
 
+## Gate G5: dọn file nháp trong repo (31/12/2026, từ a4f7c6c)
+
+- Chủ dự án yêu cầu ngày 31/12/2026: xoá file trung gian của việc đã xong. Lượt này thực thi danh sách `DELETE` của mục Gate G5 (24/11/2026), phần còn được Git theo dõi: 90 file trong `scratch/` và `test-auth.js`, `test-auth.mjs`, `test-fs.mjs`, `test-fs-write.mjs`, `test_regex.js` ở gốc repo. Tổng 95 file.
+- Giữ 7 file trong `scratch/`: 6 file của chuỗi `npm run test:offline` và `upload_quizzes_to_firestore.mjs`. Giữ `add-admin.mjs`. Bốn tên file đã xoá được bỏ khỏi danh sách ngoại lệ trong `tests/regression/env-guard.test.mjs`, không đổi assertion.
+- `docs/agents/reports/2026-11-09-inventory.json` là bản kiểm kê theo ngày nên giữ nguyên, dù còn liệt kê các file đã xoá. Không đổi `src/`, `public/`, Worker hay rules.
+- Đã rà tham chiếu bằng `git grep` theo tên từng file: ngoài ledger, bản kiểm kê và danh sách ngoại lệ thì không nơi nào dùng. GitNexus NOT RUN (không có CLI trong môi trường này).
+- `tests/regression` 27/27 PASS trước và sau khi xoá, `npm run test:offline` 15/15 PASS, lint exit 0, `check-config.mjs` 0 lỗi, build cấu hình production ra thư mục tạm PASS. E2E NOT RUN vì không đổi mã ứng dụng.
+
 ## Database Final: thêm Test 3 đến Test 7, 5 đề luyện (24/12/2026, từ 7e96ce6)
 
 - Chủ dự án yêu cầu đưa 5 đề luyện, mỗi đề 6 câu, lên ZeroCoder để web tự chấm. Bộ mới `database-test-3` đến `database-test-7`, id câu `db-test3-q01` đến `db-test7-q06`. Câu 4 của Test 3, Test 5 và Test 7 dùng adventureworks, còn lại dùng adventureworksdw2019. Final tăng từ 223 lên 253 câu, 24 bộ. testsIndex.json giữ nguyên 19 bộ cũ, chỉ thêm bộ mới sau Test 2. Không đổi comparator, transpiler, store tiến độ, Worker, rules hay Mid-term.
