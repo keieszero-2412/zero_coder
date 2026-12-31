@@ -706,12 +706,8 @@ const ALLOWED_NON_SRC_PROD_REFS = new Set([
   'tests/images/worker.test.mjs',
   'tests/integration/phase5-staging-smoke.test.mjs',
   'tests/firebase/localhost-auth-e2e.mjs',
-  // Pre-existing legacy/scratch scripts deferred to G5 Cleanup
+  // Manual upload script kept after G5 Cleanup
   'scratch/upload_quizzes_to_firestore.mjs',
-  'test-auth.js',
-  'test-auth.mjs',
-  'test-fs.mjs',
-  'test-fs-write.mjs',
 ]);
 
 function walkRepoFiles(dir) {
